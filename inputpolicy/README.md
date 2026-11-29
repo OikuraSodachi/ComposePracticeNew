@@ -9,8 +9,9 @@
 
 두 모듈 폴더를 복사하고 `settings.gradle`에 `include`한다. 빌드 파일은 version catalog 별칭을 쓰므로, 가져가는 프로젝트의 catalog에 같은 별칭을 두거나 빌드 파일을 그 프로젝트의 표기로 바꾼다.
 
-- 플러그인: `kotlin.jvm`(inputpolicy), `android.library`·`kotlin.android`·`kotlin.compose`(inputpolicy-compose).
-- 라이브러리: `kotlinx.coroutines.core`, `inputpolicy.compose.runtime`, `inputpolicy.compose.ui`(버전 `inputpolicyComposeRuntimeMin`·`inputpolicyComposeUiMin`), `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`.
+- 플러그인: `kotlin.jvm`(inputpolicy), `android.library`·`kotlin.android`·`kotlin.compose`(inputpolicy-compose). Kotlin 2.0 이상이어야 한다 — Compose 컴파일러 플러그인(`kotlin.compose`)이 Kotlin 2.0부터 있다. Kotlin 1.9 이하는 지원 범위 밖이다.
+- 라이브러리: `kotlinx.coroutines.core`, `inputpolicy.compose.runtime`, `inputpolicy.compose.ui`(버전 `inputpolicyComposeRuntimeMin`·`inputpolicyComposeUiMin`), `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`(4.11 이상 — 테스트가 SDK 34(`@Config(sdk = [34])`)에서 돌며, 4.11부터 SDK 34를 지원한다).
+- JDK: JDK toolchain을 고정하지 않아, Gradle을 실행하는 JDK로 컴파일한다(AGP 8은 JDK 17 이상에서 돈다). 대상은 두 모듈 모두 Java 8이라, 가져다 쓰는 쪽의 Java 버전을 제한하지 않는다. `inputpolicy`는 `-Xjdk-release=1.8`로 컴파일해, 더 새 JDK에서 컴파일해도 Java 8에 없는 JDK API를 쓰면 컴파일 오류가 난다(`inputpolicy-compose`는 compileSdk의 android.jar로 컴파일하므로 Java 8 밖 API를 컴파일러가 막지 않는다. `minSdk`(21)에 없는 API는 Android Lint `NewApi`가 잡는다).
 - Compose: `inputpolicy-compose`는 Compose BOM을 쓰지 않고 `runtime`·`ui`에 최소 버전을 직접 적는다. 가져다 쓰는 쪽에는 이 두 산출물의 하한만 넘어가고, 더 높은 버전과 나머지 Compose 산출물의 버전은 앱이 정한다(Gradle은 높은 버전을 고른다). BOM을 넘기면 `implementation`이어도 앱의 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다.
   - `runtime` 1.6.5: 쓰는 API(`remember`·`LaunchedEffect`·`withFrameMillis`·`@Stable`)와 Compose 컴파일러(Kotlin 2.0.21)가 요구하는 최소 runtime은 1.0.0이지만, lifecycle-runtime-compose 2.8.0이 runtime 1.6.5를 요구한다.
   - `ui` 1.0.0: `LocalViewConfiguration`·`ViewConfiguration.doubleTapTimeoutMillis`가 1.0.0에 있다.
