@@ -75,7 +75,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     val uploadConflict: StateFlow<PendingConflict?> = uploadConfirmation.conflict
 
     /** 진행 중인 업로드 전 겹침 확인 중 가장 먼저 시작한 확인의 식별자. null이면 진행 중인 확인 없음. 표시와 멈출 확인 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
-    val uploadChecking: StateFlow<Long?> = uploadConfirmation.checking
+    val uploadCheckId: StateFlow<Long?> = uploadConfirmation.frontCheckId
 
     /** 로컬 화면의 하단 원격 전환을 보일지. 연결된 원격 세션이 있을 때만 true이며, 화면에 있는 동안 연결 상태가 바뀌면 따라 바뀐다(#523·#559). */
     val remoteSwitchVisible: StateFlow<Boolean> = remoteSessionCheckUseCase.sessionPresence
@@ -201,7 +201,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     /**
      * 사용자가 본 업로드 전 확인을 멈추고 그 대기 목록을 돌려놓는다. 이미 끝났거나 멈춘 확인이면 아무것도 하지 않는다([UploadConfirmation.cancelCheck]).
-     * @param checkId 멈출 확인의 식별자([uploadChecking]이 보인 값)
+     * @param checkId 멈출 확인의 식별자([uploadCheckId]이 보인 값)
      */
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 

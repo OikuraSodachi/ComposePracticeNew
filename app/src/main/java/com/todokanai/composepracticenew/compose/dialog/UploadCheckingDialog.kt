@@ -27,6 +27,14 @@ private const val SHOW_DELAY_MILLIS = 500L
 private const val MIN_SHOW_MILLIS = 500L
 
 /**
+ * 확인 중 창의 Settle 키를 고른다. 창이 숨어 있으면 null이라, 창이 처음 보일 때와 보이는 동안 멈출 확인이 바뀔 때 키가 바뀌어 다시 막는다.
+ * @param checkId 멈출 확인의 식별자. null이면 진행 중인 확인 없음
+ * @param visible 창이 보이는지
+ * @return Settle 키
+ */
+internal fun settleKeyOf(checkId: Long?, visible: Boolean): Long? = checkId.takeIf { visible }
+
+/**
  * 업로드 전 겹침 확인이 오래 걸릴 때 진행 중임을 알리고 멈출 수 있게 하는 다이얼로그. 확인이 [SHOW_DELAY_MILLIS]를 넘길 때만 보이고, 보이면 [MIN_SHOW_MILLIS]는 유지한다.
  * 창은 확인마다 내용이 같으므로, 멈출 확인이 바뀐 직후의 탭(앞 확인을 멈춘 연타의 두 번째 탭)은 Settle 프리셋으로 버린다.
  * @param checkId 진행 중인 업로드 전 확인 중 멈출 확인의 식별자. null이면 진행 중인 확인 없음
@@ -39,7 +47,7 @@ fun UploadCheckingDialog(checkId: Long?, onCancel: (checkId: Long) -> Unit) {
     var visible by remember { mutableStateOf(false) }
     var shownAt by remember { mutableStateOf(0L) }
     // 보이는 동안의 멈출 확인을 키로 — 창이 처음 보일 때와 멈출 확인이 바뀔 때마다 더블탭 간격 동안 탭을 버린다
-    val settled = rememberSettledInput(checkId.takeIf { visible })
+    val settled = rememberSettledInput(settleKeyOf(checkId, visible))
     val cancel = { checkId?.let { id -> settled.run { onCancel(id) } } }
 
     // checking이 바뀔 때마다 타이머를 다시 건다 — 켜지면 지연 뒤에 보이고, 꺼지면 최소 표시 시간을 채운 뒤 숨긴다

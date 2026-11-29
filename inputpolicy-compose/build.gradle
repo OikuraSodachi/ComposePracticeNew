@@ -32,4 +32,8 @@ dependencies {
     implementation libs.androidx.compose.ui
 
     testImplementation libs.junit
+    // rememberSettledInput의 타이밍을 테스트 frame clock과 가상 시간으로 검증한다
+    testImplementation libs.kotlinx.coroutines.test
+    // 컴포지션을 돌리는 테스트는 Compose 런타임이 부르는 android.os.Trace가 필요해 Robolectric에서 실행한다
+    testImplementation libs.robolectric
 }

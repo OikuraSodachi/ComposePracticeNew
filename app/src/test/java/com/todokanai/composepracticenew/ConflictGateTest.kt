@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.ui.model.PendingConflict
 import com.todokanai.composepracticenew.viewmodel.ConflictGate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -132,7 +133,7 @@ class ConflictGateTest {
 
         assertFalse(gate.resolve(first, ConflictResolution.CANCEL))
         assertEquals(1, cancels)
-        assertTrue(pendingId() != first)
+        assertNotEquals(first, pendingId())
     }
 
     /** 지금 확인을 기다리는 충돌의 식별자. */

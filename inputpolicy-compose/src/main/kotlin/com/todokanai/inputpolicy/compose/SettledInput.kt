@@ -37,7 +37,7 @@ class SettledInput internal constructor() {
 }
 
 /**
- * [key]의 대상을 보이는 동안 쓰는 [SettledInput]을 만든다. [key]가 바뀌면 새로 만들어, 바뀐 대상이 처음 그려진 프레임부터 더블탭 간격 동안 입력을 버린다.
+ * [key]의 대상을 보이는 동안 쓰는 [SettledInput]을 만든다. [key]가 바뀌면 새로 만들어, 바뀐 대상을 그린 다음 프레임부터 더블탭 간격이 지날 때까지 입력을 버린다(바뀐 대상을 구성한 순간부터 버리므로, 막는 시간은 그린 프레임 + 1프레임 + 간격이다).
  * 간격은 Compose가 더블탭을 판정하는 값(`LocalViewConfiguration.doubleTapTimeoutMillis`)이다 — 시스템이 앞 탭에 이어진 두 번째 탭으로 보는 범위를 모두 막고, 그보다 늦은 탭은 별개의 입력으로 받는다.
  * @param key 보여 주는 대상의 식별자
  * @return [key]에 묶인 [SettledInput]
@@ -47,7 +47,7 @@ fun rememberSettledInput(key: Any?): SettledInput {
     // key가 바뀔 때만 새로 만든다 — 바뀐 대상은 다시 더블탭 간격을 기다려야 한다
     val input = remember(key) { SettledInput() }
     val timeoutMillis = LocalViewConfiguration.current.doubleTapTimeoutMillis
-    // input이 바뀔 때마다 다시 센다 — 대상이 처음 그려진 프레임부터 간격을 잰다
+    // input이 바뀔 때마다 다시 센다 — 효과는 대상을 구성·그린 프레임의 apply 단계에서 시작하므로, withFrameMillis는 그 프레임이 끝난 뒤의 다음 프레임에 깨어나고 간격은 그때부터 잰다
     LaunchedEffect(input) {
         withFrameMillis { }
         delay(timeoutMillis)

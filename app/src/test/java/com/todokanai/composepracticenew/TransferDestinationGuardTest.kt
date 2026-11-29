@@ -267,7 +267,7 @@ class TransferDestinationGuardTest {
         assertTrue(transferRepo.calls.isEmpty())
         assertNull(viewModel.uploadConflict.value)
         assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
-        assertNull(viewModel.uploadChecking.value)
+        assertNull(viewModel.uploadCheckId.value)
     }
 
     @Test
@@ -277,10 +277,10 @@ class TransferDestinationGuardTest {
         enterUpload()
 
         viewModel.confirmUpload()
-        assertNotNull(viewModel.uploadChecking.value)
+        assertNotNull(viewModel.uploadCheckId.value)
 
         hold.complete(Unit)
-        assertNull(viewModel.uploadChecking.value)
+        assertNull(viewModel.uploadCheckId.value)
     }
 
     @Test
@@ -290,11 +290,11 @@ class TransferDestinationGuardTest {
         enterUpload()
         viewModel.confirmUpload()
 
-        viewModel.cancelUploadCheck(viewModel.uploadChecking.value!!)
+        viewModel.cancelUploadCheck(viewModel.uploadCheckId.value!!)
         hold.complete(Unit)
 
         assertTrue(transferRepo.calls.isEmpty())
-        assertNull(viewModel.uploadChecking.value)
+        assertNull(viewModel.uploadCheckId.value)
         assertEquals(SelectionState.Receiving(SelectMode.Upload(listOf(upload))), viewModel.remoteSelection.value)
     }
 
@@ -307,8 +307,8 @@ class TransferDestinationGuardTest {
         enterUpload(other)
         viewModel.confirmUpload()
 
-        viewModel.cancelUploadCheck(viewModel.uploadChecking.value!!)
-        assertNotNull(viewModel.uploadChecking.value)
+        viewModel.cancelUploadCheck(viewModel.uploadCheckId.value!!)
+        assertNotNull(viewModel.uploadCheckId.value)
         hold.complete(Unit)
 
         assertEquals(listOf("upload /local/c.txt"), transferRepo.calls)
@@ -323,7 +323,7 @@ class TransferDestinationGuardTest {
         viewModel.confirmUpload()
         enterUpload(other)
         viewModel.confirmUpload()
-        val first = viewModel.uploadChecking.value!!
+        val first = viewModel.uploadCheckId.value!!
 
         viewModel.cancelUploadCheck(first)
         viewModel.cancelUploadCheck(first)
