@@ -1,4 +1,4 @@
-package com.todokanai.composepracticenew.viewmodel
+package com.todokanai.inputpolicy
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -11,13 +11,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [ExclusiveLauncher]가 작업을 하나만 실행하고, 처리 중에 다시 들어온 입력을 버리며, 작업이 끝나면 다시 받는지 검증하는 단위 테스트. */
+/** [ExhaustLauncher]가 작업을 하나만 실행하고, 처리 중에 다시 들어온 입력을 버리며, 작업이 끝나면 다시 받는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
-class ExclusiveLauncherTest {
+class ExhaustLauncherTest {
 
     @Test
     fun `작업이 기다리는 동안 들어온 실행은 버린다`() = runTest(UnconfinedTestDispatcher()) {
-        val launcher = ExclusiveLauncher(backgroundScope)
+        val launcher = ExhaustLauncher(backgroundScope)
         val gate = CompletableDeferred<Unit>()
         var runs = 0
 
@@ -29,7 +29,7 @@ class ExclusiveLauncherTest {
 
     @Test
     fun `작업이 끝나면 다음 실행을 받는다`() = runTest(UnconfinedTestDispatcher()) {
-        val launcher = ExclusiveLauncher(backgroundScope)
+        val launcher = ExhaustLauncher(backgroundScope)
         val gate = CompletableDeferred<Unit>()
         var runs = 0
 
@@ -45,7 +45,7 @@ class ExclusiveLauncherTest {
     fun `스코프가 이미 취소돼 본문이 실행되지 않아도 실행 중 표시를 내린다`() = runTest(UnconfinedTestDispatcher()) {
         // 테스트 스케줄러의 디스패처를 쓴다 — 취소된 코루틴도 디스패치되어야 완료되므로, 기본 디스패처면 확인 시점에 아직 끝나지 않는다
         val cancelled = CoroutineScope(Job().apply { cancel() } + UnconfinedTestDispatcher(testScheduler))
-        val launcher = ExclusiveLauncher(cancelled)
+        val launcher = ExhaustLauncher(cancelled)
         var runs = 0
 
         launcher.launch { runs++ }

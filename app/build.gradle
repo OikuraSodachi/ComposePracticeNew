@@ -71,6 +71,7 @@ dependencies {
 
     implementation project(':domain')
     implementation project(':core')
+    implementation project(':inputpolicy-compose')
     // app 코드가 data의 클래스·리소스를 컴파일 단계에서 참조하지 못하게 runtimeOnly로 둔다 — implementation으로 되돌리지 않는다(#232)
     runtimeOnly project(':data')
 

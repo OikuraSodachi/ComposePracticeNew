@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.ListingUiStateMapper
 import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
+import com.todokanai.inputpolicy.ExhaustLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -78,7 +79,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
     }
 
     /** 열기([open]의 시작 폴더 이동)를 하나만 실행하는 실행기. 이동을 기다리는 동안 들어온 열기를 거르려고 [targetFolder]와 따로 둔다. */
-    private val opening = ExclusiveLauncher(viewModelScope)
+    private val opening = ExhaustLauncher(viewModelScope)
 
     /**
      * 고르는 화면을 연다. 압축 파일이 있는 폴더로 이동해 새로 조회하고, 그 폴더를 읽을 수 있을 때만 연다(거부는 탐색 저장소가 알린다).
