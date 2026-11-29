@@ -18,6 +18,7 @@ import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
 import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
 import com.todokanai.composepracticenew.tools.PendingRequest
 import com.todokanai.composepracticenew.ui.model.StorageExit
+import com.todokanai.inputpolicy.ExhaustLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -59,7 +60,7 @@ class StorageViewModel @Inject constructor(
      * 저장소 열기 작업([openLocalStorage]의 경로 설정, [setPath]의 연결·루트 이동·마지막 연결 저장)을 하나만 실행하는 실행기. 작업이 끝나지 않았으면 `isRunning`이 true다.
      * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 값으로 따로 표시한다.
      */
-    private val opening = ExclusiveLauncher(viewModelScope)
+    private val opening = ExhaustLauncher(viewModelScope)
 
     /** 저장소를 여는 중인지. 세션이 연결 중이거나 저장소 열기 작업이 끝나지 않았으면 true이며, 이 동안 목록 입력을 막는다. */
     val isOpening: StateFlow<Boolean> = combine(connectionStateUseCase.isConnecting, opening.isRunning) { session, task -> session || task }

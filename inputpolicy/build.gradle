@@ -1,0 +1,15 @@
+plugins {
+    alias(libs.plugins.kotlin.jvm)
+}
+
+kotlin {
+    jvmToolchain(17)
+}
+
+dependencies {
+    // 공개 API가 CoroutineScope·StateFlow를 드러내므로 api로 노출한다
+    api libs.kotlinx.coroutines.core
+
+    testImplementation libs.junit
+    testImplementation libs.kotlinx.coroutines.test
+}

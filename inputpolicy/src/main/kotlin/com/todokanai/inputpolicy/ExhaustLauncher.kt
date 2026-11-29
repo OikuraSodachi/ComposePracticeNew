@@ -1,4 +1,4 @@
-package com.todokanai.composepracticenew.viewmodel
+package com.todokanai.inputpolicy
 
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -7,11 +7,11 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 화면 안의 비동기 처리를 한 번에 하나만 실행하고, 처리 중에 다시 들어온 입력은 버리는 실행기(연타 규칙, #551).
- * 먼저 들어온 입력이 이기며, 시간으로 거르지(debounce) 않는다. 화면을 떠나지 않아 back stack entry의 RESUMED 확인으로 막을 수 없는 입력에 쓴다.
+ * Exhaust 프리셋: 작업을 한 번에 하나만 실행하고, 앞 입력의 작업이 끝날 때까지 들어온 입력은 버리는 실행기(RxJS `exhaustMap`).
+ * 먼저 들어온 입력이 이기며, 시간으로 거르지(debounce) 않는다. 화면을 떠나지 않아 RESUMED 확인으로 막을 수 없는 화면 안의 비동기 처리에 쓴다.
  * @param scope 작업을 실행할 코루틴 스코프(보통 viewModelScope)
  */
-class ExclusiveLauncher(private val scope: CoroutineScope) {
+class ExhaustLauncher(private val scope: CoroutineScope) {
 
     /** [isRunning]의 원본. */
     private val _isRunning = MutableStateFlow(false)

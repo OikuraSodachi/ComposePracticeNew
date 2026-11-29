@@ -1,0 +1,33 @@
+plugins {
+    alias(libs.plugins.android.library)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+}
+
+android {
+    namespace 'com.todokanai.inputpolicy.compose'
+    compileSdk 35
+    defaultConfig {
+        minSdk 21
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlin { jvmToolchain(17) }
+    buildFeatures {
+        compose true
+    }
+}
+
+dependencies {
+    // 코루틴 프리셋(Exhaust·Latest)도 이 모듈 하나로 가져다 쓰도록 api로 노출한다
+    api project(':inputpolicy')
+
+    api platform(libs.androidx.compose.bom)
+    api libs.androidx.compose.runtime
+    // 공개 API가 LifecycleOwner를 드러내고, 클릭 시점 판정은 공식 dropUnlessResumed를 쓰므로 api로 노출한다
+    api libs.androidx.lifecycle.runtime.compose
+
+    testImplementation libs.junit
+}
