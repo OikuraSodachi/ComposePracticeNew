@@ -28,7 +28,7 @@ class LatestLauncherTest {
         }
         launcher.launch { events += "second" }
 
-        assertEquals(setOf("first cancelled", "second"), events.toSet())
+        assertEquals(listOf("first cancelled", "second"), events.sorted())
     }
 
     @Test
