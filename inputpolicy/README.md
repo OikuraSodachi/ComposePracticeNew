@@ -19,7 +19,7 @@
 | 누르면 그 UI가 닫힌다 | **Once** (`rememberOnceInput`) | 처음 것만 처리, 그 UI가 살아 있는 동안 버림 | 다이얼로그 확인 버튼 | compose |
 | 누르면 화면을 떠난다 | **DropUnlessResumed** (`LifecycleOwner.isLifecycleResumed`, 공식 `dropUnlessResumed`) | 화면이 RESUMED가 아니면(떠나는 중·백그라운드) 버림 | 화면 이동, 열기, 뒤로가기로 닫기 | compose |
 | 화면 안에서 비동기 처리를 시작한다 | **Exhaust** (`ExhaustLauncher`, RxJS `exhaustMap`) | 앞 처리가 끝날 때까지 버림(먼저 온 것이 이김) | 하위 화면 열기, 저장소 전환 | inputpolicy |
-| 값이 바뀌어 마지막 값만 맞다 | **Latest** (`LatestLauncher`, RxJS `switchMap`) | 앞 처리를 취소하고 기다리지 않고 바로 새로 시작(나중 것이 이김). 앞 처리가 멈출 때까지 잠시 함께 돌 수 있으므로, 상태는 취소를 부르는 스레드(보통 메인)에서 suspend 뒤에 쓰고, 정리 코드(finally·NonCancellable)에서 상태를 쓰지 않으며, 동시에 하나만 써야 하는 자원에는 쓰지 않는다 | 검색어 | inputpolicy |
+| 값이 바뀌어 마지막 값만 맞다 | **Latest** (`LatestLauncher`, RxJS `switchMap`) | 앞 처리를 취소하고 기다리지 않고 바로 새로 시작(나중 것이 이김). 앞 처리가 멈출 때까지 잠시 함께 돌 수 있으므로, 상태는 취소를 부르는 스레드(보통 메인)에서 취소를 확인하는 suspend 지점(코루틴 라이브러리의 suspend 함수, `withContext`) 뒤에 쓰고, 정리 코드(finally·NonCancellable)에서 상태를 쓰지 않으며, 동시에 하나만 써야 하는 자원에는 쓰지 않는다. 입력이 비거나 결과를 보일 곳이 닫히면 `cancel()`로 앞 처리만 취소한다 | 검색어 | inputpolicy |
 | 처리하면 같은 자리에 같은 버튼으로 다음 대상이 뜬다 | **Settle** (`rememberSettledInput(대상 id)`) + 처리 명령에 대상 id | 대상이 바뀐 뒤 더블탭 간격 동안 버림, 이미 처리한 대상에 대한 명령은 버림 | 차례로 묻는 충돌·질문 창, 대상이 바뀌는 진행 창의 취소 | compose |
 | 누를 때마다 결과가 나와야 한다 | **Every** (코드 없음) | 매번 처리 | 거부 알림, 새로고침 | — |
 

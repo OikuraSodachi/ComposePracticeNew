@@ -16,9 +16,9 @@ import com.todokanai.composepracticenew.ui.model.SearchStatus
 import com.todokanai.composepracticenew.ui.model.SearchUiState
 import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
+import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,8 +60,8 @@ class FileSearchViewModel @Inject constructor(
     var query by mutableStateOf("")
         private set
 
-    /** 지금 검색어의 검색. 검색어가 바뀌거나 검색을 닫으면 취소한다. */
-    private var searchJob: Job? = null
+    /** 지금 검색어의 검색(Latest 프리셋). 검색어가 바뀌거나 검색을 닫으면 취소한다. */
+    private val searching = LatestLauncher(viewModelScope)
 
     /** 검색을 연다. 이미 열려 있으면 그대로 둔다. */
     fun open() {
@@ -70,7 +70,7 @@ class FileSearchViewModel @Inject constructor(
 
     /** 검색을 닫고 진행 중인 검색과 검색어·결과를 버린다. */
     fun close() {
-        cancelSearch()
+        searching.cancel()
         query = ""
         _state.value = null
     }
@@ -82,14 +82,14 @@ class FileSearchViewModel @Inject constructor(
     fun onQueryChange(text: String) {
         if (_state.value == null) return
         query = text
-        cancelSearch()
+        searching.cancel()
         val searchQuery = SearchQuery.of(text)
         if (searchQuery == null) {
             _state.value = SearchUiState()
             return
         }
         _state.value = SearchUiState(status = SearchStatus.Searching)
-        searchJob = viewModelScope.launch {
+        searching.launch {
             delay(QUERY_DEBOUNCE_MILLIS)
             search(searchQuery)
         }
@@ -171,11 +171,5 @@ class FileSearchViewModel @Inject constructor(
         viewModelScope.launch {
             if (navigate() == NavigateResult.Navigated) close()
         }
-    }
-
-    /** 진행 중인 검색을 취소한다. */
-    private fun cancelSearch() {
-        searchJob?.cancel()
-        searchJob = null
     }
 }
