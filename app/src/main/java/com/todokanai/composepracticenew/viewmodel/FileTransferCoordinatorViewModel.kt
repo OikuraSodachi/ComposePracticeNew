@@ -74,8 +74,8 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /** 업로드 실행 전 사용자 확인을 기다리는 충돌. */
     val uploadConflict: StateFlow<PendingConflict?> = uploadConfirmation.conflict
 
-    /** 업로드 전 겹침 확인이 진행 중인지. 표시 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
-    val uploadChecking: StateFlow<Boolean> = uploadConfirmation.checking
+    /** 진행 중인 업로드 전 겹침 확인 중 가장 먼저 시작한 확인의 식별자. null이면 진행 중인 확인 없음. 표시와 멈출 확인 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
+    val uploadCheckId: StateFlow<Long?> = uploadConfirmation.frontCheckId
 
     /** 로컬 화면의 하단 원격 전환을 보일지. 연결된 원격 세션이 있을 때만 true이며, 화면에 있는 동안 연결 상태가 바뀌면 따라 바뀐다(#523·#559). */
     val remoteSwitchVisible: StateFlow<Boolean> = remoteSessionCheckUseCase.sessionPresence
@@ -199,8 +199,11 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         uploadConfirmation.confirm(waiting)
     }
 
-    /** 가장 먼저 시작한 진행 중인 업로드 전 확인을 멈추고 그 대기 목록을 돌려놓는다([UploadConfirmation.cancelFrontCheck]). */
-    fun cancelUploadCheck() = uploadConfirmation.cancelFrontCheck()
+    /**
+     * 사용자가 본 업로드 전 확인을 멈추고 그 대기 목록을 돌려놓는다. 이미 끝났거나 멈춘 확인이면 아무것도 하지 않는다([UploadConfirmation.cancelCheck]).
+     * @param checkId 멈출 확인의 식별자([uploadCheckId]가 보인 값)
+     */
+    fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
     /**
      * 연결된 원격 세션이 지금 있는지 판별한다. 원격 화면은 연결된 세션이 있을 때만 들어가므로, 하단 전환은 누른 순간 이것으로 다시 확인한다 —
@@ -235,8 +238,12 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         is SelectMode.ArchiveCopy -> false
     }
 
-    /** 대기 중인 업로드 충돌을 사용자 선택대로 처리한다. */
-    fun resolveUploadConflict(resolution: ConflictResolution) = uploadConfirmation.resolve(resolution)
+    /**
+     * 사용자가 본 업로드 충돌을 그 선택대로 처리한다. 이미 처리한 충돌이면 아무것도 하지 않는다.
+     * @param conflictId 선택한 충돌의 [PendingConflict.id]
+     * @param resolution 사용자가 고른 처리 방법
+     */
+    fun resolveUploadConflict(conflictId: Long, resolution: ConflictResolution) = uploadConfirmation.resolve(conflictId, resolution)
 
     /** items를 [remoteDestPath]에 업로드한다. */
     private fun upload(items: List<FileHolderItem>, remoteDestPath: String) {

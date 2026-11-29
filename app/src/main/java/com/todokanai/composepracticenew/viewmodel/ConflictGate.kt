@@ -23,6 +23,9 @@ class ConflictGate {
     /** 확인을 기다리는 요청들(들어온 순서). 맨 앞이 [pending]으로 보인다. */
     private val queue = ArrayDeque<Waiting>()
 
+    /** 다음에 줄에 넣을 충돌의 식별자. */
+    private var nextId = 0L
+
     /**
      * 충돌도 겹칠 수 있는 이름도 없으면 즉시 [execute]를 실행하고, 있으면 확인 대기 줄에 넣는다.
      * @param targets 작업 대상 전체 항목
@@ -43,18 +46,21 @@ class ConflictGate {
             execute(emptyList())
             return true
         }
-        queue.addLast(Waiting(PendingConflict(targets, conflicts, collisions), onCancel, execute))
+        queue.addLast(Waiting(PendingConflict(nextId++, targets, conflicts, collisions), onCancel, execute))
         showFront()
         return false
     }
 
     /**
-     * 지금 확인을 기다리는 충돌을 [resolution]대로 처리하고, 줄의 다음 요청을 보인다.
+     * 사용자가 본 충돌 [conflictId]를 [resolution]대로 처리하고, 줄의 다음 요청을 보인다.
+     * 그 충돌이 지금 확인을 기다리는 충돌이 아니면(이미 처리함) 아무것도 하지 않는다 — 연타한 두 번째 선택이 줄의 다음 충돌에 적용되지 않도록.
+     * @param conflictId 선택한 충돌의 [PendingConflict.id]
      * @param resolution 사용자가 고른 처리 방법
-     * @return 작업을 실행했으면 true, 취소했거나 대기 중인 충돌이 없으면 false
+     * @return 작업을 실행했으면 true, 취소했거나 그 충돌이 확인을 기다리고 있지 않으면 false
      */
-    fun resolve(resolution: ConflictResolution): Boolean {
-        val front = queue.removeFirstOrNull() ?: return false
+    fun resolve(conflictId: Long, resolution: ConflictResolution): Boolean {
+        if (queue.firstOrNull()?.conflict?.id != conflictId) return false
+        val front = queue.removeFirst()
         showFront()
         return when (resolution) {
             ConflictResolution.OVERWRITE -> { front.execute(emptyList()); true }

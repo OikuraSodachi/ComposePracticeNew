@@ -51,6 +51,7 @@ import com.todokanai.composepracticenew.viewmodel.MainViewModel
 import com.todokanai.composepracticenew.viewmodel.ProgressDialogViewModel
 import com.todokanai.composepracticenew.viewmodel.RemoteFileListViewModel
 import com.todokanai.inputpolicy.compose.isLifecycleResumed
+import com.todokanai.inputpolicy.compose.rememberSettledInput
 
 /**
  * 앱 전체 navigation graph를 정의하고 각 destination을 composable에 연결한다.
@@ -418,7 +419,7 @@ private fun RemoteFileListDestination(
     // remoteSelection을 추적하되 모드가 바뀔 때만 이 destination을 리컴포지션 — 선택 목록만 바뀐 경우는 무시
     val remoteSelectMode by remember(remoteSelection) { derivedStateOf { remoteSelection.value.remoteMode() } }
     val uploadConflict by coordinator.uploadConflict.collectAsStateWithLifecycle()
-    val uploadChecking by coordinator.uploadChecking.collectAsStateWithLifecycle()
+    val uploadCheckId by coordinator.uploadCheckId.collectAsStateWithLifecycle()
 
     BackHandler {
         // 이미 떠나는 중이면 버린다(#535) — 루트에서 뒤로가기를 연타하면 아래 화면까지 꺼지지 않도록
@@ -458,16 +459,20 @@ private fun RemoteFileListDestination(
         viewModel = remoteViewModel
     )
 
-    UploadCheckingDialog(checking = uploadChecking, onCancel = coordinator::cancelUploadCheck)
+    UploadCheckingDialog(checkId = uploadCheckId, onCancel = coordinator::cancelUploadCheck)
 
     uploadConflict?.let { conflict ->
+        // 충돌 id를 키로 — 앞 충돌에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 충돌에 닿지 않도록, 바뀐 충돌은 더블탭 간격 동안 탭을 버린다(Settle)
+        val settled = rememberSettledInput(conflict.id)
+        // 선택에는 이 창이 보인 충돌의 id를 넘긴다 — 창이 다음 충돌로 다시 그려지기 전에 들어온 탭이 다음 충돌에 적용되지 않도록
+        val resolve = { resolution: ConflictResolution -> settled.run { coordinator.resolveUploadConflict(conflict.id, resolution) } }
         FileConflictDialog(
             conflictingFiles = conflict.conflicts,
             collisions = conflict.collisions,
             canSkip = conflict.canSkip,
-            onOverwrite = { coordinator.resolveUploadConflict(ConflictResolution.OVERWRITE) },
-            onSkip = { coordinator.resolveUploadConflict(ConflictResolution.SKIP) },
-            onCancel = { coordinator.resolveUploadConflict(ConflictResolution.CANCEL) }
+            onOverwrite = { resolve(ConflictResolution.OVERWRITE) },
+            onSkip = { resolve(ConflictResolution.SKIP) },
+            onCancel = { resolve(ConflictResolution.CANCEL) }
         )
     }
 }

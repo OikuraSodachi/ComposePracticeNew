@@ -28,6 +28,12 @@ dependencies {
     api libs.androidx.compose.runtime
     // 공개 API가 LifecycleOwner를 드러내고, 클릭 시점 판정은 공식 dropUnlessResumed를 쓰므로 api로 노출한다
     api libs.androidx.lifecycle.runtime.compose
+    // Settle 프리셋이 Compose의 더블탭 간격(LocalViewConfiguration)을 읽는다. 공개 API에는 드러나지 않는다
+    implementation libs.androidx.compose.ui
 
     testImplementation libs.junit
+    // rememberSettledInput의 타이밍을 테스트 frame clock과 가상 시간으로 검증한다
+    testImplementation libs.kotlinx.coroutines.test
+    // 컴포지션을 돌리는 테스트는 Compose 런타임이 부르는 android.os.Trace가 필요해 Robolectric에서 실행한다
+    testImplementation libs.robolectric
 }

@@ -184,7 +184,7 @@ class TransferDestinationGuardTest {
         viewModel.confirmUpload()
 
         assertTrue(transferRepo.calls.isEmpty())
-        assertEquals(PendingConflict(listOf(upload), emptyList(), listOf(NameCollisionGroup("photos", listOf("x.jpg", "x.jpg")))), viewModel.uploadConflict.value)
+        assertEquals(PendingConflict(0, listOf(upload), emptyList(), listOf(NameCollisionGroup("photos", listOf("x.jpg", "x.jpg")))), viewModel.uploadConflict.value?.copy(id = 0))
     }
 
     @Test
@@ -194,7 +194,7 @@ class TransferDestinationGuardTest {
         enterUpload()
         viewModel.confirmUpload()
 
-        viewModel.resolveUploadConflict(ConflictResolution.OVERWRITE)
+        viewModel.resolveUploadConflict(viewModel.uploadConflict.value!!.id, ConflictResolution.OVERWRITE)
 
         assertEquals(listOf("upload /local/a.txt"), transferRepo.calls)
     }
@@ -233,7 +233,7 @@ class TransferDestinationGuardTest {
         enterUpload()
         viewModel.confirmUpload()
 
-        viewModel.resolveUploadConflict(ConflictResolution.CANCEL)
+        viewModel.resolveUploadConflict(viewModel.uploadConflict.value!!.id, ConflictResolution.CANCEL)
 
         assertEquals(SelectionState.Receiving(SelectMode.Upload(listOf(upload))), viewModel.remoteSelection.value)
         assertTrue(transferRepo.calls.isEmpty())
@@ -248,7 +248,7 @@ class TransferDestinationGuardTest {
         enterUpload(other)
         hold.complete(Unit)
 
-        viewModel.resolveUploadConflict(ConflictResolution.CANCEL)
+        viewModel.resolveUploadConflict(viewModel.uploadConflict.value!!.id, ConflictResolution.CANCEL)
 
         assertEquals(SelectionState.Receiving(SelectMode.Upload(listOf(other))), viewModel.remoteSelection.value)
         assertTrue(transferRepo.calls.isEmpty())
@@ -267,7 +267,7 @@ class TransferDestinationGuardTest {
         assertTrue(transferRepo.calls.isEmpty())
         assertNull(viewModel.uploadConflict.value)
         assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
-        assertTrue(!viewModel.uploadChecking.value)
+        assertNull(viewModel.uploadCheckId.value)
     }
 
     @Test
@@ -277,10 +277,10 @@ class TransferDestinationGuardTest {
         enterUpload()
 
         viewModel.confirmUpload()
-        assertTrue(viewModel.uploadChecking.value)
+        assertNotNull(viewModel.uploadCheckId.value)
 
         hold.complete(Unit)
-        assertTrue(!viewModel.uploadChecking.value)
+        assertNull(viewModel.uploadCheckId.value)
     }
 
     @Test
@@ -290,16 +290,16 @@ class TransferDestinationGuardTest {
         enterUpload()
         viewModel.confirmUpload()
 
-        viewModel.cancelUploadCheck()
+        viewModel.cancelUploadCheck(viewModel.uploadCheckId.value!!)
         hold.complete(Unit)
 
         assertTrue(transferRepo.calls.isEmpty())
-        assertTrue(!viewModel.uploadChecking.value)
+        assertNull(viewModel.uploadCheckId.value)
         assertEquals(SelectionState.Receiving(SelectMode.Upload(listOf(upload))), viewModel.remoteSelection.value)
     }
 
     @Test
-    fun `확인을 멈추면 가장 먼저 시작한 확인만 멈추고 다음 확인은 이어 간다`() {
+    fun `확인을 멈추면 창이 가리키는 확인만 멈추고 다음 확인은 이어 간다`() {
         remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, emptyList(), unreadableCount = 0)
         val hold = CompletableDeferred<Unit>().also { folderEntries.hold = it }
         enterUpload()
@@ -307,12 +307,45 @@ class TransferDestinationGuardTest {
         enterUpload(other)
         viewModel.confirmUpload()
 
-        viewModel.cancelUploadCheck()
-        assertTrue(viewModel.uploadChecking.value)
+        viewModel.cancelUploadCheck(viewModel.uploadCheckId.value!!)
+        assertNotNull(viewModel.uploadCheckId.value)
         hold.complete(Unit)
 
         assertEquals(listOf("upload /local/c.txt"), transferRepo.calls)
         assertEquals(SelectionState.Receiving(SelectMode.Upload(listOf(upload))), viewModel.remoteSelection.value)
+    }
+
+    @Test
+    fun `이미 멈춘 확인을 다시 멈추면 다음 확인을 멈추지 않는다`() {
+        remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, emptyList(), unreadableCount = 0)
+        val hold = CompletableDeferred<Unit>().also { folderEntries.hold = it }
+        enterUpload()
+        viewModel.confirmUpload()
+        enterUpload(other)
+        viewModel.confirmUpload()
+        val first = viewModel.uploadCheckId.value!!
+
+        viewModel.cancelUploadCheck(first)
+        viewModel.cancelUploadCheck(first)
+        hold.complete(Unit)
+
+        assertEquals(listOf("upload /local/c.txt"), transferRepo.calls)
+    }
+
+    @Test
+    fun `이미 처리한 충돌에 다시 답하면 다음 업로드의 충돌에 적용하지 않는다`() {
+        remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, listOf(domainItem("ftp://h/r/a.txt"), domainItem("ftp://h/r/c.txt")), unreadableCount = 0)
+        enterUpload()
+        viewModel.confirmUpload()
+        enterUpload(other)
+        viewModel.confirmUpload()
+        val first = viewModel.uploadConflict.value!!.id
+
+        viewModel.resolveUploadConflict(first, ConflictResolution.OVERWRITE)
+        viewModel.resolveUploadConflict(first, ConflictResolution.OVERWRITE)
+
+        assertEquals(listOf("upload /local/a.txt"), transferRepo.calls)
+        assertEquals(listOf(other), viewModel.uploadConflict.value?.targets)
     }
 
     /** 로컬 다중 선택 목록([item] 하나)을 업로드 대기 목록으로 옮긴다. */
