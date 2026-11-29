@@ -5,6 +5,22 @@
 - `inputpolicy`: 순수 Kotlin(JVM) 모듈. 코루틴 프리셋(Exhaust, Latest)이 있다.
 - `inputpolicy-compose`: Android library 모듈. Compose·Lifecycle 프리셋(Once, DropUnlessResumed, Settle)이 있다. `inputpolicy`를 `api`로 노출하므로 Android 앱은 이 모듈 하나만 가져다 쓴다.
 
+## 가져가는 법
+
+두 모듈 폴더를 복사하고 `settings.gradle`에 `include`한다. 빌드 파일은 version catalog 별칭을 쓰므로, 가져가는 프로젝트의 catalog에 같은 별칭을 두거나 빌드 파일을 그 프로젝트의 표기로 바꾼다.
+
+- 플러그인: `kotlin.jvm`(inputpolicy), `android.library`·`kotlin.android`·`kotlin.compose`(inputpolicy-compose).
+- 라이브러리: `kotlinx.coroutines.core`, `inputpolicy.compose.runtime`, `inputpolicy.compose.ui`(버전 `inputpolicyComposeRuntimeMin`·`inputpolicyComposeUiMin`), `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`.
+- Compose: `inputpolicy-compose`는 Compose BOM을 쓰지 않고 `runtime`·`ui`에 최소 버전을 직접 적는다. 가져다 쓰는 쪽에는 이 두 산출물의 하한만 넘어가고, 더 높은 버전과 나머지 Compose 산출물의 버전은 앱이 정한다(Gradle은 높은 버전을 고른다). BOM을 넘기면 `implementation`이어도 앱의 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다.
+  - `runtime` 1.6.5: 쓰는 API(`remember`·`LaunchedEffect`·`withFrameMillis`·`@Stable`)와 Compose 컴파일러(Kotlin 2.0.21)가 요구하는 최소 runtime은 1.0.0이지만, lifecycle-runtime-compose 2.8.0이 runtime 1.6.5를 요구한다.
+  - `ui` 1.0.0: `LocalViewConfiguration`·`ViewConfiguration.doubleTapTimeoutMillis`가 1.0.0에 있다.
+  - 이 모듈의 테스트는 평소 `ui` 1.0.0, `runtime` 1.7.1(이 저장소의 lifecycle 2.8.7이 요구)에서 돈다. 가장 낮은 조합(`runtime` 1.6.5, lifecycle 2.8.0, `ui` 1.0.0)으로 버전을 고정해 한 번 돌려 모두 통과했다. `ui` 1.0.0은 runtime과 다른 버전으로 섞여 돌며, 확인한 것은 테스트가 닿는 경로(`LocalViewConfiguration`)뿐이다 — Compose 그룹끼리 버전을 섞는 것은 Compose가 시험하는 조합이 아니다. Compose UI를 쓰는 앱에서는 Gradle이 `ui`를 앱의 버전으로 올린다.
+- `lifecycle-runtime-compose`는 2.8.0 이상이어야 한다(공식 `dropUnlessResumed`). 이 저장소의 앱이 쓰는 버전(앱에서 컴파일·실행): Compose 1.7.8(앱의 BOM 2025.02.00), lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17. `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
+- kotlinx-coroutines 최소 버전(쓰는 API와 의존 라이브러리의 요구로 정했고, 최소 버전에서 실행해 보지는 않았다):
+  - `inputpolicy`: 1.4.0. `MutableStateFlow.compareAndSet`·`asStateFlow`가 1.4.0-M1에서 생기고 StateFlow가 1.4.0에서 안정 API가 됐다.
+  - `inputpolicy-compose`: 1.7.3. lifecycle 2.8.0~2.8.7이 1.7.3을 요구하므로 그보다 낮출 수 없다.
+  - 테스트: kotlinx-coroutines-test 1.6.4 이상(`TestScope.backgroundScope`).
+
 ## 원칙
 
 - 시간으로 거르지(debounce·throttle) 않는다. 시간은 처리 길이와 맞지 않아, 짧으면 연타가 통과하고 길면 정상 입력이 버려진다. 막는 기준은 처리 상태(처리 중인지, 처리했는지, 화면을 떠나는 중인지)다.
@@ -18,9 +34,9 @@
 |---|---|---|---|---|
 | 누르면 그 UI가 닫힌다 | **Once** (`rememberOnceInput`) | 처음 것만 처리, 그 UI가 살아 있는 동안 버림 | 다이얼로그 확인 버튼 | compose |
 | 누르면 화면을 떠난다 | **DropUnlessResumed** (`LifecycleOwner.isLifecycleResumed`, 공식 `dropUnlessResumed`) | 화면이 RESUMED가 아니면(떠나는 중·백그라운드) 버림 | 화면 이동, 열기, 뒤로가기로 닫기 | compose |
-| 화면 안에서 비동기 처리를 시작한다 | **Exhaust** (`ExhaustLauncher`, RxJS `exhaustMap`) | 앞 처리가 끝날 때까지 버림(먼저 온 것이 이김) | 하위 화면 열기, 저장소 전환 | inputpolicy |
+| 화면 안에서 비동기 처리를 시작한다 | **Exhaust** (`ExhaustLauncher`, RxJS `exhaustMap`) | 앞 처리가 끝날 때까지 버림(먼저 온 것이 이김) | 데이터를 불러온 뒤 여는 화면 안 패널, 데이터 원본(계정 등) 전환 | inputpolicy |
 | 값이 바뀌어 마지막 값만 맞다 | **Latest** (`LatestLauncher`, RxJS `switchMap`) | 앞 처리를 취소하고 기다리지 않고 바로 새로 시작(나중 것이 이김). 앞 처리가 멈출 때까지 잠시 함께 돌 수 있으므로, 상태는 취소를 부르는 스레드(보통 메인)에서 취소를 확인하는 suspend 지점(kotlinx.coroutines의 취소 가능한 suspend 함수(`suspendCancellableCoroutine` 기반인 `delay`·`await` 등)나 다른 디스패처로 옮기는 `withContext`) 뒤에 쓰고, 정리 코드(finally·NonCancellable)에서 상태를 쓰지 않으며, 동시에 하나만 써야 하는 자원에는 쓰지 않는다. 입력이 비거나 결과를 보일 곳이 닫히면 `cancel()`로 앞 처리만 취소한다 | 검색어 | inputpolicy |
-| 처리하면 같은 자리에 같은 버튼으로 다음 대상이 뜬다 | **Settle** (`rememberSettledInput(대상 id)`) + 처리 명령에 대상 id | 대상이 바뀐 뒤 더블탭 간격 동안 버림, 이미 처리한 대상에 대한 명령은 버림 | 차례로 묻는 충돌·질문 창, 대상이 바뀌는 진행 창의 취소 | compose |
+| 처리하면 같은 자리에 같은 버튼으로 다음 대상이 뜬다 | **Settle** (`rememberSettledInput(대상 id)`) + 처리 명령에 대상 id | 대상이 바뀐 뒤 더블탭 간격 동안 버림, 이미 처리한 대상에 대한 명령은 버림 | 항목마다 차례로 묻는 확인 창, 대상이 바뀌는 진행 창의 취소 | compose |
 | 누를 때마다 결과가 나와야 한다 | **Every** (코드 없음) | 매번 처리 | 거부 알림, 새로고침 | — |
 
 ### DropUnlessResumed의 판정 시점
@@ -39,7 +55,7 @@
 
 지원 범위: 더블탭 간격보다 늦은 탭은 시스템 기준으로 별개의 입력이므로 받는다 — 새 대상을 보지 않고 습관적으로 다시 누른 탭은 막지 않는다. 입력 문을 지난 뒤에만 상태를 바꾸는 버튼에 쓴다 — Once처럼 누른 순간 소비되는 입력 문 안쪽에 두면 버린 탭이 그 버튼을 잠근다.
 
-막지 못하는 경우(플랫폼 한계): 시간은 바뀐 대상을 앱이 그린 다음 프레임부터 센다. 메인 스레드가 밀리면 구성·그리기·시간 시작이 함께 밀리므로 시간이 끝날 때 앱은 이미 새 대상을 그린 뒤다. 그러나 앱이 그린 뒤 렌더링 스레드·GPU·합성기가 더블탭 간격보다 오래 멈춰 화면 표시가 늦어지면, 화면에는 앞 대상이 보이는데 탭이 새 대상에 적용된다(예: 보지 않은 충돌이 덮어쓰기로 처리됨). 탭 순간 실제로 화면에 표시된 프레임을 앱이 알 방법이 없어(표시 시각은 `SurfaceControl.JankData`로 나중에 오고, 기기에 따라 알 수 없다) 감지할 수도 없다. 앱이 그린 내용을 추적해 넘겨도 "그렸다"까지만 보장하므로 같은 경우가 남는다. Chromium(`InputEventActivationProtector`)도 창을 보인 시각부터 더블클릭 간격을 잰다.
+막지 못하는 경우(플랫폼 한계): 시간은 바뀐 대상을 앱이 그린 다음 프레임부터 센다. 메인 스레드가 밀리면 구성·그리기·시간 시작이 함께 밀리므로 시간이 끝날 때 앱은 이미 새 대상을 그린 뒤다. 그러나 앱이 그린 뒤 렌더링 스레드·GPU·합성기가 더블탭 간격보다 오래 멈춰 화면 표시가 늦어지면, 화면에는 앞 대상이 보이는데 탭이 새 대상에 적용된다(예: 보지 않은 다음 항목이 앞 항목과 같은 답으로 처리됨). 탭 순간 실제로 화면에 표시된 프레임을 앱이 알 방법이 없어(표시 시각은 `SurfaceControl.JankData`로 나중에 오고, 기기에 따라 알 수 없다) 감지할 수도 없다. 앱이 그린 내용을 추적해 넘겨도 "그렸다"까지만 보장하므로 같은 경우가 남는다. Chromium(`InputEventActivationProtector`)도 창을 보인 시각부터 더블클릭 간격을 잰다.
 
 ## 프리셋을 쓰지 않는 입력
 
