@@ -6,7 +6,7 @@ import androidx.lifecycle.LifecycleRegistry
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [isResumed]가 RESUMED일 때만 true인지 검증하는 단위 테스트. */
+/** [isLifecycleResumed]가 RESUMED일 때만 true인지 검증하는 단위 테스트. */
 class ResumedInputTest {
 
     /** 상태를 직접 옮길 수 있는 테스트용 LifecycleOwner. */
@@ -23,7 +23,7 @@ class ResumedInputTest {
 
         val results = states.map { state ->
             owner.registry.currentState = state
-            owner.isResumed
+            owner.isLifecycleResumed
         }
 
         assertEquals(listOf(false, false, true, false), results)

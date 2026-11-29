@@ -16,16 +16,17 @@
 | 입력의 성격 | 프리셋 | 같은 입력이 또 오면 | 예 | 위치 |
 |---|---|---|---|---|
 | 누르면 그 UI가 닫힌다 | **Once** (`rememberOnceInput`) | 처음 것만 처리, 그 UI가 살아 있는 동안 버림 | 다이얼로그 확인 버튼 | compose |
-| 누르면 화면을 떠난다 | **DropUnlessResumed** (`LifecycleOwner.isResumed`, 공식 `dropUnlessResumed`) | 화면이 RESUMED가 아니면(떠나는 중·백그라운드) 버림 | 화면 이동, 열기, 뒤로가기로 닫기 | compose |
+| 누르면 화면을 떠난다 | **DropUnlessResumed** (`LifecycleOwner.isLifecycleResumed`, 공식 `dropUnlessResumed`) | 화면이 RESUMED가 아니면(떠나는 중·백그라운드) 버림 | 화면 이동, 열기, 뒤로가기로 닫기 | compose |
 | 화면 안에서 비동기 처리를 시작한다 | **Exhaust** (`ExhaustLauncher`, RxJS `exhaustMap`) | 앞 처리가 끝날 때까지 버림(먼저 온 것이 이김) | 하위 화면 열기, 저장소 전환 | inputpolicy |
-| 값이 바뀌어 마지막 값만 맞다 | **Latest** (`LatestLauncher`, `switchMap`·`collectLatest`) | 앞 처리를 취소하고 새로 시작(나중 것이 이김) | 검색어 | inputpolicy |
+| 값이 바뀌어 마지막 값만 맞다 | **Latest** (`LatestLauncher`, RxJS `switchMap`) | 앞 처리를 취소하고 기다리지 않고 바로 새로 시작(나중 것이 이김). 앞 처리가 멈출 때까지 잠시 함께 돌 수 있으므로, 상태는 메인 스레드에서 suspend 뒤에 쓰고 동시에 하나만 써야 하는 자원에는 쓰지 않는다 | 검색어 | inputpolicy |
 | 누를 때마다 결과가 나와야 한다 | **Every** (코드 없음) | 매번 처리 | 거부 알림, 새로고침 | — |
 
 ### DropUnlessResumed의 판정 시점
 
 - 클릭에서 바로 이동하면 클릭 람다를 공식 `androidx.lifecycle.compose.dropUnlessResumed`(lifecycle-runtime-compose 2.8.0+)로 감싼다.
-- 클릭과 이동 사이에 ViewModel 처리·비동기 처리가 끼면 클릭 시점 판정으로는 막지 못한다. 이동을 실행하는 지점에서 그 화면의 back stack entry로 `entry.isResumed`를 확인한다.
+- 클릭과 이동 사이에 ViewModel 처리·비동기 처리가 끼면 클릭 시점 판정으로는 막지 못한다. 이동을 실행하는 지점에서 그 화면의 back stack entry로 `entry.isLifecycleResumed`를 확인한다.
 - 화면 전환 애니메이션 동안에도 entry가 RESUMED가 아니므로 그 사이의 입력도 버려진다(다시 누르면 된다).
+- 지원 범위: 판정 대상은 이동하는 destination의 Navigation Compose back stack entry다. Fragment 전환은 트랜잭션이 나중에 실행되어 이동을 부른 직후에도 Fragment가 RESUMED로 남을 수 있으므로 범위 밖이다. 판정 이름을 `isResumed`로 두지 않은 것은 Fragment의 멤버 `isResumed`에 가려지지 않도록 하기 위해서다.
 
 ## 프리셋을 쓰지 않는 입력
 

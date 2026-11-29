@@ -10,7 +10,7 @@ import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [LatestLauncher]가 새 입력이 오면 앞 작업을 취소하고, 앞 작업의 정리가 끝난 뒤 새 작업을 시작하는지 검증하는 단위 테스트. */
+/** [LatestLauncher]가 새 입력이 오면 앞 작업을 취소하고, 앞 작업이 멈추기를 기다리지 않고 새 작업을 시작하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatestLauncherTest {
 
@@ -21,7 +21,6 @@ class LatestLauncherTest {
 
         launcher.launch {
             try {
-                events += "first"
                 awaitCancellation()
             } finally {
                 events += "first cancelled"
@@ -29,11 +28,11 @@ class LatestLauncherTest {
         }
         launcher.launch { events += "second" }
 
-        assertEquals(listOf("first", "first cancelled", "second"), events)
+        assertEquals(setOf("first cancelled", "second"), events.toSet())
     }
 
     @Test
-    fun `새 작업은 앞 작업의 정리가 끝날 때까지 시작하지 않는다`() = runTest(UnconfinedTestDispatcher()) {
+    fun `새 작업은 앞 작업이 멈추기를 기다리지 않고 시작한다`() = runTest(UnconfinedTestDispatcher()) {
         val launcher = LatestLauncher(backgroundScope)
         val cleanupGate = CompletableDeferred<Unit>()
         val events = mutableListOf<String>()
@@ -48,9 +47,9 @@ class LatestLauncherTest {
         }
         launcher.launch { events += "second" }
 
-        assertEquals(emptyList<String>(), events)
+        assertEquals(listOf("second"), events)
         cleanupGate.complete(Unit)
-        assertEquals(listOf("first cleaned up", "second"), events)
+        assertEquals(listOf("second", "first cleaned up"), events)
     }
 
     @Test

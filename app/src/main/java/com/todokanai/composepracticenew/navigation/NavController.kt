@@ -50,7 +50,7 @@ import com.todokanai.composepracticenew.viewmodel.AppNoticeViewModel
 import com.todokanai.composepracticenew.viewmodel.MainViewModel
 import com.todokanai.composepracticenew.viewmodel.ProgressDialogViewModel
 import com.todokanai.composepracticenew.viewmodel.RemoteFileListViewModel
-import com.todokanai.inputpolicy.compose.isResumed
+import com.todokanai.inputpolicy.compose.isLifecycleResumed
 
 /**
  * 앱 전체 navigation graph를 정의하고 각 destination을 composable에 연결한다.
@@ -275,7 +275,7 @@ private fun FileListDestination(
             onConfirmTransfer = coordinator::confirmLocalTransfer,
             onEnterUploadMode = onEnterUploadMode@{
                 // 이미 떠나는 중이면 업로드 모드에 다시 들어가지 않고 버린다(#535)
-                if (!entry.isResumed) return@onEnterUploadMode
+                if (!entry.isLifecycleResumed) return@onEnterUploadMode
                 // 넘길 선택이 없거나 연결된 원격 세션이 없으면(거부를 알림) 업로드 확인 단계가 아니므로 원격 화면으로 가지 않는다
                 if (!coordinator.enterUploadMode()) return@onEnterUploadMode
                 // 원격 화면이 백스택에 있으면 그리로 돌아가 중복으로 쌓지 않고, 없으면 FILE_LIST 위에 쌓는다(저장된 원격 화면이 있으면 복원) —
@@ -296,7 +296,7 @@ private fun FileListDestination(
     // 보관했다가 이 화면으로 돌아오자마자 열리지 않도록(#537). 행 클릭은 폴더 이동·선택도 맡아 클릭 시점에 버릴 수 없으므로 처리 시점에 판정한다
     for (opener in listOf(viewModel.itemOpener, searchViewModel.itemOpener)) {
         PendingRequestEffect(opener.archiveViewRequest, Lifecycle.State.CREATED, opener::onArchiveViewHandled) { path ->
-            if (entry.isResumed) navController.navigate(NavDestinations.archiveView(path))
+            if (entry.isLifecycleResumed) navController.navigate(NavDestinations.archiveView(path))
         }
     }
 
@@ -321,10 +321,10 @@ private fun FileListDestination(
             // 세션 없이 원격 화면으로 가면 그 화면이 스스로 닫히며 그래프 밖(STORAGE)까지 나가 로컬 선택·작업 모드가 사라진다
             if (!coordinator.hasRemoteSession()) return@onSwitchToRemote
             // 이미 떠나는 중이면 버린다(#535)
-            if (!entry.isResumed) return@onSwitchToRemote
+            if (!entry.isLifecycleResumed) return@onSwitchToRemote
             navController.switchListTab(NavDestinations.REMOTE_FILE_LIST)
         },
-        navigateToStorage = { if (entry.isResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
+        navigateToStorage = { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
         onExit = mainViewModel::exit,
         viewModel = viewModel,
         searchViewModel = searchViewModel
@@ -365,7 +365,7 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
             return@BackHandler
         }
         // 이미 떠나는 중이면 버린다(#535)
-        viewModel.onBackPressed { if (entry.isResumed) navController.popBackStack(NavDestinations.ARCHIVE_VIEW, true) }
+        viewModel.onBackPressed { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.ARCHIVE_VIEW, true) }
     }
 
     if (isPicking) {
@@ -383,7 +383,7 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
                 viewModel = viewModel,
                 onCopy = onCopy@{
                     // 이미 떠나는 중이면 버린다(#535). 선택을 꺼내기 전에 확인한다 — 버린 입력이 선택만 비우고 화면에 남지 않도록
-                    if (!entry.isResumed) return@onCopy
+                    if (!entry.isLifecycleResumed) return@onCopy
                     // 고른 항목이 없으면(모두 해제한 다중 선택) 넘길 것이 없으므로 화면에 남는다
                     val selection = viewModel.submitCopy() ?: return@onCopy
                     coordinator.enterArchiveCopy(selection)
@@ -422,7 +422,7 @@ private fun RemoteFileListDestination(
 
     BackHandler {
         // 이미 떠나는 중이면 버린다(#535) — 루트에서 뒤로가기를 연타하면 아래 화면까지 꺼지지 않도록
-        remoteViewModel.onBackPressed { if (entry.isResumed) navController.popBackStack() }
+        remoteViewModel.onBackPressed { if (entry.isLifecycleResumed) navController.popBackStack() }
     }
 
     RemoteFileListFrag(
@@ -438,12 +438,12 @@ private fun RemoteFileListDestination(
         onReplaceSelection = coordinator::setRemoteSelectedList,
         onSwitchToLocal = onSwitchToLocal@{
             // 이미 떠나는 중이면 버린다(#535)
-            if (!entry.isResumed) return@onSwitchToLocal
+            if (!entry.isLifecycleResumed) return@onSwitchToLocal
             navController.returnToLocalList()
         },
         onEnterDownloadMode = onEnterDownloadMode@{
             // 이미 떠나는 중이면 다운로드 모드에 다시 들어가지 않고 버린다(#535)
-            if (!entry.isResumed) return@onEnterDownloadMode
+            if (!entry.isLifecycleResumed) return@onEnterDownloadMode
             // 넘길 선택이 없으면 다운로드 확인 단계가 아니므로 로컬 화면으로 가지 않는다
             if (!coordinator.enterDownloadMode()) return@onEnterDownloadMode
             navController.returnToLocalList()
@@ -453,7 +453,7 @@ private fun RemoteFileListDestination(
         // 혼자 있던 원격 화면이면 남은 그래프 항목도 함께 꺼져 저장소로 간다.
         // RESUMED를 확인하지 않는다 — 사용자 입력이 아니라 세션이 없어진 결과이므로, 버리면 세션 없는 원격 화면이 남는다
         onNoSession = { navController.popBackStack(NavDestinations.REMOTE_FILE_LIST, true) },
-        navigateToStorage = { if (entry.isResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
+        navigateToStorage = { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
         onExit = mainViewModel::exit,
         viewModel = remoteViewModel
     )
