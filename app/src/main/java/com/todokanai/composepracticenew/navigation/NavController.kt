@@ -51,6 +51,7 @@ import com.todokanai.composepracticenew.viewmodel.MainViewModel
 import com.todokanai.composepracticenew.viewmodel.ProgressDialogViewModel
 import com.todokanai.composepracticenew.viewmodel.RemoteFileListViewModel
 import com.todokanai.inputpolicy.compose.isLifecycleResumed
+import com.todokanai.inputpolicy.compose.rememberSettledInput
 
 /**
  * 앱 전체 navigation graph를 정의하고 각 destination을 composable에 연결한다.
@@ -458,16 +459,20 @@ private fun RemoteFileListDestination(
         viewModel = remoteViewModel
     )
 
-    UploadCheckingDialog(checking = uploadChecking, onCancel = coordinator::cancelUploadCheck)
+    UploadCheckingDialog(checkId = uploadChecking, onCancel = coordinator::cancelUploadCheck)
 
     uploadConflict?.let { conflict ->
+        // 충돌 id를 키로 — 앞 충돌에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 충돌에 닿지 않도록, 바뀐 충돌은 더블탭 간격 동안 탭을 버린다(Settle)
+        val settled = rememberSettledInput(conflict.id)
+        // 선택에는 이 창이 보인 충돌의 id를 넘긴다 — 창이 다음 충돌로 다시 그려지기 전에 들어온 탭이 다음 충돌에 적용되지 않도록
+        val resolve = { resolution: ConflictResolution -> settled.run { coordinator.resolveUploadConflict(conflict.id, resolution) } }
         FileConflictDialog(
             conflictingFiles = conflict.conflicts,
             collisions = conflict.collisions,
             canSkip = conflict.canSkip,
-            onOverwrite = { coordinator.resolveUploadConflict(ConflictResolution.OVERWRITE) },
-            onSkip = { coordinator.resolveUploadConflict(ConflictResolution.SKIP) },
-            onCancel = { coordinator.resolveUploadConflict(ConflictResolution.CANCEL) }
+            onOverwrite = { resolve(ConflictResolution.OVERWRITE) },
+            onSkip = { resolve(ConflictResolution.SKIP) },
+            onCancel = { resolve(ConflictResolution.CANCEL) }
         )
     }
 }

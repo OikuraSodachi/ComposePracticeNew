@@ -37,7 +37,7 @@ class ConflictGateTest {
         val executed = request(targets, listOf(targets[0]))
 
         assertFalse(executed)
-        assertEquals(PendingConflict(targets, listOf(targets[0]), emptyList()), gate.pending.value)
+        assertEquals(PendingConflict(0, targets, listOf(targets[0]), emptyList()), pendingIgnoringId())
         assertTrue(executions.isEmpty())
     }
 
@@ -48,7 +48,7 @@ class ConflictGateTest {
         val executed = request(targets, emptyList(), collisions)
 
         assertFalse(executed)
-        assertEquals(PendingConflict(targets, emptyList(), collisions), gate.pending.value)
+        assertEquals(PendingConflict(0, targets, emptyList(), collisions), pendingIgnoringId())
         assertTrue(executions.isEmpty())
     }
 
@@ -56,7 +56,7 @@ class ConflictGateTest {
     fun `덮어쓰기를 고르면 건너뛸 항목 없이 실행한다`() {
         request(targets, listOf(targets[0]))
 
-        assertTrue(gate.resolve(ConflictResolution.OVERWRITE))
+        assertTrue(gate.resolve(pendingId(), ConflictResolution.OVERWRITE))
         assertEquals(listOf(emptyList<FileHolderItem>()), executions)
         assertNull(gate.pending.value)
     }
@@ -65,7 +65,7 @@ class ConflictGateTest {
     fun `건너뛰기를 고르면 충돌 항목을 건너뛰고 실행한다`() {
         request(targets, listOf(targets[0]))
 
-        assertTrue(gate.resolve(ConflictResolution.SKIP))
+        assertTrue(gate.resolve(pendingId(), ConflictResolution.SKIP))
         assertEquals(listOf(listOf(targets[0])), executions)
         assertNull(gate.pending.value)
     }
@@ -74,7 +74,7 @@ class ConflictGateTest {
     fun `취소하면 실행하지 않고 취소 함수를 부른 뒤 확인 대기를 끝낸다`() {
         request(targets, listOf(targets[0]))
 
-        assertFalse(gate.resolve(ConflictResolution.CANCEL))
+        assertFalse(gate.resolve(pendingId(), ConflictResolution.CANCEL))
         assertTrue(executions.isEmpty())
         assertEquals(1, cancels)
         assertNull(gate.pending.value)
@@ -86,12 +86,12 @@ class ConflictGateTest {
         request(targets, listOf(targets[0]))
 
         assertFalse(request(later, later))
-        assertEquals(PendingConflict(targets, listOf(targets[0]), emptyList()), gate.pending.value)
+        assertEquals(PendingConflict(0, targets, listOf(targets[0]), emptyList()), pendingIgnoringId())
 
-        gate.resolve(ConflictResolution.OVERWRITE)
-        assertEquals(PendingConflict(later, later, emptyList()), gate.pending.value)
+        gate.resolve(pendingId(), ConflictResolution.OVERWRITE)
+        assertEquals(PendingConflict(0, later, later, emptyList()), pendingIgnoringId())
 
-        gate.resolve(ConflictResolution.SKIP)
+        gate.resolve(pendingId(), ConflictResolution.SKIP)
         assertEquals(listOf(emptyList(), later), executions)
         assertNull(gate.pending.value)
     }
@@ -107,6 +107,39 @@ class ConflictGateTest {
         assertTrue(executions.isEmpty())
         assertEquals(0, cancels)
     }
+
+    @Test
+    fun `이미 처리한 충돌에 대한 선택은 줄의 다음 충돌에 적용하지 않는다`() {
+        val later = listOf(item("c.txt"))
+        request(targets, listOf(targets[0]))
+        request(later, later)
+        val first = pendingId()
+
+        assertTrue(gate.resolve(first, ConflictResolution.OVERWRITE))
+        assertFalse(gate.resolve(first, ConflictResolution.OVERWRITE))
+
+        assertEquals(listOf(emptyList<FileHolderItem>()), executions)
+        assertEquals(PendingConflict(0, later, later, emptyList()), pendingIgnoringId())
+    }
+
+    @Test
+    fun `내용이 같은 충돌도 따로 구분한다`() {
+        request(targets, listOf(targets[0]))
+        request(targets, listOf(targets[0]))
+        val first = pendingId()
+
+        gate.resolve(first, ConflictResolution.CANCEL)
+
+        assertFalse(gate.resolve(first, ConflictResolution.CANCEL))
+        assertEquals(1, cancels)
+        assertTrue(pendingId() != first)
+    }
+
+    /** 지금 확인을 기다리는 충돌의 식별자. */
+    private fun pendingId(): Long = gate.pending.value!!.id
+
+    /** 지금 확인을 기다리는 충돌을 식별자를 뺀 내용으로 비교하도록 식별자를 0으로 바꾼다. */
+    private fun pendingIgnoringId(): PendingConflict? = gate.pending.value?.copy(id = 0)
 
     /** 실행·취소를 기록하는 함수로 게이트에 요청한다. */
     private fun request(targets: List<FileHolderItem>, conflicts: List<FileHolderItem>, collisions: List<NameCollisionGroup> = emptyList()) =
