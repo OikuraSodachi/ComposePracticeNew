@@ -269,8 +269,8 @@ private fun FileListDestination(
     val localSelectMode by remember(localSelection) { derivedStateOf { localSelection.value.localMode() } }
     // 선택 요약도 State 객체만 보관 — 값은 다이얼로그 호스트에서만 읽어, 계산 결과가 올 때 이 destination 전체가 리컴포지션되지 않도록
     val selectionSummary = infoViewModel.summary.collectAsStateWithLifecycle()
-    /** 하단 원격 전환을 누를 수 있는지. 연결 상태가 바뀔 때만 값이 바뀐다. */
-    val remoteSwitchEnabled by coordinator.remoteSwitchEnabled.collectAsStateWithLifecycle()
+    /** 하단 원격 전환을 보일지. 연결 상태가 바뀔 때만 값이 바뀐다. */
+    val remoteSwitchVisible by coordinator.remoteSwitchVisible.collectAsStateWithLifecycle()
 
     /** 선택 항목 정보 다이얼로그의 표시 값과 콜백 묶음. */
     // infoViewModel·selectionSummary를 키로 — 리컴포지션마다 새 묶음을 만들어 FileListFrag의 건너뛰기가 깨지지 않도록 이 둘이 같은 동안 유지한다
@@ -328,9 +328,9 @@ private fun FileListDestination(
         removeFromList = coordinator::removeFromLocalList,
         onReplaceSelection = coordinator::setLocalSelectedList,
         childCountsFor = childCountViewModel::countsFor,
-        remoteSwitchEnabled = remoteSwitchEnabled,
+        remoteSwitchVisible = remoteSwitchVisible,
         onSwitchToRemote = onSwitchToRemote@{
-            // 버튼은 세션이 있을 때만 눌리지만, 비활성이 화면에 반영되기 전에 끊긴 뒤 누른 경우에도 아무것도 하지 않는다(#523) —
+            // 버튼은 세션이 있을 때만 보이지만, 사라짐이 화면에 반영되기 전에 끊긴 뒤 누른 경우에도 아무것도 하지 않는다(#523) —
             // 세션 없이 원격 화면으로 가면 그 화면이 스스로 닫히며 그래프 밖(STORAGE)까지 나가 로컬 선택·작업 모드가 사라진다
             if (!coordinator.hasRemoteSession()) return@onSwitchToRemote
             // 이미 떠나는 중이면 버린다(#535)
