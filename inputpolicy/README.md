@@ -10,9 +10,13 @@
 두 모듈 폴더를 복사하고 `settings.gradle`에 `include`한다. 빌드 파일은 version catalog 별칭을 쓰므로, 가져가는 프로젝트의 catalog에 같은 별칭을 두거나 빌드 파일을 그 프로젝트의 표기로 바꾼다.
 
 - 플러그인: `kotlin.jvm`(inputpolicy), `android.library`·`kotlin.android`·`kotlin.compose`(inputpolicy-compose).
-- 라이브러리: `kotlinx.coroutines.core`, `androidx.compose.bom`, `androidx.compose.runtime`, `androidx.compose.ui`, `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`.
-- Compose 버전은 가져다 쓰는 쪽이 정한다: `inputpolicy-compose`는 Compose BOM을 자기 버전 해석에만 쓰고 노출하지 않으므로, 앱에 Compose BOM(또는 Compose 산출물의 버전)이 있어야 `runtime`·`ui`의 버전이 정해진다.
-- `lifecycle-runtime-compose`는 2.8.0 이상이어야 한다(공식 `dropUnlessResumed`). 이 저장소에서 검증한 버전: Compose BOM 2025.02.00, lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17. `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
+- 라이브러리: `kotlinx.coroutines.core`, `inputpolicy.compose.runtime`, `inputpolicy.compose.ui`(버전 `inputpolicyComposeMin`), `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`.
+- Compose: `inputpolicy-compose`는 Compose BOM을 쓰지 않고 `runtime`·`ui`에 최소 버전(1.7.8)을 직접 적는다. 가져다 쓰는 쪽에는 이 두 산출물의 하한만 넘어가고, 더 높은 버전과 나머지 Compose 산출물의 버전은 앱이 정한다(Gradle은 높은 버전을 고른다). BOM을 넘기면 `implementation`이어도 앱의 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다. 1.7.8은 이 저장소에서 검증한 값이며 그보다 낮은 버전은 검증하지 않았다.
+- `lifecycle-runtime-compose`는 2.8.0 이상이어야 한다(공식 `dropUnlessResumed`). 이 저장소에서 검증한 버전: Compose 1.7.8(앱의 BOM 2025.02.00), lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17. `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
+- kotlinx-coroutines 최소 버전(쓰는 API와 의존 라이브러리의 요구로 정했고, 최소 버전에서 실행해 보지는 않았다):
+  - `inputpolicy`: 1.4.0. `MutableStateFlow.compareAndSet`·`asStateFlow`가 1.4.0-M1에서 생기고 StateFlow가 1.4.0에서 안정 API가 됐으며, Latest가 기대는 "취소된 뒤 재개하지 않는다"(취소된 continuation의 재개 거부, #1813)도 1.4.0-M1부터다.
+  - `inputpolicy-compose`: 1.7.3. Compose 1.7.8(`runtime`·`ui`)과 lifecycle 2.8.0~2.8.7이 1.7.3을 요구하므로 그보다 낮출 수 없다.
+  - 테스트: kotlinx-coroutines-test 1.6.4 이상(`TestScope.backgroundScope`).
 
 ## 원칙
 

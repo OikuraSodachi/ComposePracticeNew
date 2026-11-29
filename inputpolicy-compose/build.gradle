@@ -24,13 +24,12 @@ dependencies {
     // 코루틴 프리셋(Exhaust·Latest)도 이 모듈 하나로 가져다 쓰도록 api로 노출한다
     api project(':inputpolicy')
 
-    // BOM은 이 모듈의 버전 해석에만 쓴다 — api로 노출하면 가져다 쓰는 프로젝트의 Compose 버전까지 맞춰 버린다. 그래서 가져다 쓰는 쪽이 Compose 버전을 정한다(README의 가져가는 법)
-    implementation platform(libs.androidx.compose.bom)
-    api libs.androidx.compose.runtime
+    // Compose BOM을 쓰지 않고 최소 버전을 직접 적는다 — BOM은 implementation이어도 가져다 쓰는 쪽 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다
+    api libs.inputpolicy.compose.runtime
     // 공개 API가 LifecycleOwner를 드러내고, 클릭 시점 판정은 공식 dropUnlessResumed를 쓰므로 api로 노출한다
     api libs.androidx.lifecycle.runtime.compose
     // Settle 프리셋이 Compose의 더블탭 간격(LocalViewConfiguration)을 읽는다. 공개 API에는 드러나지 않는다
-    implementation libs.androidx.compose.ui
+    implementation libs.inputpolicy.compose.ui
 
     testImplementation libs.junit
     // rememberSettledInput의 타이밍을 테스트 frame clock과 가상 시간으로 검증한다

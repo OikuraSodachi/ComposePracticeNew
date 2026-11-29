@@ -11,6 +11,8 @@ lifecycleRuntimeCompose = "2.8.7"
 
 activityCompose = "1.9.3"
 composeBom = "2025.02.00"
+# inputpolicy-compose가 요구하는 Compose 최소 버전. BOM 대신 버전을 직접 적어, 가져다 쓰는 쪽에는 이 모듈이 쓰는 runtime·ui의 하한만 넘긴다
+inputpolicyComposeMin = "1.7.8"
 hiltNavigationCompose = "1.2.0"
 navigationCompose = "2.8.9"
 coil = "2.1.0"
@@ -38,6 +40,8 @@ androidx-activity-compose = { group = "androidx.activity", name = "activity-comp
 androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
 androidx-compose-runtime = { group = "androidx.compose.runtime", name = "runtime" }
 androidx-compose-ui = { group = "androidx.compose.ui", name = "ui" }
+inputpolicy-compose-runtime = { group = "androidx.compose.runtime", name = "runtime", version.ref = "inputpolicyComposeMin" }
+inputpolicy-compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "inputpolicyComposeMin" }
 androidx-compose-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
 androidx-compose-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
 androidx-compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
