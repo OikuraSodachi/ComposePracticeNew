@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 /**
  * Once 프리셋: 처음 입력만 처리하고, 이 객체가 살아 있는 동안 다시 받지 않는 입력 문.
  * 누르면 그 UI가 닫히는 확인 버튼처럼, 닫히기(dispose) 전의 연타로 처리가 중복 실행되면 안 되는 입력에 쓴다. 다시 받으려면 새 인스턴스를 만든다.
+ * 메인(컴포지션) 스레드에서만 부른다 — 확인과 표시가 원자적이지 않아, 여러 스레드에서 부르면 처리가 두 번 실행될 수 있다(스레드 안전한 프리셋은 ExhaustLauncher·LatestLauncher).
  * [Stable]인 이유: 컴파일러는 private var 때문에 불안정으로 추론하지만, 상태를 공개하지 않고(공개 프로퍼티도, 상태를 돌려주는 공개 함수도 없다) equals가 인스턴스 동일성이라 Stable 계약을 지킨다 — strong skipping을 켜지 않은 프로젝트에서도 파라미터로 넘길 때 리컴포지션을 건너뛰도록. 상태를 공개하는 API를 더하려면 그 상태를 snapshot State로 되돌린다.
  */
 @Stable

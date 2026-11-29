@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /** [isLifecycleResumed]가 RESUMED일 때만 true인지 검증하는 단위 테스트. */
-class ResumedInputTest {
+class LifecycleResumedTest {
 
     /** 상태를 직접 옮길 수 있는 테스트용 LifecycleOwner. */
     private class TestOwner : LifecycleOwner {

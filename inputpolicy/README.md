@@ -5,6 +5,15 @@
 - `inputpolicy`: 순수 Kotlin(JVM) 모듈. 코루틴 프리셋(Exhaust, Latest)이 있다.
 - `inputpolicy-compose`: Android library 모듈. Compose·Lifecycle 프리셋(Once, DropUnlessResumed, Settle)이 있다. `inputpolicy`를 `api`로 노출하므로 Android 앱은 이 모듈 하나만 가져다 쓴다.
 
+## 가져가는 법
+
+두 모듈 폴더를 복사하고 `settings.gradle`에 `include`한다. 빌드 파일은 version catalog 별칭을 쓰므로, 가져가는 프로젝트의 catalog에 같은 별칭을 두거나 빌드 파일을 그 프로젝트의 표기로 바꾼다.
+
+- 플러그인: `kotlin.jvm`(inputpolicy), `android.library`·`kotlin.android`·`kotlin.compose`(inputpolicy-compose).
+- 라이브러리: `kotlinx.coroutines.core`, `androidx.compose.bom`, `androidx.compose.runtime`, `androidx.compose.ui`, `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`.
+- Compose 버전은 가져다 쓰는 쪽이 정한다: `inputpolicy-compose`는 Compose BOM을 자기 버전 해석에만 쓰고 노출하지 않으므로, 앱에 Compose BOM(또는 Compose 산출물의 버전)이 있어야 `runtime`·`ui`의 버전이 정해진다.
+- `lifecycle-runtime-compose`는 2.8.0 이상이어야 한다(공식 `dropUnlessResumed`). 이 저장소에서 검증한 버전: Compose BOM 2025.02.00, lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17. `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
+
 ## 원칙
 
 - 시간으로 거르지(debounce·throttle) 않는다. 시간은 처리 길이와 맞지 않아, 짧으면 연타가 통과하고 길면 정상 입력이 버려진다. 막는 기준은 처리 상태(처리 중인지, 처리했는지, 화면을 떠나는 중인지)다.
@@ -18,9 +27,9 @@
 |---|---|---|---|---|
 | 누르면 그 UI가 닫힌다 | **Once** (`rememberOnceInput`) | 처음 것만 처리, 그 UI가 살아 있는 동안 버림 | 다이얼로그 확인 버튼 | compose |
 | 누르면 화면을 떠난다 | **DropUnlessResumed** (`LifecycleOwner.isLifecycleResumed`, 공식 `dropUnlessResumed`) | 화면이 RESUMED가 아니면(떠나는 중·백그라운드) 버림 | 화면 이동, 열기, 뒤로가기로 닫기 | compose |
-| 화면 안에서 비동기 처리를 시작한다 | **Exhaust** (`ExhaustLauncher`, RxJS `exhaustMap`) | 앞 처리가 끝날 때까지 버림(먼저 온 것이 이김) | 하위 화면 열기, 저장소 전환 | inputpolicy |
+| 화면 안에서 비동기 처리를 시작한다 | **Exhaust** (`ExhaustLauncher`, RxJS `exhaustMap`) | 앞 처리가 끝날 때까지 버림(먼저 온 것이 이김) | 데이터를 불러온 뒤 여는 화면 안 패널, 데이터 원본(계정 등) 전환 | inputpolicy |
 | 값이 바뀌어 마지막 값만 맞다 | **Latest** (`LatestLauncher`, RxJS `switchMap`) | 앞 처리를 취소하고 기다리지 않고 바로 새로 시작(나중 것이 이김). 앞 처리가 멈출 때까지 잠시 함께 돌 수 있으므로, 상태는 취소를 부르는 스레드(보통 메인)에서 취소를 확인하는 suspend 지점(kotlinx.coroutines의 취소 가능한 suspend 함수(`suspendCancellableCoroutine` 기반인 `delay`·`await` 등)나 다른 디스패처로 옮기는 `withContext`) 뒤에 쓰고, 정리 코드(finally·NonCancellable)에서 상태를 쓰지 않으며, 동시에 하나만 써야 하는 자원에는 쓰지 않는다. 입력이 비거나 결과를 보일 곳이 닫히면 `cancel()`로 앞 처리만 취소한다 | 검색어 | inputpolicy |
-| 처리하면 같은 자리에 같은 버튼으로 다음 대상이 뜬다 | **Settle** (`rememberSettledInput(대상 id)`) + 처리 명령에 대상 id | 대상이 바뀐 뒤 더블탭 간격 동안 버림, 이미 처리한 대상에 대한 명령은 버림 | 차례로 묻는 충돌·질문 창, 대상이 바뀌는 진행 창의 취소 | compose |
+| 처리하면 같은 자리에 같은 버튼으로 다음 대상이 뜬다 | **Settle** (`rememberSettledInput(대상 id)`) + 처리 명령에 대상 id | 대상이 바뀐 뒤 더블탭 간격 동안 버림, 이미 처리한 대상에 대한 명령은 버림 | 항목마다 차례로 묻는 확인 창, 대상이 바뀌는 진행 창의 취소 | compose |
 | 누를 때마다 결과가 나와야 한다 | **Every** (코드 없음) | 매번 처리 | 거부 알림, 새로고침 | — |
 
 ### DropUnlessResumed의 판정 시점
@@ -39,7 +48,7 @@
 
 지원 범위: 더블탭 간격보다 늦은 탭은 시스템 기준으로 별개의 입력이므로 받는다 — 새 대상을 보지 않고 습관적으로 다시 누른 탭은 막지 않는다. 입력 문을 지난 뒤에만 상태를 바꾸는 버튼에 쓴다 — Once처럼 누른 순간 소비되는 입력 문 안쪽에 두면 버린 탭이 그 버튼을 잠근다.
 
-막지 못하는 경우(플랫폼 한계): 시간은 바뀐 대상을 앱이 그린 다음 프레임부터 센다. 메인 스레드가 밀리면 구성·그리기·시간 시작이 함께 밀리므로 시간이 끝날 때 앱은 이미 새 대상을 그린 뒤다. 그러나 앱이 그린 뒤 렌더링 스레드·GPU·합성기가 더블탭 간격보다 오래 멈춰 화면 표시가 늦어지면, 화면에는 앞 대상이 보이는데 탭이 새 대상에 적용된다(예: 보지 않은 충돌이 덮어쓰기로 처리됨). 탭 순간 실제로 화면에 표시된 프레임을 앱이 알 방법이 없어(표시 시각은 `SurfaceControl.JankData`로 나중에 오고, 기기에 따라 알 수 없다) 감지할 수도 없다. 앱이 그린 내용을 추적해 넘겨도 "그렸다"까지만 보장하므로 같은 경우가 남는다. Chromium(`InputEventActivationProtector`)도 창을 보인 시각부터 더블클릭 간격을 잰다.
+막지 못하는 경우(플랫폼 한계): 시간은 바뀐 대상을 앱이 그린 다음 프레임부터 센다. 메인 스레드가 밀리면 구성·그리기·시간 시작이 함께 밀리므로 시간이 끝날 때 앱은 이미 새 대상을 그린 뒤다. 그러나 앱이 그린 뒤 렌더링 스레드·GPU·합성기가 더블탭 간격보다 오래 멈춰 화면 표시가 늦어지면, 화면에는 앞 대상이 보이는데 탭이 새 대상에 적용된다(예: 보지 않은 다음 항목이 앞 항목과 같은 답으로 처리됨). 탭 순간 실제로 화면에 표시된 프레임을 앱이 알 방법이 없어(표시 시각은 `SurfaceControl.JankData`로 나중에 오고, 기기에 따라 알 수 없다) 감지할 수도 없다. 앱이 그린 내용을 추적해 넘겨도 "그렸다"까지만 보장하므로 같은 경우가 남는다. Chromium(`InputEventActivationProtector`)도 창을 보인 시각부터 더블클릭 간격을 잰다.
 
 ## 프리셋을 쓰지 않는 입력
 
