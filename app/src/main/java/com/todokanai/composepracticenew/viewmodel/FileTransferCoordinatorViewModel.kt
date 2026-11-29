@@ -77,7 +77,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /** 업로드 전 겹침 확인이 진행 중인지. 표시 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
     val uploadChecking: StateFlow<Boolean> = uploadConfirmation.checking
 
-    /** 로컬 화면의 하단 원격 전환을 보일지. 연결된 원격 세션이 있을 때만 true이며, 화면에 있는 동안 연결 상태가 바뀌면 따라 바뀐다(#523). */
+    /** 로컬 화면의 하단 원격 전환을 보일지. 연결된 원격 세션이 있을 때만 true이며, 화면에 있는 동안 연결 상태가 바뀌면 따라 바뀐다(#523·#559). */
     val remoteSwitchVisible: StateFlow<Boolean> = remoteSessionCheckUseCase.sessionPresence
         .stateIn(viewModelScope, SharingStarted.Eagerly, remoteSessionCheckUseCase.hasSession())
 
