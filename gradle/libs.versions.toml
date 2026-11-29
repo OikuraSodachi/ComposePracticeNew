@@ -11,7 +11,7 @@ lifecycleRuntimeCompose = "2.8.7"
 
 activityCompose = "1.9.3"
 composeBom = "2025.02.00"
-# inputpolicy-compose가 요구하는 Compose 최소 버전. BOM 대신 버전을 직접 적어, 가져다 쓰는 쪽에는 이 모듈이 쓰는 runtime·ui의 하한만 넘긴다
+# inputpolicy-compose의 Compose 하한. 이 저장소에서 검증한 버전이며, 이보다 낮은 버전은 검증하지 않았다(실제로 요구되는 최소 버전은 아니다). BOM 대신 버전을 직접 적어, 가져다 쓰는 쪽에는 이 모듈이 쓰는 runtime·ui의 하한만 넘긴다
 inputpolicyComposeMin = "1.7.8"
 hiltNavigationCompose = "1.2.0"
 navigationCompose = "2.8.9"
