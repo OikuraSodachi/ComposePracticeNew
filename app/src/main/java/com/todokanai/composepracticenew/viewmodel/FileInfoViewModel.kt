@@ -46,7 +46,6 @@ class FileInfoViewModel @Inject constructor(
      * @param items 정보를 표시할 선택 항목 목록
      */
     fun show(items: List<FileHolderItem>) {
-        loading.cancel()
         _summary.value = SelectionSummary.loading(items, locationOf = { fileInfoUseCase.locationOf(it.toDomain()) })
         loading.launch {
             coroutineScope {

@@ -233,7 +233,6 @@ class ArchiveViewViewModel @Inject constructor(
      * 다중 선택을 끝낸다 — 선택은 읽은 목록의 키로 들고 있어, 새로 읽은 목록에서는 같은 키가 다른 항목을 가리킬 수 있다.
      */
     private fun load() {
-        loading.cancel()
         selection.value = ArchiveSelection.None
         listing.value = ArchiveListing.Loading
         loading.launch {

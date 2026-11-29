@@ -26,7 +26,7 @@ import kotlin.concurrent.thread
 class LatestLauncherTest {
 
     @Test
-    fun `새 실행은 진행 중인 앞 작업을 취소한 뒤 실행된다`() = runTest(UnconfinedTestDispatcher()) {
+    fun `새 실행은 진행 중인 앞 작업에 취소를 요청한 뒤 시작된다`() = runTest(UnconfinedTestDispatcher()) {
         val launcher = LatestLauncher(backgroundScope)
         val events = mutableListOf<String>()
 
@@ -39,6 +39,7 @@ class LatestLauncherTest {
         }
         launcher.launch { events += "second" }
 
+        // Unconfined는 취소된 앞 작업의 finally를 cancel() 안에서 바로 돌리므로, 이 순서는 취소 요청이 시작보다 먼저임을 보인다
         assertEquals(listOf("first cancelled", "second"), events)
     }
 
@@ -118,6 +119,8 @@ class LatestLauncherTest {
         assertEquals(1, runs)
     }
 
+    // 검증 범위: 동시 실행에서 앞 작업의 취소가 빠지지 않는지만 본다. 등록과 앞 작업 꺼내기의 원자성(getAndSet)은 경쟁 구간이 몇 명령어뿐이라
+    // 테스트로는 확률적으로만 잡히므로 코드 리뷰로 보장한다
     @Test
     fun `여러 스레드에서 동시에 실행해도 하나만 살아남는다`() {
         val scopeJob = Job()
