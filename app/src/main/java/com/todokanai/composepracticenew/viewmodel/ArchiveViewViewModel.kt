@@ -20,11 +20,11 @@ import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveViewUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
+import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -105,8 +105,8 @@ class ArchiveViewViewModel @Inject constructor(
     /** 화면 닫기 요청을 처리했다고 알린다. */
     fun onCloseHandled() = pendingClose.consume(Unit)
 
-    /** 진행 중인 목록 읽기. 다시 시도하면 앞의 것을 끝낸다. */
-    private var loadJob: Job? = null
+    /** 진행 중인 목록 읽기(Latest 프리셋). 다시 시도하면 앞의 것을 끝낸다. */
+    private val loading = LatestLauncher(viewModelScope)
 
     /** 목록 읽기가 비밀번호를 묻는 통로. 답을 받을 때까지 기다리고, 취소하면 읽기를 끝낸다. */
     private val askPassword = ArchivePasswordProvider { archiveName, prompt ->
@@ -233,10 +233,9 @@ class ArchiveViewViewModel @Inject constructor(
      * 다중 선택을 끝낸다 — 선택은 읽은 목록의 키로 들고 있어, 새로 읽은 목록에서는 같은 키가 다른 항목을 가리킬 수 있다.
      */
     private fun load() {
-        loadJob?.cancel()
         selection.value = ArchiveSelection.None
         listing.value = ArchiveListing.Loading
-        loadJob = viewModelScope.launch {
+        loading.launch {
             listing.value = when (val result = archiveViewUseCase.contentsOf(archivePath, askPassword)) {
                 is IoResult.Success -> ArchiveListing.Loaded(result.value).also { keepFolderIn(it.contents.root) }
                 is IoResult.Failure -> ArchiveListing.Failed(result)
