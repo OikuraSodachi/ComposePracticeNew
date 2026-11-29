@@ -179,7 +179,7 @@ fun RemoteFileListFrag(
 
         StorageSwitchBar(
             isRemote = true,
-            remoteEnabled = true,
+            remoteVisible = true,
             onSwitchToLocal = onSwitchToLocal,
             onSwitchToRemote = {}
         )

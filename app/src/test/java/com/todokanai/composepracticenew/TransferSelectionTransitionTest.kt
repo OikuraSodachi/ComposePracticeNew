@@ -218,24 +218,24 @@ class TransferSelectionTransitionTest {
     }
 
     @Test
-    fun `하단 원격 전환은 연결 상태를 따라 세션이 있을 때만 누를 수 있다`() {
-        assertTrue(viewModel.remoteSwitchEnabled.value)
+    fun `하단 원격 전환은 연결 상태를 따라 세션이 있을 때만 보인다`() {
+        assertTrue(viewModel.remoteSwitchVisible.value)
 
         connection.connectionState.value = RemoteConnectionState.Lost
-        assertFalse(viewModel.remoteSwitchEnabled.value)
+        assertFalse(viewModel.remoteSwitchVisible.value)
 
         connection.connectionState.value = RemoteConnectionState.Connected("nas")
-        assertTrue(viewModel.remoteSwitchEnabled.value)
+        assertTrue(viewModel.remoteSwitchVisible.value)
 
         connection.connectionState.value = RemoteConnectionState.Disconnected
-        assertFalse(viewModel.remoteSwitchEnabled.value)
+        assertFalse(viewModel.remoteSwitchVisible.value)
     }
 
     @Test
-    fun `연결이 없을 때 만들어진 화면은 하단 원격 전환을 처음부터 누를 수 없다`() {
+    fun `연결이 없을 때 만들어진 화면은 하단 원격 전환을 처음부터 보이지 않는다`() {
         connection.connectionState.value = RemoteConnectionState.Disconnected
 
-        assertFalse(createViewModel().remoteSwitchEnabled.value)
+        assertFalse(createViewModel().remoteSwitchVisible.value)
     }
 
     @Test

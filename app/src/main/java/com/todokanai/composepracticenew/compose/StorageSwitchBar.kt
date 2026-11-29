@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.compose
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
@@ -10,13 +11,13 @@ import com.todokanai.composepracticenew.R
 
 /**
  * 로컬/원격 스토리지 뷰를 전환하는 탭 바. isRemote가 true이면 원격 탭이 선택된 상태로 표시된다.
- * @param remoteEnabled 원격 탭을 누를 수 있는지. false면 원격 탭이 비활성으로 보이고 누름에 반응하지 않는다(연결된 원격 세션이 없을 때, #523)
+ * @param remoteVisible 원격 탭을 보일지. false면 원격 탭을 그리지 않고 그 자리를 비워 둔다 — 로컬 탭의 크기·위치가 바뀌지 않도록(연결된 원격 세션이 없을 때, #523)
  */
 @Composable
 fun StorageSwitchBar(
     modifier: Modifier = Modifier,
     isRemote: Boolean,
-    remoteEnabled: Boolean,
+    remoteVisible: Boolean,
     onSwitchToLocal: () -> Unit,
     onSwitchToRemote: () -> Unit
 ) {
@@ -29,11 +30,15 @@ fun StorageSwitchBar(
             onClick = onSwitchToLocal,
             text = { Text(stringResource(R.string.tab_local)) }
         )
-        Tab(
-            selected = isRemote,
-            onClick = onSwitchToRemote,
-            enabled = remoteEnabled,
-            text = { Text(stringResource(R.string.tab_remote)) }
-        )
+        // 원격 탭이 없을 때도 빈 칸을 두 번째 자식으로 둔다 — TabRow는 자식 수로 폭을 나누므로
+        if (remoteVisible) {
+            Tab(
+                selected = isRemote,
+                onClick = onSwitchToRemote,
+                text = { Text(stringResource(R.string.tab_remote)) }
+            )
+        } else {
+            Box(Modifier)
+        }
     }
 }
