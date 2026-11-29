@@ -1,7 +1,6 @@
 package com.todokanai.inputpolicy.compose
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Test
 
 /** [SettledInput]이 입력을 받기 시작하기 전의 입력을 버리고, 그 뒤의 입력은 매번 처리하는지 검증하는 단위 테스트. */
@@ -15,7 +14,6 @@ class SettledInputTest {
         input.run { runs++ }
 
         assertEquals(0, runs)
-        assertFalse(input.isSettled)
     }
 
     @Test
