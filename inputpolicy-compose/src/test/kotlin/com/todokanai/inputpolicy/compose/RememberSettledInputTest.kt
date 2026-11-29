@@ -30,38 +30,37 @@ import org.robolectric.annotation.Config
 class RememberSettledInputTest {
 
     @Test
-    fun `대상을 보인 다음 프레임부터 더블탭 간격이 지나야 입력을 받는다`() = runTest {
-        val harness = Harness(this, key = 1)
-
+    fun `대상을 보인 다음 프레임부터 더블탭 간격이 지나야 입력을 받는다`() = settleTest { harness ->
         assertEquals(0, harness.tap())
+        // 다음 프레임 전에는 간격보다 오래 지나도 막는다 — 간격은 그린 다음 프레임부터 잰다
+        harness.elapse(DOUBLE_TAP_TIMEOUT + 1)
+        assertEquals(0, harness.tap())
+
         harness.frame()
-        advanceTimeBy(DOUBLE_TAP_TIMEOUT - 1)
-        runCurrent()
+        harness.elapse(DOUBLE_TAP_TIMEOUT - 1)
         assertEquals(0, harness.tap())
 
-        advanceTimeBy(2)
-        runCurrent()
+        harness.elapse(2)
         assertEquals(1, harness.tap())
-        harness.dispose()
     }
 
     @Test
-    fun `대상이 바뀌면 다시 막고 더블탭 간격이 지나야 받는다`() = runTest {
-        val harness = Harness(this, key = 1)
+    fun `대상이 바뀌면 다시 막고 더블탭 간격이 지나야 받는다`() = settleTest { harness ->
         harness.settle()
 
         harness.key.value = 2
         harness.recompose()
 
         assertEquals(0, harness.tap())
+        // 바뀐 대상을 그린 다음 프레임 전에는 간격보다 오래 지나도 막는다
+        harness.elapse(DOUBLE_TAP_TIMEOUT + 1)
+        assertEquals(0, harness.tap())
         harness.settle()
         assertEquals(1, harness.tap())
-        harness.dispose()
     }
 
     @Test
-    fun `같은 대상으로 다시 구성되면 받는 상태를 유지한다`() = runTest {
-        val harness = Harness(this, key = 1)
+    fun `같은 대상으로 다시 구성되면 받는 상태를 유지한다`() = settleTest { harness ->
         harness.settle()
         val before = harness.input
 
@@ -70,7 +69,19 @@ class RememberSettledInputTest {
 
         assertSame(before, harness.input)
         assertEquals(1, harness.tap())
-        harness.dispose()
+    }
+
+    /**
+     * 대상 1을 보인 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다.
+     * @param block 검증할 내용
+     */
+    private fun settleTest(block: (Harness) -> Unit) = runTest {
+        val harness = Harness(this, key = 1)
+        try {
+            block(harness)
+        } finally {
+            harness.dispose()
+        }
     }
 
     /**
@@ -119,11 +130,19 @@ class RememberSettledInputTest {
             frame()
         }
 
+        /**
+         * 프레임 없이 가상 시간만 [millis]만큼 진행하고 그 시간에 할 일을 실행한다.
+         * @param millis 진행할 시간(밀리초)
+         */
+        fun elapse(millis: Long) {
+            scope.advanceTimeBy(millis)
+            scope.runCurrent()
+        }
+
         /** 다음 프레임을 보내고 더블탭 간격을 지나 입력을 받게 한다. */
         fun settle() {
             frame()
-            scope.advanceTimeBy(DOUBLE_TAP_TIMEOUT + 1)
-            scope.runCurrent()
+            elapse(DOUBLE_TAP_TIMEOUT + 1)
         }
 
         /**

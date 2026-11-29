@@ -47,7 +47,7 @@ class UploadConfirmation(
     /** 진행 중인 업로드 전 겹침 확인들의 부모 Job. 원격 세션이 끊기면 이 아래의 확인을 모두 멈춘다. */
     private val checks = SupervisorJob(scope.coroutineContext[Job])
 
-    /** 진행 중인 업로드 전 겹침 확인(시작한 순서). 맨 앞이 [frontCheckId]으로 보인다. */
+    /** 진행 중인 업로드 전 겹침 확인(시작한 순서). 맨 앞이 [frontCheckId]로 보인다. */
     private val runningChecks = MutableStateFlow<List<RunningCheck>>(emptyList())
 
     /** 다음에 시작할 확인의 식별자. */
@@ -91,7 +91,7 @@ class UploadConfirmation(
      * 사용자가 본 업로드 전 확인 [checkId]를 멈추고, 확인 창에서 취소할 때와 같이 그 대기 목록을 돌려놓는다.
      * 대기 목록은 멈춘 확인이 끝나기를 기다리지 않고 여기서 돌려놓는다 — 확인의 정리 코드에서 돌려놓으면 세션 끊김으로 멈춘 확인도 끊긴 뒤에 대기를 되살린다.
      * 그 확인이 이미 끝났거나 멈췄으면 아무것도 하지 않는다 — 연타한 두 번째 취소가 다음 확인을 멈추지 않도록.
-     * @param checkId 멈출 확인의 식별자([frontCheckId]이 보인 값)
+     * @param checkId 멈출 확인의 식별자([frontCheckId]가 보인 값)
      */
     fun cancelCheck(checkId: Long) {
         val check = runningChecks.value.firstOrNull { it.id == checkId } ?: return

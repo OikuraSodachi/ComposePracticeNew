@@ -201,7 +201,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     /**
      * 사용자가 본 업로드 전 확인을 멈추고 그 대기 목록을 돌려놓는다. 이미 끝났거나 멈춘 확인이면 아무것도 하지 않는다([UploadConfirmation.cancelCheck]).
-     * @param checkId 멈출 확인의 식별자([uploadCheckId]이 보인 값)
+     * @param checkId 멈출 확인의 식별자([uploadCheckId]가 보인 값)
      */
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
