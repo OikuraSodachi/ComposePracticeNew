@@ -12,7 +12,7 @@ lifecycleRuntimeCompose = "2.8.7"
 activityCompose = "1.9.3"
 composeBom = "2025.02.00"
 # inputpolicy-compose의 Compose 하한(쓰는 API가 생긴 버전과 의존 라이브러리의 요구로 정한다). BOM 대신 버전을 직접 적어, 가져다 쓰는 쪽에는 이 모듈이 쓰는 runtime·ui의 하한만 넘긴다
-# runtime: 쓰는 API와 Compose 컴파일러(Kotlin 2.0)의 요구는 1.0.0이지만 lifecycle-runtime-compose 2.8.0이 1.6.5를 요구한다
+# runtime: 쓰는 API와 Compose 컴파일러(Kotlin 2.0.21)의 요구는 1.0.0이지만 lifecycle-runtime-compose 2.8.0이 1.6.5를 요구한다
 inputpolicyComposeRuntimeMin = "1.6.5"
 # ui: LocalViewConfiguration·doubleTapTimeoutMillis가 1.0.0에 있다
 inputpolicyComposeUiMin = "1.0.0"

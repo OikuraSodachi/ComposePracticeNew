@@ -14,8 +14,8 @@
 - Compose: `inputpolicy-compose`는 Compose BOM을 쓰지 않고 `runtime`·`ui`에 최소 버전을 직접 적는다. 가져다 쓰는 쪽에는 이 두 산출물의 하한만 넘어가고, 더 높은 버전과 나머지 Compose 산출물의 버전은 앱이 정한다(Gradle은 높은 버전을 고른다). BOM을 넘기면 `implementation`이어도 앱의 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다.
   - `runtime` 1.6.5: 쓰는 API(`remember`·`LaunchedEffect`·`withFrameMillis`·`@Stable`)와 Compose 컴파일러(Kotlin 2.0.21)가 요구하는 최소 runtime은 1.0.0이지만, lifecycle-runtime-compose 2.8.0이 runtime 1.6.5를 요구한다.
   - `ui` 1.0.0: `LocalViewConfiguration`·`ViewConfiguration.doubleTapTimeoutMillis`가 1.0.0에 있다.
-  - 이 모듈의 테스트는 `ui` 1.0.0, `runtime` 1.7.1(이 저장소의 lifecycle 2.8.7이 요구)에서 돈다. `runtime` 1.6.5에서는 실행해 보지 않았다.
-- `lifecycle-runtime-compose`는 2.8.0 이상이어야 한다(공식 `dropUnlessResumed`). 이 저장소에서 검증한 버전: Compose 1.7.8(앱의 BOM 2025.02.00), lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17. `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
+  - 이 모듈의 테스트는 평소 `ui` 1.0.0, `runtime` 1.7.1(이 저장소의 lifecycle 2.8.7이 요구)에서 돈다. 가장 낮은 조합(`runtime` 1.6.5, lifecycle 2.8.0, `ui` 1.0.0)으로 버전을 고정해 한 번 돌려 모두 통과했다. `ui` 1.0.0은 runtime과 다른 버전으로 섞여 돌며, 확인한 것은 테스트가 닿는 경로(`LocalViewConfiguration`)뿐이다 — Compose 그룹끼리 버전을 섞는 것은 Compose가 시험하는 조합이 아니다. Compose UI를 쓰는 앱에서는 Gradle이 `ui`를 앱의 버전으로 올린다.
+- `lifecycle-runtime-compose`는 2.8.0 이상이어야 한다(공식 `dropUnlessResumed`). 이 저장소의 앱이 쓰는 버전(앱에서 컴파일·실행): Compose 1.7.8(앱의 BOM 2025.02.00), lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17. `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
 - kotlinx-coroutines 최소 버전(쓰는 API와 의존 라이브러리의 요구로 정했고, 최소 버전에서 실행해 보지는 않았다):
   - `inputpolicy`: 1.4.0. `MutableStateFlow.compareAndSet`·`asStateFlow`가 1.4.0-M1에서 생기고 StateFlow가 1.4.0에서 안정 API가 됐다.
   - `inputpolicy-compose`: 1.7.3. lifecycle 2.8.0~2.8.7이 1.7.3을 요구하므로 그보다 낮출 수 없다.
