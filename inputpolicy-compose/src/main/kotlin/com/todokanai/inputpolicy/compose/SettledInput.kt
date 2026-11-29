@@ -13,7 +13,7 @@ import kotlinx.coroutines.delay
  * 한 대상을 처리하면 같은 자리에 같은 버튼으로 다음 대상이 바로 뜨는 UI(차례로 묻는 확인 창)에서, 앞 대상에 대한 연타의 두 번째 탭이 사용자가 아직 보지 못한 다음 대상에 적용되지 않도록 쓴다.
  * 화면이 바뀌기 전에 들어온 탭은 막지 못하므로, 처리 명령에는 사용자가 본 대상(id)을 함께 넘겨 이미 처리한 대상이면 버리게 한다.
  * 앱이 그린 뒤 화면 표시가 더블탭 간격보다 늦어지는 경우(렌더링·합성 정지)는 막지 못한다 — 탭 순간 표시된 프레임을 앱이 알 수 없는 플랫폼 한계다(inputpolicy README의 Settle 절).
- * [Stable]인 이유: 컴파일러는 private var 때문에 불안정으로 추론하지만, 공개 프로퍼티가 없고 equals가 인스턴스 동일성이라 Stable 계약을 지킨다 — strong skipping을 켜지 않은 프로젝트에서도 파라미터로 넘길 때 리컴포지션을 건너뛰도록.
+ * [Stable]인 이유: 컴파일러는 private var 때문에 불안정으로 추론하지만, 상태를 공개하지 않고(공개 프로퍼티도, 상태를 돌려주는 공개 함수도 없다) equals가 인스턴스 동일성이라 Stable 계약을 지킨다 — strong skipping을 켜지 않은 프로젝트에서도 파라미터로 넘길 때 리컴포지션을 건너뛰도록. 상태를 공개하는 API를 더하려면 그 상태를 snapshot State로 되돌린다.
  */
 @Stable
 class SettledInput internal constructor() {
