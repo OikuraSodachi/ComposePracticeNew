@@ -2,8 +2,19 @@ plugins {
     alias(libs.plugins.kotlin.jvm)
 }
 
+// JDK toolchain을 고정하지 않는다 — 가져가는 프로젝트에 그 JDK가 없으면 빌드가 실패하므로, Gradle을 실행하는 JDK로 컴파일한다.
+// 대상은 의존 라이브러리(kotlin-stdlib·kotlinx-coroutines)와 같은 Java 8로 둬, 가져다 쓰는 JVM 모듈의 Java 버전을 제한하지 않는다
+java {
+    sourceCompatibility = JavaVersion.VERSION_1_8
+    targetCompatibility = JavaVersion.VERSION_1_8
+}
+
 kotlin {
-    jvmToolchain(17)
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
+        // 컴파일하는 JDK가 더 새것이어도 Java 8에 없는 JDK API를 쓰면 컴파일 오류가 나도록 한다
+        freeCompilerArgs.add('-Xjdk-release=1.8')
+    }
 }
 
 dependencies {

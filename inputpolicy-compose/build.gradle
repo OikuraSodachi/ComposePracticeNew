@@ -5,18 +5,25 @@ plugins {
 }
 
 android {
-    namespace 'com.todokanai.inputpolicy.compose'
-    compileSdk 35
+    namespace = 'com.todokanai.inputpolicy.compose'
+    compileSdk = 35
     defaultConfig {
-        minSdk 21
+        minSdk = 21
     }
+    // JDK toolchain을 고정하지 않는다 — 가져가는 프로젝트에 그 JDK가 없으면 빌드가 실패하므로, Gradle을 실행하는 JDK로 컴파일한다.
+    // 대상은 의존 라이브러리(Compose·Lifecycle·kotlinx-coroutines)와 같은 Java 8로 둔다
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
     }
-    kotlin { jvmToolchain(17) }
     buildFeatures {
-        compose true
+        compose = true
+    }
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_1_8
     }
 }
 
