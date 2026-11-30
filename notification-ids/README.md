@@ -8,9 +8,12 @@
 ## 쓰는 법
 
 ```kotlin
-// 알림함에 남은, 이 종류 알림의 id를 돌려주는 함수를 넘긴다(태그로 종류를 나누는 경우)
+// 알림함에 남은 알림 중, 이 객체가 붙인 id를 쓰는 모든 알림의 id를 돌려주는 함수를 넘긴다.
+// 같은 id로 진행·완료 알림(태그가 다름)을 띄우면 두 태그를 모두 거른다 — 하나라도 빠지면 이전 프로세스가 남긴 그 알림과 새 id가 겹친다
 private val ids = NotificationIds<Int> {
-    notificationManager.activeNotifications.filter { it.tag == PROGRESS_TAG }.map { it.id }
+    notificationManager.activeNotifications
+        .filter { it.tag == PROGRESS_TAG || it.tag == COMPLETED_TAG }
+        .map { it.id }
 }
 
 val notificationId = ids.idFor(instanceId)   // 알림 id와 PendingIntent requestCode에 쓴다
@@ -23,6 +26,8 @@ ids.release(instanceId)
 
 ## 지원 범위
 
+- `activeIds`는 이 객체가 붙인 id를 쓰는 모든 알림(그 id로 띄우는 모든 태그, 그 id를 PendingIntent requestCode로 쓰는 알림)의 id를 빠짐없이 돌려줘야 한다. 빠진 알림과는 id가 겹칠 수 있다.
+- 키는 값으로 같음을 판정하는 불변 타입(`Int`, `String`, data class 등)이어야 한다. identity로 비교하거나 바뀌는 키는 같은 주체에 새 id를 붙이고, `release`로 지워지지 않는다.
 - id는 알림함에 알림이 남아 있는 동안 키마다 하나씩 커진다. Int 범위를 넘기는 경우는 지원 범위 밖이다.
 - 프로세스가 죽은 뒤 다시 시작되기 전까지 남은 알림은 정리하지 못한다(실행 중인 코드가 없다). 다시 시작될 때 남은 진행 알림을 정리하는 일은 알림 내용(제목·문구)을 아는 앱이 맡는다.
 
@@ -31,4 +36,5 @@ ids.release(instanceId)
 모듈 폴더를 복사하고 `settings.gradle`에 `include`한다. 빌드 파일은 version catalog 별칭(`kotlin.jvm` 플러그인, 테스트에 `junit`)을 쓰므로, 가져가는 프로젝트의 catalog에 같은 별칭을 두거나 빌드 파일을 그 프로젝트의 표기로 바꾼다.
 
 - 의존 라이브러리 없이 kotlin-stdlib만 쓴다(Android API도 쓰지 않는 JVM 모듈).
+- Kotlin 2.0 이상이어야 한다 — 빌드 파일이 쓰는 확장 수준 `kotlin { compilerOptions { } }` DSL이 Kotlin 2.0.0에서 생겼다. Kotlin 1.9 이하는 지원 범위 밖이다. 이 저장소의 Kotlin 2.0.21(AGP 8.13)에서 빌드·테스트했다.
 - JDK: toolchain을 고정하지 않아 Gradle을 실행하는 JDK로 컴파일하고, 대상은 Java 8이다. `-Xjdk-release=1.8`로 컴파일해 Java 8에 없는 JDK API를 쓰면 컴파일 오류가 난다.
