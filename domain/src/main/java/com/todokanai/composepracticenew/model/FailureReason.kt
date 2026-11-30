@@ -45,7 +45,7 @@ sealed interface FailureReason {
     data object NoFreeSpace : FailureReason
 
     /**
-     * 심볼릭 링크라 다루지 않았다(지원 범위 밖).
+     * 링크(심볼릭 링크, 압축 파일 안의 하드 링크)라 다루지 않았다(지원 범위 밖).
      * @param location 링크가 있는 자리. 실패 항목의 경로가 곧 자리면 null
      */
     data class UnsupportedLink(val location: String? = null) : FailureReason

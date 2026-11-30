@@ -76,7 +76,7 @@ class RemoteFileOperationUseCase(
     }
 
     /**
-     * [path]의 원격 파일 이름을 [newName]으로 변경한다. 이름이 규칙을 위반하면 실행하지 않고 오류를 방출한다.
+     * [path]의 원격 파일 이름을 [newName]으로 변경한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
      * @param path 이름을 변경할 원격 파일의 경로
      * @param newName 변경할 새 파일 이름 (전체 경로가 아닌 이름만)
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
@@ -111,7 +111,7 @@ class RemoteFileOperationUseCase(
     }
 
     /**
-     * [parentPath] 아래에 [dirName] 디렉터리를 원격 서버에 생성한다. 이름이 규칙을 위반하면 실행하지 않고 오류를 방출한다.
+     * [parentPath] 아래에 [dirName] 디렉터리를 원격 서버에 생성한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
      * @param parentPath 디렉터리를 생성할 원격 부모 경로
      * @param dirName 생성할 디렉터리 이름
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백

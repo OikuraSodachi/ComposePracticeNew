@@ -34,7 +34,7 @@ import org.junit.Test
 
 /**
  * 실행 UseCase(로컬·원격 파일 작업)가 파일 이름 규칙을 직접 강제하는지 검증하는 단위 테스트.
- * 규칙 위반 이름은 저장소를 호출하지 않고 오류를 방출해야 하며, 다이얼로그를 거치지 않는 호출도 같은 규칙을 통과해야 한다.
+ * 규칙 위반 이름은 저장소를 호출하지 않고 거부를 알려야 하며, 다이얼로그를 거치지 않는 호출도 같은 규칙을 통과해야 한다.
  */
 class FileNameEnforcementTest {
 
@@ -55,7 +55,7 @@ class FileNameEnforcementTest {
     fun tearDown() = scope.cancel()
 
     @Test
-    fun `로컬 이름 변경·새 폴더·압축은 규칙 위반 이름을 거부하고 오류를 방출한다`() {
+    fun `로컬 이름 변경·새 폴더·압축은 규칙 위반 이름을 거부하고 알린다`() {
         local.rename("/dir/a.txt", "x/y", false) {}
         local.makeDirectory("/dir", "..") {}
         local.compress(setOf("/dir/a.txt"), "/dir", " archive", ArchiveFormat.ZIP, password = null) {}
@@ -68,7 +68,7 @@ class FileNameEnforcementTest {
     }
 
     @Test
-    fun `원격 이름 변경·새 폴더는 규칙 위반 이름을 거부하고 오류를 방출한다`() {
+    fun `원격 이름 변경·새 폴더는 규칙 위반 이름을 거부하고 알린다`() {
         remote.renameRemote("/r/a.txt", "a\\b") {}
         remote.makeDirectoryRemote("/r", "") {}
 
