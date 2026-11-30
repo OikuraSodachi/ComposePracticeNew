@@ -49,7 +49,7 @@ sealed class QuestionRequest<A : Any>(val kind: QuestionKind) {
 
 /** 압축 파일의 비밀번호를 왜 묻는지. 다시 묻는 경우 앞서 입력한 비밀번호가 어떻게 됐는지 알린다. */
 enum class ArchivePasswordPrompt {
-    /** 이 압축 파일(또는 앞서 확인한 비밀번호가 맞지 않는 항목)의 비밀번호를 처음 묻는다. */
+    /** 이 압축 파일의 비밀번호를 처음 묻는다. */
     FIRST,
     /** 앞서 입력한 비밀번호가 틀렸다. 형식의 비밀번호 검증값으로 틀린 것을 확인했다. */
     WRONG,

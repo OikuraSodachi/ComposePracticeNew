@@ -132,7 +132,7 @@ class LocalFileOperationUseCase(
     }
 
     /**
-     * [files]를 [parentPath] 아래 [name]에 [format]의 확장자를 붙인 아카이브로 압축한다. 저장소가 [format]을 지원하지 않거나 이름이 규칙을 위반하면 실행하지 않고 오류를 방출한다.
+     * [files]를 [parentPath] 아래 [name]에 [format]의 확장자를 붙인 아카이브로 압축한다. 저장소가 [format]을 지원하지 않거나 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
      * 같은 이름의 파일이 이미 있으면 저장소가 `이름 (n)`에 [format]의 확장자를 붙인 형태의 새 이름으로 만든다(기존 파일은 덮어쓰지 않는다).
      * @param files 압축할 파일의 절대 경로 집합
      * @param parentPath 아카이브를 생성할 디렉터리의 절대 경로
@@ -176,7 +176,7 @@ class LocalFileOperationUseCase(
         items.none { it.isDirectory } && fileActionRepo.extractionTargetOf(items.mapTo(HashSet()) { it.path }) != null
 
     /**
-     * [path]의 파일 이름을 [newName]으로 변경한다. 이름이 규칙을 위반하면 실행하지 않고 오류를 방출한다.
+     * [path]의 파일 이름을 [newName]으로 변경한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
      * 같은 이름의 항목이 이미 있으면 [overwrite]가 true일 때만 덮어쓴다(파일은 교체, 폴더는 합침). false면 실패를 알린다.
      * @param path 이름을 변경할 파일의 절대 경로
      * @param newName 변경할 새 파일 이름 (전체 경로가 아닌 이름만)
@@ -200,7 +200,7 @@ class LocalFileOperationUseCase(
         if (isDirectory) RenameOverwrite.MERGE_FOLDER else RenameOverwrite.REPLACE_FILE
 
     /**
-     * [parentPath] 아래에 [name] 이름의 디렉터리를 생성한다. 이름이 규칙을 위반하면 실행하지 않고 오류를 방출한다.
+     * [parentPath] 아래에 [name] 이름의 디렉터리를 생성한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
      * @param parentPath 디렉터리를 생성할 부모 디렉터리의 절대 경로
      * @param name 생성할 디렉터리 이름
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
