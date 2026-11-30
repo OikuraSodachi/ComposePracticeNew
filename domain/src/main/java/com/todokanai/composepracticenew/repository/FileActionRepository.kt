@@ -24,10 +24,7 @@ interface FileActionRepository {
 
     /**
      * Copies [targetFiles] into the directory at [targetPath], reporting progress via [onProgress].
-     * Never replaces an existing entry without asking: each entry is first written in a way that fails if the name is taken,
-     * and only when the file system reports the name as taken is [resolveConflict] asked. PROCEED replaces a file, or merges a
-     * folder into a folder (its entries are then judged one by one); a file/folder type mismatch can only be skipped.
-     * SKIP leaves the existing entry (and, for a folder, everything beneath the source folder) untouched.
+     * Name clashes are asked through [resolveConflict].
      */
     suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
@@ -40,7 +37,7 @@ interface FileActionRepository {
 
     /**
      * Deletes the files and directory trees at [targetFiles] as one operation, reporting progress via [onProgress].
-     * Takes every target at once so progress covers the whole operation — only the implementation knows how many entries a folder holds.
+     * Takes every target at once so progress covers the whole operation (#355).
      * Keeps deleting the remaining entries when one fails, then reports once (PartiallyFailed) naming the entries that could not be deleted,
      * each under its target's name.
      */
@@ -48,21 +45,19 @@ interface FileActionRepository {
 
     /**
      * Moves [targetFiles] into the directory at [targetPath], reporting progress via [onProgress].
-     * Name clashes are resolved through [resolveConflict] exactly as in [copyAction]. Skipped entries stay at their source;
+     * Name clashes are asked through [resolveConflict]. Skipped entries stay at their source;
      * a merged source folder is removed only once everything in it has been moved.
      */
     suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
     /**
      * Extracts [zipFiles] into [destPath], placing the entries as [layout] says, reporting progress via [onProgress].
-     * Folders are merged into existing folders without asking. A file entry whose name is taken is resolved through
-     * [resolveConflict] (PROCEED replaces the file); an entry whose type differs from the existing one can only be skipped.
-     * Encrypted entries get their password from [askPassword], asked once per archive when first needed and asked again
-     * (WRONG / WRONG_OR_DAMAGED) until a password is verified before any output is written for it.
-     * [zipFiles] must group into one archive as in [extractionTargetOf]: the later volumes of a split archive are extracted
-     * once, through its first volume. Paths that group into no archive or several archives are rejected with
-     * IllegalArgumentException before anything is extracted. A missing volume fails the extraction when the archive is
-     * opened, before anything is extracted.
+     * Folders are merged into existing folders without asking; other name clashes are asked through [resolveConflict].
+     * Encrypted entries get their password from [askPassword].
+     * [zipFiles] must group into one archive as in [extractionTargetOf]; otherwise they are rejected with
+     * IllegalArgumentException before anything is extracted. A missing volume that the volume names reveal fails the
+     * extraction when the archive is opened, before anything is extracted; a missing last volume of a numbered split
+     * (`.001`, `.002`, …) cannot be told from the names and fails as a damaged archive (outside the supported scope).
      */
     suspend fun unzipAction(zipFiles: Set<String>, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 

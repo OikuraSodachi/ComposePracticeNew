@@ -18,10 +18,10 @@ sealed interface DirectoryListing {
 
     /**
      * [request]의 목록 조회를 마친 상태. [items]가 비어 있으면 저장소가 드러내는 항목이 없는 폴더다.
-     * 알려진 한계(결과 타입에 담지 않기로 결정): 저장소가 목록에서 숨기는 항목(FTP 서버의 `.` 항목 등)은 [items]에 빠질 수 있으며, 이 값으로는 알 수 없다.
+     * 저장소가 목록에서 숨기는 항목은 [items]에 빠질 수 있으며, 이 값으로는 알 수 없다(지원 범위 밖).
      * @param request 조회를 마친 요청
      * @param items 정렬된 디렉터리 항목
-     * @param unreadableCount 저장소가 보냈지만 읽지 못해 [items]에서 뺀 항목(FTP 목록에서 해석하지 못한 줄) 수. 0 이상이어야 한다
+     * @param unreadableCount 저장소가 보냈지만 읽지 못해 [items]에서 뺀 항목(해석하지 못한 목록 줄 등) 수. 0 이상이어야 한다
      */
     data class Loaded(val request: ListingRequest, val items: List<FileHolderItem>, val unreadableCount: Int) : DirectoryListing {
         init {

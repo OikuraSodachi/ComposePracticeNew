@@ -16,8 +16,7 @@ class ArchiveCopyUseCase(
 ) {
 
     /**
-     * [selection]의 항목을 [destPath]에 푼다. 같은 이름의 파일은 그 항목을 풀려 할 때 사용자에게 묻고, 폴더는 묻지 않고 합친다.
-     * 고른 항목에 암호화된 것이 있으면 압축 파일 안에서 비밀번호를 한 번 묻고, 틀리면 다시 묻는다.
+     * [selection]의 항목을 [destPath]에 푼다. 같은 이름의 항목과 암호화된 항목의 비밀번호는 실행 중에 묻는다([ArchiveEntryCopyRepository.extractEntries]).
      * @param selection 내용 보기에서 고른 항목. 비어 있지 않아야 한다
      * @param destPath 풀 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백

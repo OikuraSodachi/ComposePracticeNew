@@ -19,7 +19,7 @@ import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 /**
  * 원격 파일 작업(다운로드·업로드·이름변경·삭제·새폴더)을 조율하는 단일 진입점 UseCase.
  * 이름 변경·새 폴더처럼 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
- * 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금 연결된 세션에 묶는다 — 그 뒤 다른 서버에 접속해도 작업은 고른 세션에서만 실행된다(#436).
+ * 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금 연결된 세션([RemoteSession])에 묶는다.
  * 요청할 때 연결돼 있지 않으면 저장소를 부르지 않고 [FailureReason.NotConnected] 실패로 끝낸다.
  * @param orchestrator 인스턴스 ID·진행 핸들·콜백·실행 스코프를 제공하는 공통 오케스트레이터
  * @param notices 실행 전 거부 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter

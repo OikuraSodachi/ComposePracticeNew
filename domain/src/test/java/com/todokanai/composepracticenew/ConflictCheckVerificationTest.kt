@@ -149,7 +149,7 @@ class ConflictCheckVerificationTest {
     }
 
     @Test
-    fun `이름을 바꿀 항목이 확인된 목록에 없으면 다른 폴더의 목록이므로 판정하지 않는다`() {
+    fun `이름을 바꿀 항목이 확인된 목록에 없으면 판정하지 않는다`() {
         show(DirectoryListing.Loaded(current, listOf(item("/a/y.txt")), unreadableCount = 0))
 
         assertUnverified(useCase.findRenameConflict("/other/x.txt", false, "y.txt", navigator))
@@ -188,7 +188,7 @@ class ConflictCheckVerificationTest {
     }
 
     @Test
-    fun `옆 항목 기준 이름 제안은 그 항목이 목록에 없으면 다른 폴더의 목록이므로 번호 없이 제안한다`() {
+    fun `옆 항목 기준 이름 제안은 그 항목이 목록에 없으면 번호 없이 제안한다`() {
         show(DirectoryListing.Loaded(current, listOf(item("/a/x.zip")), unreadableCount = 0))
 
         assertEquals("x", useCase.suggestNameBeside("/b/x.txt", "x", ".zip", navigator))
