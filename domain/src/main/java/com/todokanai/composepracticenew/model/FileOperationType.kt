@@ -10,7 +10,7 @@ enum class FileOperationType(val id: Int, val isRemote: Boolean) {
     COPY(20, false),
     MOVE(21, false),
     DELETE(22, false),
-    /** 원격 스토리지의 항목 삭제(#334). 로컬 삭제와 달리 원격 스토리지를 다루는 작업이다(#466). */
+    /** 원격 스토리지의 항목 삭제(#334). 문구는 로컬 삭제와 같지만, 진행 알림을 누르면 원격 화면으로 가도록 로컬 [DELETE]와 나눈다(#466). */
     REMOTE_DELETE(27, true),
     COMPRESS(23, false),
     UNZIP(24, false),
