@@ -94,7 +94,7 @@ class ProgressDialogViewModel @Inject constructor(
 
     /**
      * [operationTypeId] 작업의 알림 클릭이 원격 화면으로 가야 하는지 — 원격 스토리지를 다루는 작업(`FileOperationType.isRemote`: 전송·원격 삭제, #466)이고
-     * 갈 원격 화면에 연결된 세션이 있을 때만.
+     * 갈 원격 화면에 연결된 세션이 있을 때만. 세션이 없으면 진행 다이얼로그만 띄운다(#492) — 작업 세션은 탐색 세션과 따로라 탐색 연결 없이도 알림이 남는다.
      */
     private fun shouldNavigateToRemote(operationTypeId: Int): Boolean =
         FileOperationType.fromId(operationTypeId)?.isRemote == true && remoteSessionCheckUseCase.hasSession()

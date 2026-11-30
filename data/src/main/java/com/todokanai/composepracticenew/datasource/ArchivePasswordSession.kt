@@ -10,6 +10,9 @@ import kotlinx.coroutines.runBlocking
  * 다른 압축 파일에 앞 비밀번호를 쓰지 않도록.
  * 비밀번호는 출력을 만들기 전에 확인한다([verifiedPassword]의 check) — 틀린 비밀번호로 쓴 파일을 되돌릴 일이 없도록.
  * 형식별 추출기([ArchiveExtractor])가 같은 규칙으로 묻고 다시 묻도록 한 곳에 둔다.
+ * 틀리면 '틀렸습니다'(검증값 불일치)나 '틀렸거나 손상'(내용 검증 실패 — 틀린 비밀번호와 손상을 구분할 수 없는 형식)으로 다시 묻고, 끝내는 길은 취소·무응답뿐이다.
+ * 확인하는 동안 진행을 보고하고 그 보고에서 취소를 확인한다(#418) — 확인할 항목 앞의 항목을 출력 없이 풀어야 하는 형식(solid RAR)은 오래 걸릴 수 있다.
+ * 한 압축 파일 안에서 항목마다 다른 비밀번호는 지원 범위 밖이다 — 확인한 비밀번호가 맞지 않는 항목은 다시 묻지 않고 풀 수 없는 항목으로 실패한다([com.todokanai.composepracticenew.model.FailureReason.ArchiveEntryPasswordMismatch]).
  * @param ask 비밀번호를 묻는 함수. 추출 라이브러리의 콜백 안에서도 부르므로 일시 중단하지 않고 답을 기다린다. 사용자가 취소했거나 답이 없으면 CancellationException을 던진다
  * @param reportChecking 비밀번호를 확인하려고 내용을 푸는 동안 계속 부르는 진행 보고(비밀번호 확인 단계). 진행 보고가 작업 취소를 확인하므로, 취소됐으면 CancellationException을 던진다
  */

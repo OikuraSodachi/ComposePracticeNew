@@ -61,8 +61,8 @@ interface FileActionRepository {
      * (WRONG / WRONG_OR_DAMAGED) until a password is verified before any output is written for it.
      * [zipFiles] must group into one archive as in [extractionTargetOf]: the later volumes of a split archive are extracted
      * once, through its first volume. Paths that group into no archive or several archives are rejected with
-     * IllegalArgumentException before anything is extracted. A missing volume fails the extraction once it is detected;
-     * entries already written stay.
+     * IllegalArgumentException before anything is extracted. A missing volume fails the extraction when the archive is
+     * opened, before anything is extracted.
      */
     suspend fun unzipAction(zipFiles: Set<String>, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 

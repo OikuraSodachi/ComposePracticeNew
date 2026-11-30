@@ -43,7 +43,7 @@ internal object FtpReplyRules {
     /**
      * 목록 조회 명령(LIST·MLSD)의 마지막 응답이 목록을 끝까지 보냈다는 뜻인지 판별한다.
      * 거부 응답(4xx·5xx)은 명령과 무관하게 이 조회의 실패다 — 빈 목록으로 보면 조회 실패가 빈 폴더로 보인다.
-     * 지원 범위는 빈 디렉터리에 빈 목록과 226으로 답하는 서버다. RFC 959에서 450은 "file unavailable" 일시 거부이며 빈 목록이라는 뜻이 없다
+     * 지원 범위는 빈 디렉터리에 빈 목록과 226으로 답하는 서버다. RFC 959에서 450은 "file unavailable" 일시 거부이며 빈 목록이라는 뜻이 없다(#259)
      * ("450 No files found"는 NLST·글롭 조회에 일치하는 항목이 없다는 응답이다(ProFTPD). 이 앱은 디렉터리로 이동한 뒤 인자 없는 LIST만 보낸다).
      * 2xx로 끝난 빈 목록은 빈 폴더로 본다. 열지 못한 폴더를 2xx로 답하는 서버(vsftpd의 "226 Transfer done (but failed to open directory)")는
      * 응답 코드로 구분할 수 없다(#266).

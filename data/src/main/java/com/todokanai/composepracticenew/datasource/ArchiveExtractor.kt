@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 /**
  * 아카이브 한 형식의 크기 산정, 항목 목록 읽기와 추출을 담당하는 전략 인터페이스.
  * 구현체는 Hilt `@IntoSet`으로 등록되며 [nameRoleOf]가 역할을 주는 이름은 형식 간 서로 배타적이어야 한다.
- * 분할 압축의 [measure]·[entries]·[extract]는 시작 볼륨 경로를 받아 같은 폴더의 다른 볼륨까지 읽고, 볼륨이 빠졌으면 [MissingArchiveVolumeException]으로 알린다.
+ * 분할 압축의 [measure]·[entries]·[extract]는 시작 볼륨 경로를 받아 같은 폴더의 다른 볼륨까지 읽고, 볼륨이 빠졌으면 열 때, 아무것도 풀기 전에 [MissingArchiveVolumeException]으로 알린다.
  * 새 형식은 이 인터페이스 구현과 DI 등록만으로 추가된다.
  * 읽지 못하는 아카이브(손상, 이름 해석 실패, 이름 없는 항목 등)는 [measure]·[entries]·[extract] 모두 IOException으로 알린다 — 호출부는 IOException만 실패 결과로 바꾸므로(localIo), 라이브러리가 입력 결함을 다른 예외로 알리면 구현체가 IOException으로 바꾼다.
  */

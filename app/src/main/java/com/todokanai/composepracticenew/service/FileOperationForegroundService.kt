@@ -12,7 +12,8 @@ import javax.inject.Inject
 /**
  * 진행 중인 IO 작업(로컬 복사·이동·삭제·압축, 원격 다운로드·업로드 등)이 있는 동안 프로세스를 보호하는 ForegroundService. 작업 자체는 ApplicationScope 코루틴에서 실행되며 이 서비스는 시스템 종료 방지 전담이다.
  * 작업은 시작하기 전에 보호를 요청하고([FileOperationProtection]), 이 서비스는 요청마다 포그라운드가 됐는지 거부됐는지를 알린다 — 거부된 작업은 시작하지 않는다.
- * 진행 중인 작업이 없어지면 스스로 멈춘다. 시스템의 실행 시간 한도로 멈춘 뒤의 작업은 `.claude/rules/foreground-service.md`의 포그라운드 서비스 항목(실행 시간 한도)을 따른다.
+ * 진행 중인 작업이 없어지면 스스로 멈춘다. 시스템의 실행 시간 한도로 멈춰도 이미 시작한 작업(로컬·원격)은 보호 없이 계속된다 — 원격 작업은 작업마다 자기 연결에서 실행되어 연결 유지 서비스의 끊김 종료와 무관하다(#436).
+ * 한도 이후 남은 작업의 보호와, 정상적으로 마무리되지 않은 작업이 남긴 파일의 결함은 앱이 보장하지 않는다(지원 범위 밖).
  */
 @AndroidEntryPoint
 class FileOperationForegroundService : SelfStoppingForegroundService() {
