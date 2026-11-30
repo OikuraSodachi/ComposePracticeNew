@@ -9,7 +9,7 @@ import javax.inject.Singleton
 
 /**
  * 원격 세션이 끊김을 넣고, 화면이 꺼내 알리는 알림함.
- * 연결 상태를 관찰해 넣지 않고 세션이 끊김으로 바꾸는 곳에서 넣는다 — 상태 흐름은 빠르게 이어진 변화를 합쳐 끊김을 건너뛸 수 있으므로.
+ * 연결 상태를 관찰해 넣지 않고, 연결 상태를 끊김으로 바꾸는 곳(`FtpSessionManager`)이 같은 잠금 안에서 넣는다(#281) — 상태 흐름은 빠르게 이어진 변화를 합쳐 끊김을 건너뛸 수 있으므로.
  */
 @Singleton
 class ConnectionLossNotices @Inject constructor() : ConnectionLossNoticeRepository, ConnectionLossNoticeReporter {

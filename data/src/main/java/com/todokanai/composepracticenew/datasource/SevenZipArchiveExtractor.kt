@@ -433,7 +433,7 @@ internal fun sevenZipEntryKindOf(isFolder: Any?, path: Any?, isLink: Boolean): S
  * RAR5는 SYM_LINK(Windows 링크·정션 포함)·HARD_LINK, ISO Rock Ridge는 SYM_LINK·POSIX_ATTRIB, p7zip이 만든 7z는 ATTRIBUTES의 위쪽 16비트에 담은 Unix 모드(0x8000 표시).
  * 형식이 알리지 않는 속성은 null이라 링크로 보지 않는다. 링크 정보를 알리지 않는 형식(RAR4의 Unix 링크, UDF)의 링크는 판별할 수 없다(지원 범위 밖).
  * RAR5의 복사 링크(COPY_LINK)는 라이브러리가 가리키는 파일의 내용으로 풀므로 링크로 보지 않는다.
- * 라이브러리 없이 검증할 수 있도록 속성 값만 받는다.
+ * 라이브러리 없이 검증할 수 있도록 속성 값만 받는다. 지원: 속성 값 단위 테스트로만 확인한 판별(라이브러리는 JVM에서 열 수 없다, 기기 확인은 #435).
  * @param symLink 항목의 SYM_LINK 속성 값(링크 대상 경로)
  * @param hardLink 항목의 HARD_LINK 속성 값(링크 대상 경로)
  * @param posixAttrib 항목의 POSIX_ATTRIB 속성 값(Unix 모드)

@@ -55,6 +55,19 @@ import com.todokanai.inputpolicy.compose.rememberSettledInput
 
 /**
  * 앱 전체 navigation graph를 정의하고 각 destination을 composable에 연결한다.
+ *
+ * 저장소 화면(`STORAGE`) 밖에 파일 탐색 그래프(`FILE_BROWSER_GRAPH`: 로컬 목록, 원격 목록)가 있고, 전송·선택 상태(`FileTransferCoordinatorViewModel`)는 이 그래프 항목에 스코프된다 —
+ * 그래프를 벗어나면(저장소 복귀) 초기화된다.
+ * 그래프 안의 백스택 모양은 들어온 경로마다 다르다(의도된 동작 — 하나의 규칙으로 통일하지 않는다):
+ * - 탭 전환·저장소에서 원격 연결로 들어온 원격 화면은 그래프에 혼자 있어, 루트에서 뒤로가면 저장소로 나간다.
+ * - 업로드 진입·원격 진행 알림으로 들어온 원격 화면은 로컬 목록 위에 쌓여, 루트에서 뒤로가면 로컬 목록으로 돌아온다(업로드 대기 유지).
+ * - 다운로드 진입은 원격 화면을 꺼내고 로컬 목록으로 간다.
+ * - 연결된 원격 세션이 없어 원격 화면이 나갈 때도 루트 뒤로가기와 같이 원격 화면만 닫는다(#492) — 저장소까지 거슬러 나가면 쌓여 있던 로컬 상태까지 사라진다.
+ * 그래프 안에서 목록 화면을 꺼낼 때는(탭 전환·다운로드 진입) 그 화면의 상태를 저장하고, 목록 화면으로 갈 때는 저장된 상태를 복원한다 —
+ * 탭을 오갈 때 화면·ViewModel을 새로 만들지 않도록. 루트 뒤로가기·세션 없음으로 닫는 화면은 저장하지 않고, 저장 상태는 그래프에 들어갈 때 지운다([enterFileBrowser]).
+ * 다이얼로그는 복원되지 않는다.
+ * 화면 전환 애니메이션은 쓰지 않는다(뒤로가기 포함) — 전환하는 동안은 entry가 RESUMED가 아니라 화면을 떠나는 입력이 버려진다.
+ *
  * @param viewModelStoreOwner Activity 스코프 ViewModel을 얻을 owner — 진행률 다이얼로그는 알림 Intent 처리와 동일 인스턴스를 공유한다
  * @param onExitApp 앱 종료 이벤트 수신 시 호스트(Activity)를 종료하는 콜백
  */
@@ -116,10 +129,7 @@ fun AppNavHost(
                     onExit = mainViewModel::exit
                 )
             }
-            // 그래프 안에서 목록 화면을 꺼낼 때는(탭 전환·다운로드 진입) 그 화면의 상태를 저장하고, 목록 화면으로 갈 때는 저장된 상태가 있으면 복원한다 —
-            // 탭을 오갈 때 화면·ViewModel을 새로 만들지 않도록. 루트 뒤로가기로 닫는 화면은 저장하지 않는다(떠나는 동작이므로).
-            // 그래프 안의 백스택 모양은 들어온 경로마다 다르다(의도된 동작) — 탭 전환은 그래프에 화면 하나만 남기고,
-            // 업로드 진입·원격 알림은 FILE_LIST 위에 원격 화면을 쌓으며, 다운로드 진입은 원격 화면을 꺼낸다. 원격 화면의 루트 뒤로가기 결과도 그에 따라 저장소/로컬 목록으로 갈린다
+            // 백스택 모양·상태 저장 규칙은 AppNavHost KDoc
             navigation(
                 startDestination = NavDestinations.FILE_LIST,
                 route = NavDestinations.FILE_BROWSER_GRAPH
@@ -450,7 +460,7 @@ private fun RemoteFileListDestination(
             navController.returnToLocalList()
         },
         onConfirmUpload = coordinator::confirmUpload,
-        // 원격 화면만 닫는다(루트 뒤로가기와 같은 결과) — 저장소까지 거슬러 나가면 아래에 쌓인 로컬 목록과 그래프의 로컬 선택까지 사라진다(#492).
+        // 원격 화면만 닫는다(AppNavHost KDoc의 세션 없음)
         // 혼자 있던 원격 화면이면 남은 그래프 항목도 함께 꺼져 저장소로 간다.
         // RESUMED를 확인하지 않는다 — 사용자 입력이 아니라 세션이 없어진 결과이므로, 버리면 세션 없는 원격 화면이 남는다
         onNoSession = { navController.popBackStack(NavDestinations.REMOTE_FILE_LIST, true) },

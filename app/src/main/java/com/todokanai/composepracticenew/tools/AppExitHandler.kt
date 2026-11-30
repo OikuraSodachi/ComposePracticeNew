@@ -8,7 +8,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 원격 연결을 종료하고 앱 종료를 요청하는 계약. */
+/** 원격 연결을 종료하고 앱 종료를 요청하는 계약. 연결 유지 서비스는 부르지 않는다 — 서비스는 연결 종료로 바뀐 연결 상태를 보고 스스로 멈춘다([com.todokanai.composepracticenew.service.ConnectionServicePolicy]). */
 interface AppExitHandler {
     /** 앱을 종료하라는 요청이 있으면 Unit. 없으면 null. 화면 호스트가 받아 Activity를 종료한다. */
     val exitRequest: StateFlow<Unit?>

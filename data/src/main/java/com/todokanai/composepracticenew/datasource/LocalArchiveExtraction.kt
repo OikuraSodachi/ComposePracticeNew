@@ -25,6 +25,8 @@ import javax.inject.Inject
 
 /**
  * 아카이브 하나(단일 아카이브 또는 분할 압축 한 세트)의 항목을 푸는 일(전체 압축 해제, 내용 보기에서 고른 항목만 풀기)을 조율한다. 형식별 처리는 주입된 [ArchiveExtractor] 집합에 위임한다.
+ * 지원 형식: ZIP·RAR(RAR4·RAR5)·7z·ISO(ISO9660·UDF). 그 밖은 범위 밖이다(예: TAR·GZIP).
+ * 저장소 계약은 아카이브 하나만 받는다 — 여러 아카이브를 한 번에 푸는 것은 지원 범위 밖이다(#429).
  * @param extractors 형식별 아카이브 추출기 집합 — 각 nameRoleOf()가 역할을 주는 이름은 서로 배타적이다
  * @param leftovers 취소로 멈춘 항목의 쓰다 만 파일을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
  */
@@ -42,7 +44,7 @@ class LocalArchiveExtraction @Inject constructor(
      * @param askPassword 암호화된 아카이브의 비밀번호를 묻는 통로. 아카이브마다 필요할 때 따로 묻는다
      * @param onProgress 진행 상태를 수신하는 콜백
      * @return 압축 해제 결과. 풀 수 없는 경로(지원하지 않는 형식, 시작 볼륨 없이 받은 분할 압축의 다른 볼륨)가 있으면 아무것도 해제하지 않고 실패한다.
-     * 분할 압축의 볼륨이 빠졌으면 알아챈 때에 [FailureReason.MissingArchiveVolume]으로 실패한다(이미 만든 항목은 남는다).
+     * 분할 압축의 볼륨이 빠졌으면 열 때 아무것도 풀기 전에 [FailureReason.MissingArchiveVolume]으로 실패한다(판정은 형식별 추출기).
      * 루트 밖을 가리키거나(경로 검증 실패) 자리에 심볼릭 링크가 있어 풀지 않은 항목이 있으면, 그 항목들을 담은 [IoResult.PartiallyFailed]
      * @throws IllegalArgumentException 풀 수 있는 경로지만 아카이브 하나로 묶이지 않을 때(없거나 둘 이상) — 아무것도 풀지 않는다
      */
@@ -87,7 +89,9 @@ class LocalArchiveExtraction @Inject constructor(
     /**
      * 내용 보기에서 고른 [selection]의 항목만 [destPath] 안에, 고른 폴더 기준의 상대 위치로 푼다. 충돌·비밀번호·공간 검사는 [unzip]과 같다.
      * 고른 키는 내용 보기가 읽은 목록의 순번이라, 그 목록과 지금 목록이 다르면(그사이 압축 파일이 바뀜) 같은 키가 다른 항목을 가리킨다 —
-     * 그래서 풀기 전에 지금 목록의 식별값을 비교해 다르면 아무것도 풀지 않고 실패한다.
+     * 그래서 풀기 전에 지금 목록의 식별값을 비교해 다르면 아무것도 풀지 않고 실패한다. 비교한 뒤 크기 계산·풀기가 압축 파일을 다시 여는 사이에
+     * 파일이 바뀌는 경우는 막지 않는다(지원 범위 밖 — 전체 압축 해제의 크기 계산과 풀기 사이와 같은 틈이다).
+     * solid 압축은 고르지 않은 항목도 풀며 지나가므로 그 항목의 오류로 실패할 수 있다(실패는 그 항목의 아카이브 안 경로를 가리킨다).
      * @param selection 고른 항목
      * @param destPath 풀 대상 디렉터리 경로
      * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로. 폴더끼리는 묻지 않고 합친다

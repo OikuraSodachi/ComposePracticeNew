@@ -34,65 +34,50 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 `navigate(path)` is the canonical way to navigate — it sets `currentPath` (and thus `FileNavigatorUseCase.dirTree`, derived from it) and a new `ListingRequest`; `directoryListing` follows asynchronously as the result of that request.
 
-읽을 수 없는 경로로의 이동은 현재 경로를 바꾸지 않고 `NavigateResult.Rejected`를 돌려주며, 거부는 탐색 저장소(`FileExplorerRepositoryImpl`)가 `OperationNoticeReporter`로 직접 알린다(#279) — 부르는 곳마다 거부를 확인하지 않아도 알림이 빠지지 않도록. 부르는 곳은 알리지 않고, 이동 뒤에 할 일(저장소 화면에서 목록으로 넘어가기, 검색 닫기)이 있을 때만 `Navigated`인지 본다. 거부할 때마다 알린다 — 같은 거부를 여러 번 하면 알림도 그 수만큼 차례로 보인다(알림함은 같은 내용을 합치지 않는다). 로컬 경로의 부모는 저장소 볼륨 루트에서 끝난다(`LocalFileSystem.getParent`) — 볼륨 위 폴더는 앱이 읽을 수 없으므로, 경로 표시줄은 볼륨 루트부터 보이고 볼륨 루트에서 뒤로가기는 아무것도 하지 않는다(의도된 동작, #90 — 뒤로가기로 로컬 목록을 나가지 않는다).
+이동 거부를 누가 알리는지는 `FileNavigatorRepository.navigate` KDoc에 있다.
 
 `directoryListing` is a `DirectoryListing` state (`NoPath` / `Loading` / `Loaded` / `Failed`), never a bare list: a listing failure must not appear as an empty directory.
 
-- 목록 상태는 `ListingRequest(path, generation)`에 묶인다. 이동·새로고침·재연결·공유 재시작마다 새 요청이 되며, 같은 경로라도 이전 요청의 `Loaded`는 현재 목록이 아니다. 같은 경로를 다시 조회하는 동안의 직전 목록은 `Loading.stale`(표시 전용)이다.
-- 정렬은 조회 결과 위에 적용한다(정렬 변경으로 다시 조회하지 않는다).
-- 이름 충돌 판정(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록, 작업 질문함)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 목록 상태는 `ListingRequest`에 묶인다(그 KDoc).
+- 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Navigation (`navigation/NavController.kt`)
 
-`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있고, `FileTransferCoordinatorViewModel`은 이 그래프 항목에 스코프된다 — 그래프를 벗어나면(STORAGE 복귀) 전송·선택 상태가 초기화된다.
+`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프와 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다)은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
 
-그래프 안의 백스택 모양은 들어온 경로에 따라 다르며, 이는 의도된 동작이다(하나의 규칙으로 통일하지 않는다):
-- 탭 전환(`popUpTo(FILE_BROWSER_GRAPH)`)·저장소에서 원격 연결로 들어온 원격 화면은 그래프에 혼자 있어, 루트에서 뒤로가면 저장소로 나간다.
-- 업로드 진입·원격 진행 알림으로 들어온 원격 화면은 `FILE_LIST` 위에 쌓여, 루트에서 뒤로가면 로컬 목록으로 돌아온다(업로드 대기 상태 유지).
-- 압축 파일 내용 보기(`ARCHIVE_VIEW`)에서는 원격 진행 알림을 눌러도 원격 화면으로 가지 않는다(진행 다이얼로그만 뜬다) — 내용 보기 위에 원격 화면을 쌓지 않는다.
-- 내용 보기는 다이얼로그처럼 쌓인다: 그 안에서 여는 화면(압축 파일에 넣을 항목 고르기, `ArchiveAddPickerViewModel`)은 destination이 아니라 내용 보기 안의 상태라 백스택에 쌓이지 않고, 뒤로가기는 한 겹씩 닫는다(고르는 화면의 다중 선택 → 바깥 폴더 → 고르는 화면 → 내용 보기의 다중 선택 → 바깥 폴더 → 내용 보기).
-- 다운로드 진입은 원격 화면을 꺼내고 로컬 목록으로 간다.
-- 연타 입력의 이 앱 적용(#535·#537·#542·#551), 화면 일회성 요청(`PendingRequest`, #534), 세션 없음으로 원격 화면 닫기(#492), 목록 화면 상태 저장·복원(`saveState`)은 `.claude/rules/navigation.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/navigation.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### UI Modes (`ui/model/SelectMode`)
 
 선택 모드는 sealed 타입이다. 화면별로 가능한 모드는 `LocalSelectMode` / `RemoteSelectMode`로, 확인 버튼을 갖는 모드는 `ConfirmMode`(라벨 `labelRes`)로 타입을 좁혀 불가능한 조합을 컴파일 단계에서 배제한다.
 
-```
-SelectMode.Default / MultiSelect          — 두 화면 공통 (일반 탐색 / 다중 선택)
-SelectMode.LocalOperation.Copy/Move/Unzip/UnzipHere — 로컬 화면, 목적지 확인 후 실행
-SelectMode.Download(pending)              — 로컬 화면, 다운로드 목적지 확인
-SelectMode.ArchiveCopy(selection)         — 로컬 화면, 압축 파일 내용 보기에서 고른 항목을 풀 목적지 확인
-SelectMode.Upload(pending)                — 원격 화면, 업로드 목적지 확인
-```
-
-선택 상태(`SelectionState`, 전송 대기 목록, 선택 초기화 규칙 #226, `localMode()`/`remoteMode()`)는 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Dialog State
 
-다이얼로그의 열림 상태를 둘 곳(대상과 수명이 같은 곳, #273 — `ScreenDialogState`·`StorageDialogState`·작업 ViewModel)은 `.claude/rules/dialog-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+다이얼로그의 열림 상태를 둘 곳(대상과 수명이 같은 곳)은 `.claude/rules/dialog-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### File Operations
 
 - 로컬: `LocalFileOperationUseCase` → `FileActionRepository`(`FileActionRepositoryImpl`). 구현은 작업 단위 클래스(`LocalTreeTransfer`, `LocalArchiveCompression` + 형식별 `ArchiveCompressor`(@IntoMap, 키는 domain `ArchiveFormat`), `LocalArchiveExtraction` + 형식별 `ArchiveExtractor`(@IntoSet, 항목 생성·건너뜀 집계는 공통 `ArchiveEntryWriter`로만), `LocalEntryMutator`)로 나뉘고, `FileActionRepositoryImpl`이 이들에 직접 맡긴다(사이에 data source 인터페이스를 두지 않는다 — 교체 지점은 `FileActionRepository` 바인딩).
-- 압축 비밀번호(AES-256 압축, 압축 해제의 비밀번호 질문·확인)와 분할 압축 해제(시작 볼륨, 볼륨 묶기, 빠진 볼륨), 압축 파일 내용 보기(`ArchiveViewUseCase` → `ArchiveContentRepository`, 화면 `ARCHIVE_VIEW`)는 `.claude/rules/archive.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 원격: `RemoteFileOperationUseCase` → `RemoteFileTransferRepository` / `RemoteFileMutationRepository` (FTP 구현: `FtpRepositoryImpl`). 원격 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금의 원격 세션(`RemoteSession`, `RemoteSessionProvider`)에 묶이며, 그 뒤 다른 서버에 접속해도 고른 세션에서만 실행된다(#436).
+- 압축·압축 해제(비밀번호, 분할 압축)·압축 파일 내용 보기(`ArchiveViewUseCase` → `ArchiveContentRepository`, 화면 `ARCHIVE_VIEW`)의 원칙은 `.claude/rules/archive.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 원격: `RemoteFileOperationUseCase` → `RemoteFileTransferRepository` / `RemoteFileMutationRepository` (FTP 구현: `FtpRepositoryImpl`). 원격 작업은 실행을 요청할 때 지금의 원격 세션에 묶인다(`RemoteFileOperationUseCase`, `RemoteSession`).
 - 실행·진행 보고·완료/실패 처리는 `FileOperationOrchestrator`가 담당하며, 작업 인스턴스 ID도 여기서만 발급한다.
-- 진행 표시 작업의 저장소 계약(대상 전체를 한 번에, #355), 진행 상태(`ProgressTracker`)와 사용자 알림(`OperationNotices`·`NoticeMessage`, 실패 머리말은 app이 정한다), 진행 단계(`ProgressPhase`·`IndeterminatePhase`), 진행 알림 id·프로세스 토큰(#300)·진행률 다이얼로그 선택은 `.claude/rules/progress-notices.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 알림함(`NoticeInbox`)의 꺼내기·완료·돌려놓기와 표시 수단은 `.claude/rules/notice-inbox.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 진행 표시 작업의 저장소 계약(대상 전체를 한 번에), 진행 상태·사용자 알림의 의존 방향, 진행 단계를 받는 방식은 `.claude/rules/progress-notices.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 화면이 꺼내 알릴 때까지 보관하는 알림은 `NoticeInbox`로 만들고, 화면 호스트(`AppNoticeHost`) 한곳에서 꺼내 알린다.
 - 작업 종류는 `FileOperationType` enum이며, 레이어별 표시 문자열은 enum에 대한 exhaustive `when`으로 매핑한다.
 - 파일 입출력(로컬·원격 작업, 목록 조회)의 실패는 예외가 아니라 domain `IoResult`(`Success` / `ItemFailed` / `PartiallyFailed` / `ConnectionLost`)로 돌려준다. 받는 쪽은 exhaustive `when`으로 처리한다. 예외는 취소·구현 오류에만 쓰며, 앱 수명 흐름을 지키기 위해 결과로 바꾸는 곳은 `launchOperation`과 `FileListFlowProducer.load` 두 경계뿐이다. 두 경계는 예외를 기록하고(작업은 domain `UnexpectedFailureRecorder`) 내부 예외 메시지 없이 일반 실패 문구로 알린다.
 - 실패는 문장이 아니라 원인(domain sealed `FailureReason`)을 담는다(#218). 서버 응답·예외 메시지처럼 번역하지 않는 값은 원인의 필드로 담고, 문구는 app의 `failureTextOf`가 원인마다 문자열 리소스로 만든다. 원격 원인은 프로토콜 명령 대신 작업 단계(`RemoteStep`)로 나눈다.
 - 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다. `ConnectionLost`면 남은 항목을 시도하지 않는다. 부분 실패(`PartiallyFailed`)는 머리말을 담지 않으며, 머리말은 알리는 쪽(app)이 작업 종류로 정한다 — 안쪽 수집의 머리말은 평탄화되며 버려지므로.
-- FTP 프로토콜 규칙(응답 해석, 연결·목록 범위, 현재 디렉터리, 트리 수집, 종료)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
-- 원격 연결 상태(`RemoteConnectionState`)·끊김 알림·연결 실패 알림은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 포그라운드 서비스(연결 유지·파일 작업 보호)의 시작·멈춤·실행 시간 한도·시작 거부와 작업 보호는 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 로컬 트리 순회·심볼릭 링크(로컬·FTP)·쓰다 만 파일, 로컬 입출력 실패 변환(`LocalIo`)·파일 교체(`replaceFileAtomically`, #432)·교차 파티션 이동의 장치 기록(#430)은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
+- 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 로컬 트리 순회·심볼릭 링크·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Data Layer
 
 - **DataStore** (`data/datastore/DataStoreRepository`): 소비자는 `SortPreferenceRepository` 인터페이스로만 의존한다. 원격 연결은 저장하지 않는다(연결을 시작하는 조건은 `.claude/rules/remote-connection.md`).
-- **설정 저장소 실패**(`PreferencesStore`의 실행 위치·재시도·실패 정책, 실패 알림, 편집 대기열 #211)은 `.claude/rules/preferences.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- **설정 저장소 실패**: DataStore 접근의 실행 위치·재시도·실패 정책은 `PreferencesStore` 한 곳에서 정한다.
 - **`DataConverter`**: Sorts raw `FileEntry` lists and maps them to domain `FileHolderItem` (원시값만 보유). 크기·날짜 표시 문자열 포맷은 app 레이어 UI 모델(`ui/model/FileHolderItem.from`, `StorageHolderItem.from`)이 담당한다.
 
 ### `MyApplication`
@@ -122,6 +107,6 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Key Conventions
 
-- 정렬 모드는 domain `SortMode` enum이다. `SortMode.id`는 DataStore 저장 전용(변경 금지)이며, 표시 문구는 app 레이어 exhaustive `when` → 문자열 리소스로 매핑한다.
+- 정렬 모드는 domain `SortMode` enum이며(저장 식별자 `id`의 규칙은 그 KDoc), 표시 문구는 app 레이어 exhaustive `when` → 문자열 리소스로 매핑한다.
 - Compose "fragments" (`*Frag`) are stateless composables that receive a ViewModel; they are not Android `Fragment` classes.
 - Compose "holders" (`*Holder`) are item-level composables for list rows.

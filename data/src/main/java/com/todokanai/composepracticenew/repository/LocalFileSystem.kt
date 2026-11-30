@@ -21,6 +21,7 @@ class LocalFileSystem @Inject constructor(
 ) : NavigableFileSystem, PathRuleFileSystem, NameRuleFileSystem, NameMatchFileSystem {
     override fun handles(path: String): Boolean = !path.contains(SCHEME_SEPARATOR)
     override suspend fun listFiles(path: String): IoResult<ListedDirectory> = localFiles.listFiles(path).map { ListedDirectory(it, unreadableCount = 0) }
+    /** 부모는 저장소 볼륨 루트에서 끝난다(볼륨 루트면 null) — 볼륨 위 폴더는 앱이 읽을 수 없으므로(#90). */
     override fun getParent(path: String): String? = if (isVolumeRoot(path)) null else defaultParentPath(path)
     override fun displayName(path: String): String = defaultDisplayName(path)
     // 볼륨의 파일 시스템(FAT 등)을 구분하지 않으므로 모든 로컬 경로에 주요 파일시스템의 길이 한도만 적용한다

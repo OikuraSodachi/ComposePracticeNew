@@ -29,6 +29,7 @@ import kotlinx.coroutines.withContext
  * 실패는 결과로 알리며, 연결이 없거나 전송 중 끊기면 [IoResult.ConnectionLost]를 돌려준다.
  * 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다.
  * 로컬 파일은 STOR 전에([uploadingFrom]) 연다.
+ * STOR은 같은 이름의 파일을 덮어쓰고 FTP에는 "지정한 이름으로, 없을 때만 만들기"가 없으므로, 이름 충돌은 올리기 전에 목록으로 판정한다(`ConflictCheckUseCase`).
  * 다운로드([FtpDownloader])와 나뉜 이유: 쓰는 부품(폴더 생성·알림함 vs 트리 수집)과 바뀌는 이유(취소한 STOR 정리 vs 로컬 충돌 자리 확보)가 다르다(#443).
  * @param session 전송에 사용할 FTPClient와 잠금을 소유한 FTP 세션
  * @param cmd 폴더 업로드 시 원격 폴더를 만드는 FtpCommandExecutor

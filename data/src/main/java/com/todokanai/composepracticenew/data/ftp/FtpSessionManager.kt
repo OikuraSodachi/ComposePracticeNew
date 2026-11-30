@@ -93,7 +93,6 @@ internal class FtpSessionManager(
     private val _connectionState = MutableStateFlow<RemoteConnectionState>(RemoteConnectionState.Disconnected)
     /**
      * 탐색 세션의 연결 상태. 예기치 않은 끊김과 앱이 요청한 종료를 구분해, 끊김은 다음 연결 시도([connect])나 종료 요청까지 [RemoteConnectionState.Lost]로 남긴다.
-     * 작업 세션은 이 상태에 나오지 않는다.
      */
     val connectionState: StateFlow<RemoteConnectionState> = _connectionState.asStateFlow()
 
@@ -110,6 +109,7 @@ internal class FtpSessionManager(
 
     /**
      * [server]에 새 탐색 세션으로 접속한다. 이전 탐색 세션은 닫되, 그 종료(진행 중 명령의 정리·QUIT)를 기다리지 않는다. 작업 세션은 건드리지 않는다.
+     * 이전 세션은 더는 탐색 세션이 아니므로, 그 세션의 명령이 실패해도 [RemoteConnectionState.Lost]가 되지 않는다.
      * 연결 상태는 시작할 때 [RemoteConnectionState.Disconnected]로 두고, 아직 화면에 알리지 않은 이전 세션의 끊김은 알림함에서 뺀다 — 새 연결이 끊긴 것으로 보이지 않도록.
      * 접속하는 동안 종료([disconnect])가 요청되면 어느 단계에서 끝났든 실패로 알린다.
      * @param server 접속할 서버
