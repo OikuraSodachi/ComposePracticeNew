@@ -133,7 +133,7 @@ class LocalFileOperationUseCase(
 
     /**
      * [files]를 [parentPath] 아래 [name]에 [format]의 확장자를 붙인 아카이브로 압축한다. 저장소가 [format]을 지원하지 않거나 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
-     * 같은 이름의 파일이 있어도 덮어쓰지 않는다(새 이름의 규칙은 [FileActionRepository.compressAction]).
+     * 같은 이름이 있을 때의 처리는 [FileActionRepository.compressAction]에 있다.
      * @param files 압축할 파일의 절대 경로 집합
      * @param parentPath 아카이브를 생성할 디렉터리의 절대 경로
      * @param name 생성할 아카이브 이름(확장자 제외)

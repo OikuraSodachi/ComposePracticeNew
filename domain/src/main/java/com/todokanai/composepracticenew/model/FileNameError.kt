@@ -20,7 +20,7 @@ enum class FileNameError {
     /** 이름 전체가 현재·상위 디렉터리를 뜻하는 예약 이름('.' 또는 '..')이다. */
     RESERVED_NAME,
 
-    /** UTF-8 인코딩 길이가 저장소 파일 시스템의 이름 길이 한도(바이트)를 넘는다. */
+    /** UTF-8 인코딩 길이가 이름이 놓일 위치의 저장소 규칙([com.todokanai.composepracticenew.repository.StorageNameRules])이 정한 이름 길이 한도(바이트)를 넘는다. */
     TOO_LONG,
 
     /** 같은 폴더에 종류가 다른 항목(파일↔폴더)이 같은 이름으로 있다 — 이름 변경으로 덮어쓸 수 없다. */
