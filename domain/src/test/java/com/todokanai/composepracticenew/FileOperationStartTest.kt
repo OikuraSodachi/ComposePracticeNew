@@ -22,8 +22,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * [FileOperationOrchestrator.launch]가 진행 표시가 있는 작업을 시작하는 즉시 progressMap에 등록해,
- * progressMap에 나타나는 순서가 작업을 시작한 순서와 같은지 검증하는 단위 테스트.
+ * [FileOperationOrchestrator.launch]가 진행 표시가 있는 작업을 시작하는 즉시 진행 상태에 등록해,
+ * 진행 상태에 나타나는 순서가 작업을 시작한 순서와 같은지 검증하는 단위 테스트.
  * 작업은 [gate]가 열릴 때까지 멈춰 있어 진행 중인 상태를 그대로 볼 수 있다.
  */
 class FileOperationStartTest {

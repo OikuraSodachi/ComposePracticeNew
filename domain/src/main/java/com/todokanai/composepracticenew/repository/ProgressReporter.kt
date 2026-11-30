@@ -4,7 +4,7 @@ import com.todokanai.composepracticenew.model.ProgressState
 
 /**
  * 진행 중인 파일 작업의 progress 상태를 instanceId별로 쓰는 쪽의 계약. 읽는 쪽 계약은 [ProgressRepository]다.
- * 인스턴스 ID를 발급하는 FileOperationOrchestrator만 주입받는다 — 읽는 쪽이 발급하지 않은 ID로 진행 상태를 쓰지 못하도록(#444).
+ * 인스턴스 ID를 발급하는 FileOperationOrchestrator만 주입받는다(#444).
  */
 interface ProgressReporter {
     /**

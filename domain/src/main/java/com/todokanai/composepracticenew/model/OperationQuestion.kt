@@ -1,8 +1,7 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 진행 중인 작업이 멈추고 사용자에게 답을 기다리는 질문. 질문함은 종류와 무관하게 맡긴 순서대로 하나씩 묻는다 —
- * 여러 작업의 질문이 한꺼번에 떠서 서로 가리지 않도록.
+ * 진행 중인 작업이 멈추고 사용자에게 답을 기다리는 질문. 묻는 순서는 `.claude/rules/write-conflicts.md`에 있다.
  */
 sealed interface OperationQuestion {
     /** 질문 식별자. 답할 때 어느 질문인지 가리킨다. */
@@ -21,8 +20,7 @@ enum class QuestionKind {
 }
 
 /**
- * 작업이 질문함에 맡기는 묻기 요청. 질문의 종류([kind])·가리키는 이름([name])과 받을 답의 타입([A])을 한 값에 묶는다 —
- * 따로 넘기면 어긋나도 컴파일러가 잡지 못하고, 답을 기다리는 알림과 답이 없어 멈춘 알림이 다른 질문의 문구로 나간다(#462).
+ * 작업이 질문함에 맡기는 묻기 요청. 질문의 종류([kind])·가리키는 이름([name])과 받을 답의 타입([A])을 한 값에 묶는다(#462).
  * @param kind 이 요청이 묻는 질문의 종류
  */
 sealed class QuestionRequest<A : Any>(val kind: QuestionKind) {
@@ -54,8 +52,7 @@ enum class ArchivePasswordPrompt {
     /** 앞서 입력한 비밀번호가 틀렸다. 형식의 비밀번호 검증값으로 틀린 것을 확인했다. */
     WRONG,
     /**
-     * 앞서 입력한 비밀번호로 풀었지만 내용 검증(CRC 등)에 실패했다. 틀린 비밀번호와 손상된 파일을 구분할 수 없는 형식(RAR4, ZipCrypto)이거나,
-     * 검증값을 우연히 통과한 틀린 비밀번호다.
+     * 앞서 입력한 비밀번호로 풀었지만 내용 검증에 실패했다. 틀린 비밀번호인지 손상인지 구분할 수 없다(`.claude/rules/archive.md`).
      */
     WRONG_OR_DAMAGED,
 }

@@ -91,7 +91,7 @@ class LocalFileOperationUseCase(
 
     /**
      * [files]를 [destPath]에 복사한다. 목적지가 원본의 부모이거나 원본 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
-     * 같은 이름의 항목은 복사하는 중에 그 항목을 쓰려 할 때 사용자에게 묻는다.
+     * 같은 이름의 항목은 실행 중에 사용자에게 묻는다([FileActionRepository.copyAction]).
      * @param files 복사할 파일의 절대 경로 집합
      * @param destPath 복사 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
@@ -118,7 +118,7 @@ class LocalFileOperationUseCase(
 
     /**
      * [files]를 [destPath]로 이동한다. 목적지가 원본의 부모이거나 원본 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
-     * 같은 이름의 항목은 이동하는 중에 그 항목을 쓰려 할 때 사용자에게 묻는다. 건너뛴 항목은 원래 자리에 남는다.
+     * 같은 이름의 항목은 실행 중에 사용자에게 묻는다([FileActionRepository.moveFile]).
      * @param files 이동할 파일의 절대 경로 집합
      * @param destPath 이동 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
@@ -133,12 +133,12 @@ class LocalFileOperationUseCase(
 
     /**
      * [files]를 [parentPath] 아래 [name]에 [format]의 확장자를 붙인 아카이브로 압축한다. 저장소가 [format]을 지원하지 않거나 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
-     * 같은 이름의 파일이 이미 있으면 저장소가 `이름 (n)`에 [format]의 확장자를 붙인 형태의 새 이름으로 만든다(기존 파일은 덮어쓰지 않는다).
+     * 같은 이름의 파일이 이미 있으면 덮어쓰지 않고 새 이름으로 만든다([FileActionRepository.compressAction]).
      * @param files 압축할 파일의 절대 경로 집합
      * @param parentPath 아카이브를 생성할 디렉터리의 절대 경로
      * @param name 생성할 아카이브 이름(확장자 제외)
      * @param format 만들 아카이브 형식
-     * @param password 아카이브를 암호화할 비밀번호(AES-256). null이면 암호화하지 않는다. 빈 문자열은 받지 않는다
+     * @param password 아카이브를 암호화할 비밀번호. null이면 암호화하지 않는다. 빈 문자열은 받지 않는다
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      * @return Unit
      */
@@ -153,8 +153,7 @@ class LocalFileOperationUseCase(
     }
 
     /**
-     * [zipFiles]를 [destPath]에 압축 해제한다. 같은 이름의 파일은 그 항목을 풀려 할 때 사용자에게 묻고, 폴더는 묻지 않고 합친다.
-     * 암호화된 항목을 만나면 압축 파일 안에서 비밀번호를 한 번 묻고, 틀리면 다시 묻는다.
+     * [zipFiles]를 [destPath]에 압축 해제한다. 같은 이름의 파일과 비밀번호는 실행 중에 사용자에게 묻는다([FileActionRepository.unzipAction]).
      * @param zipFiles 압축 해제할 압축 파일의 절대 경로 집합. [canUnzip]이 true인 선택(아카이브 하나)이어야 한다. 분할 압축의 다른 볼륨은 함께 받은 시작 볼륨으로 한 번 푼다
      * @param destPath 압축 해제 대상 디렉터리의 절대 경로
      * @param layout 압축 해제한 항목을 [destPath]의 어디에 둘지 정하는 배치 방식

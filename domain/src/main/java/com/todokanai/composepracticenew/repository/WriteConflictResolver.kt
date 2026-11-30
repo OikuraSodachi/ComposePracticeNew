@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.WriteConflict
 
 /**
  * 쓰기 중에 같은 이름의 항목을 만난 파일 작업 구현이 처리 방법을 묻는 통로.
- * 구현은 덮어쓰지 않는 쓰기를 먼저 시도하고, 파일 시스템이 이미 있다고 알릴 때만 묻는다 — 확인과 쓰기 사이에 생긴 항목도 묻지 않고 덮어쓰지 않도록.
+ * 언제 묻는지는 `.claude/rules/write-conflicts.md`에 있다.
  * 답을 기다리는 동안 작업이 멈춘다. 사용자가 작업을 취소했거나 답이 오지 않으면 CancellationException을 던지며, 구현은 그것을 잡지 않고 전파한다.
  */
 fun interface WriteConflictResolver {

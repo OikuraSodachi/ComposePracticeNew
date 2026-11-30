@@ -19,7 +19,7 @@ import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 /**
  * 원격 파일 작업(다운로드·업로드·이름변경·삭제·새폴더)을 조율하는 단일 진입점 UseCase.
  * 이름 변경·새 폴더처럼 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
- * 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금 연결된 세션에 묶는다 — 그 뒤 다른 서버에 접속해도 작업은 고른 세션에서만 실행된다(#436).
+ * 작업은 실행을 요청할 때 지금 연결된 세션에 묶는다(CLAUDE.md File Operations, #436).
  * 요청할 때 연결돼 있지 않으면 저장소를 부르지 않고 [FailureReason.NotConnected] 실패로 끝낸다.
  * @param orchestrator 인스턴스 ID·진행 핸들·콜백·실행 스코프를 제공하는 공통 오케스트레이터
  * @param notices 실행 전 거부 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter
@@ -45,9 +45,7 @@ class RemoteFileOperationUseCase(
     fun validateEntryName(name: String, location: String): Set<FileNameError> = fileNameUseCase.validate(name, location)
 
     /**
-     * 원격 항목 [items]를 [localDestPath]에 같은 이름으로 다운로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
-     * (취소·"나머지에도 적용"·진행률이 모두 이 묶음 전체에 걸리도록).
-     * 같은 이름의 로컬 항목은 받는 중에 그 항목을 쓰려 할 때 사용자에게 묻는다.
+     * 원격 항목 [items]를 [localDestPath]에 같은 이름으로, 작업 하나로 다운로드한다. 같은 이름의 로컬 항목은 실행 중에 사용자에게 묻는다(`.claude/rules/write-conflicts.md`).
      * @param items 다운로드할 원격 파일 또는 디렉터리 항목
      * @param localDestPath 로컬 저장 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
@@ -61,8 +59,7 @@ class RemoteFileOperationUseCase(
     }
 
     /**
-     * 로컬 항목 [items]를 [remoteDestPath]에 같은 이름으로 업로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
-     * (취소·진행률이 모두 이 묶음 전체에 걸리도록, #356).
+     * 로컬 항목 [items]를 [remoteDestPath]에 같은 이름으로, 작업 하나로 업로드한다(#356).
      * @param items 업로드할 로컬 파일 또는 디렉터리 항목
      * @param remoteDestPath 업로드 대상 원격 디렉터리 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
@@ -91,7 +88,7 @@ class RemoteFileOperationUseCase(
     }
 
     /**
-     * 같은 이름의 같은 종류 항목 위로 [renameRemote]를 실행할 때 일어나는 일을 알려 준다. 확인 뒤에도 이름 변경 명령만 보내므로, 덮어쓸지와 폴더를 어떻게 다룰지는 서버 동작에 따른다.
+     * 같은 이름의 같은 종류 항목 위로 [renameRemote]를 실행할 때 일어나는 일을 알려 준다. 원격은 서버 동작에 따른다.
      * @param isDirectory 이름을 바꿀 항목이 폴더인지 — 원격은 종류와 무관하게 서버가 정한다
      * @return 덮어쓰기의 결과
      */

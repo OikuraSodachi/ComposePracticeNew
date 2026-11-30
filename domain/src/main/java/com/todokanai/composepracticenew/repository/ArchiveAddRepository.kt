@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 
 /**
  * 로컬 파일·폴더를 기존 압축 파일 안의 폴더에 넣는다. 압축 파일은 끝까지 쓴 사본으로 한 번에 교체해, 실패·취소하면 원래 압축 파일이 그대로 남는다.
- * 작업이 취소되면 onProgress가 CancellationException을 던진다. 구현은 그것을 잡아 결과로 바꾸지 않고, 쓰던 사본을 지운 뒤 전파한다.
+ * 작업이 취소되면 onProgress가 CancellationException을 던진다. 구현은 그것을 잡아 결과로 바꾸지 않고 전파한다(사본의 정리는 `.claude/rules/archive.md`의 압축 파일에 추가).
  */
 interface ArchiveAddRepository {
 
@@ -18,8 +18,7 @@ interface ArchiveAddRepository {
 
     /**
      * [sources]를 [archivePath] 압축 파일 안의 [folderNames] 폴더에 넣는다. 폴더를 고르면 그 아래 항목 전체를 넣는다.
-     * 폴더는 이미 있는 폴더에 묻지 않고 합치고, 같은 이름의 파일은 [resolveConflict]에 묻는다(PROCEED는 기존 항목을 새 항목으로 바꾼다). 종류가 다른 자리는 건너뛰기만 할 수 있다.
-     * 압축 파일에 암호화된 항목이 있으면 비밀번호를 묻고 그 항목으로 확인한 뒤, 새 파일 항목도 같은 비밀번호로 암호화한다.
+     * 같은 이름의 파일은 [resolveConflict]에, 암호화된 압축 파일의 비밀번호는 [askPassword]에 묻는다(처리 범위는 `.claude/rules/archive.md`의 압축 파일에 추가).
      * @param sources 넣을 로컬 파일·폴더 경로. 비어 있지 않아야 한다
      * @param archivePath 항목을 넣을 압축 파일 경로
      * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들. 비었으면 루트

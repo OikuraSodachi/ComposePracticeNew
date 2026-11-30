@@ -8,8 +8,7 @@ import com.todokanai.composepracticenew.model.QuestionRequest
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 작업이 질문을 맡기고 답을 기다리는 쪽의 통로. 질문은 종류와 무관하게 한 질문함에 맡긴 순서대로 쌓이며, 답을 받거나 기다림이 끝날 때(취소·시간 초과)까지 보관된다.
- * 보이는 화면이 없어도 질문은 남아, 화면이 다시 보일 때 묻는다. 기다리는 코루틴이 취소되면 질문을 거둔다.
+ * 작업이 질문을 맡기고 답을 기다리는 쪽의 통로. 기다리는 코루틴이 취소되면 질문을 거둔다. 내보내는 순서와 보관은 `.claude/rules/write-conflicts.md`에 있다.
  */
 interface OperationQuestionAsker {
     /**
@@ -23,7 +22,7 @@ interface OperationQuestionAsker {
 
 /** 화면이 답을 기다리는 작업 질문을 보고 답하는 쪽의 통로. */
 interface OperationQuestionRepository {
-    /** 지금 물을 질문(가장 먼저 맡긴 것). 없으면 null. 여러 작업이 동시에 물으면 종류와 무관하게 하나씩 차례로 나온다. */
+    /** 지금 물을 질문(가장 먼저 맡긴 것). 없으면 null. */
     val current: StateFlow<OperationQuestion?>
 
     /**

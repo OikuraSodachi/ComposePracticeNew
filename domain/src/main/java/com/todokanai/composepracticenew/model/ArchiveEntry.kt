@@ -57,7 +57,7 @@ sealed interface ArchiveEntry : SortableEntry {
 
 /**
  * 압축 파일 안 폴더 하나에서 항목 하나를 가리키는 키. 압축 파일에는 이름이 같은 파일이 여럿 있을 수 있어 이름으로는 항목을 가리킬 수 없다.
- * 한 폴더 안에서만 항목마다 다르고([Folder]), 한 번 읽은 목록 안에서만 뜻이 있다 — 압축 파일이 바뀌면 같은 키가 다른 항목을 가리킬 수 있다.
+ * 한 폴더 안에서만 항목마다 다르고([Folder]), 한 번 읽은 목록([ArchiveListingId]) 안에서만 뜻이 있다.
  */
 sealed interface ArchiveEntryKey {
 
@@ -69,7 +69,7 @@ sealed interface ArchiveEntryKey {
 
     /**
      * 폴더. 폴더 항목이 없는 형식은 경로로 폴더를 만들므로 순번이 아니라 이름으로 가리킨다 — 같은 이름의 폴더는 합쳐 있어 한 폴더 안에서 이름마다 하나다.
-     * 다른 폴더의 같은 이름 폴더와는 구분하지 않는다 — 선택은 한 폴더 안에서만 하므로, 폴더 밖에서 쓰는 쪽은 그 폴더의 위치를 따로 갖는다.
+     * 다른 폴더의 같은 이름 폴더와는 구분하지 않는다.
      * @param name 폴더 이름
      */
     data class Folder(val name: String) : ArchiveEntryKey
@@ -77,10 +77,12 @@ sealed interface ArchiveEntryKey {
 
 /**
  * 압축 파일 안 폴더 하나의 바로 아래 항목들. 루트도 이 타입이다.
- * data class가 아니다 — 같음 비교가 트리 전체를 재귀로 비교하면 깊이 중첩된 압축 파일에서 스택이 넘친다. 같은 인스턴스만 같다.
+ * 같은 인스턴스만 같다.
  * @param entries 바로 아래 항목들(압축 파일에 담긴 순서). 같은 이름의 폴더는 하나로 합쳐 있고, 폴더가 아닌 항목은 이름이 같아도 모두 있다
  */
 class ArchiveFolder(val entries: List<ArchiveEntry>) {
+    // data class가 아니다 — 같음 비교가 트리 전체를 재귀로 비교하면 깊이 중첩된 압축 파일에서 스택이 넘친다
+
 
     /**
      * 이 폴더에서 [names]의 폴더를 차례로 들어간 폴더를 찾는다.

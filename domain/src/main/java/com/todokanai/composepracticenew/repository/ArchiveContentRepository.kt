@@ -15,7 +15,7 @@ interface ArchiveContentRepository {
 
     /**
      * [archivePath]의 항목 목록을 읽어 폴더 트리로 돌려준다.
-     * 항목 목록까지 암호화한 압축 파일은 [askPassword]로 비밀번호를 묻고, 틀리면 다시 묻는다. 내용만 암호화한 항목은 묻지 않는다.
+     * 항목 목록까지 암호화한 압축 파일만 [askPassword]로 비밀번호를 묻는다(`.claude/rules/archive.md`의 내용 보기).
      * @param archivePath 압축 파일(분할 압축이면 시작 볼륨) 경로
      * @param askPassword 비밀번호를 묻는 통로. 사용자가 취소하면 CancellationException을 던진다
      * @return 루트 폴더와 그 목록의 식별값. 읽지 못하면(지원하지 않는 이름, 손상, 빠진 볼륨, 해석하지 못한 이름) 실패

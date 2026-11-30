@@ -100,7 +100,7 @@ sealed interface FailureReason {
     data object ArchiveEntryNameUnreadable : FailureReason
 
     /**
-     * 압축 파일에서 확인한 비밀번호가 이 항목에 맞지 않아 풀지 못했다(한 압축 파일 안의 항목마다 다른 비밀번호는 지원 범위 밖).
+     * 압축 파일에서 확인한 비밀번호가 이 항목에 맞지 않아 풀지 못했다(지원 범위는 `.claude/rules/archive.md`).
      * @param entryName 항목 이름
      */
     data class ArchiveEntryPasswordMismatch(val entryName: String) : FailureReason
@@ -188,7 +188,7 @@ sealed interface FailureReason {
      */
     data class NoResponse(val detail: String) : FailureReason
 
-    /** 원격 서버의 목록 형식을 알 수 없어(시스템 종류를 알려주지 않거나 해석할 수 없는 형식) 그 서버의 목록을 읽을 수 없다. */
+    /** 원격 서버의 목록 형식을 알 수 없어 그 서버의 목록을 읽을 수 없다(지원 형식은 `.claude/rules/ftp.md`). */
     data object ListingFormatUnknown : FailureReason
 
     /**

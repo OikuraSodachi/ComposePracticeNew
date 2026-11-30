@@ -81,9 +81,9 @@ class FileOperationOrchestrator(
 
     /**
      * 파일 작업을 실행하고 진행 상태 보고·알림·완료 처리를 통합한다.
-     * 진행 표시가 있는 작업은 시작하자마자 progressMap에 등록되고, [block]을 실행하기 전에 프로세스 보호를 받는다([OperationProtection.acquire]).
+     * 진행 표시가 있는 작업은 시작하자마자 진행 상태에 등록되고, [block]을 실행하기 전에 프로세스 보호를 받는다([OperationProtection.acquire]).
      * 보호가 거부되면 [block]을 실행하지 않고(파일을 건드리지 않고) 실패로 끝낸다.
-     * 보호는 시스템의 실행 시간 한도까지이며, 한도 이후의 보호는 지원 범위 밖이다.
+     * 보호의 지원 범위는 `.claude/rules/foreground-service.md`에 있다.
      * 취소([cancel])는 onProgress 안에서 확인한다 — 취소된 뒤의 진행 보고는 CancellationException을 던지므로, 진행을 보고하는 작업은 따로 확인하지 않아도 다음 보고에서 멈춘다.
      * 완료·취소 메시지는 [operationType]으로 정한다.
      * @param operationType 작업 종류
@@ -107,7 +107,7 @@ class FileOperationOrchestrator(
 
     /**
      * 진행 표시·보호 없이 바로 끝나는 작업(이름 변경·새 폴더)을 실행한다. 진행 상태에 등록하지 않고 보호를 요청하지 않으며, 완료하면 완료 알림을 띄운다.
-     * 완료·취소·실패 메시지는 [kind]로 정한다 — 실패 원인에 작업 맥락을 붙이지 않아도 app이 머리말을 붙인다.
+     * 완료·취소·실패 메시지는 [kind]로 정한다.
      * @param kind 실행할 순간 작업
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      * @param block 실제 IO 작업 코드. 실패는 작업 맥락을 붙이지 않은 원인으로 돌려준다
@@ -121,9 +121,7 @@ class FileOperationOrchestrator(
 
     /**
      * [launch]와 같이 파일 작업을 실행하되, [block]이 실행 중에 사용자에게 묻는 통로(쓰기 충돌·압축 파일 비밀번호)를 함께 넘긴다.
-     * 묻는 동안 작업은 멈추고 진행 알림은 답을 기다리는 상태가 된다. 답을 받으면 마지막 진행 상태로 알림을 되돌린다.
-     * 사용자가 질문에서 취소하면 취소로, 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없으면 실패로 끝낸다. 어느 쪽이든 이미 처리한 항목은 그대로 둔다.
-     * "나머지에도 적용"한 답은 이 작업 안에서만 쓴다.
+     * 묻는 동안의 진행 알림과 질문을 끝내는 길은 `.claude/rules/write-conflicts.md`에 있다.
      * @param operationType 작업 종류. 묻는 작업은 진행 표시가 있는 작업이다
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      * @param block 실제 IO 작업 코드. 진행 보고 콜백과 사용자에게 묻는 통로를 받고, 실패는 결과로 돌려준다

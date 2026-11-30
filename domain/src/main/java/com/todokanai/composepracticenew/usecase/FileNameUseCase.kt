@@ -48,11 +48,9 @@ class FileNameUseCase(private val storageNames: StorageNameRules) {
      * @return 제어 문자(C0·DEL·C1), 글자 방향 제어 문자([BIDI_CONTROLS]), 줄·문단 구분자([LINE_SEPARATORS])이면 true
      */
     private fun isControlChar(c: Char): Boolean {
-        // 범위 밖:
-        // 1) 폭 없는 문자(ZWJ U+200D, ZWNJ U+200C 등)는 이모지·일부 문자 체계의 정상 이름에 쓰이므로 허용한다. Unicode Cf 범주 전체를 거부하지 않는 이유다.
-        // 2) 이 규칙은 사용자가 입력하는 이름에만 적용된다. 서버·외부 앱이 이미 만든 위장 이름의 표시는 목록 표시 레이어의 별도 과제다.
-        // 3) FAT/exFAT(SD 카드·USB) 금지 문자(" * : < > ? |)와 끝의 '.'은 그 저장소의 제약이라 [storageNames]가 판정할 자리지만,
-        //    지금은 볼륨의 파일 시스템을 구분하지 않아 검사하지 않는다. 해당 저장소에서는 검증 통과 후 mkdir/renameTo 단계에서 실패 알림으로 끝난다.
+        // 사용자가 입력하는 이름에만 적용한다. 거부하는 문자는 아래 셋뿐이며 그 밖은 범위 밖이다 —
+        // 예: 폭 없는 문자(ZWJ·ZWNJ, 정상 이름에 쓰인다), FAT/exFAT 금지 문자(저장소 제약이라 [storageNames]의 자리지만 파일 시스템을 구분하지 않아
+        // 검사하지 않으며, 그 저장소에서는 쓰는 단계의 실패로 알린다).
         return c.isISOControl() || c in BIDI_CONTROLS || c in LINE_SEPARATORS
     }
 
