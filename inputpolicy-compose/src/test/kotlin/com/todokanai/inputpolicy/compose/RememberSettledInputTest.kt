@@ -30,9 +30,9 @@ import org.robolectric.annotation.Config
 class RememberSettledInputTest {
 
     @Test
-    fun `대상을 보인 다음 프레임부터 더블탭 간격이 지나야 입력을 받는다`() = settleTest { harness ->
+    fun `대상을 구성한 다음 프레임부터 더블탭 간격이 지나야 입력을 받는다`() = settleTest { harness ->
         assertEquals(0, harness.tap())
-        // 다음 프레임 전에는 간격보다 오래 지나도 막는다 — 간격은 그린 다음 프레임부터 잰다
+        // 다음 프레임 전에는 간격보다 오래 지나도 막는다 — 간격은 구성한 다음 프레임부터 잰다
         harness.elapse(DOUBLE_TAP_TIMEOUT + 1)
         assertEquals(0, harness.tap())
 
@@ -52,7 +52,7 @@ class RememberSettledInputTest {
         harness.recompose()
 
         assertEquals(0, harness.tap())
-        // 바뀐 대상을 그린 다음 프레임 전에는 간격보다 오래 지나도 막는다
+        // 바뀐 대상을 구성한 다음 프레임 전에는 간격보다 오래 지나도 막는다
         harness.elapse(DOUBLE_TAP_TIMEOUT + 1)
         assertEquals(0, harness.tap())
         harness.settle()
@@ -72,7 +72,7 @@ class RememberSettledInputTest {
     }
 
     /**
-     * 대상 1을 보인 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다.
+     * 대상 1을 구성한 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다.
      * @param block 검증할 내용
      */
     private fun settleTest(block: (Harness) -> Unit) = runTest {
