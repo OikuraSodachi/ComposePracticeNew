@@ -34,11 +34,11 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 `navigate(path)` is the canonical way to navigate — it sets `currentPath` (and thus `FileNavigatorUseCase.dirTree`, derived from it) and a new `ListingRequest`; `directoryListing` follows asynchronously as the result of that request.
 
-이동 거부는 탐색 저장소가 직접 알린다(`FileNavigatorRepository.navigate`). 부르는 곳은 알리지 않고, 이동 뒤에 할 일이 있을 때만 `NavigateResult`를 본다.
+이동 거부를 누가 알리는지는 `FileNavigatorRepository.navigate` KDoc에 있다.
 
 `directoryListing` is a `DirectoryListing` state (`NoPath` / `Loading` / `Loaded` / `Failed`), never a bare list: a listing failure must not appear as an empty directory.
 
-- 목록 상태는 `ListingRequest`에 묶인다 — 같은 경로라도 이전 요청의 `Loaded`는 현재 목록이 아니다.
+- 목록 상태는 `ListingRequest`에 묶인다(그 KDoc).
 - 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Navigation (`navigation/NavController.kt`)
