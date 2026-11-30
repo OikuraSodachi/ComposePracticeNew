@@ -8,7 +8,7 @@
 ## 쓰는 법
 
 ```kotlin
-// 알림함에 남은 알림 중, 이 객체가 붙인 id를 쓰는 모든 알림의 id를 돌려주는 함수를 넘긴다.
+// 알림함에 남은 알림 중, 이 객체로 id를 붙이는 알림과 같은 용도(같은 태그들)의 알림 — 이전 프로세스가 남긴 것 포함 — 의 id를 돌려주는 함수를 넘긴다.
 // 이 예시는 알림 id를 그대로 PendingIntent requestCode로 쓰므로 알림 id만 돌려주면 된다(지원 범위 참고).
 // 같은 id로 진행·완료 알림(태그가 다름)을 띄우면 두 태그를 모두 거른다 — 하나라도 빠지면 이전 프로세스가 남긴 그 알림과 새 id가 겹친다
 private val ids = NotificationIds<Int> {
@@ -27,7 +27,8 @@ ids.release(instanceId)
 
 ## 지원 범위
 
-- `activeIds`는 알림함에 남은 알림이 쓰는 값 중 이 객체가 붙인 id와 겹칠 수 있는 값을 빠짐없이 돌려줘야 한다: 붙인 id로 띄우는 모든 태그의 알림의 알림 id와, 붙인 id를 requestCode로 쓰는 PendingIntent를 가진 알림의 그 requestCode. 알림 id를 그대로 requestCode로 쓰면 알림 id만 돌려주면 된다. 빠진 값과는 새 id가 겹칠 수 있다.
+- `activeIds`는 알림함에 남은 알림 중 이 객체로 id를 붙이는 알림과 같은 용도(같은 태그들)의 알림 — 이전 프로세스가 남긴 것 포함 — 이 쓰는 알림 id와 requestCode를 빠짐없이 돌려줘야 한다. 이 객체가 아직 id를 붙이지 않은 첫 `idFor`에서 한 번만 불리므로, 이 프로세스가 붙인 id가 아니라 남아 있는 알림을 기준으로 돌려준다. 빠진 값과는 새 id가 겹칠 수 있다.
+- requestCode는 `PendingIntent`에서 읽을 수 없으므로, 알림 id에서 계산할 수 있는 값이어야 한다(알림 id를 그대로 쓰면 알림 id만 돌려주면 된다). 알림 id에서 계산할 수 없는 requestCode를 쓰는 경우는 지원 범위 밖이다.
 - 같은 주체는 늘 같은 값(equals·hashCode가 같은 값)의 키로 나타내야 한다. 같은 주체를 equals가 다른 값(identity로 비교하는 키의 다른 인스턴스 등)으로 나타내면 새 id를 붙이고, 담은 뒤 hashCode가 바뀐 키는 같은 id를 찾지 못하고 `release`로도 지워지지 않는다.
 - id는 알림함에 알림이 남아 있는 동안 키마다 하나씩 커진다. Int 범위를 넘기는 경우는 지원 범위 밖이다.
 - 프로세스가 죽은 뒤 다시 시작되기 전까지 남은 알림은 정리하지 못한다(실행 중인 코드가 없다). 다시 시작될 때 남은 진행 알림을 정리하는 일은 알림 내용(제목·문구)을 아는 앱이 맡는다.
@@ -37,5 +38,5 @@ ids.release(instanceId)
 모듈 폴더를 복사하고 `settings.gradle`에 `include`한다. 빌드 파일은 version catalog 별칭(`kotlin.jvm` 플러그인, 테스트에 `junit`)을 쓰므로, 가져가는 프로젝트의 catalog에 같은 별칭을 두거나 빌드 파일을 그 프로젝트의 표기로 바꾼다.
 
 - 의존 라이브러리 없이 kotlin-stdlib만 쓴다(Android API도 쓰지 않는 JVM 모듈).
-- Kotlin 2.0.21, Gradle 8.13에서 빌드·테스트했다. 그보다 낮은 버전은 확인하지 않았다(지원 범위 밖). 빌드 파일은 확장 수준 `kotlin { compilerOptions { } }` DSL을 쓴다.
+- Kotlin 2.0.21, Gradle 8.13에서 빌드·테스트했다. 그보다 낮은 버전은 확인하지 않았다(지원 범위 밖).
 - JDK: toolchain을 고정하지 않아 Gradle을 실행하는 JDK로 컴파일하고, 대상은 Java 8이다. `-Xjdk-release=1.8`로 컴파일해 Java 8에 없는 JDK API를 쓰면 컴파일 오류가 난다.

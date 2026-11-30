@@ -8,8 +8,9 @@ package com.todokanai.notificationids
  * @param K 알림을 띄우는 주체의 키. 같은 주체는 늘 같은 값(equals·hashCode가 같은 값)으로 나타내야 한다 —
  *   키를 HashMap에 담으므로, 같은 주체를 equals가 다른 값(identity로 비교하는 키의 다른 인스턴스 등)으로 나타내면 새 id를 붙이고,
  *   담은 뒤 hashCode가 바뀐 키는 같은 id를 찾지 못하고 [release]로도 지워지지 않는다
- * @param activeIds 지금 알림함에 남아 있는 알림이 쓰는 값 중, 이 객체가 붙인 id와 겹칠 수 있는 값을 모두 돌려주는 함수 —
- *   붙인 id로 띄우는 모든 태그의 알림의 알림 id와, 붙인 id를 requestCode로 쓰는 PendingIntent를 가진 알림의 그 requestCode를 빠짐없이 담는다.
+ * @param activeIds 지금 알림함에 남아 있는 알림 중, 이 객체로 id를 붙이는 알림과 같은 용도(같은 태그들)의 알림 — 이전 프로세스가 남긴 것 포함 — 이
+ *   쓰는 알림 id와 requestCode를 빠짐없이 돌려주는 함수. 이 객체가 아직 id를 붙이지 않은 첫 [idFor]에서 한 번만 불린다.
+ *   requestCode는 PendingIntent에서 읽을 수 없으므로 알림 id에서 계산할 수 있는 값(알림 id 그대로 등)이어야 하며, 그렇지 않은 사용은 지원 범위 밖이다.
  *   하나라도 빠지면 새 id가 그 값과 겹쳐, 새 알림이 남은 알림을 덮어쓰거나 같은 requestCode의 PendingIntent가 남은 알림의 클릭 intent를 바꾼다
  */
 class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
