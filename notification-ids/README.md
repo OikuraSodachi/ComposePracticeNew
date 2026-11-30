@@ -29,8 +29,9 @@ ids.release(instanceId)
 
 - `activeIds`는 알림함에 남은 알림 중 이 객체로 id를 붙이는 알림과 같은 용도(같은 태그들)의 알림 — 이전 프로세스가 남긴 것 포함 — 이 쓰는 알림 id와 requestCode를 빠짐없이 돌려줘야 한다. 이 객체가 아직 id를 붙이지 않은 첫 `idFor`에서 한 번만 불리므로, 이 프로세스가 붙인 id가 아니라 남아 있는 알림을 기준으로 돌려준다. 빠진 값과는 새 id가 겹칠 수 있다.
 - requestCode는 `PendingIntent`에서 읽을 수 없으므로, 알림 id에서 계산할 수 있는 값이어야 한다(알림 id를 그대로 쓰면 알림 id만 돌려주면 된다). 알림 id에서 계산할 수 없는 requestCode를 쓰는 경우는 지원 범위 밖이다.
+- PendingIntent는 requestCode와 Intent(`Intent.filterEquals`로 비교)로 구별되며, 이 구별은 태그·용도와 상관없이 앱 전체에 걸친다. 이 객체가 붙인 id를 requestCode로 쓰면, 같은 Intent로 만드는 다른 PendingIntent(다른 태그의 알림 등)는 이 객체가 붙이는 범위의 requestCode를 쓰지 않아야 한다. 겹치면 `FLAG_UPDATE_CURRENT`가 그 PendingIntent의 extras를 바꾼다.
 - 같은 주체는 늘 같은 값(equals·hashCode가 같은 값)의 키로 나타내야 한다. 같은 주체를 equals가 다른 값(identity로 비교하는 키의 다른 인스턴스 등)으로 나타내면 새 id를 붙이고, 담은 뒤 hashCode가 바뀐 키는 같은 id를 찾지 못하고 `release`로도 지워지지 않는다.
-- id는 알림함에 알림이 남아 있는 동안 키마다 하나씩 커진다. Int 범위를 넘기는 경우는 지원 범위 밖이다.
+- id는 알림함에 알림이 남아 있는 동안 키마다 하나씩 커진다. Int 범위를 넘기면 `idFor`가 `ArithmeticException`을 던진다 — 음수로 넘어가 이전 프로세스가 남긴 알림과 말없이 겹치지 않도록. 정상적으로 쓰면 알림이 남아 있는 동안 id를 약 2^31개 붙여야 닿으므로, 닿았다면 `activeIds`가 이 객체가 붙이지 않은 큰 값을 돌려준 것이다.
 - 프로세스가 죽은 뒤 다시 시작되기 전까지 남은 알림은 정리하지 못한다(실행 중인 코드가 없다). 다시 시작될 때 남은 진행 알림을 정리하는 일은 알림 내용(제목·문구)을 아는 앱이 맡는다.
 
 ## 가져가는 법

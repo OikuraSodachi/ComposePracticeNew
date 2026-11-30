@@ -55,4 +55,11 @@ class NotificationIdsTest {
         assertNotEquals(released, ids.idFor(2))
         assertNotEquals(released, ids.idFor(1))
     }
+
+    @Test(expected = ArithmeticException::class)
+    fun `새 id가 Int 범위를 넘으면 음수로 넘어가지 않고 예외를 던진다`() {
+        val ids = NotificationIds<Int> { listOf(Int.MAX_VALUE) }
+
+        ids.idFor(1)
+    }
 }
