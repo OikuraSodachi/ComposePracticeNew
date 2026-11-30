@@ -24,7 +24,7 @@ SOLID 원칙을 준수한다.
 
 ### Global State — `@Singleton` Repositories
 
-Cross-ViewModel reactive state lives as `MutableStateFlow` properties inside `@Singleton` repository implementations in the data module:
+Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped repository instances in the data module:
 
 | Repository | Key State | Purpose |
 |---|---|---|
