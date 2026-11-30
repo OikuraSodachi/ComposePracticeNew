@@ -7,7 +7,7 @@ package com.todokanai.notificationids
  * @param K 알림을 띄우는 주체의 키. 같은 주체는 늘 같은 값(equals·hashCode가 같은 값)으로 나타내야 한다 —
  *   키를 HashMap에 담으므로, 같은 주체를 equals가 다른 값(identity로 비교하는 키의 다른 인스턴스 등)으로 나타내면 새 id를 붙이고,
  *   담은 뒤 hashCode가 바뀐 키는 같은 id를 찾지 못하고 [release]로도 지워지지 않는다
- * @param activeIds 이 객체가 붙일 id와 겹치면 안 되는 값을 돌려주는 함수. 첫 [idFor]에서 한 번 불린다. 돌려줄 값은 README의 지원 범위 절에 있다
+ * @param activeIds 이 객체가 붙일 id와 겹치면 안 되는 값을 돌려주는 함수(호출 시점·돌려줄 값은 README의 지원 범위 절)
  */
 class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
 
