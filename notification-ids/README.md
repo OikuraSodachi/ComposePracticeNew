@@ -9,7 +9,7 @@
 
 ```kotlin
 // 알림함에 남은 알림 중, 이 객체로 id를 붙이는 알림과 같은 용도(같은 태그들)의 알림 — 이전 프로세스가 남긴 것 포함 — 의 id를 돌려주는 함수를 넘긴다.
-// 이 예시는 알림 id를 그대로 PendingIntent requestCode로 쓰고 그 Intent를 이 알림에만 쓰므로, 알림 id만 돌려주면 된다(지원 범위 참고).
+// 이 예시는 알림 id를 그대로 PendingIntent requestCode로 쓰고 그 Intent를 이 키의 알림에만 쓰므로, 알림 id만 돌려주면 된다(지원 범위 참고).
 // 같은 id로 진행·완료 알림(태그가 다름)을 띄우면 두 태그를 모두 거른다 — 하나라도 빠지면 이전 프로세스가 남긴 그 알림과 새 id가 겹친다
 private val ids = NotificationIds<Int> {
     notificationManager.activeNotifications
