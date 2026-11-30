@@ -3,9 +3,12 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
-// AGP 9부터는 AGP가 Kotlin을 컴파일하고 Kotlin Android 플러그인을 함께 적용하면 빌드가 실패하므로, AGP 8 이하에서만 적용한다.
-// 가져가는 프로젝트의 AGP 버전과 상관없이 이 파일을 고치지 않고 쓰도록. AGP 8 지원을 끊을 때 이 분기를 지운다
-if (com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.split('\\.')[0].toInteger() < 9) {
+// AGP 9부터는 AGP가 Kotlin을 컴파일하고(built-in Kotlin) Kotlin Android 플러그인을 함께 적용하면 빌드가 실패하므로,
+// AGP 8 이하이거나 AGP 9의 임시 해제 설정(android.builtInKotlin=false)으로 built-in Kotlin을 끈 프로젝트에서만 적용한다.
+// 가져가는 프로젝트의 AGP 버전·설정과 상관없이 이 파일을 고치지 않고 쓰도록. 해제 설정은 AGP 10에서 없어지므로, AGP 8·9 지원을 끊을 때 이 분기를 지운다
+def agpMajorVersion = com.android.Version.ANDROID_GRADLE_PLUGIN_VERSION.split('\\.')[0].toInteger()
+def isBuiltInKotlinDisabled = !providers.gradleProperty('android.builtInKotlin').map { it.toBoolean() }.getOrElse(true)
+if (agpMajorVersion < 9 || isBuiltInKotlinDisabled) {
     apply plugin: 'org.jetbrains.kotlin.android'
 }
 
