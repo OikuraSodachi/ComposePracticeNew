@@ -33,6 +33,8 @@ import com.todokanai.composepracticenew.ui.model.phaseTextOf
 import com.todokanai.composepracticenew.ui.model.sizeText
 import com.todokanai.composepracticenew.ui.model.toModel
 import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
+import com.todokanai.notificationids.NotificationIds
+import com.todokanai.notificationids.NotificationProcessToken
 import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -40,7 +42,7 @@ import javax.inject.Singleton
 /**
  * 파일 작업 진행/완료 알림을 발송하는 싱글톤.
  * 작업 종류별 표시 방식은 [FileOperationType]에 대한 exhaustive `when`으로 매핑해 새 작업 추가 시 누락이 컴파일 단계에서 드러난다.
- * 작업의 알림 id와 PendingIntent requestCode는 작업 인스턴스 ID가 아니라 [OperationNotificationIds]가 붙인 알림 id다.
+ * 작업의 알림 id와 PendingIntent requestCode는 작업 인스턴스 ID가 아니라 [NotificationIds]가 붙인 알림 id다.
  * @param context 알림 생성·발송에 사용하는 애플리케이션 Context
  */
 @Singleton
@@ -50,7 +52,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     private val notificationManager: NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     /** 작업별 알림 id. 이전 프로세스가 남긴 파일 작업 알림의 id를 피해 붙인다. */
-    private val ids = OperationNotificationIds { activeOperationNotificationIds() }
+    private val ids = NotificationIds<Int> { activeOperationNotificationIds() }
 
     /**
      * 단계마다 표시 방식을 고른다. 모든 단계가 알림을 그린다 — 답한 뒤 마지막 상태를 다시 그려 '확인 필요' 알림을 되돌리므로,

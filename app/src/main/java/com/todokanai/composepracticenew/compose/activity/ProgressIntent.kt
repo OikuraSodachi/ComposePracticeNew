@@ -4,7 +4,7 @@ import android.content.Intent
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_ACTION_KEY
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_INSTANCE_ID
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_PROCESS_TOKEN
-import com.todokanai.composepracticenew.tools.NotificationProcessToken
+import com.todokanai.notificationids.NotificationProcessToken
 
 /**
  * 진행 알림 클릭 intent가 가리키는 작업.

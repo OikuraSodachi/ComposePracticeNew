@@ -19,6 +19,7 @@ SOLID 원칙을 준수한다.
 - `fileExplorer`: '/' 구분 경로 도우미(`defaultDisplayName`, `defaultParentPath`). data만 의존하는 JVM 모듈이다. 저장소에서 읽은 항목 모델(`FileEntry`)은 그 모델을 만들고 쓰는 data에 있다.
 - `core`: 여러 모듈이 함께 쓰는 DI 한정자(`@ApplicationScope`, `@RemoteNavigator`). javax.inject만 쓰는 JVM 모듈이다.
 - `inputpolicy`·`inputpolicy-compose`: 연타 등 반복 입력의 처리 프리셋(Once·DropUnlessResumed·Exhaust·Latest·Settle, 고르기는 `inputpolicy/README.md`). 다른 프로젝트에서도 쓰도록 앱 코드를 참조하지 않는다 — `inputpolicy`는 코루틴만 쓰는 JVM 모듈, `inputpolicy-compose`는 그 위의 Compose·Lifecycle Android library다.
+- `notification-ids`: 프로세스를 넘어서도 겹치지 않는 알림 id(`NotificationIds`)와 이전 프로세스가 만든 알림 intent를 가려내는 값(`NotificationProcessToken`). 다른 프로젝트에서도 쓰도록 앱 코드를 참조하지 않는 JVM 모듈이다(`notification-ids/README.md`).
 - `app`: 화면·서비스·DI 조립. data는 `runtimeOnly`로만 의존한다. Hilt는 집계 태스크로 data의 모듈을 찾으므로, app 코드는 data의 클래스·리소스를 컴파일 단계에서 참조할 수 없다. app과 data가 함께 써야 하는 것은 `domain`이나 `core`에 둔다.
 
 ### Global State — `@Singleton` Repositories

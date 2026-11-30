@@ -3,7 +3,7 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.compose.activity.MISSING_EXTRA
 import com.todokanai.composepracticenew.compose.activity.ProgressDialogRequest
 import com.todokanai.composepracticenew.compose.activity.progressDialogRequestOf
-import com.todokanai.composepracticenew.tools.NotificationProcessToken
+import com.todokanai.notificationids.NotificationProcessToken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test

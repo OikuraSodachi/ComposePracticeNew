@@ -1,11 +1,10 @@
-package com.todokanai.composepracticenew
+package com.todokanai.notificationids
 
-import com.todokanai.composepracticenew.tools.NotificationProcessToken
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [NotificationProcessToken]이 이 프로세스에서 만든 알림 intent의 값만 받아들이는지 검증하는 단위 테스트(#300). */
+/** [NotificationProcessToken]이 이 프로세스에서 만든 알림 intent의 값만 받아들이는지 검증하는 단위 테스트. */
 class NotificationProcessTokenTest {
 
     @Test
