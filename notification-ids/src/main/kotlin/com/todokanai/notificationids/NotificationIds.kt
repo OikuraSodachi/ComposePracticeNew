@@ -13,8 +13,9 @@ package com.todokanai.notificationids
  *   쓰는 알림 id와 requestCode를 빠짐없이 돌려주는 함수. 이 객체가 아직 id를 붙이지 않은 첫 [idFor]에서 한 번만 불린다.
  *   requestCode는 PendingIntent에서 읽을 수 없으므로 알림 id에서 계산할 수 있는 값(알림 id 그대로 등)이어야 하며, 그렇지 않은 사용은 지원 범위 밖이다.
  *   하나라도 빠지면 새 id가 그 값과 겹쳐, 새 알림이 남은 알림을 덮어쓰거나 같은 requestCode의 PendingIntent가 남은 알림의 클릭 intent를 바꾼다.
- *   PendingIntent는 requestCode와 Intent(`Intent.filterEquals`로 비교)로 구별되며 이 구별은 태그·용도와 상관없이 앱 전체에 걸치므로,
- *   이 객체가 붙인 id를 requestCode로 쓰면 같은 Intent로 만드는 다른 PendingIntent(다른 태그의 알림 등)는 이 객체가 붙이는 범위의 requestCode를 쓰지 않아야 한다
+ *   PendingIntent는 requestCode와 Intent(`Intent.filterEquals`로 비교)가 같으면 태그·용도와 상관없이 하나로 취급되고, 이 객체의 id는 끝없이 커져 미리 피할 범위가 없다.
+ *   그래서 이 객체가 붙인 id를 requestCode로 쓰면서 같은 Intent로 다른 PendingIntent(다른 태그의 알림 등)를 만들면, 그 Intent를 구별되게 만들거나
+ *   그 고정 requestCode를 이 함수가 늘 돌려주게 하거나, 0 이하 requestCode를 써서(이 함수가 0 이하 값을 돌려주지 않으면 이 객체의 id는 1 이상) 겹치지 않게 한다
  */
 class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
 
@@ -28,8 +29,9 @@ class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
      * [key]의 알림 id를 돌려준다. 처음이면 새 id를 붙인다.
      * @param key 알림을 띄우는 주체의 키
      * @return 그 키의 알림 id
-     * @throws ArithmeticException 새 id가 Int 범위를 넘을 때. 정상적으로 쓰면 알림이 남아 있는 동안 id를 약 2^31개 붙여야 닿으므로,
-     *   닿았다면 [activeIds]가 이 객체가 붙이지 않은 큰 값을 돌려준 것(계약 위반)이다
+     * @throws ArithmeticException 새 id가 Int 범위를 넘을 때. 이 객체가 붙인 id만 남아 있다면 알림이 남아 있는 동안 id를 약 2^31개 붙여야 닿으므로,
+     *   닿았다면 [activeIds]가 이 객체가 붙이지 않은 큰 값을 돌려준 것이다 — 계약을 어겨 다른 알림의 값을 돌려줬거나,
+     *   같은 용도의 다른 알림이 Int 범위 끝 근처의 id(고정값·hashCode 등)를 쓰는 경우(지원 범위 밖)다
      */
     @Synchronized
     fun idFor(key: K): Int = assigned.getOrPut(key) {
