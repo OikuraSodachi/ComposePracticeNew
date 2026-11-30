@@ -50,7 +50,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - 탭 전환(`popUpTo(FILE_BROWSER_GRAPH)`)·저장소에서 원격 연결로 들어온 원격 화면은 그래프에 혼자 있어, 루트에서 뒤로가면 저장소로 나간다.
 - 업로드 진입·원격 진행 알림으로 들어온 원격 화면은 `FILE_LIST` 위에 쌓여, 루트에서 뒤로가면 로컬 목록으로 돌아온다(업로드 대기 상태 유지).
 - 압축 파일 내용 보기(`ARCHIVE_VIEW`)에서는 원격 진행 알림을 눌러도 원격 화면으로 가지 않는다(진행 다이얼로그만 뜬다) — 내용 보기 위에 원격 화면을 쌓지 않는다.
-- 내용 보기는 다이얼로그처럼 쌓인다: 그 안에서 여는 화면(압축 파일에 넣을 항목 고르기, `ArchiveAddPickerViewModel`)은 destination이 아니라 내용 보기 안의 상태라 백스택에 쌓이지 않고, 뒤로가기는 한 겹씩 닫는다(고르는 화면의 다중 선택 → 바깥 폴더 → 고르는 화면 → 내용 보기의 다중 선택 → 바깥 폴더 → 내용 보기). 고르는 화면의 탐색은 `.claude/rules/archive.md`에 있다.
+- 내용 보기는 다이얼로그처럼 쌓인다: 그 안에서 여는 화면(압축 파일에 넣을 항목 고르기, `ArchiveAddPickerViewModel`)은 destination이 아니라 내용 보기 안의 상태라 백스택에 쌓이지 않고, 뒤로가기는 한 겹씩 닫는다(고르는 화면의 다중 선택 → 바깥 폴더 → 고르는 화면 → 내용 보기의 다중 선택 → 바깥 폴더 → 내용 보기).
 - 다운로드 진입은 원격 화면을 꺼내고 로컬 목록으로 간다.
 - 연타 입력의 이 앱 적용(#535·#537·#542·#551), 화면 일회성 요청(`PendingRequest`, #534), 세션 없음으로 원격 화면 닫기(#492), 목록 화면 상태 저장·복원(`saveState`)은 `.claude/rules/navigation.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
@@ -76,7 +76,7 @@ SelectMode.Upload(pending)                — 원격 화면, 업로드 목적지
 
 - 로컬: `LocalFileOperationUseCase` → `FileActionRepository`(`FileActionRepositoryImpl`). 구현은 작업 단위 클래스(`LocalTreeTransfer`, `LocalArchiveCompression` + 형식별 `ArchiveCompressor`(@IntoMap, 키는 domain `ArchiveFormat`), `LocalArchiveExtraction` + 형식별 `ArchiveExtractor`(@IntoSet, 항목 생성·건너뜀 집계는 공통 `ArchiveEntryWriter`로만), `LocalEntryMutator`)로 나뉘고, `FileActionRepositoryImpl`이 이들에 직접 맡긴다(사이에 data source 인터페이스를 두지 않는다 — 교체 지점은 `FileActionRepository` 바인딩).
 - 압축 비밀번호(AES-256 압축, 압축 해제의 비밀번호 질문·확인)와 분할 압축 해제(시작 볼륨, 볼륨 묶기, 빠진 볼륨), 압축 파일 내용 보기(`ArchiveViewUseCase` → `ArchiveContentRepository`, 화면 `ARCHIVE_VIEW`)는 `.claude/rules/archive.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 원격: `RemoteFileOperationUseCase` → `RemoteFileTransferRepository` / `RemoteFileMutationRepository` (FTP 구현: `FtpRepositoryImpl`). 원격 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금의 원격 세션(`RemoteSession`, `RemoteSessionProvider`)에 묶이며, 그 뒤 다른 서버에 접속해도 고른 세션에서만 실행된다(#436). 연결 단위는 `.claude/rules/ftp.md`의 세션 단위에 있다.
+- 원격: `RemoteFileOperationUseCase` → `RemoteFileTransferRepository` / `RemoteFileMutationRepository` (FTP 구현: `FtpRepositoryImpl`). 원격 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금의 원격 세션(`RemoteSession`, `RemoteSessionProvider`)에 묶이며, 그 뒤 다른 서버에 접속해도 고른 세션에서만 실행된다(#436).
 - 실행·진행 보고·완료/실패 처리는 `FileOperationOrchestrator`가 담당하며, 작업 인스턴스 ID도 여기서만 발급한다.
 - 진행 표시 작업의 저장소 계약(대상 전체를 한 번에, #355), 진행 상태(`ProgressTracker`)와 사용자 알림(`OperationNotices`·`NoticeMessage`, 실패 머리말은 app이 정한다), 진행 단계(`ProgressPhase`·`IndeterminatePhase`), 진행 알림 id·프로세스 토큰(#300)·진행률 다이얼로그 선택은 `.claude/rules/progress-notices.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 알림함(`NoticeInbox`)의 꺼내기·완료·돌려놓기와 표시 수단은 `.claude/rules/notice-inbox.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
