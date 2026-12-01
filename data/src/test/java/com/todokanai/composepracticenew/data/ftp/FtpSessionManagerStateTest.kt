@@ -18,7 +18,6 @@ import kotlin.concurrent.thread
 /**
  * [FtpSessionManager.connectionState]가 탐색 세션의 예기치 않은 끊김만 [RemoteConnectionState.Lost]로 남기고 끊김 알림을 한 번 넣으며,
  * 앱이 요청한 종료·서버 전환·새 연결 시도와 구분하는지 검증하는 통합 테스트.
- * 끊김이 상태로 남아야 끊긴 뒤에 관찰을 시작한 쪽(다시 만들어진 화면 등)도 끊김을 안다.
  */
 class FtpSessionManagerStateTest {
 

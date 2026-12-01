@@ -41,15 +41,7 @@ private class ListingTooLargeException : IOException("목록이 메모리 상한
  * 받은 목록 데이터의 양으로 그 목록을 받고 해석하는 동안의 메모리를 추정해, 상한을 넘으면 받기를 멈추는 스트림.
  * 목록 해석기는 받은 줄을 모두 들고 있다가 항목으로 바꾸므로, 끝까지 받은 뒤에 세면 한 폴더의 항목이 아주 많거나
  * 서버가 목록을 끝없이 보낼 때 세기 전에 메모리가 바닥난다. 데이터가 조금씩이라도 계속 오면 읽기 상한에도 걸리지 않는다.
- *
- * 변환한 항목의 경로는 조회한 디렉터리의 경로를 앞부분으로 가지지만 받은 데이터에는 그 앞부분이 없으므로, 줄마다 앞부분의 길이를 문자당
- * 2바이트로 더한다 — 세지 않으면 깊은 폴더(앞부분 수천 자)의 큰 목록은 받는 동안의 추정치보다 수십 배의 메모리를 받은 뒤의 추정([FtpTreeCollector]의 `TreeMemoryBudget`)
- * 전에 쓴다. 그래서 받는 동안의 추정치가 같은 목록의 받은 뒤 추정치보다 항상 크다.
- *
- * 줄 끝은 해석기(`BufferedReader.readLine`)와 같은 규칙으로 센다 — CR·LF·CRLF가 각각 줄 끝 하나다. 해석기가 들고 있는 줄 수와 달리 세면
- * 줄마다의 메모리([lineOverheadBytes])가 빠진다 — LF만 세면 줄을 CR로만 끝내는 목록(LIST는 binary(`TYPE I`)로 받아 서버 시스템의 줄 끝이
- * 오므로 클래식 Mac OS 서버)에서 실제 메모리가 추정치의 수십 배(깊은 폴더)가 되고, CR·LF를 따로 세면 CRLF 목록(MLSD는 줄 끝이 CRLF여야 한다,
- * RFC 3659 `data-response = *( entry CRLF )`)의 추정치가 두 배 가까이 부풀어 상한 안의 트리를 실패시킨다.
+ * 받는 동안의 추정치는 같은 목록을 받은 뒤의 추정([FtpTreeCollector]의 `TreeMemoryBudget`)보다 항상 크다.
  * @param stream 목록 데이터 스트림
  * @param peakBytes 추정 메모리 상한(바이트)
  * @param entryPathPrefixLength 변환한 항목 경로의 앞부분(조회한 디렉터리의 경로)의 문자 수
@@ -60,10 +52,14 @@ private class BoundedListingStream(
     entryPathPrefixLength: Int
 ) : FilterInputStream(stream) {
     /** 줄 하나를 받고 해석·변환하는 동안 받은 데이터와 별도로 드는 메모리(바이트): 고정 부분과 항목 경로의 앞부분. */
+    // 변환한 항목의 경로는 조회한 디렉터리의 경로를 앞부분으로 가지지만 받은 데이터에는 그 앞부분이 없으므로, 줄마다 앞부분의 길이를 문자당
+    // 2바이트로 더한다 — 세지 않으면 깊은 폴더(앞부분 수천 자)의 큰 목록은 받는 동안의 추정치보다 수십 배의 메모리를 받은 뒤의 추정 전에 쓴다
     private val lineOverheadBytes = LINE_OVERHEAD_BYTES + 2L * entryPathPrefixLength
     /** 지금까지 받은 바이트 수. */
     private var receivedBytes = 0L
     /** 지금까지 받은 줄 끝 수 — 해석기가 들고 있는 줄 수다. */
+    // 줄 끝은 해석기(BufferedReader.readLine)와 같은 규칙으로 센다. LF만 세면 줄을 CR로만 끝내는 목록(LIST는 binary로 받아 서버 시스템의 줄 끝이 온다)에서
+    // 줄마다의 메모리가 빠지고, CR·LF를 따로 세면 CRLF 목록(MLSD, RFC 3659 data-response)의 추정치가 두 배 가까이 부풀어 상한 안의 트리를 실패시킨다
     private var receivedLines = 0L
     /** 직전에 받은 바이트가 CR인지. CRLF를 줄 끝 하나로 세려고 읽기 사이에도 남긴다. */
     private var afterCarriageReturn = false
@@ -111,10 +107,10 @@ private class BoundedListingStream(
         const val CARRIAGE_RETURN = '\r'.code
         /**
          * 줄 하나를 받고 해석하는 동안 문자 데이터와 별도로 드는 메모리(바이트): 줄 문자열·해석한 항목·변환한 항목의 객체와 목록의 참조.
-         * JVM에서 줄 10만 개를 받아 해석·변환한 뒤 모두 들고 있으니 줄마다 236~372바이트였다(LIST·MLSD, 줄 17~88바이트).
-         * 이 값과 [BYTE_FACTOR]로 낸 추정치(250 + 4 × 줄 바이트)는 네 경우 모두 측정값의 1.4배 이상이다.
          * 항목 경로의 앞부분은 폴더의 깊이에 따라 달라 이 값에 넣지 않고 따로 더한다([lineOverheadBytes]).
          */
+        // JVM에서 줄 10만 개를 받아 해석·변환한 뒤 모두 들고 있으니 줄마다 236~372바이트였다(LIST·MLSD, 줄 17~88바이트).
+        // 이 값과 BYTE_FACTOR로 낸 추정치(250 + 4 × 줄 바이트)는 네 경우 모두 측정값의 1.4배 이상이다
         const val LINE_OVERHEAD_BYTES = 250L
         /**
          * 받은 바이트 하나당 드는 메모리(바이트). 줄 문자열(ASCII는 바이트당 1, 그 밖은 문자당 2)과 변환한 항목의 이름·경로의 이름 부분을 함께 들고,
@@ -146,7 +142,7 @@ class FtpListingReader internal constructor(
     /**
      * 원격 경로의 파일 목록을 조회한다.
      * 서버가 FEAT에 MLST를 알리면(RFC 3659 §7.8: MLSD 지원 포함) MLSD로, 아니면 LIST로 조회한다.
-     * LIST·MLSD 모두 거부 응답은 실패다([FtpReplyRules.isListingCompleted]). 2xx로 끝난 빈 목록은 빈 폴더로 본다 — 열지 못한 폴더를 2xx로 답하는 서버는 응답 코드로 구분할 수 없다(#266).
+     * LIST·MLSD 모두 거부 응답은 실패이고, 2xx로 끝난 빈 목록은 빈 폴더다([FtpReplyRules.isListingCompleted]).
      * @param path ftp://server/path 형식의 절대 경로
      * @param withIdentities 서버가 알려준 항목 식별값(MLSD `unique`)도 읽으면 true — 트리 수집이 순환 판별에 쓴다
      * @param limit 목록을 받는 동안의 메모리 상한. null이면 두지 않는다(화면 목록)
@@ -164,7 +160,7 @@ class FtpListingReader internal constructor(
 
     /**
      * LIST로 목록을 조회한다. 목록 해석기는 연결할 때 [FtpListingFormat.isReadable]로 확인했으므로, 이 연결에서는 해석기를 고르지 못해 실패하지 않는다.
-     * 목록은 서버가 드러내는 항목뿐이다 — 서버가 숨긴 항목(유닉스 계열의 `.` 항목 등)은 지원 범위 밖이라 `-a` 같은 비표준 옵션을 붙이지 않는다.
+     * `-a` 같은 비표준 옵션은 붙이지 않으므로 서버가 숨긴 항목은 목록에 없다([identifiedListing]의 알려진 한계).
      * 디렉터리로 이동한 뒤 인자 없는 `LIST`로 조회한다(RFC 959: 인자가 없으면 현재 디렉터리, curl과 같은 방식) — LIST 인자를 옵션으로도 읽는
      * 서버(ProFTPD 등)가 있어 경로 인자의 해석이 서버마다 갈릴 수 있다.
      * 다른 명령은 모두 절대 경로를 쓰지만, 세션이 조회한 폴더 안에 남으므로 그 폴더나 상위 폴더를 지우거나 옮기는 명령은 먼저 밖으로 나간다([FtpCommandRunner.leavingTarget]).
@@ -245,9 +241,8 @@ class FtpListingReader internal constructor(
      * 이름이 항목 이름이 아닌 줄([FtpListingFormat.isEntryName] — `/`·`..` 등이 든 이름)도 해석하지 못한 줄이다 — 표준을 따르지 않는 서버의 이름을 받아들이면
      * 다운로드가 고른 폴더 밖에 쓰고 삭제가 엉뚱한 경로에 명령을 보낸다(#423).
      *
-     * 알려진 문제(방치하기로 결정): 목록은 서버가 드러내는 항목뿐이라(RFC 3659 §7.1, 유닉스 계열 LIST의 `.` 항목·ProFTPD `HideFiles` 등)
-     * 서버가 숨긴 항목이 빠질 수 있지만 폴더의 목록으로 보고한다. 그래서 업로드·이름 변경의 충돌 검사가 숨긴 같은 이름 항목을 보지 못해
-     * STOR·RNTO가 묻지 않고 덮어쓸 수 있다. 표준 명령으로는 항목이 없음을 증명할 수 없다(MLST·SIZE의 550은 없음과 거부를 구분하지 않는다).
+     * 알려진 한계: 목록은 서버가 드러내는 항목뿐이라(RFC 3659 §7.1, 유닉스 계열 LIST의 `.` 항목·ProFTPD `HideFiles` 등)
+     * 서버가 숨긴 항목이 빠져도 폴더의 목록으로 보고한다. 표준 명령으로는 항목이 없음을 증명할 수 없어(MLST·SIZE의 550은 없음과 거부를 구분하지 않는다) 없앨 수 없다.
      * @param lines 받은 항목 줄
      * @param parser 목록 줄 해석기
      * @param received 해석한 항목이 디렉터리 안의 항목이면 그 항목과 식별값을, 아니면 null을 돌려주는 동작

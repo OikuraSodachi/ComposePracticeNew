@@ -31,7 +31,6 @@ internal object FtpListingFormat {
      * 이 서버의 목록을 해석할 수 있는지 확인한다.
      * LIST 목록은 서버마다 형식이 달라 commons-net이 SYST가 알려준 시스템 종류로 해석기를 고른다. 서버가 SYST를 거부하거나
      * 해석기가 없는 종류를 알려주면 어느 폴더도 조회할 수 없다. 형식을 추측하면 다른 형식의 목록을 잘못 읽을 수 있어 추측하지 않는다.
-     * 확인을 통과하면 commons-net이 시스템 종류를 연결이 끝날 때까지 기억하므로 이후 조회는 같은 해석기를 쓰고 SYST를 다시 보내지 않는다.
      * @param client 로그인한 FTPClient
      * @return 해석할 수 있으면 true
      * @throws java.io.IOException 응답을 읽지 못한 경우
@@ -55,8 +54,8 @@ internal object FtpListingFormat {
             .associate { it.substringBefore('=').lowercase(Locale.ROOT) to it.substringAfter('=') }
 
     /**
-     * 목록 데이터를 [parser]의 규칙으로 항목 줄 단위로 끝까지 읽는다. commons-net `FTPListParseEngine`과 같은 순서(줄 읽기 → `preParse`)다.
-     * 엔진의 `getFiles`는 해석하지 못한 줄을 말없이 버리므로, 줄을 직접 받아 [parsedEntry]로 하나씩 해석한다(#255).
+     * 목록 데이터를 [parser]의 규칙으로 항목 줄 단위로 끝까지 읽는다.
+     * 해석하지 못한 줄도 버리지 않도록 줄을 직접 받아 [parsedEntry]로 하나씩 해석한다(#255).
      * 스트림은 닫지 않는다 — 데이터 연결을 어떻게 닫을지(정상·중단)는 [DataCommandRunner]가 정한다.
      * @param stream 목록 데이터 스트림
      * @param encoding 목록의 문자 인코딩(제어 채널과 같다)
@@ -97,7 +96,7 @@ internal object FtpListingFormat {
 
     /**
      * MLSD 항목이 나열한 디렉터리 자신(type=cdir)이나 상위 디렉터리(type=pdir)인지 판별한다. 종류 값은 대소문자를 구분하지 않는다(RFC 3659 §7.5.1).
-     * commons-net은 두 종류를 일반 디렉터리로 파싱하고, 서버에 따라 이름이 "."이 아닌 전체 경로로 오므로 원본 줄의 type 사실로 판별한다.
+     * 서버에 따라 이름이 "."이 아닌 전체 경로로 오므로 원본 줄의 type 사실로 판별한다.
      * @param facts [mlsdFacts]로 읽은 사실
      * @return 자신 항목이나 상위 항목이면 true, 디렉터리 안의 항목이면 false
      */

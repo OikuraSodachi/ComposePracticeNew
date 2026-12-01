@@ -9,9 +9,7 @@ import java.io.InputStream
 
 /**
  * 세션이 쓰는 FTPClient. 명령 블록이 쓰는 표면을 구현하고, 목록 조회의 데이터 스트림을 열어 주며, 이 연결의 현재 디렉터리와 마지막으로 보낸 명령을 기록한다.
- * 전송의 `retrieveFileStream`에 해당하는 목록 조회용 공개 함수가 commons-net에 없어 스트림 열기를 여기에 둔다.
- * commons-net의 `listFiles`·`mlistDir`는 데이터 연결을 읽다 실패한 것과 완료 응답을 읽다 실패한 것을 같은 예외로 던진다.
- * LIST는 완료 응답을 읽지 않은 채 던지고, MLSD는 읽은 뒤에도 던진다. 그래서 목록도 전송처럼 데이터 스트림을 직접 열어 [DataCommandRunner]로 다룬다.
+ * 목록도 전송처럼 데이터 스트림을 직접 열어 [DataCommandRunner]로 다룬다 — 데이터 연결의 실패와 완료 응답의 실패를 구분하도록.
  * 현재 디렉터리는 이동을 보내는 이 객체가 기록하며, 세션의 ioMutex를 쥔 쪽만 읽고 쓴다.
  * 명령 블록에는 [FtpCommandClient]로만 넘긴다.
  */

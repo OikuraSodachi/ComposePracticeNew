@@ -29,8 +29,6 @@ import kotlinx.coroutines.withContext
  * 실패는 결과로 알리며, 연결이 없거나 전송 중 끊기면 [IoResult.ConnectionLost]를 돌려준다.
  * 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다.
  * 로컬 파일은 STOR 전에([uploadingFrom]) 연다.
- * STOR은 같은 이름의 파일을 덮어쓰고 FTP에는 "지정한 이름으로, 없을 때만 만들기"가 없으므로, 이름 충돌은 올리기 전에 목록으로 판정한다(`ConflictCheckUseCase`).
- * 다운로드([FtpDownloader])와 나뉜 이유: 쓰는 부품(폴더 생성·알림함 vs 트리 수집)과 바뀌는 이유(취소한 STOR 정리 vs 로컬 충돌 자리 확보)가 다르다(#443).
  * @param session 전송에 사용할 FTPClient와 잠금을 소유한 FTP 세션
  * @param cmd 폴더 업로드 시 원격 폴더를 만드는 FtpCommandExecutor
  * @param dataCommands 전송 명령(STOR)을 목록 조회와 같은 규칙으로 실행하는 실행기
@@ -161,8 +159,8 @@ class FtpUploader internal constructor(
     }
 
     /**
-     * [localFile]을 열어 [upload]에 넘기고 끝나면 닫는다. 서버가 STOR를 받아들이면 같은 이름의 파일이 비워지므로,
-     * 열 수 없는 파일은 STOR를 보내기 전에 이 항목의 실패로 끝내 서버 파일을 건드리지 않는다. 세션 경계 밖이므로 이 실패는 세션과 무관하다.
+     * [localFile]을 열어 [upload]에 넘기고 끝나면 닫는다.
+     * 열 수 없는 파일은 STOR를 보내기 전에 이 항목의 실패로 끝내, 같은 이름의 서버 파일을 건드리지 않는다([uploadOne]). 세션 경계 밖이므로 이 실패는 세션과 무관하다.
      * @param localFile 업로드할 로컬 파일
      * @param upload 열린 스트림으로 업로드하는 동작
      * @return [upload]의 결과, 또는 파일을 열지 못한 실패
@@ -181,7 +179,7 @@ class FtpUploader internal constructor(
      * 세션 잠금 안에서 열어 둔 로컬 파일 하나를 원격으로 올린다. 단일 파일·디렉터리 업로드가 공유하며,
      * 진행률 보고 규칙은 호출부가 [onChunk]·[onAcked]로 결정한다.
      * 취소로 멈추면 받다 만 파일을 지우기를 시도하지만([discardCancelledUpload]), 취소가 아닌 실패로 멈추면 남은 파일을 지우지 않는다 —
-     * 실패는 결과로 알리며 남은 파일의 정리는 지원 범위 밖이다(로컬 쓰기의 #319와 같은 범위, #428).
+     * 실패는 결과로 알리며 남은 파일의 정리는 지원 범위 밖이다(#428).
      * @param client 잠금을 확보한 FTP 클라이언트
      * @param ftpPath 저장될 원격 파일의 FTP 경로
      * @param input 업로드할 로컬 파일의 스트림([uploadingFrom])
@@ -196,8 +194,8 @@ class FtpUploader internal constructor(
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {
-        // 알려진 문제(방치하기로 결정): STOR는 기존 파일을 덮어쓴다. 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다
-        // ([FtpListingReader.identifiedListing] 참고)
+        // STOR는 같은 이름의 파일을 덮어쓴다. 알려진 한계: 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다
+        // ([FtpListingReader.identifiedListing])
         val outcome = try {
             dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, onChunk) }
         } catch (e: CancellationException) {

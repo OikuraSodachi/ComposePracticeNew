@@ -33,7 +33,6 @@ internal inline fun <T> localIo(describe: (IOException) -> FailureReason? = ::io
 /**
  * 앱이 원인을 정한 로컬 작업 실패를 IOException으로 전한다. 라이브러리 콜백 안처럼 결과를 돌려줄 수 없는 곳이나, 실패를 IOException으로 알리는 단계에서 던진다.
  * [ioFailureReasonOf]가 메시지 대신 [reason]을 원인으로 쓴다 — 앱이 쓴 문장이 시스템 메시지처럼 화면 문구로 새지 않도록(#218).
- * 그래서 앱이 정한 실패는 문장을 담은 IOException이 아니라 이 예외로 던진다.
  * @param reason 실패 원인
  */
 internal open class LocalFailureException(val reason: FailureReason) : IOException(reason.toString())

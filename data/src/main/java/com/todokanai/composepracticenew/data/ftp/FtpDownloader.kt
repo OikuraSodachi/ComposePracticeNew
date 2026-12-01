@@ -29,8 +29,7 @@ import kotlinx.coroutines.withContext
  * 데이터 연결의 개폐·전송 완료 확인은 목록 조회와 같은 [DataCommandRunner]로, 진행률은 파일·디렉터리 모두 로컬 작업과 공유하는 [ByteProgressTracker]로 계산한다(단일 파일은 파일 하나짜리 작업).
  * 실패는 결과로 알리며, 연결이 없거나 전송 중 끊기면 [IoResult.ConnectionLost]를 돌려준다.
  * 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다.
- * 로컬 파일은 서버가 전송을 받아들인 뒤에 연다(거부되면 기존 파일을 비우지 않도록).
- * 업로드([FtpUploader])와 나뉜 이유: 쓰는 부품(트리 수집 vs 폴더 생성·알림함)과 바뀌는 이유(로컬 충돌 자리 확보 vs 취소한 STOR 정리)가 다르다(#443).
+ * 덮어쓸 로컬 파일은 서버가 전송을 받아들인 뒤에 연다 — 거부되면 기존 파일을 비우지 않는다.
  * @param session 전송에 사용할 FTPClient와 잠금을 소유한 FTP 세션
  * @param treeCollector 디렉터리 다운로드 시 원격 트리를 수집하는 FtpTreeCollector
  * @param dataCommands 전송 명령(RETR)을 목록 조회와 같은 규칙으로 실행하는 실행기
@@ -113,7 +112,7 @@ class FtpDownloader internal constructor(
 
     /**
      * 원격 디렉터리 트리를 [plan]의 로컬 폴더 아래로 다운로드한다. 실패한 파일은 모아서 마지막에 알린다. 진행률은 묶음 전체의 [progress]에 보고한다.
-     * 알려진 문제(방치하기로 결정): 서버가 목록에서 숨긴 항목은 트리에 없어 받지 않으며, 누락을 알리지 않고 완료로 보고한다([FtpTreeCollector.collectRemoteTree] 참고).
+     * 알려진 한계: 서버가 목록에서 숨긴 항목은 받지 않으며, 누락을 알리지 않고 완료로 보고한다([FtpTreeCollector.collectRemoteTree]).
      * 해석하지 못한 목록 줄은 무엇인지 몰라 받지 못한 항목으로 알린다(#255).
      */
     private suspend fun downloadDirectory(plan: DownloadPlan.Tree, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
@@ -183,8 +182,7 @@ class FtpDownloader internal constructor(
 
     /**
      * 받을 로컬 파일 [file] 자리를 확보한다. 없으면 빈 파일을 만들어 이름을 잡아 두고, 있으면 [resolveConflict]에 묻는다. 링크면 묻지 않는다.
-     * 세션 잠금 밖에서 부른다 — 답을 기다리는 동안 다른 원격 작업이 세션을 쓸 수 있도록.
-     * 덮어쓰기로 한 기존 파일은 여기서 비우지 않는다 — 서버가 전송을 받아들인 뒤에 연다(거부되면 기존 파일을 비우지 않도록).
+     * 세션 잠금 밖에서 부른다. 덮어쓰기로 한 기존 파일은 여기서 비우지 않는다.
      * @return 받을 자리를 담은 [WriteSlot.Ready], 건너뛰기로 했으면 [WriteSlot.Skipped], 링크가 있으면 [WriteSlot.Link], 또는 자리를 만들지 못한 실패
      */
     private suspend fun claimLocalFile(file: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<ClaimedFile>> =

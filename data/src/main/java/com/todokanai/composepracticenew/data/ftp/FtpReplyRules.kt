@@ -43,8 +43,7 @@ internal object FtpReplyRules {
     /**
      * 목록 조회 명령(LIST·MLSD)의 마지막 응답이 목록을 끝까지 보냈다는 뜻인지 판별한다.
      * 거부 응답(4xx·5xx)은 명령과 무관하게 이 조회의 실패다 — 빈 목록으로 보면 조회 실패가 빈 폴더로 보인다.
-     * 지원 범위는 빈 디렉터리에 빈 목록과 226으로 답하는 서버다. RFC 959에서 450은 "file unavailable" 일시 거부이며 빈 목록이라는 뜻이 없다(#259)
-     * ("450 No files found"는 NLST·글롭 조회에 일치하는 항목이 없다는 응답이다(ProFTPD). 이 앱은 디렉터리로 이동한 뒤 인자 없는 LIST만 보낸다).
+     * 지원 범위는 빈 디렉터리에 빈 목록과 226으로 답하는 서버다. RFC 959에서 450은 "file unavailable" 일시 거부이며 빈 목록이라는 뜻이 없다(#259).
      * 2xx로 끝난 빈 목록은 빈 폴더로 본다. 열지 못한 폴더를 2xx로 답하는 서버(vsftpd의 "226 Transfer done (but failed to open directory)")는
      * 응답 코드로 구분할 수 없다(#266).
      * 판별 기준(2xx)은 [isSystemTypeReply]와 같지만, 명령마다 해석을 따로 정하는 규칙표이므로 별도 규칙으로 둔다.
@@ -82,7 +81,7 @@ internal object FtpReplyRules {
 
     /**
      * 데이터 연결을 열기 전의 거부가 어느 단계의 거부인지 정한다.
-     * 데이터 연결을 여는 동안 보내는 명령은 준비 명령(PASV·EPSV·REST)과 데이터 명령 자신뿐이므로(commons-net `FTPClient._openDataConnection_`),
+     * 데이터 연결을 여는 동안 보내는 명령은 준비 명령(PASV·EPSV·REST)과 데이터 명령 자신뿐이므로,
      * 거부된 명령이 [command]가 아니면 준비 명령이 거부된 것이다.
      * @param command 실행한 데이터 명령
      * @param refusedCommand 서버가 거부한 명령 이름([FtpCommandClient.lastSentCommand])
@@ -126,8 +125,8 @@ internal object FtpReplyRules {
 
     /**
      * 목록에 보이지 않는 항목이 남아 거부됐을 수 있는 명령인지 판별한다. 서버 응답만으로는 원인을 알 수 없어 가능성으로 알린다.
-     * RMD는 목록에서 본 하위 항목을 모두 지운 뒤에만 보내지만, 목록은 서버가 드러내는 항목뿐이라(RFC 3659 §7.1, LIST의 유닉스 계열 `.` 항목 등)
-     * 서버가 숨긴 항목이 남아 거부됐을 수 있다. 클라이언트는 그런 항목을 알아낼 방법이 없고, 거부 응답은 권한 없음과 비어 있지 않음을 구분하지 않으므로 가능성으로 알린다.
+     * RMD는 목록에서 본 하위 항목을 모두 지운 뒤에만 보내지만, 목록에 없는 숨긴 항목([FtpListingReader.identifiedListing])이 남아 거부됐을 수 있다.
+     * 거부 응답은 권한 없음과 비어 있지 않음을 구분하지 않는다.
      * @param command 거부된 명령
      * @return 숨은 항목이 남아 거부됐을 수 있으면 true
      */

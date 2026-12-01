@@ -13,7 +13,6 @@ import kotlin.concurrent.thread
 
 /**
  * [FtpSession.endUnusableSession]이 취소된 코루틴에서 상태 잠금을 기다려야 할 때도 멈추지 않고 세션 종료를 끝내는지 검증하는 단위 테스트.
- * 멈추면 쓸 수 없는 세션이 로그인 상태로 남아 다음 명령이 어긋난 응답을 읽는다.
  */
 class FtpSessionEndTest {
 
