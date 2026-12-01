@@ -114,7 +114,7 @@ fun RemoteFileListFrag(
             modifier = Modifier,
             navigateToStorage = navigateToStorage,
             dirTree = dirTree,
-            // 다중 선택 중에는 눌러도 이동하지 않는다 — 다중 선택은 지금 폴더 안에서만 한다(#519)
+            // 다중 선택 중에는 눌러도 이동하지 않는다(#519)
             onDirClick = { entry -> if (selectMode.allowsPathBarNavigation) viewModel.dirTreeStateHolder.onDirClick(entry) },
             sortMode = sortMode,
             onSortModeSelected = viewModel.sortModeStateHolder::onSortModeSelected,

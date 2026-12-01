@@ -41,7 +41,7 @@ val LocalOpenDialogRegistry = staticCompositionLocalOf<OpenDialogRegistry?> { nu
 /**
  * 진행률 다이얼로그를 뺀 앱의 모든 다이얼로그가 쓰는 [AlertDialog].
  * 떠 있는 동안 [LocalOpenDialogRegistry]에 등록되어, 진행률 다이얼로그가 이 다이얼로그를 덮지 않고 비켜난다.
- * 본문은 남는 높이를 넘으면 세로로 스크롤된다 — [AlertDialog]는 본문을 남는 높이로 줄이기만 하므로, 감싸지 않으면 넘치는 부분이 표시 없이 잘린다.
+ * 본문은 남는 높이를 넘으면 세로로 스크롤된다.
  * @param onDismissRequest 바깥 탭·뒤로가기로 닫을 때의 콜백
  * @param confirmButton 확인 버튼 영역
  * @param modifier 다이얼로그에 적용할 Modifier
@@ -76,6 +76,7 @@ fun AppAlertDialog(
 private fun ScrollableText(content: @Composable () -> Unit) {
     // 키 없음 — 다이얼로그가 떠 있는 동안 스크롤 위치를 유지하고, 회전 후에도 보던 위치로 돌아오도록 saveable 상태를 쓴다
     val scrollState = rememberScrollState()
+    // AlertDialog는 본문을 남는 높이로 줄이기만 하므로, 감싸지 않으면 넘치는 부분이 표시 없이 잘린다
     Box(modifier = Modifier.verticalScroll(scrollState)) {
         content()
     }

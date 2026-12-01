@@ -174,11 +174,11 @@ private fun rememberGraphCoordinator(navController: NavHostController): FileTran
 /**
  * 저장소 화면에서 파일 탐색 그래프의 [route] 목록 화면으로 들어간다.
  * 들어가기 전에 두 목록 화면의 저장된 상태를 지운다 — 지난 그래프 방문에서 탭 전환으로 저장된 화면(이전 연결의 원격 화면 등)이 이번 방문에 복원되지 않도록.
- * 그래프를 나가는 경로는 여럿(저장소 버튼, 루트 뒤로가기, 세션 없음)이지만 들어오는 곳은 저장소 화면뿐이라 여기서 지운다.
  * @param route 들어갈 목록 화면의 route
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal fun NavHostController.enterFileBrowser(route: String) {
+    // 그래프를 나가는 경로는 여럿(저장소 버튼, 루트 뒤로가기, 세션 없음)이지만 들어오는 곳은 저장소 화면뿐이라 여기서 지운다
     clearSavedListState(NavDestinations.FILE_LIST)
     clearSavedListState(NavDestinations.REMOTE_FILE_LIST)
     navigate(route)
@@ -211,7 +211,7 @@ private fun NavHostController.fileBrowserDestinationId(route: String): Int {
 
 /**
  * 하단 탭으로 [route] 목록 화면으로 바꾼다. 지금 목록 화면을 꺼내 상태를 저장하고, [route] 화면의 저장된 상태가 있으면 복원한다(없으면 새로 만든다).
- * 그래프 항목은 남긴다 — 그래프 밖(STORAGE)까지 꺼내면 coordinator가 새로 생겨 업로드/다운로드 모드·대기 목록이 사라진다.
+ * 그래프 항목은 남겨, 업로드/다운로드 모드·대기 목록이 이어진다.
  * @param route 바꿀 목록 화면의 route
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
@@ -472,7 +472,7 @@ private fun RemoteFileListDestination(
     UploadCheckingDialog(checkId = uploadCheckId, onCancel = coordinator::cancelUploadCheck)
 
     uploadConflict?.let { conflict ->
-        // 충돌 id를 키로 — 앞 충돌에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 충돌에 닿지 않도록, 바뀐 충돌은 더블탭 간격 동안 탭을 버린다(Settle)
+        // 충돌 id를 키로 — 앞 충돌에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 충돌에 닿지 않도록(Settle)
         val settled = rememberSettledInput(conflict.id)
         // 선택에는 이 창이 보인 충돌의 id를 넘긴다 — 창이 다음 충돌로 다시 그려지기 전에 들어온 탭이 다음 충돌에 적용되지 않도록
         val resolve = { resolution: ConflictResolution -> settled.run { coordinator.resolveUploadConflict(conflict.id, resolution) } }

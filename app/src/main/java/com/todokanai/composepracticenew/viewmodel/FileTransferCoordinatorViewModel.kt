@@ -29,6 +29,7 @@ import javax.inject.Inject
 /**
  * 로컬·원격 파일 탐색기의 선택 상태([SelectionState] — 전송 대기 포함)를 조율하고, 대기 대상의 다운로드·업로드(업로드는 확인할 때의 충돌 확인 포함)·압축 파일 항목 복사를 실행하는 ViewModel.
  * FILE_BROWSER_GRAPH에 scoped된다.
+ * 전송 진입(업로드·다운로드·압축 파일 항목 복사)은 받는 화면에 남은 선택·대기를 묻지 않고 버린다 — 새로 시작한 전송이 받는 화면의 이전 선택보다 우선한다(의도된 동작).
  * @param localNavigator 다운로드 목적지(현재 로컬 경로)와 완료 후 새로고침, 로컬 다중 선택을 맞출 로컬 목록을 제공하는 UseCase
  * @param remoteNavigator 업로드 목적지(현재 원격 경로)와 원격 목록(원격 다중 선택도 이 목록에 맞춘다)을 제공하는 UseCase
  * @param remoteFileOperationUseCase 다운로드([LocalTransferExecutor]가 쓴다)·업로드를 실행하는 UseCase
@@ -147,7 +148,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     /**
      * 로컬 선택을 꺼내 업로드 대기 목록으로 원격 화면에 넘긴다. 로컬 화면은 꺼낼 때 기본 모드로 돌아간다.
-     * 원격 화면에 다중 선택이 남아 있어도 묻지 않고 버린다 — 의도된 동작이다(새로 시작한 전송이 받는 화면의 이전 선택보다 우선한다).
+     * 원격 화면에 남은 다중 선택은 버린다.
      * 연결된 원격 세션이 없으면 업로드할 곳이 없으므로 거부를 알리고, 로컬 선택은 꺼내지 않고 그대로 둔다.
      * @return 업로드 확인 단계로 들어갔는지. 로컬 화면에 꺼낼 선택이 없거나 연결된 원격 세션이 없으면 아무것도 바꾸지 않고 false
      */
@@ -160,7 +161,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     /**
      * 원격 선택을 꺼내 다운로드 대기 목록으로 로컬 화면에 넘긴다. 원격 화면은 꺼낼 때 기본 모드로 돌아간다.
-     * 로컬 화면에 다중 선택이나 작업(복사·이동·압축 해제) 목적지 확인이 남아 있어도 묻지 않고 버린다 — 의도된 동작이다(새로 시작한 전송이 받는 화면의 이전 선택보다 우선한다).
+     * 로컬 화면에 남은 다중 선택이나 작업(복사·이동·압축 해제) 목적지 확인은 버린다.
      * @return 다운로드 확인 단계로 들어갔는지. 원격 화면에 꺼낼 선택이 없으면 아무것도 바꾸지 않고 false
      */
     fun enterDownloadMode(): Boolean {
@@ -171,7 +172,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     /**
      * 압축 파일 내용 보기에서 고른 항목을 로컬 화면에 넘겨, 풀 목적지를 고르는 단계로 들어간다.
-     * 로컬 화면에 다중 선택이나 작업 목적지 확인·다운로드 대기가 남아 있어도 묻지 않고 버린다 — 다운로드 진입과 같은 의도된 동작이다(새로 시작한 전송이 우선한다).
+     * 로컬 화면에 남은 다중 선택이나 작업 목적지 확인·다운로드 대기는 버린다.
      * @param selection 내용 보기에서 고른 항목. 비어 있지 않아야 한다(실행할 때 [ArchiveCopyUseCase]가 확인한다)
      */
     fun enterArchiveCopy(selection: ArchiveEntrySelection) = local.receive(SelectMode.ArchiveCopy(selection))
@@ -206,7 +207,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
     /**
-     * 연결된 원격 세션이 지금 있는지 판별한다. 원격 화면은 연결된 세션이 있을 때만 들어가므로, 하단 전환은 누른 순간 이것으로 다시 확인한다 —
+     * 연결된 원격 세션이 지금 있는지 판별한다. 하단 전환은 누른 순간 이것으로 다시 확인한다 —
      * [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
      * @return 연결된 원격 세션이 있으면 true
      */

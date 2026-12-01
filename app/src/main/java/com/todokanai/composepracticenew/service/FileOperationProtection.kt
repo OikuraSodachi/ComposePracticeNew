@@ -10,8 +10,6 @@ import javax.inject.Singleton
 /**
  * 파일 작업 보호 서비스([FileOperationForegroundService])로 [OperationProtection]을 구현한다.
  * 작업마다 시작 요청을 따로 보내고, 그 요청으로 서비스가 포그라운드가 됐는지 거부됐는지를 요청 id로 받는다.
- * 이미 실행 중인 서비스를 믿지 않고 매번 요청하는 것은, 그 서비스가 이전 요청 기준으로 멈추는 중일 수 있기 때문이다 — 새 요청이 전달되면 이전 요청 기준의 멈춤은 일어나지 않는다.
- * 받아들여진 시작 요청은 시스템이 몇 초 안에 서비스에 전달하므로(전달하지 못하면 시스템이 앱을 종료한다) 결과를 끝없이 기다리지 않는다.
  * @param controller 시작 요청을 보내는 컨트롤러
  */
 @Singleton
@@ -46,9 +44,11 @@ class FileOperationProtection @Inject constructor(
      */
     private suspend fun requestForeground(): Boolean {
         val result = CompletableDeferred<Boolean>()
+        // 실행 중인 서비스를 믿지 않고 매번 요청한다 — 그 서비스가 이전 요청 기준으로 멈추는 중일 수 있고, 새 요청이 전달되면 그 멈춤은 일어나지 않는다
         val requestId = synchronized(lock) { (++lastRequestId).also { pending[it] = result } }
         try {
             if (!controller.start(requestId)) return false
+            // 받아들여진 시작 요청은 시스템이 몇 초 안에 서비스에 전달하므로(전달하지 못하면 시스템이 앱을 종료한다) 끝없이 기다리지 않는다
             return result.await()
         } finally {
             synchronized(lock) { pending.remove(requestId) }

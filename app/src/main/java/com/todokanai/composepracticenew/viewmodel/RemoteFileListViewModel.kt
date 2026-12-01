@@ -27,8 +27,8 @@ import javax.inject.Inject
 
 /**
  * 원격 파일 목록 화면의 UI 상태, 네비게이션, 원격 파일 조작(이름변경·삭제·새폴더)을 관리하는 ViewModel.
- * 이 화면은 연결된 원격 세션이 있을 때만 존재한다 — 연결은 저장소 화면에서 서버를 고를 때만 시작하며, 이 화면은 연결하지 않는다.
- * 다운로드·업로드 실행은 FileTransferCoordinatorViewModel이, 연결 유지 서비스는 연결 상태를 관찰하는 MyApplication이 담당한다.
+ * 이 화면은 연결된 원격 세션이 있을 때만 존재하며, 연결하지 않는다.
+ * 다운로드·업로드 실행은 FileTransferCoordinatorViewModel이 맡는다.
  * @param fileNavigatorUseCase 원격 디렉터리 탐색 상태를 제공하는 UseCase
  * @param sortModeUseCase 정렬 기준을 조회·저장하는 UseCase
  * @param remoteFileOperationUseCase 원격 파일 조작을 실행하는 UseCase
@@ -116,7 +116,7 @@ class RemoteFileListViewModel @Inject constructor(
 
     /**
      * selection의 항목 하나를 newName으로 이름 변경한다. 겹침 판정과 덮어쓰기 확인 요청은 [entryNaming]이 한다.
-     * 확인 후에도 RNTO만 보내며, 덮어쓸지는 서버 동작에 따른다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
+     * 확인 후 덮어쓰는지는 [RemoteFileOperationUseCase.renameOverwriteOf]에 따른다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
      * @param selection 원격 화면의 선택에서 꺼낸 한 항목
      * @param newName 변경할 새 이름
      */

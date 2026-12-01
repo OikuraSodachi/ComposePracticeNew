@@ -22,7 +22,7 @@ internal fun OperationQuestionSection(viewModel: OperationQuestionViewModel) {
     // 질문 id를 키로 — 다시 묻는 비밀번호 질문도 새 질문이므로, 앞 질문에 입력하던 값이 남지 않고 빈 입력으로 시작한다
     question?.let { current ->
         key(current.id) {
-            // 질문 id를 키로 — 앞 질문에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 질문에 닿지 않도록, 바뀐 질문은 더블탭 간격 동안 탭을 버린다(Settle)
+            // 질문 id를 키로 — 앞 질문에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 질문에 닿지 않도록(Settle)
             val settled = rememberSettledInput(current.id)
             when (current) {
                 is ConflictQuestion -> WriteConflictDialog(question = current, onAnswer = { answer -> settled.run { viewModel.answerConflict(current, answer) } })

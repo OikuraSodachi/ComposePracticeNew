@@ -28,8 +28,8 @@ import javax.inject.Inject
 
 /**
  * 압축 파일 내용 보기 안에서 압축 파일에 넣을 로컬 항목(파일·폴더, 여러 개)을 고르는 화면의 열림·폴더 탐색·선택을 담당하는 ViewModel.
- * 내용 보기 destination의 백스택 항목에 스코프된다 — 고르는 화면은 destination이 아니라 내용 보기 안의 상태라, 내용 보기를 닫으면 함께 사라진다.
- * 탐색은 로컬 목록과 따로 두는 전용 탐색([ArchivePickerNavigator])으로 해, 고르는 동안 아래에 있는 로컬 목록의 경로·목록·선택이 바뀌지 않는다.
+ * 내용 보기 destination의 백스택 항목에 스코프되어, 내용 보기를 닫으면 함께 사라진다.
+ * 탐색은 전용 탐색([ArchivePickerNavigator])으로 한다.
  * 열림 여부·지금 폴더·선택은 ViewModel에만 둔다 — 화면 회전에는 이어지고, 프로세스가 종료되면 닫힌 채 내용 보기로 돌아온다(화면 안 다이얼로그 `ScreenDialogState`와 같은 규칙).
  * @param savedStateHandle 내비게이션 인자(압축 파일 경로)를 담는 저장 상태
  * @param navigator 고르는 화면 전용 로컬 탐색 UseCase
@@ -152,7 +152,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
 
     /**
      * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고, 아니면 바깥 폴더로 가며, 저장소 볼륨 루트면 고르는 화면을 닫는다.
-     * 다중 선택 중에는 폴더를 옮기지 않는다(파일 목록의 #519와 같은 규칙).
+     * 다중 선택 중에는 폴더를 옮기지 않는다(#519).
      */
     fun onBackPressed() {
         if (selection.state.value is SelectionState.MultiSelect) {
