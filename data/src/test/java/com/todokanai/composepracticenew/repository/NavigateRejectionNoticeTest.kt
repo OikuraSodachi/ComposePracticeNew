@@ -18,7 +18,6 @@ import java.io.File
 
 /**
  * [FileExplorerRepositoryImpl]이 거부한 이동을 직접 알리는지 검증하는 단위 테스트(#279).
- * 부르는 곳이 결과를 확인하지 않아도 거부가 알려져야 한다.
  */
 class NavigateRejectionNoticeTest {
 

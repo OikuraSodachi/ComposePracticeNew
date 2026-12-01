@@ -18,8 +18,8 @@ class FtpCommandExecutor internal constructor(
 
     /**
      * fromPath를 toPath로 이름 변경 또는 이동한다.
-     * 알려진 문제(방치하기로 결정): 서버가 목록에서 숨긴 항목이 toPath에 있으면 충돌 검사에 보이지 않고, RNTO가 기존 파일을 바꾸는 서버(vsftpd 등)에서는
-     * 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing] 참고).
+     * 알려진 한계: 서버가 목록에서 숨긴 항목이 toPath에 있으면 충돌 검사에 보이지 않아, RNTO가 기존 파일을 바꾸는 서버(vsftpd 등)에서는
+     * 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing]).
      * @param fromPath 원본 경로 (ftp://server/path 형식)
      * @param toPath 변경할 경로 (ftp://server/path 형식)
      * @return 명령 결과

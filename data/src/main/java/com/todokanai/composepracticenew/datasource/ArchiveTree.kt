@@ -6,7 +6,7 @@ import com.todokanai.composepracticenew.model.ArchiveFolder
 
 /**
  * 압축 파일 항목 목록(경로 목록)을 폴더 트리로 만든다.
- * 항목의 위치는 압축 해제([ExtractionRoot.targetOf])와 같은 판정([extractionSegmentsOf])으로 정한다 — 빈 세그먼트와 `.`는 무시하고 `..`는 앞 세그먼트를 지운다.
+ * 항목의 위치는 압축 해제([ExtractionRoot.targetOf])와 같은 판정([extractionSegmentsOf])으로 정한다.
  * 압축 해제 위치 밖이나 루트 자신을 가리키는 항목은 루트에 [ArchiveEntry.UnsafePath]로 둔다(숨기지 않는다).
  * 폴더 항목이 없는 형식은 안쪽 항목의 경로로 폴더를 만든다. 같은 이름의 폴더는 합치고, 폴더가 아닌 항목은 이름이 같아도 모두 둔다.
  * 폴더가 아닌 항목의 키는 [entries]에서의 순번이고, 폴더의 키는 그 이름이다([ArchiveEntryKey]).

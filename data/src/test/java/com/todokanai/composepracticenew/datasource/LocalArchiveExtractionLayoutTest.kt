@@ -21,7 +21,6 @@ import java.util.zip.ZipOutputStream
 
 /**
  * [LocalArchiveExtraction]이 배치 방식마다 목적지 바로 아래에 생길 이름을 해제와 같은 규칙으로 구하는지 검증하는 단위 테스트(#242).
- * 충돌 판정이 이 이름으로 하므로, 해제가 목적지에 만든 이름이 이 집합을 벗어나면 확인 없이 덮어쓰는 항목이 생긴다.
  */
 class LocalArchiveExtractionLayoutTest {
 

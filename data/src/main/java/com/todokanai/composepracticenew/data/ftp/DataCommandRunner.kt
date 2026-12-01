@@ -66,8 +66,8 @@ internal sealed interface CancelCleanup {
 /**
  * 데이터 연결을 쓰는 명령([DataStreamRequest])을 한 규칙으로 실행한다. 데이터 연결의 실패는 그 명령만의 실패이고, 완료 응답을 읽지 못한 실패는 세션 종료다.
  * 데이터 연결은 제어 채널과 따로 오가므로, 그 실패 뒤에도 완료 응답까지 읽으면 응답 순서가 유지된다.
- * 데이터 연결은 데이터를 끝까지 주고받았을 때만 정상으로 닫고([DataConnection.finish]), 실패·취소·구현 오류로 멈췄으면 중단으로 닫는다([DataConnection.abort]) —
- * 중단을 정상 닫기로 알리면 서버는 잘린 업로드를 다 받은 파일로 저장한다(RFC 959 §3.4.1). 정상으로 닫지 못한 것(남은 데이터를 보내지 못함)도 데이터 연결의 실패다.
+ * 데이터 연결은 데이터를 끝까지 주고받았을 때만 정상으로 닫고([DataConnection.finish]), 실패·취소·구현 오류로 멈췄으면 중단으로 닫는다([DataConnection.abort]).
+ * 정상으로 닫지 못한 것(남은 데이터를 보내지 못함)도 데이터 연결의 실패다.
  * @param session 데이터 연결을 열고, 응답 순서를 알 수 없게 된 세션을 끝내는 FTP 세션
  */
 internal class DataCommandRunner(private val session: FtpDataCommandSession) {

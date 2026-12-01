@@ -19,9 +19,8 @@ private class DirectoryVisit(val listed: IdentifiedListing, val identity: String
  * 트리 수집 하나가 받은 목록의 메모리를 추정해 더한다. 받은 항목은 수집이 끝날 때까지 메모리에 남으므로, 받은 만큼이 수집이 쓰는 메모리다.
  *
  * 세지 않는 메모리가 있다 — 들어가 있는 디렉터리마다 그 목록의 식별값([IdentifiedListing.identities])이 남지만 더하지 않는다.
- * 주류 서버의 `unique`는 장치 번호·inode의 16진수(ProFTPD `%lXU%lX`, Pure-FTPd `%xg%llx`, 약 33자 이하)라 정상 트리에서는
- * 실제 메모리가 상한을 조금(경로 위 폴더에 항목이 아주 많으면 약 10MiB) 넘는 정도다. 그러나 RFC 3659의 `unique` 문법
- * (`token = 1*RCHAR`)에는 길이 상한이 없어, 수 KB 이상의 `unique`를 보내는 서버에서는 깊이마다 쌓여 상한에 이르기 전에 메모리가 바닥날 수 있다.
+ * 지원: 짧은 `unique`(장치 번호·inode 등 수십 자)를 보내는 서버. RFC 3659의 `unique`에는 길이 상한이 없어, 아주 긴 값을 보내는 서버에서는
+ * 깊이마다 쌓여 상한에 이르기 전에 메모리가 바닥날 수 있다.
  * @param limitBytes 수집이 쓸 수 있는 메모리의 추정 상한(바이트)
  */
 private class TreeMemoryBudget(private val limitBytes: Long) {
@@ -94,8 +93,7 @@ class FtpTreeCollector internal constructor(
      * 순환이 아닌 큰 트리와 구분할 수 없어 상한·경로 한도의 실패로 끝난다.
      * 깊이는 경로 한도까지 수천 단계가 될 수 있어, 재귀 대신 들어가 있는 디렉터리를 쌓아 두고 거쳐 온 식별값을 한 집합에서 넣고 뺀다 —
      * 스레드 스택 깊이에 기대지 않는다.
-     * 알려진 문제(방치하기로 결정): 각 목록은 서버가 드러내는 항목뿐이라([FtpListingReader.identifiedListing]) 서버가 숨긴 항목은 트리에서 빠지지만, 수집은 성공으로 끝난다.
-     * 그래서 폴더 다운로드는 숨긴 항목 없이 완료로 보고되고, 재귀 삭제는 보이는 항목을 지운 뒤 RMD에서 실패한다([FtpRemoteDeletion.removeDirectoryRecursive]).
+     * 알려진 한계: 서버가 목록에서 숨긴 항목([FtpListingReader.identifiedListing])은 트리에서도 빠지지만, 수집은 성공으로 끝난다.
      * 해석하지 못한 목록 줄은 버리지 않고 그 디렉터리의 항목 자리에 담아, 받는 쪽이 그 항목만 실패로 알리게 한다(#255).
      * 시간 상한을 두지 않으므로(순환과 큰 트리를 구분할 수 없다), 받은 항목마다 [preparation]에 알려 진행을 보이고 그 보고에서 취소를 받는다(#284).
      * @param remoteDirPath 수집할 원격 디렉터리 경로 (ftp://server/path 형식)
@@ -166,8 +164,8 @@ class FtpTreeCollector internal constructor(
      * 트리 수집이 하위 디렉터리 [path]로 내려가면 안 되는 이유를 실패로 만든다.
      * 서버가 식별값을 알려주면(MLSD `unique`, 서버가 이미 목록에 담는 경우) 거쳐 온 디렉터리와 같은 디렉터리인지로 순환을 판별한다 —
      * 수집이 끝나는 것은 메모리 상한([TreeMemoryBudget])이 보장하고, 이 판별은 순환을 상한보다 일찍, 순환이라는 이유로 알린다.
-     * 경로가 [PATH_MAX_BYTES]에 이르면 식별값과 무관하게 멈춘다. 값은 Linux(Android·대부분의 FTP 서버)가 한 경로로 다룰 수 있는 길이라
-     * 그보다 깊은 항목은 내려받아도 로컬에 만들 수 없고, 실제 트리를 자르는 일은 사실상 없다.
+     * 경로가 [PATH_MAX_BYTES]에 이르면 식별값과 무관하게 멈춘다. 값은 Linux가 한 경로로 다룰 수 있는 길이라
+     * 그보다 깊은 항목은 내려받아도 로컬에 만들 수 없다.
      * @param path 내려갈 하위 디렉터리 경로 (ftp://server/path 형식)
      * @param identity 서버가 알려준 [path]의 식별값. 없으면 null
      * @param ancestorIdentities [path]의 상위 디렉터리들의 식별값

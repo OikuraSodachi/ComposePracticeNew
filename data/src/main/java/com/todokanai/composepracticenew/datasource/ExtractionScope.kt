@@ -86,9 +86,7 @@ private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String
     else ArchiveEntryKey.Folder(relative.first()) in keys
 
 /**
- * 항목 목록의 식별값을 계산한다. 항목마다 경로·종류·크기·수정 시각·암호화 여부를 순서대로 SHA-256에 넣는다 —
- * 목록이 하나라도 다르면 순번 키가 다른 항목을 가리킬 수 있으므로, 키로 고른 항목을 풀 때 같은 목록인지 이 값으로 가린다.
- * 경로는 길이를 앞에 붙여 넣어 경계가 모호하지 않게 한다.
+ * 항목 목록의 식별값을 계산한다. 항목의 순서나 경로·종류·크기·수정 시각·암호화 여부가 하나라도 다르면 다른 값이 된다.
  * @param entries [ArchiveExtractor.entries]가 읽은 항목 목록
  * @return 목록 식별값
  */
@@ -99,6 +97,7 @@ internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
         out.writeInt(entries.size)
         for (entry in entries) {
             val path = entry.path.toByteArray(Charsets.UTF_8)
+            // 길이를 앞에 붙여 이웃 항목과의 경계가 모호하지 않게 한다
             out.writeInt(path.size)
             out.write(path)
             out.writeInt(entry.kind.ordinal)

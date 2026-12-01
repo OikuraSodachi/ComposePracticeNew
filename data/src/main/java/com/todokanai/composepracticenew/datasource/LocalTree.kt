@@ -49,9 +49,7 @@ internal class LocalTreeEntry(val file: File, val kind: LocalTreeEntryKind)
 
 /**
  * 이 항목과 그 아래 트리를 위에서 아래로 훑는다(폴더가 그 하위 항목보다 먼저 온다).
- * 로컬 작업의 트리 순회는 모두 이 함수나 [localTreeBottomUp]으로 한다 — 링크를 따라가지 않는 규칙을 한 곳에 두어, 순회를 새로 추가해도 링크를 따라가지 않도록.
- * 링크는 항목으로 내놓되 안으로 들어가지 않는다. 나열하지 못한 폴더는 [LocalTreeEntryKind.UNLISTED_DIRECTORY]로 내놓는다 —
- * File.walkTopDown처럼 폴더로 내놓고 안을 건너뛰면, 부르는 쪽이 그 폴더를 빈 폴더로 다뤄 내용이 빠진 채 성공을 보고하므로(#422).
+ * 링크는 항목으로 내놓되 안으로 들어가지 않는다. 나열하지 못한 폴더는 빈 폴더와 구분되도록 [LocalTreeEntryKind.UNLISTED_DIRECTORY]로 내놓는다(#422).
  * @return 이 항목부터 시작하는 항목 순서
  */
 internal fun File.localTreeTopDown(): Sequence<LocalTreeEntry> = sequence { visitTree(this@localTreeTopDown, topDown = true) }

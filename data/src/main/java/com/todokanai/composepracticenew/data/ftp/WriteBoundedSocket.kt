@@ -61,8 +61,7 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
 
     /**
      * 진행 중인 전송을 중단하려고 소켓을 닫는다. 보내지 못한 데이터를 버리고 연결을 리셋(RST)한다.
-     * 일반 [close]는 남은 데이터를 다 보낸 뒤 연결을 닫으므로, 데이터 연결에서는 받는 쪽에 파일 끝으로 읽힌다(RFC 959 §3.4.1) —
-     * 리셋은 받는 쪽이 중단을 파일 끝과 구분하게 한다.
+     * 남은 데이터를 다 보낸 뒤 닫는 일반 [close]와 달리, 받는 쪽이 중단을 파일 끝과 구분한다([DataConnection]).
      */
     fun abort() {
         runCatching { setSoLinger(true, 0) }

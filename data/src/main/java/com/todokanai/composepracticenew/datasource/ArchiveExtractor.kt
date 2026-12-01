@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 /**
  * 아카이브 한 형식의 크기 산정, 항목 목록 읽기와 추출을 담당하는 전략 인터페이스.
  * 구현체는 Hilt `@IntoSet`으로 등록되며 [nameRoleOf]가 역할을 주는 이름은 형식 간 서로 배타적이어야 한다.
- * 분할 압축의 [measure]·[entries]·[extract]는 시작 볼륨 경로를 받아 같은 폴더의 다른 볼륨까지 읽고, 볼륨이 빠졌으면 열 때, 아무것도 풀기 전에 [MissingArchiveVolumeException]으로 알린다.
+ * 분할 압축의 [measure]·[entries]·[extract]는 시작 볼륨 경로를 받아 같은 폴더의 다른 볼륨까지 읽고, 볼륨이 빠졌으면 열 때, 아무것도 풀기 전에 [MissingArchiveVolumeException]으로 알린다. 이름으로 알아낼 수 없는 번호 분할의 마지막 볼륨은 범위 밖이다([numberedVolumesOf]).
  * 새 형식은 이 인터페이스 구현과 DI 등록만으로 추가된다.
  * 읽지 못하는 아카이브(손상, 이름 해석 실패, 이름 없는 항목 등)는 [measure]·[entries]·[extract] 모두 IOException으로 알린다 — 호출부는 IOException만 실패 결과로 바꾸므로(localIo), 라이브러리가 입력 결함을 다른 예외로 알리면 구현체가 IOException으로 바꾼다.
  */
@@ -21,7 +21,7 @@ interface ArchiveExtractor {
 
     /**
      * 추출 전 진행률 계산에 필요한 총 바이트·파일 수를 산정한다. 아카이브가 크기를 알려주지 않는 항목은 따로 센다.
-     * 항목 종류와 크기만 읽는다 — 내용 보기가 표시하려고 읽는 값([entries])이 늘어도 압축 해제가 읽는 값은 늘지 않도록.
+     * 항목 종류와 크기만 읽는다 — 내용 보기가 표시하려고 읽는 값([entries])과 따로 둔다.
      * 항목 목록까지 암호화한 아카이브는 목록을 읽으려고 [passwords]로 비밀번호를 받는다.
      * @param path 아카이브 파일 경로
      * @param passwords 이 아카이브의 비밀번호를 묻고 확인한 것을 기억하는 세션([extract]와 같은 것을 넘긴다)

@@ -19,7 +19,6 @@ import javax.inject.Inject
  * 심볼릭 링크 항목([isZipSymlink])은 풀지 않고 실패로 알린다(지원 범위 밖, #424).
  * 항목 이름은 UTF-8로만 읽는다. UTF-8이 아닌 이름은 풀지 않고 실패로 알린다(지원 범위 밖). 이름에 원래 U+FFFD가 든 항목도 같은 실패가 된다.
  * 분할 압축(이름 규칙은 [zipNameRoleOf])은 zip4j가 시작 파일에서 다른 볼륨을 찾아 읽는다: PKWARE 분할(`.z01` …)은 내용 목록이 있는 `.zip`에서, 번호 분할은 `.zip.001`에서.
- * 빠진 볼륨은 열 때 확인해 아무것도 풀기 전에 알린다. 번호 분할의 마지막 볼륨이 빠진 것은 이름으로 알 수 없어 손상된 아카이브로 알린다.
  */
 class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
@@ -150,7 +149,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
     /**
      * 항목의 내용 스트림을 연다. 암호화된 항목은 확인된 비밀번호로 열고, 아직 없으면 [checkEntry]를 끝까지 풀어 보아 확인받는다.
      * 한 아카이브 안에서 항목마다 다른 비밀번호를 쓴 경우는 지원 범위 밖이므로, 확인한 비밀번호가 이 항목의 검증값과 맞지 않으면
-     * 다시 묻지 않고 풀 수 없는 항목으로 실패한다(RAR과 같은 범위).
+     * 다시 묻지 않고 풀 수 없는 항목으로 실패한다.
      * @param zf 연 ZIP 파일
      * @param header 열 항목
      * @param checkEntry 비밀번호 확인에 쓸 항목([passwordCheckEntryOf]). 암호화된 파일 항목이 있으면 null이 아니다
