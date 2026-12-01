@@ -23,7 +23,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** [rememberSettledInput]이 대상이 바뀐 뒤 다음 프레임부터 더블탭 간격이 지나야 입력을 받고, 같은 대상이면 받는 상태를 유지하는지 검증하는 단위 테스트. Compose 런타임이 android.os.Trace를 부르므로 Robolectric에서 실행한다. */
+/** [rememberSettledInput]이 대상이 바뀐 뒤 다음 프레임부터 더블탭 간격이 지나야 입력을 받고, 같은 대상이면 받는 상태를 유지하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
