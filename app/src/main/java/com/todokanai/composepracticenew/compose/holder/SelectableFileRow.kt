@@ -38,7 +38,7 @@ fun SelectableFileRow(
 ) {
     Row(
         modifier = modifier
-            // 길게 누르기를 감지하는 clickable은 쓰지 않는다 — 그 뒤 이벤트를 모두 소비해 목록의 드래그가 취소된다
+            // 길게 누르기를 감지하는 combinedClickable(onLongClick)은 쓰지 않는다 — 그 뒤 이벤트를 모두 소비해 목록의 드래그가 취소된다
             .clickable(enabled = clickEnabled, onClick = onClick)
             .background(if (isSelected) Color.LightGray else Color.Transparent)
             .fillMaxWidth()

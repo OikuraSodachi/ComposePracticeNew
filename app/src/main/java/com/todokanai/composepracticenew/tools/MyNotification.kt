@@ -293,7 +293,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         FileOperationType.fromId(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
 
     /**
-     * 작업 [instanceId]의 진행 알림을 취소한다. 진행 알림을 덮어쓰지 않고 이것으로 지운 뒤 새 알림을 띄운다 —
+     * 작업 [instanceId]의 진행 알림을 취소한다. 완료·답 대기 알림은 진행 알림을 덮어쓰지 않고 이것으로 지운 뒤 새로 띄운다 —
      * 시스템은 앱별 알림 갱신 빈도 한도를 넘은 갱신을 말없이 버리므로(진행이 끝난 진행 막대만 예외) 진행 보고가 몰린 직후의 갱신은 버려질 수 있다.
      * 취소와 새 알림은 이 한도를 받지 않고, 취소는 아직 게시 전인 같은 알림의 갱신이 게시된 뒤에 적용된다.
      */

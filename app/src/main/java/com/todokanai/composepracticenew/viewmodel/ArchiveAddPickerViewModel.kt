@@ -152,7 +152,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
 
     /**
      * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고, 아니면 바깥 폴더로 가며, 저장소 볼륨 루트면 고르는 화면을 닫는다.
-     * 다중 선택 중에는 폴더를 옮기지 않는다(파일 목록의 #519와 같은 규칙).
+     * 다중 선택 중에는 폴더를 옮기지 않는다(#519).
      */
     fun onBackPressed() {
         if (selection.state.value is SelectionState.MultiSelect) {

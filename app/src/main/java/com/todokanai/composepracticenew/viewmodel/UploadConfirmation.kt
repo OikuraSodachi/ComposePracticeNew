@@ -28,7 +28,7 @@ import kotlinx.coroutines.launch
  * @param scope 확인을 실행할 scope — 이 scope가 끝나면 진행 중인 확인도 멈춘다
  * @param uploadConflictCheckUseCase 업로드 전에 확인할 겹침(목적지에 이미 있는 이름, 함께 올리는 항목끼리)을 모으는 UseCase
  * @param remoteNavigator 업로드 목적지(현재 원격 경로)와 원격 목록을 제공하는 UseCase
- * @param restoreReceiving 확인을 마치지 못한 업로드 대기를 원격 화면에 돌려놓는 함수(원격 화면이 기본 모드일 때만 돌려놓는다)
+ * @param restoreReceiving 확인을 마치지 못한 업로드 대기를 원격 화면에 돌려놓는 함수
  * @param upload 올릴 항목과 원격 목적지 경로를 받아 업로드를 실행하는 함수
  */
 class UploadConfirmation(

@@ -207,7 +207,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
     /**
-     * 연결된 원격 세션이 지금 있는지 판별한다. 원격 화면은 연결된 세션이 있을 때만 들어가므로, 하단 전환은 누른 순간 이것으로 다시 확인한다 —
+     * 연결된 원격 세션이 지금 있는지 판별한다. 하단 전환은 누른 순간 이것으로 다시 확인한다 —
      * [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
      * @return 연결된 원격 세션이 있으면 true
      */

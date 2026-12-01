@@ -132,7 +132,7 @@ class ArchiveViewViewModel @Inject constructor(
 
     /**
      * 누른 행을 처리한다. 다중 선택 중이면 그 행의 선택을 토글하고, 기본 모드면 폴더 안으로 들어간다(폴더가 아니면 아무것도 하지 않는다 — 항목 열기는 지원하지 않는다).
-     * 다중 선택 중에는 폴더를 옮기지 않는다 — 선택이 보이지 않는 폴더의 항목을 담지 않도록(파일 목록의 #519와 같은 규칙).
+     * 다중 선택 중에는 폴더를 옮기지 않는다(#519).
      * @param row 누른 행
      */
     fun onRowClick(row: ArchiveEntryRow) {

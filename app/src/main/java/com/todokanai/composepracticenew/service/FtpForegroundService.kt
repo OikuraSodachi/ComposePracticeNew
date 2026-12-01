@@ -13,7 +13,7 @@ import javax.inject.Inject
  * 원격 연결이 유지되는 동안 상태 알림을 표시해 시스템이 프로세스를 종료하지 않도록 보호하는 ForegroundService.
  * 연결 상태가 연결되지 않은 상태가 되면 스스로 멈추며([ConnectionServicePolicy]), 연결을 맺거나 끊지 않는다.
  * 그래서 서버 전환 중 잠깐 연결되지 않은 상태가 되어 서비스가 멈춰도 새 연결은 영향을 받지 않는다.
- * 예외는 보호를 줄 수 없게 됐을 때(시스템의 실행 시간 한도, startForeground 거부)다 — [ConnectionProtectionLoss]를 따른다.
+ * 예외는 보호를 줄 수 없게 됐을 때다 — 연결을 끊김으로 끝낸다([ConnectionProtectionLoss]).
  */
 @AndroidEntryPoint
 class FtpForegroundService : SelfStoppingForegroundService() {
