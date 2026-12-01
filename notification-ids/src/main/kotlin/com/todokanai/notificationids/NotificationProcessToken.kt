@@ -3,9 +3,7 @@ package com.todokanai.notificationids
 import java.util.UUID
 
 /**
- * 알림 클릭 intent가 이 프로세스에서 만든 것인지 가려내는 값.
- * 프로세스 안에서만 유효한 값(작업 인스턴스 ID 등)은 프로세스마다 다시 정해지지만 알림과 그 intent는 프로세스보다 오래 남으므로,
- * 그런 값을 담은 intent에 이 값을 함께 담고 받을 때 비교해 이전 프로세스의 intent가 이 프로세스의 다른 대상을 가리키지 않게 한다.
+ * 알림 클릭 intent가 이 프로세스에서 만든 것인지 가려내는 값. 프로세스 안에서만 유효한 값을 담은 intent에 함께 담고, 받을 때 [isFromThisProcess]로 비교한다.
  */
 object NotificationProcessToken {
 
