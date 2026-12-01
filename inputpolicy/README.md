@@ -19,7 +19,7 @@
 - 지원: 아래 조합에서 확인했다. 그 밖의 조합(가져다 쓰는 쪽의 다른 의존성 때문에 Gradle이 더 높은 버전을 고른 경우 포함)은 범위 밖이다.
   - 모듈 테스트: kotlinx-coroutines 1.7.3, lifecycle 2.8.7, `runtime` 1.7.1, `ui` 1.0.0.
   - 모듈 테스트(가장 낮은 조합): kotlinx-coroutines 1.7.3, lifecycle 2.8.0, `runtime` 1.6.5, `ui` 1.0.0.
-  - 이 저장소의 앱(컴파일·실행): Compose 1.7.8(BOM 2025.02.00), lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 21, JVM 17.
+  - 이 저장소의 앱(컴파일·실행): Compose 1.7.8(BOM 2025.02.00), lifecycle 2.8.7, kotlinx-coroutines 1.7.3, `compileSdk` 35, `minSdk` 30, JVM 17.
   - 모듈 테스트의 `ui` 1.0.0은 runtime과 다른 버전으로 섞여 돌며, 이 조합에서 확인한 것은 테스트가 닿는 경로(`LocalViewConfiguration`)뿐이다 — Compose 그룹끼리 버전을 섞는 것은 Compose가 시험하는 조합이 아니다. Compose UI를 쓰는 앱에서는 Gradle이 `ui`를 앱의 버전으로 올린다.
 
 ## 원칙
