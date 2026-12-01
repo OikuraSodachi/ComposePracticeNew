@@ -20,7 +20,7 @@ internal sealed interface DataConnectionOpening<out S : Closeable> {
 
     /**
      * 수동 모드 데이터 소켓을 서버가 알려준 주소에 연결하지 못했다(방화벽·NAT가 막은 경우 등).
-     * commons-net은 데이터 소켓을 연결한 뒤에야 명령을 보내므로(`FTPClient._openDataConnection_`), 명령은 보내지 않았고 기다릴 응답도 없다.
+     * commons-net은 데이터 소켓을 연결한 뒤에야 명령을 보내므로, 명령은 보내지 않았고 기다릴 응답도 없다.
      * @param cause 연결하지 못한 실패
      */
     data class NotConnected(val cause: IOException) : DataConnectionOpening<Nothing>

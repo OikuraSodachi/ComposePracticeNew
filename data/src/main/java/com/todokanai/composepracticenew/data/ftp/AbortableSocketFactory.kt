@@ -8,7 +8,7 @@ import javax.net.SocketFactory
 
 /**
  * 만든 소켓을 기억해 두었다가 다른 스레드에서 한꺼번에 닫을 수 있게 하는 소켓 팩토리.
- * FTPClient는 제어 연결과 수동 모드 데이터 연결을 모두 설정된 소켓 팩토리로 만든다(commons-net `SocketClient._connect`, `FTPClient._openDataConnection_`).
+ * FTPClient는 제어 연결과 수동 모드 데이터 연결을 모두 설정된 소켓 팩토리로 만든다.
  * 소켓을 닫으면 그 소켓에서 I/O를 기다리던 스레드는 SocketException을 받는다([Socket.close]).
  * FTPClient의 `disconnect()`는 내부 스트림 필드를 null로 바꿔 다른 스레드의 명령이 NullPointerException으로 끝나게 하므로, 다른 스레드에서는 이 팩토리로 소켓만 닫는다.
  * 만드는 소켓은 쓰기마다 제한 시간이 걸린 [WriteBoundedSocket]이다 — 읽기 제한 시간은 FTPClient가 소켓마다 SO_TIMEOUT으로 건다.
@@ -37,7 +37,6 @@ internal class AbortableSocketFactory(private val writeTimeoutMillis: Long) : So
 
     /**
      * 지금까지 만든 소켓을 모두 중단으로 닫고([WriteBoundedSocket.abort]), 그 뒤에 만드는 소켓도 만들자마자 닫는다. 그 소켓에서 I/O를 기다리던 스레드는 SocketException을 받는다.
-     * 진행 중인 명령을 끊는 닫기이므로, 업로드 중인 데이터 연결이 서버에 파일 끝으로 읽히지 않게 한다.
      * 닫은 세션은 다시 열리지 않으므로([FtpSession]) 되돌리지 않는다 — 소켓이 아직 없을 때(호스트 이름을 찾는 중 등) 닫아도 그 뒤의 접속이 끝까지 진행되지 않는다.
      */
     fun closeAll() {

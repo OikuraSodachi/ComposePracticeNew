@@ -5,9 +5,10 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 
 /**
  * 처리 전에 대상 트리를 훑는 준비 단계의 진행(찾은 항목 수)을 보고한다. 작업 하나의 준비 단계 전체(대상 여럿 포함)에 하나를 쓴다.
- * 훑는 동안에도 보고해야 취소가 듣는다(#284).
+ * 훑는 동안에도 보고해야 취소가 듣는다([com.todokanai.composepracticenew.model.ProgressState], #284).
  * 보고 간격은 [reporter]가 정한다.
  * FTP 트리 수집(폴더 다운로드·재귀 삭제)이 쓴다. 로컬 작업과 폴더 업로드의 사전 순회는 쓰지 않아, 그동안 진행 표시가 시작 상태에 머물고 취소는 순회가 끝난 뒤에 듣는다.
+ * 이는 지원 범위 밖이다(그 순회는 링크를 따라가지 않아 실제 트리 크기만큼만 걸린다).
  * @param reporter 퍼센트 없이 보이는 단계를 간격마다 보고하는 보고기
  */
 class PreparationProgressReporter internal constructor(
