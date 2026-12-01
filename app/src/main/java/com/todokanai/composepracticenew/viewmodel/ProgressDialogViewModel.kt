@@ -81,7 +81,7 @@ class ProgressDialogViewModel @Inject constructor(
     /**
      * 알림 클릭으로 전달된 작업의 진행률 다이얼로그를 띄운다. 그 작업이 이미 끝났으면 띄우지 않는다.
      * 원격 작업이고 연결된 원격 세션이 있으면 원격 파일 목록 화면으로의 이동도 요청한다.
-     * 작업 세션은 탐색 세션과 따로라(#436) 탐색 연결이 없어도 원격 작업 알림이 남으므로, 세션이 없으면 다이얼로그만 띄운다(#492).
+     * 세션이 없으면 다이얼로그만 띄운다(#492).
      * @param operationTypeId 알림 Intent로 전달된 FileOperationType.id
      * @param instanceId 알림 Intent로 전달된 작업 인스턴스 ID
      */

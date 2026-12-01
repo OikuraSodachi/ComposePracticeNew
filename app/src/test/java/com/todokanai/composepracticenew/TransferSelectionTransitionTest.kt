@@ -158,7 +158,7 @@ class TransferSelectionTransitionTest {
     }
 
     @Test
-    fun `앱이 연결을 종료한 것은 끊김이 아니므로 다운로드 대기 목록이 남는다`() {
+    fun `앱이 연결을 종료하면 다운로드 대기 목록이 남는다`() {
         enterDownload(remoteX)
 
         connection.connectionState.value = RemoteConnectionState.Disconnected

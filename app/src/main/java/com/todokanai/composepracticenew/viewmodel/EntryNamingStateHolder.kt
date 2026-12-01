@@ -11,8 +11,8 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 목록 화면의 이름 변경(검증·충돌 판정·덮어쓰기 확인 대기)과 새 폴더 이름(대상 폴더·이름 제안·검증)을 맡는다. 로컬·원격 목록 ViewModel이 구성(composition)으로 보유한다.
- * 화면이 쓰는 멤버는 ViewModel이 다시 노출하지 않고 public 프로퍼티로 둔다. 이름 변경 실행은 저장소마다 다르므로 ViewModel이 [requestRename]에 넘기고,
+ * 목록 화면의 이름 변경(검증·충돌 판정·덮어쓰기 확인 대기)과 새 폴더 이름(대상 폴더·이름 제안·검증)을 맡는다. 로컬·원격 목록 ViewModel이 보유하고 화면이 멤버를 직접 쓴다.
+ * 이름 변경 실행은 저장소마다 다르므로 ViewModel이 [requestRename]에 넘기고,
  * 새 폴더 생성은 ViewModel이 실행한다.
  * @param validateEntryName 이름과 그 이름이 놓일 경로를 받아 화면이 다루는 저장소의 이름 규칙 위반 집합을 반환하는 함수
  * @param renameOverwriteOf 이름을 바꿀 항목이 폴더인지를 받아, 같은 종류 항목 위로 덮어쓰면 화면이 다루는 저장소에서 일어나는 일을 반환하는 함수

@@ -46,7 +46,7 @@ fun UploadCheckingDialog(checkId: Long?, onCancel: (checkId: Long) -> Unit) {
     // 키 없이 보관 — checking이 바뀌어도 표시 여부와 표시 시작 시각을 이어서 판단해야 한다
     var visible by remember { mutableStateOf(false) }
     var shownAt by remember { mutableStateOf(0L) }
-    // 보이는 동안의 멈출 확인을 키로 — 창이 처음 보일 때와 멈출 확인이 바뀔 때마다 더블탭 간격 동안 탭을 버린다
+    // 보이는 동안의 멈출 확인을 키로 — 창이 처음 보일 때와 멈출 확인이 바뀔 때마다 탭을 잠시 버린다(Settle)
     val settled = rememberSettledInput(settleKeyOf(checkId, visible))
     val cancel = { checkId?.let { id -> settled.run { onCancel(id) } } }
 

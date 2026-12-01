@@ -12,7 +12,7 @@ import javax.inject.Inject
 
 /**
  * 원격 연결 상태에서 연결 유지 서비스의 시작 요청과 멈출 때를 파생하는 규칙. MyApplication(시작)과 [FtpForegroundService](멈춤)가 이 규칙만 따른다.
- * 보호를 줄 수 없게 되면(시스템의 실행 시간 한도, 시작 거부) 연결도 끝낸다([endProtection]) — 보호 없이 남은 연결은 언제든 프로세스와 함께 사라질 수 있다.
+ * 보호를 줄 수 없게 되면(시스템의 실행 시간 한도, 시작 거부) 연결도 끝낸다([endProtection], [ConnectionProtectionLoss]).
  * @param connectionStateUseCase 서비스가 따를 원격 연결 상태를 제공하는 UseCase
  * @param connectionDropUseCase 보호를 줄 수 없게 됐을 때 연결을 끊김으로 종료하는 UseCase
  */

@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 /**
  * 시작은 밖에서 받고 멈춤은 스스로 하는 ForegroundService의 공통 수명 규칙.
  * 멈춤은 언제나 이 서비스가 startForeground 뒤에 한다 — 밖에서 멈추면 startForeground 전에 멈춰 startForegroundService 계약 위반으로 앱이 종료될 수 있다.
- * 시스템이 정한 실행 시간 한도(Android 15의 dataSync 6시간)에 이르면 바로 멈춘다 — 몇 초 안에 멈추지 않으면 앱이 종료된다.
+ * 시스템이 정한 실행 시간 한도에 이르면 바로 멈춘다 — 몇 초 안에 멈추지 않으면 앱이 종료된다.
  * 시스템이 startForeground를 거부해도 바로 멈춘다 — 거부를 잡지 않으면 메인 스레드에서 나 앱이 종료된다.
  */
 abstract class SelfStoppingForegroundService : Service() {
@@ -35,14 +35,14 @@ abstract class SelfStoppingForegroundService : Service() {
         stopWatch?.cancel()
         if (!enterForegroundUnlessRefused(intent)) {
             stopWatch = null
-            // 이론상: 이미 포그라운드인 서비스에서 뒤 요청의 startForeground가 거부되면, 이 startId가 가장 최근 것이라
+            // 알려진 한계: 이미 포그라운드인 서비스에서 뒤 요청의 startForeground가 거부되면, 이 startId가 가장 최근 것이라
             // 앞 요청으로 보호를 받아 진행 중인 작업이 있어도 서비스가 멈춰 그 작업은 알림 없이 보호를 잃는다.
-            // 재호출이 실제로 거부되는지는 플랫폼 동작에 달려 있어 확인하지 못했으며, 대응하지 않기로 했다(PR #298 리뷰, won't fix)
+            // 재호출이 실제로 거부되는지는 확인하지 못했다(#298)
             stopSelf(startId)
             onStartRefused(intent)
             return START_NOT_STICKY
         }
-        // startForeground 뒤에 관찰한다 — 그 전에 멈추면 startForegroundService 계약 위반으로 앱이 종료된다
+        // startForeground 뒤에 관찰한다(클래스 KDoc의 멈춤 규칙)
         stopWatch = serviceScope.launch {
             awaitStop()
             stopSelf(startId)
@@ -67,7 +67,6 @@ abstract class SelfStoppingForegroundService : Service() {
     /**
      * 시스템이 정한 실행 시간 한도에 이르렀다. 이 서비스는 더 이상 포그라운드가 아니므로 바로 멈추고, 그 뒤의 처리는 [onTimeLimitReached]에 맡긴다.
      * 멈춤은 [startId]로 한다 — 아직 전달되지 않은 시작 요청이 있으면 멈추지 않고 그 요청이 startForeground를 부른 뒤 수명을 이어받는다.
-     * 무조건 멈추면(`stopSelf()`) 그 요청이 startForeground를 부르기 전에 멈춰 startForegroundService 계약 위반으로 앱이 종료된다.
      * @param startId 가장 최근에 전달된 시작 요청의 id
      * @param fgsType 한도에 이른 포그라운드 서비스 유형
      */

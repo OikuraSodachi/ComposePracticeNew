@@ -69,8 +69,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     }
 
     /**
-     * 진행 알림을 지우고 답을 기다리는 알림을 새로 띄운다. 누르면 앱만 연다 — 질문은 화면이 보이면 화면 호스트가 띄우고, 진행률 다이얼로그를 함께 열면 질문과 겹친다.
-     * 덮어쓰지 않고 지운 뒤 새로 띄우는 것은 [completedNotification]과 같은 이유다(직전 진행 갱신이 몰렸으면 갱신이 버려질 수 있음).
+     * 진행 알림을 지우고([cancelProgress]) 답을 기다리는 알림을 새로 띄운다. 누르면 앱만 연다 — 질문은 화면이 보이면 화면 호스트가 띄우고, 진행률 다이얼로그를 함께 열면 질문과 겹친다.
      * 답한 뒤의 진행 보고가 같은 알림을 진행 알림으로 되돌린다.
      */
     override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {
@@ -249,10 +248,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             .map { it.id }
 
     /**
-     * 진행 알림을 취소하고 완료 알림을 새 알림으로 띄운다. 누르면 앱을 열고 알림을 지운다 — 모든 알림이 탭에 반응하도록 한다.
-     * 진행 알림을 덮어쓰지 않는 것은, 시스템이 앱별 알림 갱신 빈도 한도를 넘은 갱신을 말없이 버리기 때문이다(진행이 끝난 진행 막대만 예외).
-     * 진행 보고가 몰린 직후 완료를 갱신으로 보내면 버려져 진행 알림이 남을 수 있다. 취소와 새 알림은 이 한도를 받지 않고,
-     * 취소는 아직 게시 전인 같은 알림의 갱신이 게시된 뒤에 적용된다.
+     * 진행 알림을 취소하고([cancelProgress]) 완료 알림을 새 알림으로 띄운다. 누르면 앱을 열고 알림을 지운다 — 모든 알림이 탭에 반응하도록 한다.
      */
     override fun completedNotification(kind: OperationKind, instanceId: Int) {
         cancelProgress(instanceId)
@@ -296,7 +292,11 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     private fun operationTypeOf(notification: StatusBarNotification): FileOperationType? =
         FileOperationType.fromId(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
 
-    /** 작업 [instanceId]의 진행 알림을 취소한다. */
+    /**
+     * 작업 [instanceId]의 진행 알림을 취소한다. 진행 알림을 덮어쓰지 않고 이것으로 지운 뒤 새 알림을 띄운다 —
+     * 시스템은 앱별 알림 갱신 빈도 한도를 넘은 갱신을 말없이 버리므로(진행이 끝난 진행 막대만 예외) 진행 보고가 몰린 직후의 갱신은 버려질 수 있다.
+     * 취소와 새 알림은 이 한도를 받지 않고, 취소는 아직 게시 전인 같은 알림의 갱신이 게시된 뒤에 적용된다.
+     */
     private fun cancelProgress(instanceId: Int) {
         notificationManager.cancel(PROGRESS_TAG, ids.idFor(instanceId))
     }

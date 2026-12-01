@@ -8,8 +8,8 @@ import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 
 /**
- * 압축 다이얼로그가 만들 압축 파일의 형식·위치·이름(기본 이름 제안·검증)을 정한다. 로컬 목록 ViewModel이 구성(composition)으로 보유한다(#450).
- * 화면이 쓰는 멤버는 ViewModel이 다시 노출하지 않고 public으로 둔다. 압축 실행은 ViewModel이 [format]과 함께 한다.
+ * 압축 다이얼로그가 만들 압축 파일의 형식·위치·이름(기본 이름 제안·검증)을 정한다. 로컬 목록 ViewModel이 보유하고 화면이 멤버를 직접 쓴다(#450).
+ * 압축 실행은 ViewModel이 [format]과 함께 한다.
  * @param validateArchiveName 이름(확장자 제외)·만들 폴더·형식을 받아 저장소의 이름 규칙 위반 집합을 반환하는 함수
  * @param conflictCheckUseCase 같은 이름 항목과 겹치지 않는 이름을 제안하는 UseCase
  * @param folder 압축할 항목이 있는 화면의 탐색 UseCase — 부모 폴더·표시 이름 규칙과 겹침을 볼 목록을 준다
