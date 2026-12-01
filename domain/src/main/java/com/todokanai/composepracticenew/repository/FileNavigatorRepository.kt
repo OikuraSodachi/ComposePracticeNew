@@ -15,7 +15,7 @@ interface FileNavigatorRepository {
     val directoryListing: StateFlow<DirectoryListing>
     /**
      * 경로 이동의 단일 진입점. 경로 종류 판단과 접근성 검증은 구현체가 수행한다.
-     * 검증에 실패하면 현재 경로를 바꾸지 않고 [NavigateResult.Rejected]를 돌려준다 — 호출자가 거부된 이동을 이동한 것으로 보지 않도록.
+     * 검증에 실패하면 현재 경로를 바꾸지 않고 [NavigateResult.Rejected]를 돌려준다.
      * 거부는 구현체가 [OperationNoticeReporter]로 직접 알린다(#279) — 호출자는 알리지 않고, 이동 뒤에 할 일이 있을 때만 결과를 본다.
      * 거부할 때마다 알린다 — 같은 거부를 여러 번 하면 알림도 그 수만큼 차례로 보인다(알림함은 같은 내용을 합치지 않는다).
      */

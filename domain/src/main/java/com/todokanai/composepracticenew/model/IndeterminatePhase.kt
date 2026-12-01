@@ -2,8 +2,8 @@ package com.todokanai.composepracticenew.model
 
 /**
  * 퍼센트 없이 움직이는 막대로 보이는 진행 단계. 끝나야 전체를 알 수 있거나 진행량을 셀 수 없는 단계다 —
- * 그동안에도 작업이 멈추지 않았음을 보이고, 진행 보고가 작업 취소를 확인하는 자리가 되도록 보고한다.
- * 진행 단계([ProgressPhase])의 한 갈래다. 단계마다 보일 문구가 다르므로, 받는 쪽은 exhaustive `when`으로 단계를 가른다.
+ * 그동안에도 작업이 멈추지 않았음을 보이도록 보고한다.
+ * 진행 단계([ProgressPhase])의 한 갈래다(보고 시점과 받는 쪽의 규칙은 그 KDoc).
  */
 sealed interface IndeterminatePhase : ProgressPhase {
 

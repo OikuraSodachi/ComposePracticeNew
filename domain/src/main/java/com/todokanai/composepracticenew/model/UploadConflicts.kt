@@ -9,7 +9,7 @@ package com.todokanai.composepracticenew.model
 data class UploadConflicts<T>(val destinationPath: String, val conflicts: List<T>, val collisions: List<NameCollision>)
 
 /**
- * 같은 폴더에 함께 올라가는 이름 중 목적지 저장소가 같은 항목으로 다룰 수 있는 이름 묶음. 목적지가 실제로 두 이름을 합치는지는 알 수 없다.
+ * 같은 폴더에 함께 올라가는 이름 중 목적지 저장소가 같은 항목으로 다룰 수 있는 이름 묶음(판정 범위는 [com.todokanai.composepracticenew.usecase.UploadConflictCheckUseCase]).
  * @param folderLabel 이름들이 놓일 폴더의 표시용 경로(올리는 폴더 이름부터). 처음 선택한 항목끼리면 null
  * @param names 같은 항목이 될 수 있는 이름(두 개 이상, 올리는 순서)
  */

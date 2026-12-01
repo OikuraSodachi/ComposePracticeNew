@@ -21,7 +21,7 @@ sealed interface NoticeMessage {
     /**
      * 작업이 실패 결과를 돌려줬다.
      * @param kind 실패한 작업. 실패 문구의 머리말을 정한다
-     * @param failure 작업이 돌려준 실패. 원인에는 작업 맥락이 붙어 있지 않다
+     * @param failure 작업이 돌려준 실패
      */
     data class OperationFailed(val kind: OperationKind, val failure: IoResult.Failure) : NoticeMessage
 
@@ -88,8 +88,7 @@ sealed interface NoticeMessage {
 }
 
 /**
- * 이 메시지의 종류. 메시지 내용마다 종류는 하나로 정해지므로 맡기는 쪽이 고르지 않고 여기서만 정한다(#461) —
- * 맡기는 곳마다 고르면 짝이 어긋나도 컴파일러가 잡지 못한다. 새 메시지를 더하면 이 when이 종류를 정하라고 알려 준다.
+ * 이 메시지의 종류. 메시지 내용마다 종류는 하나로 정해지므로 맡기는 쪽이 고르지 않고 여기서만 정한다(#461). 새 메시지를 더하면 이 when이 종류를 정하라고 알려 준다.
  */
 val NoticeMessage.kind: OperationNoticeKind
     get() = when (this) {
@@ -150,7 +149,7 @@ sealed interface LeftoverCause {
     data class LocalRemovalFailed(val reason: FailureReason?) : LeftoverCause
 
     /**
-     * 서버가 삭제(DELE)를 거부했다.
+     * 서버가 삭제를 거부했다.
      * @param reply 서버가 보낸 거부 응답 원문
      */
     data class Refused(val reply: String) : LeftoverCause

@@ -2,7 +2,7 @@ package com.todokanai.composepracticenew.model
 
 /**
  * 파일 목록 정렬 모드의 저장 식별자, 표시 순서(선언 순서), 정렬 규칙을 한 곳에서 정의한다.
- * 새 모드를 추가하면 정렬 로직과 선택 목록 순서에 반영되며, 표시 문구는 app 레이어의 exhaustive `when`(SortDialog)이 누락을 컴파일 단계에서 강제한다.
+ * 표시 문구는 app 레이어가 exhaustive `when`으로 정한다.
  * @param id DataStore에 저장되는 문자열 식별자(기존 저장값과 호환되도록 변경 금지). 저장 전용이며 UI 표시·선택 판별에 쓰지 않는다
  * @param comparator 이 모드의 정렬 규칙
  */

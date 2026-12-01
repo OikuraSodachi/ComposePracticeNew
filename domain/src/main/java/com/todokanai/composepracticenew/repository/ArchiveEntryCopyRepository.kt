@@ -12,7 +12,7 @@ interface ArchiveEntryCopyRepository {
 
     /**
      * [selection]의 항목을 [destPath] 안에, 고른 폴더 기준의 상대 위치로 푼다. 폴더를 골랐으면 그 아래 항목 전체를 푼다.
-     * 폴더는 이미 있는 폴더에 묻지 않고 합치고, 같은 이름의 파일 자리는 [resolveConflict]에 묻는다(PROCEED는 파일을 덮어쓴다). 종류가 다른 자리는 건너뛰기만 할 수 있다.
+     * 폴더는 이미 있는 폴더에 묻지 않고 합치고, 그 밖의 겹침은 [resolveConflict]에 묻는다.
      * 암호화된 항목은 고른 항목 안에서 비밀번호를 확인한다 — 고른 항목에 암호화된 것이 없으면 묻지 않는다.
      * @param selection 고른 항목. 비어 있지 않아야 한다
      * @param destPath 풀 대상 디렉터리 경로

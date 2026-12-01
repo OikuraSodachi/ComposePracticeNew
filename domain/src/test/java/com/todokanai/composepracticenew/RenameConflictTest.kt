@@ -52,7 +52,7 @@ class RenameConflictTest {
     }
 
     @Test
-    fun `비교 값만 같은 다른 종류 항목뿐이면 막지 않는다 — 덮어쓰지 않는 실행이 저장소에 따라 실패하거나 성공한다`() {
+    fun `비교 값만 같은 다른 종류 항목뿐이면 막지 않는다`() {
         assertEquals(RenameConflict.NONE, conflictOf(fileA, "X", String::lowercase))
         assertEquals(RenameConflict.NONE, conflictOf(folderX, "B.TXT", String::lowercase))
     }

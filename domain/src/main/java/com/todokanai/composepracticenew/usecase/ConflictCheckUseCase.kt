@@ -9,10 +9,10 @@ import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 
 /**
- * 목적지 폴더의 확인된 목록으로 이름 충돌을 판정하는 UseCase. 목록을 확인하지 못했으면(조회 중·실패·이전 요청의 목록) 판정하지 않고 거부를 알린다.
+ * 목적지 폴더의 확인된 목록으로 이름 충돌을 판정하는 UseCase. 목록을 확인하지 못했으면(조건은 [FileNavigatorUseCase.verifiedListing]) 판정하지 않고 거부를 알린다.
  * 업로드와 이름 변경(입력 중 미리 보기·제안 이름 포함)의 충돌 판정은 이 클래스만 한다. 업로드는 원격 저장소가 "지정한 이름으로, 없을 때만 만들기"를 보장하지 않으므로 확인할 때의 목록으로 판정한다.
  * 지원: 확인할 때 목록에 드러난 항목만 충돌로 판정한다. 그 밖은 범위 밖이다(예: 확인한 뒤 서버에 생긴 같은 이름의 파일,
- * 열지 못한 폴더를 2xx 빈 목록으로 답하는 서버에서 목록에 드러나지 않은 항목 — #266).
+ * 열지 못한 폴더를 성공 응답과 빈 목록으로 답하는 저장소에서 목록에 드러나지 않은 항목 — #266).
  * 확인된 목록을 얻는 일과 거부 알림을 이 클래스에서만 하므로, 호출부가 미확인 목록으로 판정하거나 거부 처리를 빠뜨릴 수 없다.
  * 판정 결과에 판정한 목록의 경로를 담아, 호출부가 판정한 폴더와 다른 폴더에 실행하지 않게 한다.
  * 이름은 그 폴더 저장소의 비교 규칙([StorageNameMatching])으로만 비교하므로, 모든 판정이 저장소가 같은 항목으로 다룰 수 있는 이름을 겹침으로 본다.
@@ -33,8 +33,7 @@ class ConflictCheckUseCase(
 
     /**
      * 업로드 시 [destination]의 현재 폴더에 같은 이름이 이미 있는 항목을 판정한다.
-     * 로컬에 쓰는 작업(복사·이동·압축 해제·다운로드)은 목록으로 판정하지 않고 쓰는 시점에 파일 시스템 결과로 묻는다(FileActionRepository·RemoteFileTransferRepository.download).
-     * 업로드만 원격에 "없을 때만 만들기"가 없어 이 판정을 쓴다. 함께 올리는 항목끼리의 겹침은 [UploadConflictCheckUseCase]가 더해 판정한다.
+     * 함께 올리는 항목끼리의 겹침은 [UploadConflictCheckUseCase]가 더해 판정한다.
      * @param items 작업 대상 항목
      * @param destination 목적지 폴더를 탐색 중인 FileNavigatorUseCase
      * @param nameOf 항목에서 파일 이름을 꺼내는 함수

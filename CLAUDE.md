@@ -68,7 +68,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - 작업 종류는 `FileOperationType` enum이며, 레이어별 표시 문자열은 enum에 대한 exhaustive `when`으로 매핑한다.
 - 파일 입출력(로컬·원격 작업, 목록 조회)의 실패는 예외가 아니라 domain `IoResult`(`Success` / `ItemFailed` / `PartiallyFailed` / `ConnectionLost`)로 돌려준다. 받는 쪽은 exhaustive `when`으로 처리한다. 예외는 취소·구현 오류에만 쓰며, 앱 수명 흐름을 지키기 위해 결과로 바꾸는 곳은 `launchOperation`과 `FileListFlowProducer.load` 두 경계뿐이다. 두 경계는 예외를 기록하고(작업은 domain `UnexpectedFailureRecorder`) 내부 예외 메시지 없이 일반 실패 문구로 알린다.
 - 실패는 문장이 아니라 원인(domain sealed `FailureReason`)을 담는다(#218). 서버 응답·예외 메시지처럼 번역하지 않는 값은 원인의 필드로 담고, 문구는 app의 `failureTextOf`가 원인마다 문자열 리소스로 만든다. 원격 원인은 프로토콜 명령 대신 작업 단계(`RemoteStep`)로 나눈다.
-- 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다. `ConnectionLost`면 남은 항목을 시도하지 않는다. 부분 실패(`PartiallyFailed`)는 머리말을 담지 않으며, 머리말은 알리는 쪽(app)이 작업 종류로 정한다 — 안쪽 수집의 머리말은 평탄화되며 버려지므로.
+- 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다. `ConnectionLost`면 남은 항목을 시도하지 않는다. 부분 실패(`PartiallyFailed`)의 머리말 규칙은 그 KDoc에 있다.
 - FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
 - 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.

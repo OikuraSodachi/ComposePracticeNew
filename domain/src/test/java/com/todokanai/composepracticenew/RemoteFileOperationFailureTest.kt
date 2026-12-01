@@ -99,7 +99,7 @@ class RemoteFileOperationFailureTest {
 
     @Test
     fun `원격 삭제는 고른 항목을 작업 하나로 저장소에 함께 맡긴다`() {
-        // 진행을 작업 전체 기준으로 보고하려면 저장소가 대상 전체를 알아야 한다(폴더 안쪽 수는 구현만 안다)
+        // 진행을 작업 전체 기준으로 보고하도록 대상 전체를 한 번에 넘긴다(#355)
         val items = listOf(item("ftp://h/r/a.txt", false), item("ftp://h/r/dir", true))
 
         remote.deleteRemote(targets = items) {}
@@ -142,7 +142,7 @@ class RemoteFileOperationFailureTest {
 
     @Test
     fun `원격 삭제는 진행 표시가 있는 삭제 작업으로 실행한다`() {
-        // 폴더 삭제는 하위 항목 수에 비례해 오래 걸리므로 진행 표시·취소가 있어야 한다(#334)
+        // 원격 삭제는 진행 표시·취소가 있는 작업이다(#334)
         remote.deleteRemote(targets = listOf(item("ftp://h/r/dir", true))) {}
 
         assertEquals(FileOperationType.REMOTE_DELETE, progressReporter.states.first().operationType)

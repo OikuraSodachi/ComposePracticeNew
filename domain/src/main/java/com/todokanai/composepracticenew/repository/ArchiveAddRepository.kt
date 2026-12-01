@@ -18,7 +18,7 @@ interface ArchiveAddRepository {
 
     /**
      * [sources]를 [archivePath] 압축 파일 안의 [folderNames] 폴더에 넣는다. 폴더를 고르면 그 아래 항목 전체를 넣는다.
-     * 폴더는 이미 있는 폴더에 묻지 않고 합치고, 같은 이름의 파일은 [resolveConflict]에 묻는다(PROCEED는 기존 항목을 새 항목으로 바꾼다). 종류가 다른 자리는 건너뛰기만 할 수 있다.
+     * 폴더는 이미 있는 폴더에 묻지 않고 합치고, 그 밖의 겹침은 [resolveConflict]에 묻는다.
      * 압축 파일에 암호화된 항목이 있으면 비밀번호를 묻고 그 항목으로 확인한 뒤, 새 파일 항목도 같은 비밀번호로 암호화한다.
      * @param sources 넣을 로컬 파일·폴더 경로. 비어 있지 않아야 한다
      * @param archivePath 항목을 넣을 압축 파일 경로

@@ -13,7 +13,7 @@
 ### IO 작업 scope
 
 - 사용자 명령에 의한 IO 작업(예: n개의 파일 복사) 하나를 "사용자 IO 작업" 1건으로 취급. 진행 표시가 있는 작업은 시작하기 전에 ForegroundService 1개로 프로세스 보호를 받고, 받은 뒤에만 시작한다. 모든 작업이 완료되면 서비스를 종료
-  - 보호 거부·실행 시간 한도와 그 이후의 범위는 `FileOperationOrchestrator.launch`·`FileOperationForegroundService` KDoc
+  - 보호 거부·실행 시간 한도와 그 이후의 범위는 `FileOperationOrchestrator.launch`·`OperationProtection.acquire`·`FileOperationForegroundService` KDoc
 - 여러 파일을 대상으로 하는 사용자 IO 작업 도중 오류가 발생하면, 해당 파일은 건너뛰고 나머지 작업을 계속 진행(연결이 끊겼을 때는 `CLAUDE.md` File Operations의 여러 항목 작업 규칙을 따른다)
 
 ## 2. 원격 스토리지 연결 유지
