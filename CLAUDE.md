@@ -32,26 +32,21 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 | `ProgressTracker` | `progressMap` | Ongoing operation progress |
 | `StorageVolumeRepositoryImpl` | `storageList` | Available storage volumes |
 
-`navigate(path)` is the canonical way to navigate — it sets `currentPath` (and thus `FileNavigatorUseCase.dirTree`, derived from it) and a new `ListingRequest`; `directoryListing` follows asynchronously as the result of that request.
+경로 이동·목록 조회 상태의 계약은 `FileNavigatorRepository`·`ListingRequest` KDoc에 있다.
 
-이동 거부를 누가 알리는지는 `FileNavigatorRepository.navigate` KDoc에 있다.
-
-`directoryListing` is a `DirectoryListing` state (`NoPath` / `Loading` / `Loaded` / `Failed`), never a bare list: a listing failure must not appear as an empty directory.
-
-- 목록 상태는 `ListingRequest`에 묶인다(그 KDoc).
 - 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Navigation (`navigation/NavController.kt`)
 
-`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프와 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다)은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
+`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프, 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다), 목록 화면 상태 저장은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
 
-연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/navigation.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+### 사용자 입력
+
+연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/input-and-requests.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### UI Modes (`ui/model/SelectMode`)
 
-선택 모드는 sealed 타입이다. 화면별로 가능한 모드는 `LocalSelectMode` / `RemoteSelectMode`로, 확인 버튼을 갖는 모드는 `ConfirmMode`(라벨 `labelRes`)로 타입을 좁혀 불가능한 조합을 컴파일 단계에서 배제한다.
-
-선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+선택 모드의 타입 구성은 `SelectMode` KDoc에 있다. 선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Dialog State
 
@@ -62,7 +57,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - 로컬: `LocalFileOperationUseCase` → `FileActionRepository`(`FileActionRepositoryImpl`). 구현은 작업 단위 클래스(`LocalTreeTransfer`, `LocalArchiveCompression` + 형식별 `ArchiveCompressor`(@IntoMap, 키는 domain `ArchiveFormat`), `LocalArchiveExtraction` + 형식별 `ArchiveExtractor`(@IntoSet, 항목 생성·건너뜀 집계는 공통 `ArchiveEntryWriter`로만), `LocalEntryMutator`)로 나뉘고, `FileActionRepositoryImpl`이 이들에 직접 맡긴다(사이에 data source 인터페이스를 두지 않는다 — 교체 지점은 `FileActionRepository` 바인딩).
 - 압축·압축 해제(비밀번호, 분할 압축)·압축 파일 내용 보기(`ArchiveViewUseCase` → `ArchiveContentRepository`, 화면 `ARCHIVE_VIEW`)의 원칙은 `.claude/rules/archive.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 원격: `RemoteFileOperationUseCase` → `RemoteFileTransferRepository` / `RemoteFileMutationRepository` (FTP 구현: `FtpRepositoryImpl`). 원격 작업은 실행을 요청할 때 지금의 원격 세션에 묶인다(`RemoteFileOperationUseCase`, `RemoteSession`).
-- 실행·진행 보고·완료/실패 처리는 `FileOperationOrchestrator`가 담당하며, 작업 인스턴스 ID도 여기서만 발급한다.
+- 실행·진행 보고·완료/실패 처리는 `FileOperationOrchestrator`가 담당한다.
 - 진행 표시 작업의 저장소 계약(대상 전체를 한 번에), 진행 상태·사용자 알림의 의존 방향, 진행 단계를 받는 방식은 `.claude/rules/progress-notices.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 화면이 꺼내 알릴 때까지 보관하는 알림은 `NoticeInbox`로 만들고, 화면 호스트(`AppNoticeHost`) 한곳에서 꺼내 알린다.
 - 작업 종류는 `FileOperationType` enum이며, 레이어별 표시 문자열은 enum에 대한 exhaustive `when`으로 매핑한다.
@@ -72,7 +67,8 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
 - 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 로컬 트리 순회·심볼릭 링크·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 로컬 트리 순회·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 심볼릭 링크(로컬·FTP·압축 파일 모두 지원 범위 밖)의 원칙은 `.claude/rules/symlinks.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Data Layer
 
@@ -80,13 +76,9 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - **설정 저장소 실패**: DataStore 접근의 실행 위치·재시도·실패 정책은 `PreferencesStore` 한 곳에서 정한다.
 - **`DataConverter`**: Sorts raw `FileEntry` lists and maps them to domain `FileHolderItem` (원시값만 보유). 크기·날짜 표시 문자열 포맷은 app 레이어 UI 모델(`ui/model/FileHolderItem.from`, `StorageHolderItem.from`)이 담당한다.
 
-### `MyApplication`
-
-static `appContext`는 제거됨 — 모든 Context 의존은 Hilt `@ApplicationContext` 주입으로 처리.
-
 ### Independent Utility Functions (`tools/independent/`)
 
-Top-level `_td`-suffixed functions are pure/standalone helpers: 크기 표시 형식(`readableFileSize_td`)은 app `FileSizeFormat.kt`에 있다. The `_td` suffix marks them as authored by Todokanai and free of framework dependencies.
+Top-level `_td`-suffixed functions are pure/standalone helpers. The `_td` suffix marks them as authored by Todokanai and free of framework dependencies.
 
 ## Domain Module Design Principles
 
