@@ -38,7 +38,9 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 ### Navigation (`navigation/NavController.kt`)
 
-`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프와 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다)은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
+`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프, 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다), 목록 화면 상태 저장은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
+
+### 사용자 입력
 
 연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/input-and-requests.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
@@ -65,7 +67,8 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
 - 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 로컬 트리 순회·심볼릭 링크·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 로컬 트리 순회·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 심볼릭 링크(로컬·FTP·압축 파일 모두 지원 범위 밖)의 원칙은 `.claude/rules/symlinks.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Data Layer
 
