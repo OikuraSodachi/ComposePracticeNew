@@ -2,9 +2,9 @@
 paths: "**/navigation/**, **/*ViewModel*.kt, **/*Frag.kt, **/PendingRequest*.kt, **/inputpolicy*/**, **/GuardedConfirmButton*.kt"
 ---
 
-# 화면 이동: 연타 막기와 일회성 요청
+# 연타 막기와 일회성 요청
 
-화면 이동과 ViewModel이 화면에 보내는 일회성 요청을 쓰거나 고칠 때 지킬 원칙이다.
+사용자 입력의 연타 막기(화면 이동, 다이얼로그 확인, 화면 안 비동기 처리, 차례로 묻는 창)와, ViewModel이 화면에 보내는 일회성 요청을 쓰거나 고칠 때 지킬 원칙이다.
 
 백스택 모양·목록 화면 상태 저장은 `AppNavHost` KDoc에 있다.
 

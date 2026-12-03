@@ -40,7 +40,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 `STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프와 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다)은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
 
-연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/navigation.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/input-and-requests.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### UI Modes (`ui/model/SelectMode`)
 
@@ -96,7 +96,7 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Key Conventions
 
-- Context는 Hilt `@ApplicationContext`로 주입받는다. static Context를 두지 않는다.
+- ViewModel·data·서비스 클래스가 Context가 필요하면 Hilt `@ApplicationContext`로 주입받는다. static Context를 두지 않는다(composable은 `LocalContext`).
 - 정렬 모드는 domain `SortMode` enum이며(저장 식별자 `id`의 규칙은 그 KDoc), 표시 문구는 app 레이어 exhaustive `when` → 문자열 리소스로 매핑한다.
 - Compose "fragments" (`*Frag`) are stateless composables that receive a ViewModel; they are not Android `Fragment` classes.
 - Compose "holders" (`*Holder`) are item-level composables for list rows.

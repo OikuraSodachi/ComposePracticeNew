@@ -4,7 +4,7 @@ paths: "**/Local*.kt, **/*Archive*.kt, **/*Link*.kt, **/ftp/**, **/*Ftp*.kt, **/
 
 # 로컬 트리·링크·쓰다 만 파일
 
-로컬 파일 트리를 순회하거나 로컬 파일을 쓰고 지우는 코드를 쓰거나 고칠 때 지킬 원칙이다.
+로컬 트리 순회, 로컬 파일 쓰기·교체·정리, 그리고 저장소 전체(로컬·FTP·압축 파일)의 심볼릭 링크 처리를 다루는 코드를 쓰거나 고칠 때 지킬 원칙이다.
 
 - 심볼릭 링크는 로컬·원격(FTP)·압축 파일 안 모두 지원 범위 밖이다. 따라가지 않고, 작업마다 정한 대로 링크 자신만 다루거나 실패로 알린다(`FailureReason.UnsupportedLink`). 링크를 알아보는 처리를 새로 더하지 않는다.
 - 로컬 작업의 트리 순회는 `localTreeTopDown`/`localTreeBottomUp`으로만 하고, 항목 종류는 `entryKind`로 정한다(`File.walk*`·`File.isDirectory`를 쓰지 않는다, #320·#422). 순회 결과의 `LocalTreeEntryKind.UNLISTED_DIRECTORY`는 빈 폴더로 다루지 않는다. 읽기 전용인 검색·크기 측정은 `walkFileTree`로 훑고 루트는 `walkRootOf`로 푼다.
