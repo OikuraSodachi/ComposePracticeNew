@@ -4,6 +4,8 @@ paths: "**/*Archive*.kt, **/*Zip*.kt, **/*Password*.kt"
 
 # 압축·압축 해제·내용 보기
 
+압축·압축 해제·압축 파일 내용 보기 코드를 쓰거나 고칠 때 지킬 구조 원칙이다.
+
 - 지원 형식은 압축이 `ArchiveFormat`, 압축 해제가 `LocalArchiveExtraction` KDoc에 있다. 새 형식은 `ArchiveCompressor`(@IntoMap)·`ArchiveExtractor`(@IntoSet) 구현과 DI 등록으로 더한다.
 - ZIP 읽기·쓰기는 zip4j 하나로 한다.
 - 압축 해제의 비밀번호는 `ArchivePasswordSession`으로만 묻고 확인한다 — 형식별 추출기가 같은 규칙으로 묻도록.

@@ -4,6 +4,8 @@ paths: "**/navigation/**, **/*ViewModel*.kt, **/*Frag.kt, **/PendingRequest*.kt,
 
 # 화면 이동: 연타 막기와 일회성 요청
 
+화면 이동과 ViewModel이 화면에 보내는 일회성 요청을 쓰거나 고칠 때 지킬 원칙이다.
+
 백스택 모양·목록 화면 상태 저장은 `AppNavHost` KDoc에 있다.
 
 - 연타(전역 `rules/repeated-input.md`)는 입력 처리 프리셋 모듈(`inputpolicy`·`inputpolicy-compose`, 고르기는 `inputpolicy/README.md`)로 막는다 — 쓰는 곳마다 따로 짜지 않는다(#535). 이 앱에서 쓰는 곳:
