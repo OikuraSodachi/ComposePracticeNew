@@ -96,7 +96,6 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Key Conventions
 
-- ViewModel·data·서비스 클래스가 Context가 필요하면 Hilt `@ApplicationContext`로 주입받는다. static Context를 두지 않는다(composable은 `LocalContext`).
 - 정렬 모드는 domain `SortMode` enum이며(저장 식별자 `id`의 규칙은 그 KDoc), 표시 문구는 app 레이어 exhaustive `when` → 문자열 리소스로 매핑한다.
 - Compose "fragments" (`*Frag`) are stateless composables that receive a ViewModel; they are not Android `Fragment` classes.
 - Compose "holders" (`*Holder`) are item-level composables for list rows.
