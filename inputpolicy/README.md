@@ -45,7 +45,7 @@
 - 클릭에서 바로 이동하면 클릭 람다를 공식 `androidx.lifecycle.compose.dropUnlessResumed`(lifecycle-runtime-compose 2.8.0+)로 감싼다.
 - 클릭과 이동 사이에 ViewModel 처리·비동기 처리가 끼면 클릭 시점 판정으로는 막지 못한다. 이동을 실행하는 지점에서 그 화면의 back stack entry로 `entry.isLifecycleResumed`를 확인한다.
 - 화면 전환 애니메이션 동안에도 entry가 RESUMED가 아니므로 그 사이의 입력도 버려진다(다시 누르면 된다).
-- 연타한 두 번째 이동은 버려진다 — Navigation Compose에서 이동을 부르면 떠나는 entry가 곧바로 RESUMED가 아니게 되므로. 확인한 버전: navigation-compose 2.8.9(이 저장소의 앱). 그 밖의 버전은 범위 밖이다.
+- 연타한 두 번째 이동은 버려진다 — Navigation Compose에서 이동을 부르면 떠나는 entry가 곧바로 RESUMED가 아니게 되므로. 확인한 버전: navigation-compose 2.8.9(`OikuraSodachi/ComposePracticeNew`의 앱에서 확인). 그 밖의 버전은 범위 밖이다.
 - 지원 범위: 판정 대상은 이동하는 destination의 Navigation Compose back stack entry다. Fragment 전환은 트랜잭션이 나중에 실행되어 이동을 부른 직후에도 Fragment가 RESUMED로 남을 수 있으므로 범위 밖이다.
 
 ### Settle을 쓰는 곳과 두 겹의 막기
