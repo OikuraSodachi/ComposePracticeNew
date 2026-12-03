@@ -15,7 +15,7 @@
 - JDK: JDK toolchain을 고정하지 않아, Gradle을 실행하는 JDK로 컴파일한다. 대상은 두 모듈 모두 Java 8이라, 가져다 쓰는 쪽의 Java 버전을 제한하지 않는다. `inputpolicy`는 `-Xjdk-release=1.8`로 컴파일해, 더 새 JDK에서 컴파일해도 Java 8에 없는 JDK API를 쓰면 컴파일 오류가 난다(`inputpolicy-compose`는 compileSdk의 android.jar로 컴파일하므로 Java 8 밖 API를 컴파일러가 막지 않는다. `minSdk`(21)에 없는 API는 Android Lint `NewApi`가 잡는다).
 - Compose: `inputpolicy-compose`는 Compose BOM을 쓰지 않고 `runtime`·`ui`에 최소 버전을 직접 적는다. 가져다 쓰는 쪽에는 이 두 산출물의 하한만 넘어가고, 더 높은 버전과 나머지 Compose 산출물의 버전은 앱이 정한다(Gradle은 높은 버전을 고른다). BOM을 넘기면 `implementation`이어도 앱의 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다.
 - `compileSdk`(35)·`minSdk`(21)는 `inputpolicy-compose/build.gradle`에 이 저장소 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
-- 하한(이보다 낮으면 쓰는 API가 없거나 의존 라이브러리와 맞지 않는다. 이유는 #578): kotlinx-coroutines 1.4.0(`inputpolicy`)·1.7.3(`inputpolicy-compose`), `lifecycle-runtime-compose` 2.8.0, Compose `runtime` 1.6.5·`ui` 1.0.0, 테스트의 kotlinx-coroutines-test 1.6.4. 하한은 지원 범위가 아니다 — 하한을 넘는 버전도 아래 조합에 없으면 범위 밖이다.
+- 하한(이보다 낮으면 쓰는 API가 없거나 의존 라이브러리와 맞지 않는다): kotlinx-coroutines 1.4.0(`inputpolicy`)·1.7.3(`inputpolicy-compose`), `lifecycle-runtime-compose` 2.8.0, Compose `runtime` 1.6.5·`ui` 1.0.0, 테스트의 kotlinx-coroutines-test 1.6.4. 하한은 지원 범위가 아니다 — 하한을 넘는 버전도 아래 조합에 없으면 범위 밖이다.
 - 지원: 아래 조합에서 확인했다. 그 밖의 조합(가져다 쓰는 쪽의 다른 의존성 때문에 Gradle이 더 높은 버전을 고른 경우 포함)은 범위 밖이다.
   - 모듈 테스트: kotlinx-coroutines 1.7.3, lifecycle 2.8.7, `runtime` 1.7.1, `ui` 1.0.0.
   - 모듈 테스트(가장 낮은 조합): kotlinx-coroutines 1.7.3, lifecycle 2.8.0, `runtime` 1.6.5, `ui` 1.0.0.
