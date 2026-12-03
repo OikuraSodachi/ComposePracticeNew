@@ -32,7 +32,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 | `ProgressTracker` | `progressMap` | Ongoing operation progress |
 | `StorageVolumeRepositoryImpl` | `storageList` | Available storage volumes |
 
-경로 이동·목록 조회 상태의 계약(단일 진입점, 이동 거부 알림, 목록 상태가 묶이는 요청)은 `FileNavigatorRepository`와 `ListingRequest` KDoc에 있다.
+경로 이동·목록 조회 상태의 계약은 `FileNavigatorRepository`·`ListingRequest` KDoc에 있다.
 
 - 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
