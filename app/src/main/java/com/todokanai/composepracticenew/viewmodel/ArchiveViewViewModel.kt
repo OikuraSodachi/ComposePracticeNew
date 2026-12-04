@@ -83,6 +83,7 @@ class ArchiveViewViewModel @Inject constructor(
         localNavigator = localNavigator,
         loadedContents = ::loadedContents,
         folderNames = folderNames::value,
+        loadedFolder = ::loadedFolder,
         selectedKeys = ::selectedKeys,
         endSelection = { selection.value = ArchiveSelection.None },
         // 작업 스코프에서 불리므로 목록 읽기는 이 화면의 스코프로 넘긴다 — 화면을 이미 나갔으면 아무것도 하지 않는다
@@ -94,8 +95,8 @@ class ArchiveViewViewModel @Inject constructor(
         scope = viewModelScope,
         defaultDispatcher = defaultDispatcher,
         archiveName = archiveNameOf(),
-        loadedContents = ::loadedContents,
         folderNames = folderNames::value,
+        loadedFolder = ::loadedFolder,
         selectedKeys = ::selectedKeys,
     )
 
@@ -186,6 +187,9 @@ class ArchiveViewViewModel @Inject constructor(
 
     /** 다 읽은 목록. 다 읽지 않았으면 null. */
     private fun loadedContents(): ArchiveContents? = (listing.value as? ArchiveListing.Loaded)?.contents
+
+    /** 다 읽은 목록에서 지금 폴더. 목록을 다 읽지 않았거나 폴더가 없으면 null. */
+    private fun loadedFolder(): ArchiveFolder? = loadedContents()?.root?.folderAt(folderNames.value)
 
     /** 다중 선택으로 고른 항목의 키. 다중 선택이 아니면 null. */
     private fun selectedKeys(): Set<ArchiveEntryKey>? = (selection.value as? ArchiveSelection.MultiSelect)?.keys
@@ -309,7 +313,6 @@ class ArchiveViewViewModel @Inject constructor(
         private const val KEY_FOLDER_NAMES = "folderNames"
     }
 }
-
 
 /**
  * 내용 보기 화면의 표시 상태.

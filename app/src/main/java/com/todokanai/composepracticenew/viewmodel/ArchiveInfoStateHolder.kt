@@ -1,7 +1,7 @@
 package com.todokanai.composepracticenew.viewmodel
 
-import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
 import com.todokanai.composepracticenew.ui.model.archiveSizeInfoOf
@@ -20,16 +20,16 @@ import kotlinx.coroutines.withContext
  * @param scope 크기 계산을 실행할 스코프 — 화면 ViewModel의 viewModelScope
  * @param defaultDispatcher 고른 항목의 크기 합 계산을 메인 스레드 밖에서 할 디스패처
  * @param archiveName 위치의 첫 부분으로 보일 압축 파일 이름
- * @param loadedContents 다 읽은 목록을 돌려주는 함수. 다 읽지 않았으면 null
  * @param folderNames 지금 폴더(루트부터의 이름들)를 돌려주는 함수
+ * @param loadedFolder 다 읽은 목록에서 지금 폴더를 돌려주는 함수. 목록을 다 읽지 않았거나 폴더가 없으면 null
  * @param selectedKeys 다중 선택으로 고른 항목의 키를 돌려주는 함수. 다중 선택이 아니면 null
  */
 class ArchiveInfoStateHolder(
     scope: CoroutineScope,
     private val defaultDispatcher: CoroutineDispatcher,
     private val archiveName: String,
-    private val loadedContents: () -> ArchiveContents?,
     private val folderNames: () -> List<String>,
+    private val loadedFolder: () -> ArchiveFolder?,
     private val selectedKeys: () -> Set<ArchiveEntryKey>?,
 ) {
 
@@ -49,7 +49,7 @@ class ArchiveInfoStateHolder(
     fun show() {
         val keys = selectedKeys() ?: return
         val names = folderNames()
-        val folder = loadedContents()?.root?.folderAt(names) ?: return
+        val folder = loadedFolder() ?: return
         val selected = folder.entries.filter { it.key in keys }
         _summary.value = archiveSelectionSummaryOf(selected, archiveName, names)
         loading.launch {

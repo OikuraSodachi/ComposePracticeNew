@@ -175,7 +175,7 @@ private fun ArchiveEntryDialogs(
     infoSummary: SelectionSummary?,
 ) {
     infoSummary?.let { InfoDialog(summary = it, onDismiss = viewModel.info::dismiss) }
-    // viewModel을 키로 — 콜백이 모두 이 ViewModel의 함수라, 같은 화면이면 묶음을 다시 만들 필요가 없다
+    // viewModel을 키로 — 콜백이 모두 이 ViewModel이 가진 [edit]의 함수라, 같은 화면이면 묶음을 다시 만들 필요가 없다
     val rename = remember(viewModel) {
         RenameActions(
             onSubmitItem = viewModel.edit::submitRename,

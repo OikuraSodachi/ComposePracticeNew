@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.PendingRename
@@ -22,6 +23,7 @@ import kotlinx.coroutines.flow.StateFlow
  * @param localNavigator 작업이 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
  * @param loadedContents 다 읽은 목록을 돌려주는 함수. 다 읽지 않았으면 null
  * @param folderNames 지금 폴더(루트부터의 이름들)를 돌려주는 함수
+ * @param loadedFolder 다 읽은 목록에서 지금 폴더를 돌려주는 함수. 목록을 다 읽지 않았거나 폴더가 없으면 null
  * @param selectedKeys 다중 선택으로 고른 항목의 키를 돌려주는 함수. 다중 선택이 아니면 null
  * @param endSelection 다중 선택을 끝내고 기본 모드로 되돌리는 함수
  * @param reload 내용 보기 목록을 다시 읽는 함수. 작업 스코프에서 불린다
@@ -34,6 +36,7 @@ class ArchiveEditStateHolder(
     private val localNavigator: FileNavigatorUseCase,
     private val loadedContents: () -> ArchiveContents?,
     private val folderNames: () -> List<String>,
+    private val loadedFolder: () -> ArchiveFolder?,
     private val selectedKeys: () -> Set<ArchiveEntryKey>?,
     private val endSelection: () -> Unit,
     private val reload: () -> Unit,
@@ -70,7 +73,7 @@ class ArchiveEditStateHolder(
      * @return 위반한 규칙의 집합. 지금 폴더의 목록이 없으면 판정할 수 없다는 오류
      */
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
-        val folder = loadedContents()?.root?.folderAt(folderNames()) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
+        val folder = loadedFolder() ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
         return naming.validate(folder, row.key, name)
     }
 
