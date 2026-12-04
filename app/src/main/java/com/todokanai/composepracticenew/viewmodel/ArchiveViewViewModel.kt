@@ -188,8 +188,8 @@ class ArchiveViewViewModel @Inject constructor(
     /** 다 읽은 목록. 다 읽지 않았으면 null. */
     private fun loadedContents(): ArchiveContents? = (listing.value as? ArchiveListing.Loaded)?.contents
 
-    /** 다 읽은 목록에서 지금 폴더. 목록을 다 읽지 않았거나 폴더가 없으면 null. */
-    private fun loadedFolder(): ArchiveFolder? = loadedContents()?.root?.folderAt(folderNames.value)
+    /** 다 읽은 목록에서 [names] 폴더(루트부터의 이름들). 목록을 다 읽지 않았거나 폴더가 없으면 null. */
+    private fun loadedFolder(names: List<String>): ArchiveFolder? = loadedContents()?.root?.folderAt(names)
 
     /** 다중 선택으로 고른 항목의 키. 다중 선택이 아니면 null. */
     private fun selectedKeys(): Set<ArchiveEntryKey>? = (selection.value as? ArchiveSelection.MultiSelect)?.keys

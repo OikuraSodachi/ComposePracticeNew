@@ -21,7 +21,7 @@ import kotlinx.coroutines.withContext
  * @param defaultDispatcher 고른 항목의 크기 합 계산을 메인 스레드 밖에서 할 디스패처
  * @param archiveName 위치의 첫 부분으로 보일 압축 파일 이름
  * @param folderNames 지금 폴더(루트부터의 이름들)를 돌려주는 함수
- * @param loadedFolder 다 읽은 목록에서 지금 폴더를 돌려주는 함수. 목록을 다 읽지 않았거나 폴더가 없으면 null
+ * @param loadedFolder 다 읽은 목록에서 폴더 이름들(루트부터)이 가리키는 폴더를 돌려주는 함수. 목록을 다 읽지 않았거나 폴더가 없으면 null
  * @param selectedKeys 다중 선택으로 고른 항목의 키를 돌려주는 함수. 다중 선택이 아니면 null
  */
 class ArchiveInfoStateHolder(
@@ -29,7 +29,7 @@ class ArchiveInfoStateHolder(
     private val defaultDispatcher: CoroutineDispatcher,
     private val archiveName: String,
     private val folderNames: () -> List<String>,
-    private val loadedFolder: () -> ArchiveFolder?,
+    private val loadedFolder: (names: List<String>) -> ArchiveFolder?,
     private val selectedKeys: () -> Set<ArchiveEntryKey>?,
 ) {
 
@@ -49,7 +49,7 @@ class ArchiveInfoStateHolder(
     fun show() {
         val keys = selectedKeys() ?: return
         val names = folderNames()
-        val folder = loadedFolder() ?: return
+        val folder = loadedFolder(names) ?: return
         val selected = folder.entries.filter { it.key in keys }
         _summary.value = archiveSelectionSummaryOf(selected, archiveName, names)
         loading.launch {
