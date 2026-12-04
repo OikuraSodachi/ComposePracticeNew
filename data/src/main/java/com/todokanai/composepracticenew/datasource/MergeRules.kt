@@ -39,10 +39,18 @@ internal sealed interface MergeAction {
  * @param existing 그 자리에 있는 기존 항목의 종류. 비어 있으면 null
  * @return 다루는 방법
  */
-internal fun mergeActionOf(moving: MergeEntryKind, existing: MergeEntryKind?): MergeAction = when {
-    moving == MergeEntryKind.LINK || existing == MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
-    existing == null -> MergeAction.Move
-    moving == MergeEntryKind.FOLDER && existing == MergeEntryKind.FOLDER -> MergeAction.MergeInto
-    moving == MergeEntryKind.FILE && existing == MergeEntryKind.FILE -> MergeAction.Replace
-    else -> MergeAction.Blocked(FailureReason::KindConflict)
+internal fun mergeActionOf(moving: MergeEntryKind, existing: MergeEntryKind?): MergeAction = when (moving) {
+    MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
+    MergeEntryKind.FILE -> when (existing) {
+        null -> MergeAction.Move
+        MergeEntryKind.FILE -> MergeAction.Replace
+        MergeEntryKind.FOLDER -> MergeAction.Blocked(FailureReason::KindConflict)
+        MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
+    }
+    MergeEntryKind.FOLDER -> when (existing) {
+        null -> MergeAction.Move
+        MergeEntryKind.FOLDER -> MergeAction.MergeInto
+        MergeEntryKind.FILE -> MergeAction.Blocked(FailureReason::KindConflict)
+        MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
+    }
 }

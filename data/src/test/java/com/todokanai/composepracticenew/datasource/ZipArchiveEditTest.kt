@@ -96,6 +96,17 @@ class ZipArchiveEditTest {
     }
 
     @Test
+    fun `합칠 폴더 항목보다 얕은 자리에 그 이름의 앞부분인 파일이 있어도 합친다`() {
+        val zip = zipOf("x/" to "", "x/s" to "S", "x/sub/" to "", "x/sub/deep/" to "", "x/sub/deep/a.txt" to "A", "y/" to "", "y/sub/deep/" to "")
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("y/", "y/s", "y/sub/", "y/sub/deep/", "y/sub/deep/a.txt"), namesOf(zip).sorted())
+        assertEquals(mapOf("y/s" to "S", "y/sub/deep/a.txt" to "A"), contentsOf(zip))
+    }
+
+    @Test
     fun `암호화된 항목도 비밀번호 없이 이름을 바꾸고 같은 비밀번호로 풀린다`() {
         val zip = File(dir, "a.zip")
         ZipFile(zip, PASSWORD.toCharArray()).use { zf ->

@@ -7,7 +7,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [zipRenamePlanOf]가 zip4j의 이름 기준 고치기가 고른 항목에만 미치는 계획을 정하고, 그럴 수 없으면 실패하는지 검증하는 단위 테스트. */
+/** [zipRenamePlanOf]가 zip4j의 이름 기준 고치기가 고른 항목에만 미치는 계획을 정하고 그럴 수 없으면 실패하는지, [isolatedResultOf]가 zip4j와 같은 결과를 구하는지 검증하는 단위 테스트. */
 class ZipEntryRenameTest {
 
     @Test
@@ -112,6 +112,24 @@ class ZipEntryRenameTest {
     }
 
     @Test
+    fun `합칠 폴더 항목보다 얕은 자리에서 그 이름의 앞부분인 고른 파일은 자기 자리에서 이름을 바꾼다`() {
+        val plan = planned(
+            entries("x/", "x/s", "x/sub/", "x/sub/deep/", "x/sub/deep/a.txt", "y/", "y/sub/deep/"),
+            emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true
+        )
+
+        assertEquals(
+            listOf(
+                rename("x/sub/deep/a.txt" to "y/sub/deep/a.txt"),
+                remove("x/sub/deep/"),
+                rename("x/s" to "y/s", "x/sub/" to "y/sub/"),
+                remove("x/"),
+            ),
+            plan.steps
+        )
+    }
+
+    @Test
     fun `고른 쪽 폴더 항목을 지우면 고르지 않은 항목도 지워지는 이름이면 실패한다`() {
         val result = planOf(entries("x/", "x/1.txt", "y/", "x/../z.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
 
@@ -164,6 +182,21 @@ class ZipEntryRenameTest {
         val result = planOf(entries("dir/a.txt"), listOf("dir"), ArchiveEntryKey.Item(0), longName)
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong("dir/$longName", ZIP_ENTRY_PATH_LIMIT_BYTES)), result)
+    }
+
+    @Test
+    fun `미리 계산은 zip4j처럼 지금 있는 항목의 이름이 아닌 키를 쓰지 않는다`() {
+        val infos = listOf(info("x/a.txt"), info("x/b.txt"))
+
+        assertEquals(listOf("x/a.txt", "x/b.txt"), isolatedResultOf(listOf(rename("x/" to "y/")), infos))
+        assertEquals(listOf("x/a.txt", "x/b.txt"), isolatedResultOf(listOf(remove("x/")), infos))
+    }
+
+    @Test
+    fun `앞 단계에서 지운 이름은 뒤 단계의 키로 쓰지 않는다`() {
+        val infos = listOf(info("x/a"), info("x/ab.txt"))
+
+        assertEquals(listOf(null, "x/ab.txt"), isolatedResultOf(listOf(remove("x/a"), rename("x/a" to "y/a")), infos))
     }
 
     /** 지우기 단계. */
