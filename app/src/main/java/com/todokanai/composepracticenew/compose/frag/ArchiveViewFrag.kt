@@ -88,8 +88,8 @@ fun ArchiveViewFrag(
     onAddFiles: () -> Unit,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val pendingRename by viewModel.pendingRename.collectAsStateWithLifecycle()
-    val infoSummary by viewModel.infoSummary.collectAsStateWithLifecycle()
+    val pendingRename by viewModel.edit.pendingRename.collectAsStateWithLifecycle()
+    val infoSummary by viewModel.info.summary.collectAsStateWithLifecycle()
     val dialogState = rememberArchiveViewDialogState()
     // 지금 폴더(이름 목록)를 키로 — 다른 폴더로 가면 맨 위부터 새로 시작한다(파일 목록의 rememberListingScrollState와 같은 규칙).
     // rememberSaveable이라 화면 회전 뒤에도 같은 폴더의 위치가 복원된다
@@ -133,7 +133,7 @@ fun ArchiveViewFrag(
                         modifier = Modifier,
                         canRename = canRename(selectedRowsOf(uiState.selection), uiState.canEdit),
                         onCopy = onCopy,
-                        onShowInfo = viewModel::showInfo,
+                        onShowInfo = viewModel.info::show,
                         onRename = dialogState.entryActions::openRename
                     )
                 } else {
@@ -174,15 +174,15 @@ private fun ArchiveEntryDialogs(
     pendingRename: PendingRename?,
     infoSummary: SelectionSummary?,
 ) {
-    infoSummary?.let { InfoDialog(summary = it, onDismiss = viewModel::dismissInfo) }
-    // viewModel을 키로 — 콜백이 모두 이 ViewModel의 함수라, 같은 화면이면 묶음을 다시 만들 필요가 없다
+    infoSummary?.let { InfoDialog(summary = it, onDismiss = viewModel.info::dismiss) }
+    // viewModel을 키로 — 콜백이 모두 이 ViewModel이 가진 [edit]의 함수라, 같은 화면이면 묶음을 다시 만들 필요가 없다
     val rename = remember(viewModel) {
         RenameActions(
-            onSubmitItem = viewModel::submitRename,
-            onRename = viewModel::rename,
-            validate = viewModel::validateRename,
-            onConfirmOverwrite = viewModel::confirmRename,
-            onCancelOverwrite = viewModel::cancelRename,
+            onSubmitItem = viewModel.edit::submitRename,
+            onRename = viewModel.edit::rename,
+            validate = viewModel.edit::validateRename,
+            onConfirmOverwrite = viewModel.edit::confirmRename,
+            onCancelOverwrite = viewModel.edit::cancelRename,
         )
     }
     SelectionRenameDialogs(
@@ -212,15 +212,15 @@ private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolea
  */
 @Composable
 fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
-    val passwordRequest by viewModel.passwordRequest.collectAsStateWithLifecycle()
+    val passwordRequest by viewModel.password.request.collectAsStateWithLifecycle()
     passwordRequest?.let { request ->
         // 질문 id를 키로 — 다시 물을 때 앞서 입력한 비밀번호가 새 질문에 남지 않도록 다이얼로그 상태를 새로 만든다
         key(request.id) {
             ArchivePasswordDialog(
                 archiveName = request.archiveName,
                 prompt = request.prompt,
-                onConfirm = { password -> viewModel.answerPassword(request.id, password) },
-                onCancel = { viewModel.cancelPassword(request.id) }
+                onConfirm = { password -> viewModel.password.answer(request.id, password) },
+                onCancel = { viewModel.password.cancel(request.id) }
             )
         }
     }

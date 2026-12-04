@@ -7,21 +7,12 @@ import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
-import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
-import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
-import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SortMode
-import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
-import com.todokanai.composepracticenew.tools.PendingRequest
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
-import com.todokanai.composepracticenew.ui.model.PendingRename
-import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.UiText
-import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
-import com.todokanai.composepracticenew.ui.model.archiveSizeInfoOf
 import com.todokanai.composepracticenew.ui.model.failureTextOf
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
@@ -31,32 +22,24 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
 import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.io.File
-import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 /**
- * 압축 파일 내용 보기 화면의 목록 읽기·폴더 탐색·선택(복사·이름 변경 대상 꺼내기 포함)·지금 폴더에 로컬 항목 추가·항목 이름 변경·고른 항목 정보·비밀번호 질문을 담당하는 ViewModel.
+ * 압축 파일 내용 보기 화면의 목록 읽기·폴더 탐색·선택(복사 대상 꺼내기 포함)을 담당하고, 압축 파일 고치기([edit])·고른 항목 정보([info])·비밀번호 질문([password])을 맡은 state holder를 조립하는 ViewModel.
  * 목록은 화면이 열릴 때 한 번 읽어 두고, 폴더 이동은 읽은 트리 안에서만 한다. 지금 폴더는 [SavedStateHandle]에 이름으로 남겨 프로세스가 다시 시작돼도 이어진다.
- * 비밀번호 질문은 이 화면의 읽기에 묶여 있어(작업이 아니다) 작업 질문함이 아니라 이 ViewModel이 보관한다. 화면을 나가면 viewModelScope와 함께 읽기와 기다림이 끝난다.
- * 비밀번호는 읽기가 물을 때([ArchiveViewUseCase]) 묻고, 틀리면 다시 묻고, 취소하면 화면을 닫는다.
+ * 화면을 나가면 viewModelScope와 함께 읽기가 끝난다.
  * 읽지 못하면 빈 목록이 아니라 실패와 다시 시도를 보인다.
- * 선택은 항목 키([com.todokanai.composepracticenew.model.ArchiveEntryKey])로 들어, 이름이 같은 파일도 따로 고르고 정렬이 바뀌어도 이어진다. 키는 한 번 읽은 목록 안에서만 뜻이 있어, 목록을 다시 읽으면 다중 선택을 끝낸다.
+ * 선택은 항목 키([ArchiveEntryKey])로 들어, 이름이 같은 파일도 따로 고르고 정렬이 바뀌어도 이어진다. 키는 한 번 읽은 목록 안에서만 뜻이 있어, 목록을 다시 읽으면 다중 선택을 끝낸다.
  * 원격 압축 파일의 내용 보기와 항목 열기는 지원 범위 밖이다.
  * @param savedStateHandle 내비게이션 인자(압축 파일 경로)와 지금 폴더를 담는 저장 상태
  * @param archiveViewUseCase 압축 파일의 항목 목록을 읽는 UseCase
@@ -72,36 +55,15 @@ class ArchiveViewViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val archiveViewUseCase: ArchiveViewUseCase,
     sortModeUseCase: SortModeUseCase,
-    private val archiveAddUseCase: ArchiveAddUseCase,
-    private val archiveEditUseCase: ArchiveEditUseCase,
+    archiveAddUseCase: ArchiveAddUseCase,
+    archiveEditUseCase: ArchiveEditUseCase,
     conflictCheckUseCase: ConflictCheckUseCase,
-    private val localNavigator: FileNavigatorUseCase,
-    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
+    localNavigator: FileNavigatorUseCase,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /** 보고 있는 압축 파일의 경로. */
     private val archivePath: String = checkNotNull(savedStateHandle[ARG_ARCHIVE_PATH]) { "압축 파일 경로 인자가 없다" }
-
-    /** 이 압축 파일이 항목을 넣을 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
-    private val isAddable: Boolean = archiveAddUseCase.canAddTo(archivePath)
-
-    /** 이 압축 파일이 항목을 고칠 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
-    private val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
-
-    /** 항목 이름 변경의 검증·같은 이름 판정·덮어쓰기 확인 흐름. */
-    private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
-
-    /** 같은 이름의 항목이 있어 덮어쓰기 확인을 기다리는 이름 변경. */
-    val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
-
-    /** [infoSummary]의 변경 가능한 원본. */
-    private val _infoSummary = MutableStateFlow<SelectionSummary?>(null)
-
-    /** 정보 다이얼로그에 표시할 고른 항목의 요약. null이면 다이얼로그를 표시하지 않는다. 열 때의 목록으로 만든 값이라, 그 뒤 목록을 다시 읽어도 바뀌지 않는다. */
-    val infoSummary: StateFlow<SelectionSummary?> = _infoSummary.asStateFlow()
-
-    /** 표시 중인 정보의 크기 계산(Latest 프리셋). 다시 열면 앞 계산을 취소하고, 닫으면 취소한다. */
-    private val infoLoading = LatestLauncher(viewModelScope)
 
     /** 목록 읽기 상태. */
     private val listing = MutableStateFlow<ArchiveListing>(ArchiveListing.Loading)
@@ -111,6 +73,35 @@ class ArchiveViewViewModel @Inject constructor(
 
     /** 선택 상태. 목록을 새로 읽으면 기본 모드로 돌아간다. */
     private val selection = MutableStateFlow<ArchiveSelection>(ArchiveSelection.None)
+
+    /** 압축 파일을 바꾸는 작업(추가·이름 변경)의 가능 판정·대상 꺼내기·실행·끝난 뒤 다시 읽기. */
+    val edit = ArchiveEditStateHolder(
+        archivePath = archivePath,
+        archiveAddUseCase = archiveAddUseCase,
+        archiveEditUseCase = archiveEditUseCase,
+        conflictCheckUseCase = conflictCheckUseCase,
+        localNavigator = localNavigator,
+        loadedContents = ::loadedContents,
+        folderNames = folderNames::value,
+        loadedFolder = ::loadedFolder,
+        selectedKeys = ::selectedKeys,
+        endSelection = { selection.value = ArchiveSelection.None },
+        // 작업 스코프에서 불리므로 목록 읽기는 이 화면의 스코프로 넘긴다 — 화면을 이미 나갔으면 아무것도 하지 않는다
+        reload = { viewModelScope.launch { load() } },
+    )
+
+    /** 고른 항목의 정보 다이얼로그 상태와 크기 계산. */
+    val info = ArchiveInfoStateHolder(
+        scope = viewModelScope,
+        defaultDispatcher = defaultDispatcher,
+        archiveName = archiveNameOf(),
+        folderNames = folderNames::value,
+        loadedFolder = ::loadedFolder,
+        selectedKeys = ::selectedKeys,
+    )
+
+    /** 목록 읽기가 묻는 비밀번호 질문과 질문에서 취소했을 때의 화면 닫기 요청. */
+    val password = ArchivePasswordStateHolder(viewModelScope)
 
     /** 지금 폴더의 표시 상태(선택 제외). 선택이 바뀔 때마다 정렬·날짜 포맷을 다시 하지 않도록 선택과 따로 만든다. */
     private val folderState: Flow<ArchiveViewUiState> =
@@ -126,38 +117,8 @@ class ArchiveViewViewModel @Inject constructor(
                 ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canAdd = false, canEdit = false)
             )
 
-    /** 답을 기다리는 비밀번호 질문과 그 답을 받을 자리. */
-    private val pendingPassword = MutableStateFlow<PendingPassword?>(null)
-
-    /** 화면이 띄울 비밀번호 질문. 없으면 null. */
-    val passwordRequest: StateFlow<ArchivePasswordRequest?> =
-        pendingPassword.map { it?.request }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
-
-    /** 질문 id 발급기. 다시 물을 때 다이얼로그를 새로 그려 앞서 입력한 값이 남지 않도록 질문마다 새 id를 준다. */
-    private val questionIds = AtomicLong()
-
-    /** [closeRequest]의 원본. 화면이 처리했다고 알릴 때까지 하나만 보관한다(#534). 연속 요청은 한 번의 닫기로 합쳐진다. */
-    private val pendingClose = PendingRequest<Unit>()
-
-    /** 화면을 닫으라는 요청(비밀번호 질문에서 취소)이 있으면 Unit. 없으면 null. */
-    val closeRequest: StateFlow<Unit?> = pendingClose.request
-
-    /** 화면 닫기 요청을 처리했다고 알린다. */
-    fun onCloseHandled() = pendingClose.consume(Unit)
-
     /** 진행 중인 목록 읽기(Latest 프리셋). 다시 시도하면 앞의 것을 끝낸다. */
     private val loading = LatestLauncher(viewModelScope)
-
-    /** 목록 읽기가 비밀번호를 묻는 통로. 답을 받을 때까지 기다리고, 취소하면 읽기를 끝낸다. */
-    private val askPassword = ArchivePasswordProvider { archiveName, prompt ->
-        val pending = PendingPassword(ArchivePasswordRequest(questionIds.incrementAndGet(), archiveName, prompt), CompletableDeferred())
-        pendingPassword.value = pending
-        try {
-            pending.answer.await() ?: throw CancellationException("비밀번호 질문에서 내용 보기를 취소함")
-        } finally {
-            pendingPassword.compareAndSet(pending, null)
-        }
-    }
 
     init {
         load()
@@ -199,78 +160,10 @@ class ArchiveViewViewModel @Inject constructor(
      * @return 고른 항목. 다중 선택이 아니거나 비었거나 목록을 다 읽지 않았으면 상태를 바꾸지 않고 null
      */
     fun submitCopy(): ArchiveEntrySelection? {
-        val keys = (selection.value as? ArchiveSelection.MultiSelect)?.keys?.takeIf { it.isNotEmpty() } ?: return null
-        val loaded = listing.value as? ArchiveListing.Loaded ?: return null
+        val keys = selectedKeys()?.takeIf { it.isNotEmpty() } ?: return null
+        val loaded = loadedContents() ?: return null
         selection.value = ArchiveSelection.None
-        return ArchiveEntrySelection(archivePath, loaded.contents.listing, folderNames.value.toList(), keys)
-    }
-
-    /**
-     * 하나만 고른 다중 선택을 이름 변경 대상으로 꺼내고, 같은 갱신에서 기본 모드로 되돌린다. 꺼낸 값은 고른 폴더와 목록 식별값을 함께 담는다.
-     * 고칠 수 있는 압축 파일이 아니면 꺼내지 않는다 — 바꿀 수 없는데 선택만 비우지 않도록.
-     * @return 고른 항목. 하나만 고른 다중 선택이 아니거나 목록을 다 읽지 않았거나 고칠 수 없는 압축 파일이면 상태를 바꾸지 않고 null
-     */
-    fun submitRename(): ArchiveEntryTarget? {
-        if (!isEditable) return null
-        val key = (selection.value as? ArchiveSelection.MultiSelect)?.keys?.singleOrNull() ?: return null
-        val loaded = listing.value as? ArchiveListing.Loaded ?: return null
-        selection.value = ArchiveSelection.None
-        return ArchiveEntryTarget(archivePath, loaded.contents.listing, folderNames.value.toList(), key)
-    }
-
-    /**
-     * [row]를 [name]으로 바꿀 때의 위반 규칙 집합을 반환한다(같은 폴더에 종류가 다른 같은 이름 항목 포함).
-     * @param row 이름을 바꿀 행
-     * @param name 사용자가 입력한 새 이름
-     * @return 위반한 규칙의 집합. 지금 폴더의 목록이 없으면 판정할 수 없다는 오류
-     */
-    fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
-        val folder = loadedFolder(folderNames.value) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
-        return naming.validate(folder, row.key, name)
-    }
-
-    /**
-     * [target]의 이름을 [name]으로 바꾼다. 같은 이름의 같은 종류 항목이 있으면 덮어쓰기 확인([pendingRename])을 기다린다.
-     * 꺼낸 뒤 목록을 다시 읽었으면 같은 이름을 판정하지 않고 실행한다 — 압축 파일이 바뀌었으면 실행이 실패로 알린다.
-     * 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
-     * @param target 선택에서 꺼낸 이름 변경 대상
-     * @param name 새 이름
-     */
-    fun rename(target: ArchiveEntryTarget, name: String) {
-        val execute: (Boolean) -> Unit = { overwrite -> archiveEditUseCase.rename(target, name, overwrite, ::refreshAfterWrite) }
-        val loaded = (listing.value as? ArchiveListing.Loaded)?.takeIf { it.contents.listing == target.listing }
-        val folder = loaded?.contents?.root?.folderAt(target.folderNames)
-        val entry = folder?.entries?.firstOrNull { it.key == target.key } ?: return execute(false)
-        naming.request(folder, target.key, entry.isDirectory, name, execute)
-    }
-
-    /** 확인을 기다리는 이름 변경을 덮어쓰기로 실행한다. */
-    fun confirmRename() = naming.confirm()
-
-    /** 확인을 기다리는 이름 변경을 취소한다. */
-    fun cancelRename() = naming.cancel()
-
-    /**
-     * 다중 선택으로 고른 항목의 정보 다이얼로그를 열고, 크기는 메인 스레드 밖에서 구해 채운다. 다시 열면 앞 크기 계산을 취소한다.
-     * 선택은 비우지 않는다. 비어 있으면 개수 0을 보인다. 다중 선택이 아니거나 목록을 다 읽지 않았으면 아무것도 하지 않는다.
-     */
-    fun showInfo() {
-        val keys = (selection.value as? ArchiveSelection.MultiSelect)?.keys ?: return
-        val names = folderNames.value
-        val folder = loadedFolder(names) ?: return
-        val selected = folder.entries.filter { it.key in keys }
-        _infoSummary.value = archiveSelectionSummaryOf(selected, archiveNameOf(), names)
-        infoLoading.launch {
-            // 고른 폴더 아래 모든 항목을 훑으므로 큰 압축 파일에서도 화면이 끊기지 않도록 메인 스레드 밖에서 센다
-            val size = withContext(defaultDispatcher) { archiveSizeInfoOf(selected) }
-            _infoSummary.update { it?.withSize(size) }
-        }
-    }
-
-    /** 정보 다이얼로그를 닫고 진행 중인 크기 계산을 취소한다. */
-    fun dismissInfo() {
-        infoLoading.cancel()
-        _infoSummary.value = null
+        return ArchiveEntrySelection(archivePath, loaded.listing, folderNames.value.toList(), keys)
     }
 
     /**
@@ -278,18 +171,6 @@ class ArchiveViewViewModel @Inject constructor(
      * @return 지금 폴더
      */
     fun currentFolder(): List<String> = folderNames.value.toList()
-
-    /**
-     * 고르는 화면에서 고른 로컬 항목을 고른 폴더에 넣는다. 넣을 수 있는 압축 파일이고 목록을 다 읽었을 때만 [take]로 대상을 꺼낸다 — 넣을 수 없는데 선택만 비우지 않도록.
-     * 추가가 끝나면 목록을 다시 읽어 넣은 항목을 보이고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
-     * @param take 고르는 화면의 선택과 넣을 폴더를 꺼내는 함수. 꺼낼 선택이 없으면 null
-     */
-    fun addPicked(take: () -> PickedEntries?) {
-        if (!isAddable || listing.value !is ArchiveListing.Loaded) return
-        val picked = take() ?: return
-        val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }
-        archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
-    }
 
     /**
      * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고 기본 모드로 돌아가며, 안쪽 폴더면 바깥 폴더로 가고, 루트면 [close]로 화면을 닫는다.
@@ -304,38 +185,14 @@ class ArchiveViewViewModel @Inject constructor(
         if (names.isEmpty()) close() else savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(names.dropLast(1))
     }
 
-    /**
-     * [id] 질문에 [password]로 답한다. 이미 끝난 질문이면 아무것도 하지 않는다.
-     * @param id 답할 질문의 id
-     * @param password 입력한 비밀번호
-     */
-    fun answerPassword(id: Long, password: String) {
-        pendingPassword.value?.takeIf { it.request.id == id }?.answer?.complete(password)
-    }
+    /** 다 읽은 목록. 다 읽지 않았으면 null. */
+    private fun loadedContents(): ArchiveContents? = (listing.value as? ArchiveListing.Loaded)?.contents
 
-    /**
-     * [id] 질문을 취소한다. 목록 읽기를 끝내고 화면을 닫는다. 이미 끝난 질문이면 아무것도 하지 않는다.
-     * @param id 취소할 질문의 id
-     */
-    fun cancelPassword(id: Long) {
-        val pending = pendingPassword.value?.takeIf { it.request.id == id } ?: return
-        pending.answer.complete(null)
-        pendingClose.post(Unit)
-    }
+    /** 다 읽은 목록에서 [names] 폴더(루트부터의 이름들). 목록을 다 읽지 않았거나 폴더가 없으면 null. */
+    private fun loadedFolder(names: List<String>): ArchiveFolder? = loadedContents()?.root?.folderAt(names)
 
-    /** 압축 파일을 바꾼 작업이 끝난 뒤 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다). */
-    private suspend fun refreshAfterWrite() {
-        // 작업 스코프에서 불리므로 목록 읽기는 이 화면의 스코프로 넘긴다 — 화면을 이미 나갔으면 아무것도 하지 않는다
-        viewModelScope.launch { load() }
-        localNavigator.refresh()
-    }
-
-    /**
-     * 다 읽은 목록에서 [names] 폴더를 찾는다.
-     * @param names 폴더 이름들(루트부터)
-     * @return 그 폴더. 목록을 다 읽지 않았거나 폴더가 없으면 null
-     */
-    private fun loadedFolder(names: List<String>): ArchiveFolder? = (listing.value as? ArchiveListing.Loaded)?.contents?.root?.folderAt(names)
+    /** 다중 선택으로 고른 항목의 키. 다중 선택이 아니면 null. */
+    private fun selectedKeys(): Set<ArchiveEntryKey>? = (selection.value as? ArchiveSelection.MultiSelect)?.keys
 
     /**
      * 폴더 행이면 그 안으로 들어간다.
@@ -347,14 +204,14 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     /**
-     * 목록을 읽는다. 진행 중인 읽기가 있으면 끝내고 새로 읽는다.
+     * 목록을 읽는다. 진행 중인 읽기가 있으면 끝내고 새로 읽는다. 비밀번호는 읽기가 물을 때([ArchiveViewUseCase]) [password]로 묻는다.
      * 다중 선택을 끝낸다 — 선택은 읽은 목록의 키로 들고 있어, 새로 읽은 목록에서는 같은 키가 다른 항목을 가리킬 수 있다.
      */
     private fun load() {
         selection.value = ArchiveSelection.None
         listing.value = ArchiveListing.Loading
         loading.launch {
-            listing.value = when (val result = archiveViewUseCase.contentsOf(archivePath, askPassword)) {
+            listing.value = when (val result = archiveViewUseCase.contentsOf(archivePath, password.provider)) {
                 is IoResult.Success -> ArchiveListing.Loaded(result.value).also { keepFolderIn(it.contents.root) }
                 is IoResult.Failure -> ArchiveListing.Failed(result)
             }
@@ -383,7 +240,7 @@ class ArchiveViewViewModel @Inject constructor(
             is ArchiveListing.Loaded -> loadedContentOf(listing.contents.root, names, sortMode)
         }
         return ArchiveViewUiState(archiveNameOf(), names, content, ArchiveViewSelection.None,
-            canAdd = isAddable && listing is ArchiveListing.Loaded, canEdit = isEditable && listing is ArchiveListing.Loaded)
+            canAdd = edit.isAddable && listing is ArchiveListing.Loaded, canEdit = edit.isEditable && listing is ArchiveListing.Loaded)
     }
 
     /**
@@ -448,13 +305,6 @@ class ArchiveViewViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 답을 기다리는 비밀번호 질문.
-     * @param request 화면에 보일 질문
-     * @param answer 입력한 비밀번호를 받을 자리. 취소하면 null
-     */
-    private class PendingPassword(val request: ArchivePasswordRequest, val answer: CompletableDeferred<String?>)
-
     companion object {
         /** 압축 파일 경로를 담는 내비게이션 인자 이름. */
         const val ARG_ARCHIVE_PATH = "archivePath"
@@ -512,11 +362,3 @@ sealed interface ArchiveViewContent {
      */
     data class Loaded(val rows: List<ArchiveEntryRow>) : ArchiveViewContent
 }
-
-/**
- * 내용 보기 화면이 띄우는 비밀번호 질문.
- * @param id 질문 id
- * @param archiveName 비밀번호를 묻는 압축 파일 이름
- * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
- */
-data class ArchivePasswordRequest(val id: Long, val archiveName: String, val prompt: ArchivePasswordPrompt)

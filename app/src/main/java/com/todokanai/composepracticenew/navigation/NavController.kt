@@ -365,7 +365,7 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
 
     // 비밀번호 질문에서 취소하면 화면을 닫는다.
     // RESUMED를 확인하지 않는다 — 취소로 목록 읽기가 이미 끝났으므로, 버리면 읽지 못한 내용 보기가 남는다
-    PendingRequestEffect(viewModel.closeRequest, Lifecycle.State.CREATED, { viewModel.onCloseHandled() }) {
+    PendingRequestEffect(viewModel.password.closeRequest, Lifecycle.State.CREATED, { viewModel.password.onCloseHandled() }) {
         navController.popBackStack(NavDestinations.ARCHIVE_VIEW, true)
     }
 
@@ -385,7 +385,7 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
             viewModel = pickerViewModel,
             canAdd = canAdd,
             // 이 화면을 떠나지 않는 입력이라 RESUMED를 확인하지 않는다. 연타한 두 번째 확인은 꺼낼 선택이 없어 아무것도 하지 않는다
-            onConfirm = { viewModel.addPicked(pickerViewModel::submit) }
+            onConfirm = { viewModel.edit.addPicked(pickerViewModel::submit) }
         )
     } else {
         saveableStateHolder.SaveableStateProvider(ARCHIVE_CONTENT_STATE_KEY) {
