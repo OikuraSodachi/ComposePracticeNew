@@ -225,7 +225,7 @@ class ZipEntryRenameTest {
     private fun file(path: String) = ZipRenameEntry(info(path), isUtf8Name = true)
 
     /** UTF-8로 표시한 링크 항목. */
-    private fun link(path: String) = ZipRenameEntry(ArchiveEntryInfo(path, ArchiveEntryKind.LINK, size = 1, lastModifiedMillis = 0, isEncrypted = false), isUtf8Name = true)
+    private fun link(path: String) = ZipRenameEntry(info(path, ArchiveEntryKind.LINK), isUtf8Name = true)
 
     /** [paths]를 UTF-8로 표시한 항목들로 만든다. '/'로 끝나면 폴더다. */
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(info(it), isUtf8Name = true) }
