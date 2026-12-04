@@ -7,18 +7,26 @@ import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
+import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.tools.PendingRequest
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
+import com.todokanai.composepracticenew.ui.model.PendingRename
+import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.UiText
+import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
+import com.todokanai.composepracticenew.ui.model.archiveSizeInfoOf
 import com.todokanai.composepracticenew.ui.model.failureTextOf
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
+import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveViewUseCase
+import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
 import com.todokanai.inputpolicy.LatestLauncher
@@ -30,17 +38,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 /**
- * 압축 파일 내용 보기 화면의 목록 읽기·폴더 탐색·선택(복사 대상 꺼내기 포함)·지금 폴더에 로컬 항목 추가·비밀번호 질문을 담당하는 ViewModel.
+ * 압축 파일 내용 보기 화면의 목록 읽기·폴더 탐색·선택(복사·이름 변경 대상 꺼내기 포함)·지금 폴더에 로컬 항목 추가·항목 이름 변경·고른 항목 정보·비밀번호 질문을 담당하는 ViewModel.
  * 목록은 화면이 열릴 때 한 번 읽어 두고, 폴더 이동은 읽은 트리 안에서만 한다. 지금 폴더는 [SavedStateHandle]에 이름으로 남겨 프로세스가 다시 시작돼도 이어진다.
  * 비밀번호 질문은 이 화면의 읽기에 묶여 있어(작업이 아니다) 작업 질문함이 아니라 이 ViewModel이 보관한다. 화면을 나가면 viewModelScope와 함께 읽기와 기다림이 끝난다.
  * 비밀번호는 읽기가 물을 때([ArchiveViewUseCase]) 묻고, 틀리면 다시 묻고, 취소하면 화면을 닫는다.
@@ -51,8 +62,10 @@ import javax.inject.Inject
  * @param archiveViewUseCase 압축 파일의 항목 목록을 읽는 UseCase
  * @param sortModeUseCase 정렬 기준을 조회하는 UseCase — 파일 목록과 같은 정렬을 쓴다
  * @param archiveAddUseCase 압축 파일에 로컬 항목을 넣는 UseCase
- * @param localNavigator 추가가 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
- * @param defaultDispatcher 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 할 디스패처
+ * @param archiveEditUseCase 압축 파일을 바꿀 수 있는지 판정하고 안의 항목을 고치는 UseCase
+ * @param conflictCheckUseCase 이름 변경의 같은 이름 판정을 하는 UseCase
+ * @param localNavigator 추가·고치기가 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
+ * @param defaultDispatcher 큰 폴더의 정렬·날짜 포맷과 고른 항목의 크기 합 계산을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class ArchiveViewViewModel @Inject constructor(
@@ -60,15 +73,35 @@ class ArchiveViewViewModel @Inject constructor(
     private val archiveViewUseCase: ArchiveViewUseCase,
     sortModeUseCase: SortModeUseCase,
     private val archiveAddUseCase: ArchiveAddUseCase,
+    private val archiveEditUseCase: ArchiveEditUseCase,
+    conflictCheckUseCase: ConflictCheckUseCase,
     private val localNavigator: FileNavigatorUseCase,
-    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /** 보고 있는 압축 파일의 경로. */
     private val archivePath: String = checkNotNull(savedStateHandle[ARG_ARCHIVE_PATH]) { "압축 파일 경로 인자가 없다" }
 
     /** 이 압축 파일이 항목을 넣을 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
-    private val isAppendable: Boolean = archiveAddUseCase.canAddTo(archivePath)
+    private val isAddable: Boolean = archiveAddUseCase.canAddTo(archivePath)
+
+    /** 이 압축 파일이 항목을 고칠 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
+    private val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
+
+    /** 항목 이름 변경의 검증·같은 이름 판정·덮어쓰기 확인 흐름. */
+    private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
+
+    /** 같은 이름의 항목이 있어 덮어쓰기 확인을 기다리는 이름 변경. */
+    val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
+
+    /** [infoSummary]의 변경 가능한 원본. */
+    private val _infoSummary = MutableStateFlow<SelectionSummary?>(null)
+
+    /** 정보 다이얼로그에 표시할 고른 항목의 요약. null이면 다이얼로그를 표시하지 않는다. 열 때의 목록으로 만든 값이라, 그 뒤 목록을 다시 읽어도 바뀌지 않는다. */
+    val infoSummary: StateFlow<SelectionSummary?> = _infoSummary.asStateFlow()
+
+    /** 표시 중인 정보의 크기 계산(Latest 프리셋). 다시 열면 앞 계산을 취소하고, 닫으면 취소한다. */
+    private val infoLoading = LatestLauncher(viewModelScope)
 
     /** 목록 읽기 상태. */
     private val listing = MutableStateFlow<ArchiveListing>(ArchiveListing.Loading)
@@ -90,7 +123,7 @@ class ArchiveViewViewModel @Inject constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
-                ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canAdd = false)
+                ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canAdd = false, canEdit = false)
             )
 
     /** 답을 기다리는 비밀번호 질문과 그 답을 받을 자리. */
@@ -173,6 +206,74 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     /**
+     * 하나만 고른 다중 선택을 이름 변경 대상으로 꺼내고, 같은 갱신에서 기본 모드로 되돌린다. 꺼낸 값은 고른 폴더와 목록 식별값을 함께 담는다.
+     * 고칠 수 있는 압축 파일이 아니면 꺼내지 않는다 — 바꿀 수 없는데 선택만 비우지 않도록.
+     * @return 고른 항목. 하나만 고른 다중 선택이 아니거나 목록을 다 읽지 않았거나 고칠 수 없는 압축 파일이면 상태를 바꾸지 않고 null
+     */
+    fun submitRename(): ArchiveEntryTarget? {
+        if (!isEditable) return null
+        val key = (selection.value as? ArchiveSelection.MultiSelect)?.keys?.singleOrNull() ?: return null
+        val loaded = listing.value as? ArchiveListing.Loaded ?: return null
+        selection.value = ArchiveSelection.None
+        return ArchiveEntryTarget(archivePath, loaded.contents.listing, folderNames.value.toList(), key)
+    }
+
+    /**
+     * [row]를 [name]으로 바꿀 때의 위반 규칙 집합을 반환한다(같은 폴더에 종류가 다른 같은 이름 항목 포함).
+     * @param row 이름을 바꿀 행
+     * @param name 사용자가 입력한 새 이름
+     * @return 위반한 규칙의 집합. 지금 폴더의 목록이 없으면 판정할 수 없다는 오류
+     */
+    fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
+        val folder = loadedFolder(folderNames.value) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
+        return naming.validate(folder, row.key, name)
+    }
+
+    /**
+     * [target]의 이름을 [name]으로 바꾼다. 같은 이름의 같은 종류 항목이 있으면 덮어쓰기 확인([pendingRename])을 기다린다.
+     * 꺼낸 뒤 목록을 다시 읽었으면 같은 이름을 판정하지 않고 실행한다 — 압축 파일이 바뀌었으면 실행이 실패로 알린다.
+     * 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
+     * @param target 선택에서 꺼낸 이름 변경 대상
+     * @param name 새 이름
+     */
+    fun rename(target: ArchiveEntryTarget, name: String) {
+        val execute: (Boolean) -> Unit = { overwrite -> archiveEditUseCase.rename(target, name, overwrite, ::refreshAfterWrite) }
+        val loaded = (listing.value as? ArchiveListing.Loaded)?.takeIf { it.contents.listing == target.listing }
+        val folder = loaded?.contents?.root?.folderAt(target.folderNames)
+        val entry = folder?.entries?.firstOrNull { it.key == target.key } ?: return execute(false)
+        naming.request(folder, target.key, entry.isDirectory, name, execute)
+    }
+
+    /** 확인을 기다리는 이름 변경을 덮어쓰기로 실행한다. */
+    fun confirmRename() = naming.confirm()
+
+    /** 확인을 기다리는 이름 변경을 취소한다. */
+    fun cancelRename() = naming.cancel()
+
+    /**
+     * 다중 선택으로 고른 항목의 정보 다이얼로그를 열고, 크기는 메인 스레드 밖에서 구해 채운다. 다시 열면 앞 크기 계산을 취소한다.
+     * 선택은 비우지 않는다. 비어 있으면 개수 0을 보인다. 다중 선택이 아니거나 목록을 다 읽지 않았으면 아무것도 하지 않는다.
+     */
+    fun showInfo() {
+        val keys = (selection.value as? ArchiveSelection.MultiSelect)?.keys ?: return
+        val names = folderNames.value
+        val folder = loadedFolder(names) ?: return
+        val selected = folder.entries.filter { it.key in keys }
+        _infoSummary.value = archiveSelectionSummaryOf(selected, archiveNameOf(), names)
+        infoLoading.launch {
+            // 고른 폴더 아래 모든 항목을 훑으므로 큰 압축 파일에서도 화면이 끊기지 않도록 메인 스레드 밖에서 센다
+            val size = withContext(defaultDispatcher) { archiveSizeInfoOf(selected) }
+            _infoSummary.update { it?.withSize(size) }
+        }
+    }
+
+    /** 정보 다이얼로그를 닫고 진행 중인 크기 계산을 취소한다. */
+    fun dismissInfo() {
+        infoLoading.cancel()
+        _infoSummary.value = null
+    }
+
+    /**
      * 지금 폴더(루트부터의 이름들)를 반환한다. 고르는 화면을 열 때 고른 항목을 넣을 폴더로 넘긴다.
      * @return 지금 폴더
      */
@@ -184,14 +285,10 @@ class ArchiveViewViewModel @Inject constructor(
      * @param take 고르는 화면의 선택과 넣을 폴더를 꺼내는 함수. 꺼낼 선택이 없으면 null
      */
     fun addPicked(take: () -> PickedEntries?) {
-        if (!isAppendable || listing.value !is ArchiveListing.Loaded) return
+        if (!isAddable || listing.value !is ArchiveListing.Loaded) return
         val picked = take() ?: return
         val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }
-        archiveAddUseCase.add(sources, archivePath, picked.targetFolder) {
-            // 작업 스코프에서 불리므로 목록 읽기는 이 화면의 스코프로 넘긴다 — 화면을 이미 나갔으면 아무것도 하지 않는다
-            viewModelScope.launch { load() }
-            localNavigator.refresh()
-        }
+        archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
     }
 
     /**
@@ -225,6 +322,20 @@ class ArchiveViewViewModel @Inject constructor(
         pending.answer.complete(null)
         pendingClose.post(Unit)
     }
+
+    /** 압축 파일을 바꾼 작업이 끝난 뒤 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다). */
+    private suspend fun refreshAfterWrite() {
+        // 작업 스코프에서 불리므로 목록 읽기는 이 화면의 스코프로 넘긴다 — 화면을 이미 나갔으면 아무것도 하지 않는다
+        viewModelScope.launch { load() }
+        localNavigator.refresh()
+    }
+
+    /**
+     * 다 읽은 목록에서 [names] 폴더를 찾는다.
+     * @param names 폴더 이름들(루트부터)
+     * @return 그 폴더. 목록을 다 읽지 않았거나 폴더가 없으면 null
+     */
+    private fun loadedFolder(names: List<String>): ArchiveFolder? = (listing.value as? ArchiveListing.Loaded)?.contents?.root?.folderAt(names)
 
     /**
      * 폴더 행이면 그 안으로 들어간다.
@@ -271,7 +382,8 @@ class ArchiveViewViewModel @Inject constructor(
             is ArchiveListing.Failed -> ArchiveViewContent.Failed(failureTextOf(listing.failure, kind = null))
             is ArchiveListing.Loaded -> loadedContentOf(listing.contents.root, names, sortMode)
         }
-        return ArchiveViewUiState(archiveNameOf(), names, content, ArchiveViewSelection.None, canAdd = isAppendable && listing is ArchiveListing.Loaded)
+        return ArchiveViewUiState(archiveNameOf(), names, content, ArchiveViewSelection.None,
+            canAdd = isAddable && listing is ArchiveListing.Loaded, canEdit = isEditable && listing is ArchiveListing.Loaded)
     }
 
     /**
@@ -358,7 +470,8 @@ class ArchiveViewViewModel @Inject constructor(
  * @param folderNames 루트부터 들어간 폴더 이름들
  * @param content 목록 영역의 상태
  * @param selection 선택 상태
- * @param canAdd 지금 폴더에 로컬 항목을 넣을 수 있는지 — 넣을 수 있는 형식(ZIP)이고 목록을 다 읽었을 때만 true
+ * @param canAdd 지금 폴더에 로컬 항목을 넣을 수 있는지 — 넣을 수 있는 형식이고 목록을 다 읽었을 때만 true
+ * @param canEdit 항목을 고칠 수 있는지 — 고칠 수 있는 형식이고 목록을 다 읽었을 때만 true
  */
 data class ArchiveViewUiState(
     val archiveName: String,
@@ -366,6 +479,7 @@ data class ArchiveViewUiState(
     val content: ArchiveViewContent,
     val selection: ArchiveViewSelection,
     val canAdd: Boolean,
+    val canEdit: Boolean,
 )
 
 /** 내용 보기 화면의 선택 상태. */

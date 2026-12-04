@@ -21,6 +21,7 @@ class OperationLabelTest {
         FileOperationType.UNZIP to R.string.progress_unzipping,
         FileOperationType.ARCHIVE_COPY to R.string.progress_copying,
         FileOperationType.ARCHIVE_ADD to R.string.progress_adding_to_archive,
+        FileOperationType.ARCHIVE_RENAME to R.string.progress_renaming_in_archive,
         FileOperationType.DOWNLOAD to R.string.progress_downloading,
         FileOperationType.UPLOAD to R.string.progress_uploading,
         null to R.string.progress_processing

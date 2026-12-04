@@ -16,7 +16,7 @@ sealed interface SelectionSummary {
     val size: SizeInfo
 
     /**
-     * 항목 하나의 상세. 이름은 목록의 값, 위치는 저장소의 경로 규칙으로 정하고, 그 밖의 정보는 다이얼로그를 열 때 저장소에서 다시 읽는다.
+     * 항목 하나의 상세. 로컬 목록은 이름을 목록의 값으로, 위치를 저장소의 경로 규칙으로 정하고 그 밖의 정보는 다이얼로그를 열 때 저장소에서 다시 읽는다. 압축 파일은 모두 읽어 둔 목록으로 정한다([archiveSelectionSummaryOf]).
      * @param name 항목 이름
      * @param location 항목이 들어 있는 폴더 경로. 경로에 상위가 없으면 null
      * @param attributes 종류·수정 시각 표시 상태
@@ -75,11 +75,11 @@ sealed interface AttributesInfo {
     data object Loading : AttributesInfo
 
     /**
-     * 저장소에서 읽은 속성.
-     * @param kind 항목 종류(폴더 / 확장자별 파일)
-     * @param lastModified 마지막 수정 시각 표시 문자열
+     * 알아낸 속성.
+     * @param kind 항목 종류
+     * @param lastModified 마지막 수정 시각 표시 문자열. 저장소가 알려주지 않으면(경로로 만든 압축 파일 안 폴더) null
      */
-    data class Known(val kind: ItemKind, val lastModified: String) : AttributesInfo
+    data class Known(val kind: ItemKind, val lastModified: String?) : AttributesInfo
 
     /**
      * 항목을 읽지 못했다(그사이 지워진 항목 등).
@@ -118,9 +118,15 @@ sealed interface ItemKind {
      * @param extension 점을 뺀 확장자. 확장자가 없으면 null
      */
     data class File(val extension: String?) : ItemKind
+
+    /** 압축 파일 안의 링크(압축 해제하지 않는다). */
+    data object Link : ItemKind
+
+    /** 압축 해제 위치 밖을 가리키는 경로의 압축 파일 안 항목(압축 해제하지 않는다). */
+    data object UnsafePath : ItemKind
 }
 
-/** 크기(하위 항목 포함) 표시 상태. 일부를 읽지 못한 합계가 정확한 합계로 보이지 않도록 [AtLeast]로 구분한다. */
+/** 크기(하위 항목 포함) 표시 상태. 일부를 읽지 못했거나 크기를 모르는 합계가 정확한 합계로 보이지 않도록 [AtLeast]·[AtLeastUnrecorded]로 구분한다. */
 sealed interface SizeInfo {
     /** 계산 중. */
     data object Loading : SizeInfo
@@ -137,6 +143,16 @@ sealed interface SizeInfo {
      * @param unreadableCount 읽지 못한 항목 수
      */
     data class AtLeast(val text: String, val unreadableCount: Int) : SizeInfo
+
+    /**
+     * 압축 파일이 크기를 알려주지 않은 항목이 있어, 알려준 항목만 더한 하한.
+     * @param text 사람이 읽기 쉬운 단위로 포맷한 하한
+     * @param unrecordedCount 크기를 알려주지 않은 항목 수
+     */
+    data class AtLeastUnrecorded(val text: String, val unrecordedCount: Int) : SizeInfo
+
+    /** 크기 합이 표현할 수 있는 범위(Long)를 넘었다. 넘친 값을 크기로 보이지 않도록 따로 둔다. */
+    data object TooLarge : SizeInfo
 
     /**
      * 크기를 구하지 못했다.

@@ -195,8 +195,7 @@ class LocalFileOperationUseCase(
      * @param isDirectory 이름을 바꿀 항목이 폴더인지
      * @return 덮어쓰기의 결과
      */
-    fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite =
-        if (isDirectory) RenameOverwrite.MERGE_FOLDER else RenameOverwrite.REPLACE_FILE
+    fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     /**
      * [parentPath] 아래에 [name] 이름의 디렉터리를 생성한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.

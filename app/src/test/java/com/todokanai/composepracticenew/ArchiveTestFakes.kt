@@ -3,12 +3,14 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.ArchiveAddRepository
 import com.todokanai.composepracticenew.repository.ArchiveContentRepository
+import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
@@ -38,15 +40,10 @@ internal class RecordingArchiveCopyRepository : ArchiveEntryCopyRepository {
     }
 }
 
-/**
- * [appendable]에 든 경로만 항목을 넣을 수 있는 압축 파일로 보고, 추가 요청을 기록하고 바로 성공하는 ArchiveAddRepository.
- * @param appendable 항목을 넣을 수 있는 압축 파일 경로
- */
-internal class RecordingArchiveAddRepository(private val appendable: Set<String>) : ArchiveAddRepository {
+/** 추가 요청을 기록하고 바로 성공하는 ArchiveAddRepository. */
+internal class RecordingArchiveAddRepository : ArchiveAddRepository {
     /** 받은 요청(넣을 경로, 압축 파일 경로, 넣을 폴더 이름들)을 순서대로. */
     val calls = mutableListOf<Triple<Set<String>, String, List<String>>>()
-
-    override fun canAddTo(archivePath: String): Boolean = archivePath in appendable
 
     override suspend fun addFiles(
         sources: Set<String>,
@@ -57,6 +54,17 @@ internal class RecordingArchiveAddRepository(private val appendable: Set<String>
         onProgress: (ProgressPhase) -> Unit
     ): IoResult<Unit> {
         calls += Triple(sources, archivePath, folderNames)
+        return IoResult.Done
+    }
+}
+
+/** 이름 변경 요청을 기록하고 바로 성공하는 ArchiveEditRepository. */
+internal class RecordingArchiveEditRepository : ArchiveEditRepository {
+    /** 받은 이름 변경 요청(대상, 새 이름, 덮어쓰기)을 순서대로. */
+    val renames = mutableListOf<Triple<ArchiveEntryTarget, String, Boolean>>()
+
+    override suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+        renames += Triple(target, newName, overwrite)
         return IoResult.Done
     }
 }

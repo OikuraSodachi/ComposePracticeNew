@@ -52,6 +52,13 @@ class ArchiveTreeTest {
     }
 
     @Test
+    fun `압축 해제 위치 밖을 가리키는 항목도 압축 파일이 알려준 크기를 갖는다`() {
+        val root = archiveTreeOf(listOf(ArchiveEntryInfo("../evil.txt", ArchiveEntryKind.FILE, size = 5, lastModifiedMillis = 7L, isEncrypted = false)))
+
+        assertEquals(ArchiveEntry.UnsafePath("../evil.txt", 5, 7L, ArchiveEntryKey.Item(0)), root.entries[0])
+    }
+
+    @Test
     fun `안에서 올라가도 루트 안에 머무는 경로는 압축 해제처럼 정리한 위치에 둔다`() {
         val root = archiveTreeOf(listOf(file("a/../b.txt"), file("./c//d.txt")))
 
@@ -59,13 +66,13 @@ class ArchiveTreeTest {
     }
 
     @Test
-    fun `링크와 암호화된 파일은 그 종류로 둔다`() {
+    fun `링크와 암호화된 파일은 그 종류로 압축 파일이 알려준 크기와 함께 둔다`() {
         val root = archiveTreeOf(listOf(
             ArchiveEntryInfo("link", ArchiveEntryKind.LINK, size = 10, lastModifiedMillis = null, isEncrypted = false),
             ArchiveEntryInfo("secret.txt", ArchiveEntryKind.FILE, size = 3, lastModifiedMillis = 7L, isEncrypted = true),
         ))
 
-        assertEquals(ArchiveEntry.Link("link", null, ArchiveEntryKey.Item(0)), root.entries[0])
+        assertEquals(ArchiveEntry.Link("link", 10, null, ArchiveEntryKey.Item(0)), root.entries[0])
         assertEquals(ArchiveEntry.File("secret.txt", 3, 7L, isEncrypted = true, ArchiveEntryKey.Item(1)), root.entries[1])
     }
 

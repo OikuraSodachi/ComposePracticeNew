@@ -28,3 +28,17 @@ data class ArchiveEntrySelection(
     val folderNames: List<String>,
     val keys: Set<ArchiveEntryKey>,
 )
+
+/**
+ * 내용 보기의 한 폴더 안에서 고른 압축 파일 항목 하나(이름 변경 대상). 폴더를 고르면 그 아래 항목 전체가 함께 옮겨진다.
+ * @param archivePath 압축 파일 경로
+ * @param listing 키를 읽은 항목 목록의 식별값
+ * @param folderNames 고른 항목이 있는 폴더의 이름들(루트부터). 루트면 빈 목록
+ * @param key 고른 항목의 키
+ */
+data class ArchiveEntryTarget(
+    val archivePath: String,
+    val listing: ArchiveListingId,
+    val folderNames: List<String>,
+    val key: ArchiveEntryKey,
+)

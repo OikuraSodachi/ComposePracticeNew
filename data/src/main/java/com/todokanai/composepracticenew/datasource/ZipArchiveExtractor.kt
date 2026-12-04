@@ -32,7 +32,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         }
 
     override fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo> =
-        openZip(path).use { zf -> headersOf(zf).map(::entryInfoOf) }
+        openZip(path).use { zf -> zipHeadersOf(zf).map(::zipEntryInfoOf) }
 
     override fun extract(path: String, writer: ArchiveEntryWriter, passwords: ArchivePasswordSession, tracker: ByteProgressTracker, scope: ExtractionScope) {
         openZip(path).use { zf ->
@@ -64,13 +64,13 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
     }
 
     /**
-     * 아카이브의 항목 중 [scope] 안의 것을 풀 경로와 함께 담긴 순서대로 고른다. 이름 검증([headersOf])은 고르기 전에 모든 항목에 한다.
+     * 아카이브의 항목 중 [scope] 안의 것을 풀 경로와 함께 담긴 순서대로 고른다. 이름 검증([zipHeadersOf])은 고르기 전에 모든 항목에 한다.
      * @param zf 연 ZIP 파일
      * @param scope 풀 항목과 그 경로
      * @return [scope] 안의 항목과 풀 경로
      */
     private fun scopedHeadersOf(zf: ZipFile, scope: ExtractionScope): List<ScopedHeader> =
-        headersOf(zf).mapIndexedNotNull { index, header -> scope.pathOf(index, header.fileName)?.let { ScopedHeader(header, it) } }
+        zipHeadersOf(zf).mapIndexedNotNull { index, header -> scope.pathOf(index, header.fileName)?.let { ScopedHeader(header, it) } }
 
     /**
      * 풀 항목 하나.
@@ -118,35 +118,6 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
     }
 
     /**
-     * 아카이브의 항목을 모두 읽는다. 이름을 해석하지 못한 항목이 있으면 아무것도 풀기 전에 실패한다 —
-     * [measure]·[entries]·[extract]가 같은 실패로 알리고, 일부만 풀린 채 끝나지 않도록.
-     * @param zf 연 ZIP 파일
-     * @return 아카이브에 담긴 순서의 항목 목록
-     * @throws LocalFailureException 항목 이름을 UTF-8로 해석하지 못했을 때([FailureReason.ArchiveEntryNameUnreadable])
-     */
-    private fun headersOf(zf: ZipFile): List<FileHeader> =
-        zf.fileHeaders.also { headers ->
-            if (headers.any { UNDECODABLE_MARK in it.fileName }) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
-        }
-
-    /**
-     * 항목의 목록 정보를 만든다. 종류는 [extract]가 항목을 가르는 순서(폴더 → 링크 → 파일)와 같다.
-     * @param header 아카이브 항목
-     * @return 목록 정보. 수정 시각은 zip4j가 DOS 시각을 바꾼 값이다
-     */
-    private fun entryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntryInfo(
-        path = header.fileName,
-        kind = when {
-            header.isDirectory -> ArchiveEntryKind.FOLDER
-            isZipLinkEntry(header) -> ArchiveEntryKind.LINK
-            else -> ArchiveEntryKind.FILE
-        },
-        size = zipEntrySizeOf(header),
-        lastModifiedMillis = header.lastModifiedTimeEpoch,
-        isEncrypted = header.isEncrypted,
-    )
-
-    /**
      * 항목의 내용 스트림을 연다. 암호화된 항목은 확인된 비밀번호로 열고, 아직 없으면 [checkEntry]를 끝까지 풀어 보아 확인받는다.
      * 한 아카이브 안에서 항목마다 다른 비밀번호를 쓴 경우는 지원 범위 밖이므로, 확인한 비밀번호가 이 항목의 검증값과 맞지 않으면
      * 다시 묻지 않고 풀 수 없는 항목으로 실패한다.
@@ -177,6 +148,35 @@ internal fun isZipSymlink(externalAttributes: ByteArray?): Boolean {
     val unixMode = ((externalAttributes[3].toInt() and 0xFF) shl 8) or (externalAttributes[2].toInt() and 0xFF)
     return isSymlinkMode(unixMode)
 }
+
+/**
+ * 아카이브의 항목을 모두 읽는다. 이름을 해석하지 못한 항목이 있으면 아무것도 풀기 전에 실패한다 —
+ * 목록 읽기·크기 측정·풀기·고치기가 같은 실패로 알리고, 일부만 풀린 채 끝나지 않도록.
+ * @param zf 연 ZIP 파일
+ * @return 아카이브에 담긴 순서의 항목 목록
+ * @throws LocalFailureException 항목 이름을 UTF-8로 해석하지 못했을 때([FailureReason.ArchiveEntryNameUnreadable])
+ */
+internal fun zipHeadersOf(zf: ZipFile): List<FileHeader> =
+    zf.fileHeaders.also { headers ->
+        if (headers.any { UNDECODABLE_MARK in it.fileName }) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
+    }
+
+/**
+ * 항목의 목록 정보를 만든다. 종류는 [ZipArchiveExtractor.extract]가 항목을 가르는 순서(폴더 → 링크 → 파일)와 같다.
+ * @param header 아카이브 항목
+ * @return 목록 정보. 수정 시각은 zip4j가 DOS 시각을 바꾼 값이다
+ */
+internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntryInfo(
+    path = header.fileName,
+    kind = when {
+        header.isDirectory -> ArchiveEntryKind.FOLDER
+        isZipLinkEntry(header) -> ArchiveEntryKind.LINK
+        else -> ArchiveEntryKind.FILE
+    },
+    size = zipEntrySizeOf(header),
+    lastModifiedMillis = header.lastModifiedTimeEpoch,
+    isEncrypted = header.isEncrypted,
+)
 
 /** zip4j가 UTF-8로 해석하지 못한 바이트를 바꿔 넣는 문자. */
 private const val UNDECODABLE_MARK = '�'

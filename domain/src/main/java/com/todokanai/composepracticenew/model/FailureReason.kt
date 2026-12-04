@@ -85,10 +85,29 @@ sealed interface FailureReason {
     data class ArchiveChangedSinceViewed(val name: String) : FailureReason
 
     /**
-     * 항목을 추가할 수 없는 압축 파일이다(ZIP이 아니거나 분할 압축). 압축 파일을 바꾸지 않았다.
+     * 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나 분할 압축). 압축 파일을 바꾸지 않았다.
      * @param name 압축 파일 이름
      */
-    data class ArchiveNotAppendable(val name: String) : FailureReason
+    data class ArchiveNotModifiable(val name: String) : FailureReason
+
+    /**
+     * 압축 파일이 고른 항목과 이름이 같거나 이름의 앞부분이 겹치는 다른 항목을 담고 있어, 고른 항목만 고칠 수 없다. 압축 파일을 바꾸지 않았다.
+     * @param name 압축 파일 이름
+     */
+    data class ArchiveEntriesNotIsolable(val name: String) : FailureReason
+
+    /**
+     * 고친 뒤의 항목 경로가 압축 형식이 담을 수 있는 길이를 넘는다. 압축 파일을 바꾸지 않았다.
+     * @param entryPath 길이를 넘는 항목 경로
+     * @param limitBytes 압축 형식의 경로 길이 한도(UTF-8 바이트)
+     */
+    data class ArchiveEntryPathTooLong(val entryPath: String, val limitBytes: Int) : FailureReason
+
+    /**
+     * 이름을 UTF-8로 표시하지 않은 항목이라 ASCII 밖의 글자를 넣을 수 없다(넣으면 표시대로 읽는 다른 도구에서 이름이 깨진다). 압축 파일을 바꾸지 않았다.
+     * @param name 압축 파일 이름
+     */
+    data class ArchiveEntryNameEncodingUnsupported(val name: String) : FailureReason
 
     /**
      * 추가할 항목에 그 압축 파일 자신이 들어 있다(고른 항목 자신이거나 고른 폴더 안). 압축 파일을 바꾸지 않았다.

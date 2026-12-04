@@ -22,7 +22,7 @@ internal fun archiveTreeOf(entries: List<ArchiveEntryInfo>): ArchiveFolder {
         val key = ArchiveEntryKey.Item(index)
         val segments = extractionSegmentsOf(entry.path)
         if (segments == null) {
-            root.items += Item.Leaf(ArchiveEntry.UnsafePath(entry.path, entry.lastModifiedMillis, key))
+            root.items += Item.Leaf(ArchiveEntry.UnsafePath(entry.path, entry.size, entry.lastModifiedMillis, key))
             return@forEachIndexed
         }
         val parent = segments.dropLast(1).fold(root) { folder, name -> folder.childFolder(name, created) }
@@ -30,7 +30,7 @@ internal fun archiveTreeOf(entries: List<ArchiveEntryInfo>): ArchiveFolder {
         when (entry.kind) {
             ArchiveEntryKind.FOLDER -> parent.childFolder(name, created).apply { lastModifiedMillis = entry.lastModifiedMillis ?: lastModifiedMillis }
             ArchiveEntryKind.FILE -> parent.items += Item.Leaf(ArchiveEntry.File(name, entry.size, entry.lastModifiedMillis, entry.isEncrypted, key))
-            ArchiveEntryKind.LINK -> parent.items += Item.Leaf(ArchiveEntry.Link(name, entry.lastModifiedMillis, key))
+            ArchiveEntryKind.LINK -> parent.items += Item.Leaf(ArchiveEntry.Link(name, entry.size, entry.lastModifiedMillis, key))
         }
     }
     for (node in created.asReversed()) node.result = ArchiveFolder(node.items.map(Item::toEntry))

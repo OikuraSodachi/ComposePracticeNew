@@ -11,5 +11,14 @@ enum class RenameOverwrite {
     MERGE_FOLDER,
 
     /** 결과가 저장소(서버) 동작에 따른다. */
-    STORAGE_DEFINED,
+    STORAGE_DEFINED;
+
+    companion object {
+        /**
+         * 파일은 덮어쓰고 폴더는 합치는 저장소(로컬, 압축 파일)에서 이름을 바꿀 항목의 종류에 맞는 덮어쓰기 결과.
+         * @param isDirectory 이름을 바꿀 항목이 폴더인지
+         * @return 폴더면 [MERGE_FOLDER], 파일이면 [REPLACE_FILE]
+         */
+        fun replaceOrMerge(isDirectory: Boolean): RenameOverwrite = if (isDirectory) MERGE_FOLDER else REPLACE_FILE
+    }
 }

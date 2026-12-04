@@ -61,17 +61,16 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             return IoResult.Done
         }
         if (!overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
-        val sourceKind = source.entryKind
-        val destKind = dest.entryKind
-        return when {
-            // 링크를 합치거나 덮어쓰면 링크가 가리키는 폴더 안을 옮기거나, 폴더로 보이던 링크를 말없이 바꾼다
-            sourceKind == LocalEntryKind.LINK || destKind == LocalEntryKind.LINK -> IoResult.ItemFailed(FailureReason.UnsupportedLink(newName))
-            sourceKind == LocalEntryKind.DIRECTORY && destKind == LocalEntryKind.DIRECTORY -> mergeDirectory(source, dest)
-            sourceKind == LocalEntryKind.FILE && destKind == LocalEntryKind.FILE -> {
+        // 링크를 합치거나 덮어쓰면 링크가 가리키는 폴더 안을 옮기거나, 폴더로 보이던 링크를 말없이 바꾼다 — 규칙이 막는다
+        return when (val action = mergeActionOf(source.entryKind.mergeKind, dest.entryKind.mergeKind)) {
+            MergeAction.MergeInto -> mergeDirectory(source, dest)
+            MergeAction.Replace -> {
                 replaceFileAtomically(source, dest)
                 IoResult.Done
             }
-            else -> IoResult.ItemFailed(FailureReason.KindConflict(newName))
+            is MergeAction.Blocked -> IoResult.ItemFailed(action.reasonAt(newName))
+            // dest가 있는 것을 확인했다 — 여기 닿았다면 구현 오류다
+            MergeAction.Move -> error("있는 자리를 빈 자리로 판정했다")
         }
     }
 
@@ -92,7 +91,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
     }
 
     /**
-     * [source] 트리를 [dest]에 겹쳐 보았을 때 합칠 수 없는 첫 항목을 찾는다. [source]의 링크와, 겹치는 자리의 [dest] 링크는 합칠 수 없다.
+     * [source] 트리를 [dest]에 겹쳐 보았을 때 합칠 수 없는 첫 항목을 찾는다. 항목마다 합치기 규칙([mergeActionOf])이 막는지(링크, 종류가 다른 자리) 본다.
      * 안을 나열하지 못한 [source]의 폴더도 겹치는 자리에 [dest]의 폴더가 있으면 합칠 수 없다(#422).
      * 겹치는 폴더가 없으면 안을 읽지 않고 통째로 옮기므로 막지 않는다. [source] 자신도 따진다.
      * @param source 합칠 폴더
@@ -104,11 +103,10 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             val counterpart = dest.toPath().resolve(source.toPath().relativize(entry.file.toPath()))
             val counterpartKind = counterpart.toFile().entryKind.takeIf { Files.exists(counterpart, LinkOption.NOFOLLOW_LINKS) }
             val location = mergeLocationOf(source, dest, entry.file)
+            val blocked = mergeActionOf(entry.kind.entryKind.mergeKind, counterpartKind?.mergeKind) as? MergeAction.Blocked
             when {
-                entry.kind == LocalTreeEntryKind.LINK || counterpartKind == LocalEntryKind.LINK -> FailureReason.UnsupportedLink(location)
                 entry.kind == LocalTreeEntryKind.UNLISTED_DIRECTORY && counterpartKind == LocalEntryKind.DIRECTORY -> FailureReason.FolderUnreadable(location)
-                counterpartKind != null && counterpartKind != entry.kind.entryKind -> FailureReason.KindConflict(location)
-                else -> null
+                else -> blocked?.reasonAt(location)
             }
         }
 
@@ -252,3 +250,11 @@ private class LocalDeletionProgress(total: Int, private val onProgress: (Progres
         onProgress(ProgressPhase.Counted(processed, total, name))
     }
 }
+
+/** 이 항목의 합치기 규칙([mergeActionOf])상의 종류. */
+private val LocalEntryKind.mergeKind: MergeEntryKind
+    get() = when (this) {
+        LocalEntryKind.DIRECTORY -> MergeEntryKind.FOLDER
+        LocalEntryKind.LINK -> MergeEntryKind.LINK
+        LocalEntryKind.FILE -> MergeEntryKind.FILE
+    }

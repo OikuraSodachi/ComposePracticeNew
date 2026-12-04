@@ -1,0 +1,62 @@
+package com.todokanai.composepracticenew.usecase
+
+import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.FileOperationType
+import com.todokanai.composepracticenew.model.NamingOperation
+import com.todokanai.composepracticenew.model.RenameOverwrite
+import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
+import com.todokanai.composepracticenew.repository.ArchiveEditRepository
+import com.todokanai.composepracticenew.repository.ArchiveModifiability
+import com.todokanai.composepracticenew.repository.OperationNoticeReporter
+
+/**
+ * 압축 파일 안의 기존 항목을 고치는 UseCase. 압축 파일 전체를 다시 쓰므로 진행 표시가 있는 작업으로 실행한다.
+ * @param orchestrator 인스턴스 ID·진행 핸들·실행 스코프를 제공하는 공통 오케스트레이터
+ * @param notices 실행 전 거부 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter
+ * @param repository 압축 파일 안의 항목을 고치는 ArchiveEditRepository
+ * @param modifiability 항목을 고칠 수 있는 압축 파일 형식을 판정하는 ArchiveModifiability
+ */
+class ArchiveEditUseCase(
+    private val orchestrator: FileOperationOrchestrator,
+    private val notices: OperationNoticeReporter,
+    private val repository: ArchiveEditRepository,
+    private val modifiability: ArchiveModifiability,
+) {
+
+    /**
+     * [archivePath]의 압축 파일이 항목을 고칠 수 있는 형식인지 판정한다. 내용 보기가 고치기 메뉴를 보일지 정하는 데 쓴다.
+     * @param archivePath 압축 파일 경로
+     * @return 고칠 수 있는 형식의 이름이면 true
+     */
+    fun canEdit(archivePath: String): Boolean = modifiability.canModify(archivePath)
+
+    /**
+     * 압축 파일 안 항목의 새 이름을 검증한다. 앱의 공통 규칙만 판정한다 — 압축 형식의 경로 길이 한도는 이름을 바꿀 때 [ArchiveEditRepository.rename]이 판정한다.
+     * @param name 사용자가 입력한 이름
+     * @return 위반한 규칙의 집합. 비어 있으면 유효한 이름이다
+     */
+    fun validateEntryName(name: String): Set<FileNameError> = CommonNameRules.violationsOf(name)
+
+    /**
+     * 같은 이름의 같은 종류 항목 위로 [rename]을 덮어쓰기로 실행할 때 일어나는 일을 알려 준다. 파일은 기존 파일을 지우고, 폴더는 두 폴더를 합친다.
+     * @param isDirectory 이름을 바꿀 항목이 폴더인지
+     * @return 덮어쓰기의 결과
+     */
+    fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
+
+    /**
+     * [target] 항목의 이름을 [newName]으로 바꾼다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 알린다.
+     * @param target 이름을 바꿀 항목
+     * @param newName 새 이름
+     * @param overwrite 사용자가 덮어쓰기를 확인했으면 true
+     * @param onRefresh 작업 완료 후 목록을 갱신하는 suspend 콜백
+     * @return Unit
+     */
+    fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
+        if (notices.rejectsInvalidName(validateEntryName(newName), newName, NamingOperation.RENAME)) return
+        orchestrator.launch(FileOperationType.ARCHIVE_RENAME, onRefresh) { onProgress ->
+            repository.rename(target, newName, overwrite, onProgress)
+        }
+    }
+}

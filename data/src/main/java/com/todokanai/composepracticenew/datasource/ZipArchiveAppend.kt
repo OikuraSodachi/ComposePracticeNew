@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.data.progress.IndeterminateProgressReporter
-import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IndeterminatePhase
@@ -18,54 +17,29 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import net.lingala.zip4j.ZipFile
-import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.EncryptionMethod
 import java.io.File
 import java.io.FilterInputStream
-import java.io.IOException
 import java.io.InputStream
 import java.nio.file.Files
-import java.nio.file.NoSuchFileException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 로컬 파일·폴더를 기존 ZIP 압축 파일 안의 폴더에 넣는다. 지원: 분할되지 않은 ZIP. 다른 형식과 분할 ZIP은 거부한다.
- * 원본은 건드리지 않는다: 같은 폴더의 임시 사본에 넣고, 사본을 장치에 기록한 뒤 원본 자리로 한 번에 교체한다([replaceFileAtomically]) —
- * 실패·취소하면 임시 사본만 지워 원본이 그대로 남고, 교체 도중 전원이 끊겨도 원본이나 다 쓴 사본 중 하나가 남는다.
+ * 로컬 파일·폴더를 기존 ZIP 압축 파일 안의 폴더에 넣는다. 지원 형식과 원본을 사본으로 교체하는 방식은 [ZipArchiveRewrite]를 따른다.
  * 같은 이름의 항목은 쓰기 전에 모두 묻고(어떻게 할지는 [appendPlanOf]가 정한다), 덮어쓸 기존 항목은 사본에서 한 번에 지운 뒤 새 항목을 넣는다.
- * 같은 압축 파일에 대한 앱의 추가는 차례로 실행한다 — 뒤에 교체한 사본이 앞의 추가를 지우지 않는다. 기다리는 동안 진행 표시는 시작 상태에 머물고, 취소하면 기다림을 끝낸다.
- * 같은 이름 판정도 잠금 안에서 해, 뒤의 추가는 앞의 추가의 결과로 묻는다. 모두 건너뛰면 압축 파일을 다시 쓰지 않는다.
+ * 같은 압축 파일을 바꾸는 앱의 쓰기는 차례로 실행한다. 기다리는 동안 진행 표시는 시작 상태에 머물고, 취소하면 기다림을 끝낸다.
+ * 같은 이름 판정도 잠금 안에서 해, 뒤의 추가는 앞의 쓰기의 결과로 묻는다. 모두 건너뛰면 압축 파일을 다시 쓰지 않는다.
  * 압축 파일에 암호화된 항목이 없으면 비밀번호를 묻지 않고 새 항목도 암호화하지 않는다. 공간 검사는 원본 크기(덮어쓰면 두 배) + 넣을 크기다.
- * 사본을 만든 뒤 교체하기 전에 다른 앱이 원본을 바꾸면 그 변경은 교체로 사라진다(지원 범위 밖 — 파일 시스템에 잠금이 없다).
  * 기존 항목 지우기(zip4j가 사본 전체를 다시 쓴다)는 진행을 보고하지 않아, 그동안 진행 표시가 멈추고 취소는 지우기가 끝난 뒤 듣는다.
- * @param freeSpaceOf 폴더가 놓인 파티션의 여유 공간을 구하는 함수. 테스트에서 공간 부족을 재현하도록 넘긴다
- * @param syncToDisk 다 쓴 사본을 교체 전에 장치에 기록하는 함수. 테스트에서 넘긴다
- * @param leftovers 끝까지 쓰지 못한 임시 사본을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
+ * @param rewrite 압축 파일을 잠그고 사본으로 고쳐 교체하는 ZipArchiveRewrite
  */
 @Singleton
-class ZipArchiveAppend internal constructor(
-    private val freeSpaceOf: (File) -> Long,
-    private val syncToDisk: (File) -> Unit,
-    private val leftovers: LeftoverDiscarder,
+class ZipArchiveAppend @Inject constructor(
+    private val rewrite: ZipArchiveRewrite,
 ) {
-
-    /** 실제 파일 시스템을 쓰는 추가 부품을 만든다. Hilt가 사용하는 생성자다. */
-    @Inject constructor(leftovers: LeftoverDiscarder) : this(File::getFreeSpace, ::forceToDisk, leftovers)
-
-    /** 압축 파일의 정규 경로마다 추가를 차례로 실행하는 잠금 — 경로 표기가 달라도 같은 파일이면 같은 잠금이 되도록 정규 경로를 키로 쓴다. */
-    private val archiveLocks = KeyedMutex<String>()
-
-    /**
-     * [archivePath]가 항목을 넣을 수 있는 ZIP 이름인지 판정한다: 단일 `.zip`(대소문자 무관). 번호 분할(`.zip.001`)·PKWARE 분할의 다른 볼륨(`.z01`)은 아니다.
-     * PKWARE 분할의 내용 목록 파일은 이름이 단일 ZIP과 같아 여기서 가리지 못하고 [addFiles]가 열 때 거부한다.
-     * @param archivePath 압축 파일 경로
-     * @return 넣을 수 있는 이름이면 true
-     */
-    fun canAddTo(archivePath: String): Boolean =
-        (zipNameRoleOf(File(archivePath).name) as? ArchiveNameRole.Entry)?.set?.layout == VolumeLayout.SELF_LOCATING
 
     /**
      * [sources]를 [archivePath] 안의 [folderNames] 폴더에 넣는다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveAddRepository.addFiles]와 같다.
@@ -90,10 +64,9 @@ class ZipArchiveAppend internal constructor(
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         localIo {
             val archive = File(archivePath)
-            if (!canAddTo(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotAppendable(archive.name))
-            // 원본을 읽는 데서부터 교체까지 같은 압축 파일의 추가를 차례로 실행한다 — 겹치면 뒤에 교체한 사본이 앞의 추가가 넣은 항목을 지운다.
-            // 충돌 판정도 잠금 안에서 해, 뒤의 추가가 앞의 추가가 넣은 항목과의 겹침을 묻는다
-            archiveLocks.withLock(archive.canonicalPath) { addLocked(archive, sources, folderNames, ask, askPassword, job, onProgress) }
+            if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
+            // 충돌 판정도 잠금 안에서 해, 뒤의 추가가 앞의 쓰기가 넣은 항목과의 겹침을 묻는다
+            rewrite.withLock(archive) { addLocked(archive, sources, folderNames, ask, askPassword, job, onProgress) }
         }
     }
 
@@ -124,7 +97,7 @@ class ZipArchiveAppend internal constructor(
         }
         val checking = IndeterminateProgressReporter(onProgress)
         val passwords = askingPasswordSession(archive.name, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archive.name) } }
-        val (plan, password) = openOriginal(archive).use { original ->
+        val (plan, password) = rewrite.openOriginal(archive).use { original ->
             // 비밀번호는 쓰기 전에 기존 항목으로 확인한다 — 항목마다 다른 비밀번호는 지원 범위 밖이라, 틀린 비밀번호로 새 항목을 암호화하지 않도록
             val verified = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
                 passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
@@ -151,32 +124,7 @@ class ZipArchiveAppend internal constructor(
     }
 
     /**
-     * 원본 ZIP을 읽기용으로 연다. zip4j는 없는 파일과 0바이트 파일을 새로 만들 빈 아카이브로 여므로 먼저 확인한다. 분할 ZIP은 거부한다.
-     * @param archive 원본 ZIP
-     * @return 이름을 UTF-8로 읽도록 연 ZipFile
-     * @throws NoSuchFileException [archive]가 없을 때
-     * @throws LocalFailureException 파일이 아니거나 0바이트일 때([FailureReason.UnreadableArchive]), 분할 ZIP일 때([FailureReason.ArchiveNotAppendable])
-     */
-    private fun openOriginal(archive: File): ZipFile {
-        if (!archive.exists()) throw NoSuchFileException(archive.path)
-        if (!archive.isFile || archive.length() == 0L) throw LocalFailureException(FailureReason.UnreadableArchive(archive.name))
-        val zf = ZipFile(archive).apply { charset = Charsets.UTF_8 }
-        val split = try {
-            zf.isSplitArchive
-        } catch (e: IOException) {
-            zf.close()
-            throw e
-        }
-        if (split) {
-            zf.close()
-            throw LocalFailureException(FailureReason.ArchiveNotAppendable(archive.name))
-        }
-        return zf
-    }
-
-    /**
-     * 같은 폴더의 임시 사본에 [plan]대로 쓰고, 장치에 기록한 뒤 [archive] 자리로 교체한다. 끝까지 쓰지 못하면(취소·입출력 실패) 사본만 지운다.
-     * 완료 보고(취소를 확인한다)는 교체 전에 한다 — 교체한 뒤의 취소가 바뀐 압축 파일을 취소된 작업으로 알리지 않도록.
+     * [plan]대로 사본에 쓰고 [archive] 자리로 교체한다([ZipArchiveRewrite.rewrite]).
      * @param archive 원본 ZIP
      * @param plan 쓸 항목과 지울 기존 항목
      * @param password 새 파일 항목을 AES-256으로 암호화할 비밀번호. null이면 암호화하지 않는다
@@ -185,39 +133,12 @@ class ZipArchiveAppend internal constructor(
      */
     private fun writeAndReplace(archive: File, plan: AppendPlan, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         val files = plan.writes.mapNotNull { it.source as? ArchiveSource.Regular }
-        val addedBytes = files.sumOf { it.bytes }
         // 사본 하나에 기존 항목을 지우면 zip4j가 사본을 한 번 더 다시 쓴다
         val copies = if (plan.removals.isEmpty()) 1 else 2
-        val dir = archive.absoluteFile.parentFile
-        checkDiskSpace(archive.length() * copies + addedBytes, freeSpaceOf(dir))?.let { return IoResult.ItemFailed(it) }
-        // 사본을 만드는 것도 파일 하나로 센다 — 큰 압축 파일을 복사하는 동안에도 진행이 보이고 취소가 듣도록
-        val tracker = ByteProgressTracker(archive.length() + addedBytes, files.size + 1, onProgress)
-        tracker.reportStart()
-        val copy = File.createTempFile(".${archive.name}.", ".tmp", dir)
-        return leftovers.deletingUnlessCompleted(copy) {
-            copyWithProgress(archive, copy, tracker)
-            ZipFile(copy, password?.toCharArray()).use { zf ->
-                zf.charset = Charsets.UTF_8
-                if (plan.removals.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.removals) }
-                plan.writes.forEach { write(zf, it, password != null, tracker) }
-            }
-            syncToDisk(copy)
-            tracker.reportComplete()
-            replaceFileAtomically(copy, archive)
+        return rewrite.rewrite(archive, copies, files.sumOf { it.bytes }, files.size, password, onProgress) { zf, tracker ->
+            if (plan.removals.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.removals) }
+            plan.writes.forEach { write(zf, it, password != null, tracker) }
         }
-    }
-
-    /**
-     * [archive]를 [copy]에 진행을 보고하며 복사한다.
-     * @param archive 원본
-     * @param copy 이 작업이 만든 빈 임시 파일
-     * @param tracker 누적 진행률 보고기
-     */
-    private fun copyWithProgress(archive: File, copy: File, tracker: ByteProgressTracker) {
-        val size = archive.length()
-        tracker.startFile()
-        archive.inputStream().use { input -> copy.outputStream().use { output -> tracker.pump(input, output, archive.name, size) } }
-        tracker.onFileCompleted(archive.name, size)
     }
 
     /**
@@ -256,21 +177,6 @@ class ZipArchiveAppend internal constructor(
             aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
         }
     }
-
-    /**
-     * zip4j 작업을 실행하고, zip4j가 감싼 예외를 원래 예외로 되돌린다 — zip4j는 작업 안에서 난 예외(진행 보고가 던진 취소, 구현 오류, 입출력 실패)를
-     * 모두 [ZipException]으로 감싸, 그대로 두면 취소가 입출력 실패로 바뀐다.
-     * @param block 실행할 zip4j 작업
-     * @return [block]의 결과
-     */
-    private inline fun <T> unwrappingZipTask(block: () -> T): T =
-        try {
-            block()
-        } catch (e: ZipException) {
-            val cause = e.cause
-            if (e.javaClass == ZipException::class.java && (cause is RuntimeException || cause is IOException)) throw cause
-            throw e
-        }
 
     /**
      * 읽은 바이트마다 [tracker]에 진행을 보고하는 입력. zip4j가 내용을 끌어 읽는 동안 진행을 보고하고 취소를 확인하려고 쓴다.

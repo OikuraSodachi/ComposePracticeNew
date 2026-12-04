@@ -52,14 +52,14 @@ class ZipArchiveAppendTest {
 
     @Test
     fun `이름으로 단일 ZIP만 추가할 수 있다고 판정한다`() {
-        val append = appendOf()
+        val rewrite = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
 
-        assertTrue(append.canAddTo("a.zip"))
-        assertTrue(append.canAddTo("A.ZIP"))
-        assertFalse(append.canAddTo("a.zip.001"))
-        assertFalse(append.canAddTo("a.z01"))
-        assertFalse(append.canAddTo("a.rar"))
-        assertFalse(append.canAddTo("a.7z"))
+        assertTrue(rewrite.canModify("a.zip"))
+        assertTrue(rewrite.canModify("A.ZIP"))
+        assertFalse(rewrite.canModify("a.zip.001"))
+        assertFalse(rewrite.canModify("a.z01"))
+        assertFalse(rewrite.canModify("a.rar"))
+        assertFalse(rewrite.canModify("a.7z"))
     }
 
     @Test
@@ -165,7 +165,7 @@ class ZipArchiveAppendTest {
 
         val result = add(setOf(localFile("a.txt", "a").path), rar)
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveNotAppendable("a.rar")), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveNotModifiable("a.rar")), result)
         assertEquals("not a zip", rar.readText())
     }
 
@@ -229,7 +229,7 @@ class ZipArchiveAppendTest {
     fun `교체 전에 입출력 실패하면 실패로 알리고 원본을 그대로 두며 임시 사본을 지운다`() {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
-        val append = ZipArchiveAppend({ Long.MAX_VALUE }, { throw IOException("기록 실패") }, UnexpectedLeftoverDiscarder)
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, { throw IOException("기록 실패") }, UnexpectedLeftoverDiscarder))
 
         val result = add(setOf(localFile("new.txt", "new").path), zip, append = append)
 
@@ -242,7 +242,7 @@ class ZipArchiveAppendTest {
     fun `공간이 부족하면 아무것도 쓰지 않고 실패한다`() {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
-        val append = ZipArchiveAppend({ 0L }, {}, UnexpectedLeftoverDiscarder)
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder))
 
         val result = add(setOf(localFile("new.txt", "new").path), zip, append = append)
 
@@ -263,7 +263,7 @@ class ZipArchiveAppendTest {
     ): IoResult<Unit> = runBlocking { append.addFiles(sources, zip.path, folderNames, resolver, passwords, onProgress) }
 
     /** 공간이 충분하고 장치 기록을 건너뛰는 검증 대상. */
-    private fun appendOf() = ZipArchiveAppend({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
+    private fun appendOf() = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder))
 
     /** 모든 겹침에 [choice]로 답하고, 받은 질문을 [asked]에 남기는 질문 통로. 건너뛰기만 할 수 있는 겹침에는 건너뛰기로 답한다. */
     private fun answering(choice: ConflictChoice, asked: MutableList<WriteConflict> = mutableListOf()) = WriteConflictResolver { conflict ->
