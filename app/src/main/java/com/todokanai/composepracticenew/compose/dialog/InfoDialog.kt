@@ -163,22 +163,25 @@ private fun kindText(kind: ItemKind): String = when (kind) {
     ItemKind.Folder -> stringResource(R.string.dialog_info_type_folder)
     is ItemKind.File -> kind.extension?.let { stringResource(R.string.dialog_info_type_file_extension, it) }
         ?: stringResource(R.string.dialog_info_type_file)
+    ItemKind.Link -> stringResource(R.string.dialog_info_type_link)
+    ItemKind.UnsafePath -> stringResource(R.string.dialog_info_type_unsafe_path)
 }
 
 /** 속성 표시 상태 중 수정 시각의 표시 문구. */
 @Composable
 private fun modifiedText(attributes: AttributesInfo): String = when (attributes) {
     AttributesInfo.Loading -> stringResource(R.string.dialog_info_loading)
-    is AttributesInfo.Known -> attributes.lastModified
+    is AttributesInfo.Known -> attributes.lastModified ?: stringResource(R.string.dialog_info_location_unknown)
     is AttributesInfo.Failed -> failedText(attributes.message)
 }
 
-/** 크기 표시 상태의 표시 문구. 하한은 읽지 못한 항목 수와 함께 보여준다. */
+/** 크기 표시 상태의 표시 문구. 하한은 읽지 못했거나 크기를 모르는 항목 수와 함께 보여준다. */
 @Composable
 private fun sizeText(size: SizeInfo): String = when (size) {
     SizeInfo.Loading -> stringResource(R.string.dialog_info_loading)
     is SizeInfo.Exact -> size.text
     is SizeInfo.AtLeast -> stringResource(R.string.dialog_info_size_at_least, size.text, size.unreadableCount)
+    is SizeInfo.AtLeastUnrecorded -> stringResource(R.string.dialog_info_size_at_least_unrecorded, size.text, size.unrecordedCount)
     is SizeInfo.Failed -> failedText(size.message)
 }
 

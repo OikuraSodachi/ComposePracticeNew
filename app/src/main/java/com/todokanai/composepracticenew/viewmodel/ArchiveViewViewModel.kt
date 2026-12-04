@@ -17,7 +17,9 @@ import com.todokanai.composepracticenew.tools.PendingRequest
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.PendingRename
+import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.UiText
+import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
 import com.todokanai.composepracticenew.ui.model.failureTextOf
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
@@ -34,6 +36,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
@@ -44,7 +47,7 @@ import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
 /**
- * 압축 파일 내용 보기 화면의 목록 읽기·폴더 탐색·선택(복사·이름 변경 대상 꺼내기 포함)·지금 폴더에 로컬 항목 추가·항목 이름 변경·비밀번호 질문을 담당하는 ViewModel.
+ * 압축 파일 내용 보기 화면의 목록 읽기·폴더 탐색·선택(복사·이름 변경 대상 꺼내기 포함)·지금 폴더에 로컬 항목 추가·항목 이름 변경·고른 항목 정보·비밀번호 질문을 담당하는 ViewModel.
  * 목록은 화면이 열릴 때 한 번 읽어 두고, 폴더 이동은 읽은 트리 안에서만 한다. 지금 폴더는 [SavedStateHandle]에 이름으로 남겨 프로세스가 다시 시작돼도 이어진다.
  * 비밀번호 질문은 이 화면의 읽기에 묶여 있어(작업이 아니다) 작업 질문함이 아니라 이 ViewModel이 보관한다. 화면을 나가면 viewModelScope와 함께 읽기와 기다림이 끝난다.
  * 비밀번호는 읽기가 물을 때([ArchiveViewUseCase]) 묻고, 틀리면 다시 묻고, 취소하면 화면을 닫는다.
@@ -84,6 +87,12 @@ class ArchiveViewViewModel @Inject constructor(
 
     /** 같은 이름의 항목이 있어 덮어쓰기 확인을 기다리는 이름 변경. */
     val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
+
+    /** [infoSummary]의 변경 가능한 원본. */
+    private val _infoSummary = MutableStateFlow<SelectionSummary?>(null)
+
+    /** 정보 다이얼로그에 표시할 고른 항목의 요약. null이면 다이얼로그를 표시하지 않는다. 열 때의 목록으로 만든 값이라, 그 뒤 목록을 다시 읽어도 바뀌지 않는다. */
+    val infoSummary: StateFlow<SelectionSummary?> = _infoSummary.asStateFlow()
 
     /** 목록 읽기 상태. */
     private val listing = MutableStateFlow<ArchiveListing>(ArchiveListing.Loading)
@@ -231,6 +240,22 @@ class ArchiveViewViewModel @Inject constructor(
 
     /** 확인을 기다리는 이름 변경을 취소한다. */
     fun cancelRename() = naming.cancel()
+
+    /**
+     * 다중 선택으로 고른 항목의 정보 다이얼로그를 연다. 선택은 비우지 않는다. 비어 있으면 개수 0을 보인다.
+     * 다중 선택이 아니거나 목록을 다 읽지 않았으면 아무것도 하지 않는다.
+     */
+    fun showInfo() {
+        val keys = (selection.value as? ArchiveSelection.MultiSelect)?.keys ?: return
+        val names = folderNames.value
+        val folder = loadedFolder(names) ?: return
+        _infoSummary.value = archiveSelectionSummaryOf(folder.entries.filter { it.key in keys }, archiveNameOf(), names)
+    }
+
+    /** 정보 다이얼로그를 닫는다. */
+    fun dismissInfo() {
+        _infoSummary.value = null
+    }
 
     /**
      * 지금 폴더(루트부터의 이름들)를 반환한다. 고르는 화면을 열 때 고른 항목을 넣을 폴더로 넘긴다.

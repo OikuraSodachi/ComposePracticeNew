@@ -30,6 +30,9 @@ import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.SelectionSummary
+import com.todokanai.composepracticenew.ui.model.SizeInfo
+import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
@@ -351,6 +354,31 @@ class ArchiveViewViewModelTest {
         awaitRows(viewModel) { rows -> rows.singleOrNull()?.name == "in.txt" }
 
         assertEquals(listOf("dir"), viewModel.currentFolder())
+    }
+
+    @Test
+    fun `고른 항목의 정보를 열어도 선택은 그대로이고 닫으면 정보가 사라진다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows.first { it.name == "dir" })
+        viewModel.onRowClick(rows.first { it.name == "a.txt" })
+
+        viewModel.showInfo()
+
+        assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Exact(readableFileSize_td(2))), viewModel.infoSummary.value)
+        assertEquals(listOf("dir", "a.txt"), selectedNames(viewModel))
+        viewModel.dismissInfo()
+        assertNull(viewModel.infoSummary.value)
+    }
+
+    @Test
+    fun `다중 선택이 아니면 정보를 열지 않는다`() {
+        val viewModel = viewModel()
+        loadedRows(viewModel)
+
+        viewModel.showInfo()
+
+        assertNull(viewModel.infoSummary.value)
     }
 
     @Test

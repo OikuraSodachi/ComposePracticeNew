@@ -38,6 +38,7 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.BottomButtonAction
 import com.todokanai.composepracticenew.compose.BottomButtons
 import com.todokanai.composepracticenew.compose.dialog.ArchivePasswordDialog
+import com.todokanai.composepracticenew.compose.dialog.InfoDialog
 import com.todokanai.composepracticenew.compose.holder.ArchiveEntryHolder
 import com.todokanai.composepracticenew.compose.listview.ListWithBottomButtons
 import com.todokanai.composepracticenew.compose.listview.RenameActions
@@ -49,14 +50,13 @@ import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.DragSelection
+import com.todokanai.composepracticenew.ui.model.ARCHIVE_FOLDER_SEPARATOR
 import com.todokanai.composepracticenew.ui.model.PendingRename
+import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.asString
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
-
-/** 경로 표시줄에서 폴더 이름 사이에 넣는 구분 표시. 표시 전용이며 경로를 만들지 않는다. */
-private const val FOLDER_SEPARATOR = " › "
 
 /**
  * 내용 보기 목록 행의 LazyColumn 키. 드래그 선택(dragSelectGesture)이 손가락 아래 행을 이 키로 찾으므로 목록과 제스처가 함께 쓴다.
@@ -89,6 +89,7 @@ fun ArchiveViewFrag(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val pendingRename by viewModel.pendingRename.collectAsStateWithLifecycle()
+    val infoSummary by viewModel.infoSummary.collectAsStateWithLifecycle()
     val dialogState = rememberArchiveViewDialogState()
     // 지금 폴더(이름 목록)를 키로 — 다른 폴더로 가면 맨 위부터 새로 시작한다(파일 목록의 rememberListingScrollState와 같은 규칙).
     // rememberSaveable이라 화면 회전 뒤에도 같은 폴더의 위치가 복원된다
@@ -132,6 +133,7 @@ fun ArchiveViewFrag(
                         modifier = Modifier,
                         canRename = canRename(selectedRowsOf(uiState.selection), uiState.canEdit),
                         onCopy = onCopy,
+                        onShowInfo = viewModel::showInfo,
                         onRename = dialogState.entryActions::openRename
                     )
                 } else {
@@ -153,15 +155,16 @@ fun ArchiveViewFrag(
             )
         }
     }
-    ArchiveEntryDialogs(viewModel = viewModel, dialogState = dialogState, selectedList = selectedRowsOf(uiState.selection), pendingRename = pendingRename)
+    ArchiveEntryDialogs(viewModel = viewModel, dialogState = dialogState, selectedList = selectedRowsOf(uiState.selection), pendingRename = pendingRename, infoSummary = infoSummary)
 }
 
 /**
- * 고른 항목의 이름 변경 다이얼로그와 그 덮어쓰기 확인을 띄운다. 로컬·원격 목록과 같은 부품([SelectionRenameDialogs])을 쓴다.
- * @param viewModel 이름 변경 대상을 꺼내고 실행하는 내용 보기 ViewModel
+ * 고른 항목의 정보 다이얼로그, 이름 변경 다이얼로그와 그 덮어쓰기 확인을 띄운다. 로컬·원격 목록과 같은 부품([InfoDialog], [SelectionRenameDialogs])을 쓴다.
+ * @param viewModel 정보 다이얼로그를 닫고 이름 변경 대상을 꺼내 실행하는 내용 보기 ViewModel
  * @param dialogState 이 화면의 다이얼로그 열림 상태
  * @param selectedList 지금 고른 행들
  * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
+ * @param infoSummary 정보 다이얼로그에 표시할 요약. null이면 정보 다이얼로그를 표시하지 않음
  */
 @Composable
 private fun ArchiveEntryDialogs(
@@ -169,7 +172,9 @@ private fun ArchiveEntryDialogs(
     dialogState: ArchiveViewDialogState,
     selectedList: List<ArchiveEntryRow>,
     pendingRename: PendingRename?,
+    infoSummary: SelectionSummary?,
 ) {
+    infoSummary?.let { InfoDialog(summary = it, onDismiss = viewModel::dismissInfo) }
     // viewModel을 키로 — 콜백이 모두 이 ViewModel의 함수라, 같은 화면이면 묶음을 다시 만들 필요가 없다
     val rename = remember(viewModel) {
         RenameActions(
@@ -239,7 +244,7 @@ private fun ArchiveHeader(modifier: Modifier, archiveName: String, folderNames: 
             modifier = Modifier.padding(start = 12.dp, top = 12.dp, end = 12.dp)
         )
         Text(
-            text = folderNames.joinToString(separator = FOLDER_SEPARATOR, prefix = FOLDER_SEPARATOR),
+            text = folderNames.joinToString(separator = ARCHIVE_FOLDER_SEPARATOR, prefix = ARCHIVE_FOLDER_SEPARATOR),
             style = MaterialTheme.typography.bodySmall,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
@@ -272,14 +277,18 @@ private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -
  * @param modifier 배치를 정하는 Modifier
  * @param canRename 더보기에 이름 변경을 넣는지
  * @param onCopy 복사 버튼이 부르는 콜백
+ * @param onShowInfo 고른 항목의 정보 다이얼로그를 여는 콜백
  * @param onRename 이름 변경 다이얼로그를 여는 콜백
  */
 @Composable
-private fun ArchiveSelectionButtons(modifier: Modifier, canRename: Boolean, onCopy: () -> Unit, onRename: () -> Unit) {
+private fun ArchiveSelectionButtons(modifier: Modifier, canRename: Boolean, onCopy: () -> Unit, onShowInfo: () -> Unit, onRename: () -> Unit) {
     // 콜백과 canRename을 키로 — 선택이 바뀌어 이름 변경을 넣을지가 달라질 때만 항목 목록을 다시 만든다
     val primaryActions = remember(onCopy) { listOf(BottomButtonAction(R.string.btn_copy, onCopy)) }
-    val moreActions = remember(canRename, onRename) {
-        if (canRename) listOf(BottomButtonAction(R.string.btn_rename, onRename)) else emptyList()
+    val moreActions = remember(canRename, onShowInfo, onRename) {
+        buildList {
+            add(BottomButtonAction(R.string.btn_info, onShowInfo))
+            if (canRename) add(BottomButtonAction(R.string.btn_rename, onRename))
+        }
     }
     BottomButtons(modifier = modifier, primaryActions = primaryActions, moreActions = moreActions)
 }
