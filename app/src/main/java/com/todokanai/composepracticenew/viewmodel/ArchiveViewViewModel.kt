@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
@@ -32,7 +33,7 @@ import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -64,6 +65,7 @@ import javax.inject.Inject
  * @param archiveEditUseCase 압축 파일을 바꿀 수 있는지 판정하고 안의 항목을 고치는 UseCase
  * @param conflictCheckUseCase 이름 변경의 같은 이름 판정을 하는 UseCase
  * @param localNavigator 추가·고치기가 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
+ * @param defaultDispatcher 큰 폴더의 정렬·날짜 포맷과 고른 항목의 크기 합 계산을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class ArchiveViewViewModel @Inject constructor(
@@ -74,6 +76,7 @@ class ArchiveViewViewModel @Inject constructor(
     private val archiveEditUseCase: ArchiveEditUseCase,
     conflictCheckUseCase: ConflictCheckUseCase,
     private val localNavigator: FileNavigatorUseCase,
+    @DefaultDispatcher private val defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /** 보고 있는 압축 파일의 경로. */
@@ -112,7 +115,7 @@ class ArchiveViewViewModel @Inject constructor(
     /** 지금 폴더의 표시 상태(선택 제외). 선택이 바뀔 때마다 정렬·날짜 포맷을 다시 하지 않도록 선택과 따로 만든다. */
     private val folderState: Flow<ArchiveViewUiState> =
         combine(listing, folderNames, sortModeUseCase.sortBy) { listing, names, sortMode -> uiStateOf(listing, names, sortMode) }
-            .flowOn(Dispatchers.Default) // 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 한다
+            .flowOn(defaultDispatcher) // 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 한다
 
     /** 화면 표시 상태. */
     val uiState: StateFlow<ArchiveViewUiState> =
@@ -259,7 +262,7 @@ class ArchiveViewViewModel @Inject constructor(
         _infoSummary.value = archiveSelectionSummaryOf(selected, archiveNameOf(), names)
         infoLoading.launch {
             // 고른 폴더 아래 모든 항목을 훑으므로 큰 압축 파일에서도 화면이 끊기지 않도록 메인 스레드 밖에서 센다
-            val size = withContext(Dispatchers.Default) { archiveSizeInfoOf(selected) }
+            val size = withContext(defaultDispatcher) { archiveSizeInfoOf(selected) }
             _infoSummary.update { it?.withSize(size) }
         }
     }

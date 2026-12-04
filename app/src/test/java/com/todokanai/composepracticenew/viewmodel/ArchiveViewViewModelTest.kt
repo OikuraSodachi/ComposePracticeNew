@@ -95,10 +95,13 @@ class ArchiveViewViewModelTest {
         ),
         ArchiveEntry.File("a.txt", 1, null, isEncrypted = false, ArchiveEntryKey.Item(2)),
     ))
+    /** 메인과 ViewModel에 주입하는 디스패처(정렬·크기 합 계산)를 함께 맡는 테스트 디스패처. 계산이 테스트 스레드에서 끝나 테스트가 끝난 뒤 메인으로 돌아오는 일이 없다. */
+    /** 메인과 ViewModel에 주입하는 정렬 디스패처를 함께 맡는 테스트 디스패처. 정렬이 테스트 스레드에서 끝나 테스트가 끝난 뒤 메인으로 돌아오는 일이 없다. */
+    private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(dispatcher)
         archives.contents = { IoResult.Success(tree) }
     }
 
@@ -365,7 +368,7 @@ class ArchiveViewViewModelTest {
 
         viewModel.showInfo()
 
-        // 크기는 메인 스레드 밖에서 채우므로 채워질 때까지 기다린다
+        // 크기 합 계산은 주입한 테스트 디스패처에서 바로 끝나므로, 크기가 채워진 상태를 고르는 데만 쓴다
         val summary = runBlocking { withTimeout(5_000) { viewModel.infoSummary.first { it?.size !is SizeInfo.Loading } } }
         assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Exact(readableFileSize_td(2))), summary)
         assertEquals(listOf("dir", "a.txt"), selectedNames(viewModel))
@@ -489,7 +492,8 @@ class ArchiveViewViewModelTest {
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/a.zip"))) =
         ArchiveViewViewModel(
             handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), ArchiveAddUseCase(orchestrator, archiveAdds, modifiability),
-            ArchiveEditUseCase(orchestrator, notices, archiveEdits, modifiability), ConflictCheckUseCase(notices, ExactNameMatching), FileNavigatorUseCase(localNav, localNav)
+            ArchiveEditUseCase(orchestrator, notices, archiveEdits, modifiability), ConflictCheckUseCase(notices, ExactNameMatching), FileNavigatorUseCase(localNav, localNav),
+            dispatcher
         )
 
     /** 고르는 화면에서 [paths]를 고른 다중 선택 상태를 만든다. */
@@ -512,7 +516,7 @@ class ArchiveViewViewModelTest {
     private fun awaitRows(viewModel: ArchiveViewViewModel, predicate: (List<ArchiveEntryRow>) -> Boolean) =
         (await(viewModel) { state -> (state.content as? ArchiveViewContent.Loaded)?.rows?.let(predicate) == true }.content as ArchiveViewContent.Loaded).rows
 
-    /** 화면 상태가 [predicate]를 만족할 때까지 기다린다. 정렬은 다른 스레드에서 하므로 실제 시간으로 기다린다. */
+    /** 화면 상태가 [predicate]를 만족할 때까지 기다린다. 정렬은 주입한 테스트 디스패처에서 바로 끝나므로, 기대하는 상태를 고르는 데만 쓴다. */
     private fun await(viewModel: ArchiveViewViewModel, predicate: (ArchiveViewUiState) -> Boolean): ArchiveViewUiState =
         runBlocking { withTimeout(TIMEOUT_MILLIS) { viewModel.uiState.first(predicate) } }
 

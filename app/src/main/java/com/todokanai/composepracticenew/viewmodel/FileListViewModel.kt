@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
@@ -13,7 +14,7 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.LocalFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -32,6 +33,7 @@ import javax.inject.Inject
  * @param localFileOperationUseCase 로컬 파일 작업을 실행하는 UseCase
  * @param conflictCheckUseCase 목적지 이름 충돌을 판별하는 UseCase
  * @param folderNames 새 폴더 다이얼로그의 기본 이름 제공자
+ * @param ioDispatcher 목록 변환(항목마다 URI 문자열화)을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class FileListViewModel @Inject constructor(
@@ -41,6 +43,7 @@ class FileListViewModel @Inject constructor(
     private val localFileOperationUseCase: LocalFileOperationUseCase,
     conflictCheckUseCase: ConflictCheckUseCase,
     folderNames: NewFolderNameDefaults,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /**
@@ -57,7 +60,7 @@ class FileListViewModel @Inject constructor(
         val mapper = ListingUiStateMapper(isLocalFile = true)
         emitAll(fileNavigatorUseCase.listing.map { listing -> UiState(mapper.map(listing)) })
     }
-        .flowOn(Dispatchers.IO) // 항목마다 File().toUri() 문자열화 비용 → 메인 스레드 밖으로 오프로딩
+        .flowOn(ioDispatcher) // 항목마다 File().toUri() 문자열화 비용 → 메인 스레드 밖으로 오프로딩
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

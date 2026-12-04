@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.di.RemoteNavigator
 import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
@@ -14,7 +15,7 @@ import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
 import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.emitAll
@@ -35,6 +36,7 @@ import javax.inject.Inject
  * @param connectionStateUseCase 원격 연결 상태(끊김 포함)를 제공하는 UseCase
  * @param conflictCheckUseCase 이름 변경 시 같은 이름 항목과의 겹침을 판정하는 UseCase
  * @param folderNames 새 폴더 다이얼로그의 기본 이름 제공자
+ * @param defaultDispatcher 목록의 날짜·크기 포맷을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class RemoteFileListViewModel @Inject constructor(
@@ -44,6 +46,7 @@ class RemoteFileListViewModel @Inject constructor(
     connectionStateUseCase: RemoteConnectionStateUseCase,
     conflictCheckUseCase: ConflictCheckUseCase,
     folderNames: NewFolderNameDefaults,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /**
@@ -72,7 +75,7 @@ class RemoteFileListViewModel @Inject constructor(
         val mapper = ListingUiStateMapper(isLocalFile = false)
         emitAll(fileNavigatorUseCase.listing.map { listing -> UiState(mapper.map(listing)) })
     }
-        .flowOn(Dispatchers.Default) // 항목 수에 비례하는 날짜·크기 포맷을 메인 스레드 밖에서 수행
+        .flowOn(defaultDispatcher) // 항목 수에 비례하는 날짜·크기 포맷을 메인 스레드 밖에서 수행
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),

@@ -51,6 +51,8 @@ class FileSearchViewModelTest {
 
     /** 검색어 입력 멈춤(디바운스) 대기를 가상 시간으로 진행시키는 스케줄러. */
     private val scheduler = TestCoroutineScheduler()
+    /** 메인과 ViewModel에 주입하는 입출력 디스패처를 함께 맡는 테스트 디스패처. */
+    private val dispatcher = UnconfinedTestDispatcher(scheduler)
     /** 검색마다 테스트가 결과를 보내는 저장소. */
     private val repo = ChannelSearchRepository()
     /** 검색할 저장소 볼륨 목록. */
@@ -70,12 +72,12 @@ class FileSearchViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher(scheduler))
+        Dispatchers.setMain(dispatcher)
         val storage = object : StorageVolumeRepository {
             override val storageList = volumes
             override fun load() {}
         }
-        viewModel = FileSearchViewModel(FileSearchUseCase(repo, storage, nav, nav), LocalItemOpener(OpenFileUseCase(nav, launcher, RecordingOperationNotices()), ArchiveViewUseCase(archives)))
+        viewModel = FileSearchViewModel(FileSearchUseCase(repo, storage, nav, nav), LocalItemOpener(OpenFileUseCase(nav, launcher, RecordingOperationNotices()), ArchiveViewUseCase(archives)), dispatcher)
         viewModel.open()
     }
 
@@ -284,7 +286,7 @@ class FileSearchViewModelTest {
         scheduler.runCurrent()
     }
 
-    /** 결과 변환이 다른 스레드에서 끝나 [predicate]를 만족하는 상태가 될 때까지 기다린다. */
+    /** [predicate]를 만족하는 상태가 될 때까지 기다린다. 결과 변환은 주입한 테스트 디스패처에서 바로 끝나므로, 기대하는 상태를 고르는 데만 쓴다. */
     private fun awaitState(predicate: (SearchUiState) -> Boolean): SearchUiState = runBlocking {
         withTimeout(5_000) { viewModel.state.first { it != null && predicate(it) }!! }
     }
