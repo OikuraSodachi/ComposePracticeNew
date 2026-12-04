@@ -174,7 +174,7 @@ class ProgressDialogVisibilityTest {
         progressRepo.setProgressState(1, uploadAt(30))
         viewModel = createViewModel()
         backgroundScope.launch { viewModel.shownProgress.collect {} }
-        // 계산은 주입한 테스트 디스패처에서 바로 끝나므로 이 대기가 시작될 때 띄울 작업은 이미 정해져 있다 — 1초 동안 아무것도 띄우지 않는지 본다
+        // 띄울 작업은 ViewModel을 만들 때 이미 진행 중인 작업을 아는 상태로 정해지고, 계산은 주입한 테스트 디스패처에서 구독하는 즉시 끝난다 — 1초 동안 아무것도 띄우지 않는지 본다
         val shownBeforeNewJob = withContext(Dispatchers.Default) {
             withTimeoutOrNull(1_000) { viewModel.shownProgress.first { it != null } }
         }
