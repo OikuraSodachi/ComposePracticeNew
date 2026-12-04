@@ -35,23 +35,23 @@ sealed interface ArchiveEntry : SortableEntry {
     /**
      * 링크(심볼릭·하드 링크). 압축 해제는 만들지 않고 실패로 알린다(지원 범위 밖).
      * @param name 링크 이름
+     * @param sizeBytes 압축 해제 후 크기(링크 대상 등 항목에 담긴 내용의 크기). 압축 파일이 알려주지 않으면 null
      * @param lastModifiedMillis 수정 시각. 모르면 null
      * @param key 압축 파일 항목 목록에서의 순번으로 만든 키
      */
-    data class Link(override val name: String, override val lastModifiedMillis: Long?, override val key: ArchiveEntryKey.Item) : ArchiveEntry {
+    data class Link(override val name: String, override val sizeBytes: Long?, override val lastModifiedMillis: Long?, override val key: ArchiveEntryKey.Item) : ArchiveEntry {
         override val isDirectory: Boolean get() = false
-        override val sizeBytes: Long? get() = null
     }
 
     /**
      * 압축 해제 위치 밖을 가리키는 경로(`..`·절대 경로)의 항목. 압축 해제는 풀지 않고 실패로 알린다. 숨기지 않고 루트에 원래 경로로 보인다.
      * @param name 압축 파일에 적힌 원래 경로
+     * @param sizeBytes 압축 해제 후 크기. 압축 파일이 알려주지 않으면 null
      * @param lastModifiedMillis 수정 시각. 모르면 null
      * @param key 압축 파일 항목 목록에서의 순번으로 만든 키
      */
-    data class UnsafePath(override val name: String, override val lastModifiedMillis: Long?, override val key: ArchiveEntryKey.Item) : ArchiveEntry {
+    data class UnsafePath(override val name: String, override val sizeBytes: Long?, override val lastModifiedMillis: Long?, override val key: ArchiveEntryKey.Item) : ArchiveEntry {
         override val isDirectory: Boolean get() = false
-        override val sizeBytes: Long? get() = null
     }
 }
 
