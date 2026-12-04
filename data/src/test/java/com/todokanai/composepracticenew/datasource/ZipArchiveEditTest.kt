@@ -63,6 +63,17 @@ class ZipArchiveEditTest {
     }
 
     @Test
+    fun `두 폴더 모두 폴더 항목이 있으면 압축 파일을 바꾸지 않고 실패한다`() {
+        val zip = zipOf("x/" to "", "x/1.txt" to "1", "y/" to "", "y/2.txt" to "2")
+        val before = zip.readBytes()
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide("y")), result)
+        assertArrayEquals(before, zip.readBytes())
+    }
+
+    @Test
     fun `암호화된 항목도 비밀번호 없이 이름을 바꾸고 같은 비밀번호로 풀린다`() {
         val zip = File(dir, "a.zip")
         ZipFile(zip, PASSWORD.toCharArray()).use { zf ->

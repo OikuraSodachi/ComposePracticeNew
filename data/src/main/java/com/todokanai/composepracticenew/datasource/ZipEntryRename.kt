@@ -79,12 +79,13 @@ internal fun zipRenamePlanOf(
 /**
  * 이름을 바꾼 뒤의 자리에서 기존 항목과 겹치는 것을 가려, 덮어써서 지울 기존 항목을 정한다.
  * 파일 자리에 기존 파일이 있으면 지우고, 폴더 자리에 기존 폴더가 있으면 그대로 둔다(합치기). 파일과 폴더가 같은 자리에 놓이게 되면 실패한다.
+ * 폴더 항목 자리에 기존 폴더 항목이 있으면 실패한다 — 합치면 이름이 같은 폴더 항목이 둘 남고, zip4j는 폴더 항목 하나만 지울 수 없다(그 아래 항목까지 지운다).
  * @param selected 이름을 바꿀 항목 번호
  * @param newSegments 이름을 바꿀 항목의 바꾼 뒤 세그먼트
  * @param existing 새 이름 아래에 이미 있는 항목 번호
  * @param segments 항목별 세그먼트
  * @param infos 항목별 목록 정보
- * @return 지울 기존 항목 번호, 또는 [FailureReason.KindConflict]
+ * @return 지울 기존 항목 번호, 또는 [FailureReason.KindConflict]·[FailureReason.ArchiveFolderEntriesCollide]
  */
 private fun overwrittenEntriesOf(
     selected: Set<Int>,
@@ -101,7 +102,8 @@ private fun overwrittenEntriesOf(
         val target = newSegments.getValue(i)
         for (j in existingAt[target].orEmpty()) {
             if (infos[i].isFolder != infos[j].isFolder) return kindConflictAt(target)
-            if (!infos[i].isFolder) removed += j
+            if (infos[i].isFolder) return IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide(target.joinToString("/")))
+            removed += j
         }
         if (!infos[i].isFolder && target in existingFolders) return kindConflictAt(target)
         properPrefixesOf(target).firstOrNull { it in existingFiles }?.let { return kindConflictAt(it) }

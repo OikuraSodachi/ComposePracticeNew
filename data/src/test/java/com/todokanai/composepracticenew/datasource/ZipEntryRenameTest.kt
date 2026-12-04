@@ -77,6 +77,24 @@ class ZipEntryRenameTest {
     }
 
     @Test
+    fun `한쪽 폴더에만 폴더 항목이 있으면 합친다`() {
+        val selectedHeader = planned(entries("x/", "x/1.txt", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val existingHeader = planned(entries("x/1.txt", "y/", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(mapOf("x/" to "y/", "x/1.txt" to "y/1.txt"), selectedHeader.renames)
+        assertEquals(mapOf("x/1.txt" to "y/1.txt"), existingHeader.renames)
+    }
+
+    @Test
+    fun `두 폴더 모두 폴더 항목이 있으면 합치지 않고 실패한다`() {
+        val top = planOf(entries("x/", "x/1.txt", "y/", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val nested = planOf(entries("x/sub/", "x/sub/1.txt", "y/sub/", "y/sub/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide("y")), top)
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide("y/sub")), nested)
+    }
+
+    @Test
     fun `파일과 폴더가 같은 자리에 놓이게 되면 실패한다`() {
         val fileOverFolder = planOf(entries("a.txt", "b/c.txt"), emptyList(), ArchiveEntryKey.Item(0), "b", overwrite = true)
         val mergedFileOverFolder = planOf(entries("x/c", "y/c/d.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)

@@ -97,6 +97,12 @@ sealed interface FailureReason {
     data class ArchiveEntriesNotIsolable(val name: String) : FailureReason
 
     /**
+     * 합칠 두 폴더가 모두 폴더 항목을 담고 있어, 합치면 같은 이름의 폴더 항목이 둘 남는다. 압축 파일을 바꾸지 않았다.
+     * @param folderPath 폴더 항목이 겹치는 폴더의 경로('/' 구분)
+     */
+    data class ArchiveFolderEntriesCollide(val folderPath: String) : FailureReason
+
+    /**
      * 고친 뒤의 항목 경로가 압축 형식이 담을 수 있는 길이를 넘는다. 압축 파일을 바꾸지 않았다.
      * @param entryPath 길이를 넘는 항목 경로
      * @param limitBytes 압축 형식의 경로 길이 한도(UTF-8 바이트)
