@@ -199,6 +199,22 @@ class ZipEntryRenameTest {
         assertEquals(listOf(null, "x/ab.txt"), isolatedResultOf(listOf(remove("x/a"), rename("x/a" to "y/a")), infos))
     }
 
+    @Test
+    fun `미리 계산은 zip4j처럼 구분자를 바꾼 이름으로 찾은 항목이 폴더면 새 이름에 구분자를 붙이고 원래 키로 고른다`() {
+        val infos = listOf(info("x\\", ArchiveEntryKind.FOLDER), info("x/a"))
+
+        assertEquals(listOf("x\\", "y/a"), isolatedResultOf(listOf(rename("x/" to "y")), infos))
+    }
+
+    @Test
+    fun `미리 계산은 zip4j처럼 이름이 같은 항목이 여럿이면 첫 항목의 종류로 새 이름에 구분자를 붙일지 정한다`() {
+        val fileFirst = listOf(info("d", ArchiveEntryKind.FILE), info("d", ArchiveEntryKind.FOLDER))
+        val folderFirst = fileFirst.reversed()
+
+        assertEquals(listOf("e", "e"), isolatedResultOf(listOf(rename("d" to "e")), fileFirst))
+        assertEquals(listOf("e/", "e/"), isolatedResultOf(listOf(rename("d" to "e")), folderFirst))
+    }
+
     /** 지우기 단계. */
     private fun remove(vararg names: String) = ZipEditStep.Remove(names.toList())
 
@@ -215,8 +231,10 @@ class ZipEntryRenameTest {
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(info(it), isUtf8Name = true) }
 
     /** [path]의 목록 정보. '/'로 끝나면 폴더다. */
-    private fun info(path: String) =
-        ArchiveEntryInfo(path, if (path.endsWith('/')) ArchiveEntryKind.FOLDER else ArchiveEntryKind.FILE, size = 1, lastModifiedMillis = 0, isEncrypted = false)
+    private fun info(path: String) = info(path, if (path.endsWith('/')) ArchiveEntryKind.FOLDER else ArchiveEntryKind.FILE)
+
+    /** 종류가 [kind]인 [path]의 목록 정보. */
+    private fun info(path: String, kind: ArchiveEntryKind) = ArchiveEntryInfo(path, kind, size = 1, lastModifiedMillis = 0, isEncrypted = false)
 
     /** 계획을 정한다. */
     private fun planOf(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false) =
