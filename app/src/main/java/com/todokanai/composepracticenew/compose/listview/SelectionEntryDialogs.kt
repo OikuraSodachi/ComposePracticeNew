@@ -1,12 +1,10 @@
 package com.todokanai.composepracticenew.compose.listview
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.key
 import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
-import com.todokanai.composepracticenew.compose.dialog.RenameConflictDialog
-import com.todokanai.composepracticenew.compose.dialog.RenameDialog
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.PendingRename
+import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 /**
@@ -27,31 +25,20 @@ fun SelectionEntryDialogs(
     selectedList: List<FileHolderItem>,
     entryActions: EntryActionDialogs,
     onSubmitSelection: () -> SubmittedSelection?,
-    rename: RenameActions,
+    rename: RenameActions<FileHolderItem, SubmittedItem>,
     pendingRename: PendingRename?,
     onDelete: (SubmittedSelection) -> Unit,
 ) {
-    // openId를 키로 — 연 회차마다 입력 상태(rememberSaveable)를 분리해, 화면 이동·프로세스 종료 때 저장된 이전 입력값이
-    // 새로 연 다이얼로그에 복원되지 않게 한다. 회전 시에는 openId가 그대로라 입력값이 유지된다
-    key(openId) {
-        // 대상은 선택에서만 구한다(#369) — 열림 플래그와 따로 두면 선택이 하나가 아니게 됐을 때 대상 없이 열린다
-        selectedList.singleOrNull()?.takeIf { entryActions.renameDialog }?.let { target ->
-            RenameDialog(
-                currentName = target.name,
-                isDirectory = target.isDirectory,
-                onConfirm = { name -> rename.onSubmitItem()?.let { rename.onRename(it, name) } },
-                onDismiss = entryActions::dismissRename,
-                validate = { name -> rename.validate(target, name) }
-            )
-        }
-    }
-    pendingRename?.let { pending ->
-        RenameConflictDialog(
-            pending = pending,
-            onConfirm = rename.onConfirmOverwrite,
-            onDismiss = rename.onCancelOverwrite
-        )
-    }
+    SelectionRenameDialogs(
+        openId = openId,
+        selectedList = selectedList,
+        isOpen = entryActions.renameDialog,
+        onDismiss = entryActions::dismissRename,
+        nameOf = { it.name },
+        isDirectoryOf = { it.isDirectory },
+        rename = rename,
+        pendingRename = pendingRename,
+    )
     if (entryActions.deleteDialog) {
         DeleteDialog(
             onConfirm = { onSubmitSelection()?.let(onDelete) },

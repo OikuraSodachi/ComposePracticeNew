@@ -61,7 +61,7 @@ class EntryNamingStateHolder(
      */
     fun requestRename(item: FileHolderItem, name: String, execute: (overwrite: Boolean) -> Unit) {
         val conflict = renameConflictOf(item, name) ?: return
-        renameGate.request(item, name, conflict, renameOverwriteOf(item.isDirectory), execute)
+        renameGate.request(name, conflict, renameOverwriteOf(item.isDirectory), execute)
     }
 
     /** 확인을 기다리는 이름 변경을 [requestRename]에 넘긴 실행 함수에 덮어쓰기(true)로 넘겨 실행한다. */

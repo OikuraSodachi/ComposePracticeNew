@@ -359,7 +359,7 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
     // State 객체만 보관 — 내용 보기 상태가 바뀔 때마다 이 destination 전체가 리컴포지션되지 않도록
     val archiveState = viewModel.uiState.collectAsStateWithLifecycle()
     // archiveState를 추적하되 지금 항목을 넣을 수 있는지가 바뀔 때만 리컴포지션한다
-    val canAdd by remember(archiveState) { derivedStateOf { archiveState.value.canAdd } }
+    val canAdd by remember(archiveState) { derivedStateOf { archiveState.value.canModify } }
     // 키 없음 — destination이 살아 있는 동안 하나만 둔다. 고르는 화면이 보이는 동안 화면에서 빠진 내용 보기의 저장 상태(스크롤 위치)를 남겨 두려고 쓴다
     val saveableStateHolder = rememberSaveableStateHolder()
 

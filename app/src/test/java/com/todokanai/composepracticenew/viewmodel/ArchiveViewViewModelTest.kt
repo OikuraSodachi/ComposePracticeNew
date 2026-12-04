@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import com.todokanai.composepracticenew.ExactNameMatching
 import com.todokanai.composepracticenew.InMemorySortPreference
 import com.todokanai.composepracticenew.TEST_LISTING
 import com.todokanai.composepracticenew.FakeNavigator
@@ -8,6 +9,7 @@ import com.todokanai.composepracticenew.GrantedProtection
 import com.todokanai.composepracticenew.NoOpFailureRecorder
 import com.todokanai.composepracticenew.NoOpNotifier
 import com.todokanai.composepracticenew.RecordingArchiveAddRepository
+import com.todokanai.composepracticenew.RecordingArchiveEditRepository
 import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.RecordingProgressReporter
 import com.todokanai.composepracticenew.UnexpectedQuestions
@@ -15,10 +17,13 @@ import com.todokanai.composepracticenew.ViewableArchives
 import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
+import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
@@ -26,6 +31,8 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
+import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
+import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveViewUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
@@ -59,12 +66,18 @@ class ArchiveViewViewModelTest {
     private val archives = ViewableArchives()
     /** 정렬 설정. */
     private val sortPreference = InMemorySortPreference()
-    /** 압축 파일에 추가 저장소. `/s/a.zip`만 넣을 수 있다. */
-    private val archiveAdds = RecordingArchiveAddRepository(setOf("/s/a.zip"))
+    /** 압축 파일에 추가 저장소. */
+    private val archiveAdds = RecordingArchiveAddRepository()
+    /** 압축 파일 안 항목 고치기 저장소. `/s/a.zip`만 바꿀 수 있다. */
+    private val archiveEdits = RecordingArchiveEditRepository(setOf("/s/a.zip"))
     /** 작업 실행 스코프. 작업이 그 자리에서 끝나도록 Unconfined로 둔다. */
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
     /** 추가 뒤 다시 조회하는 로컬 탐색. */
     private val localNav = FakeNavigator()
+    /** 실행 전 거부 알림. */
+    private val notices = RecordingOperationNotices()
+    /** 작업 실행기. */
+    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
 
     /** 루트에 파일 둘(b, a)과 폴더 하나(dir — 안에 in.txt)를 둔 트리. */
     private val tree = ArchiveFolder(listOf(
@@ -290,9 +303,9 @@ class ArchiveViewViewModelTest {
         val loaded = viewModel()
         val other = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
 
-        assertFalse(await(failed) { it.content is ArchiveViewContent.Failed }.canAdd)
-        assertTrue(await(loaded) { it.content is ArchiveViewContent.Loaded }.canAdd)
-        assertFalse(await(other) { it.content is ArchiveViewContent.Loaded }.canAdd)
+        assertFalse(await(failed) { it.content is ArchiveViewContent.Failed }.canModify)
+        assertTrue(await(loaded) { it.content is ArchiveViewContent.Loaded }.canModify)
+        assertFalse(await(other) { it.content is ArchiveViewContent.Loaded }.canModify)
     }
 
     @Test
@@ -333,6 +346,76 @@ class ArchiveViewViewModelTest {
     }
 
     @Test
+    fun `하나만 고른 항목을 이름 변경 대상으로 꺼내며 선택을 비운다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows.first { it.name == "a.txt" })
+
+        val target = viewModel.submitRename()
+
+        assertEquals(ArchiveEntryTarget("/s/a.zip", TEST_LISTING, emptyList(), ArchiveEntryKey.Item(2)), target)
+        assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
+    }
+
+    @Test
+    fun `둘 이상 골랐거나 바꿀 수 없는 압축 파일이면 이름 변경 대상을 꺼내지 않고 선택을 그대로 둔다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows[0])
+        viewModel.replaceSelection(rows.take(2))
+        val other = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
+        other.startMultiSelect(loadedRows(other).first())
+
+        assertNull(viewModel.submitRename())
+        assertNull(other.submitRename())
+        assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+        assertTrue(other.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+    }
+
+    @Test
+    fun `같은 이름이 없으면 덮어쓰지 않고 바로 바꾸고 끝나면 목록과 로컬 목록을 다시 읽는다`() {
+        val viewModel = viewModel()
+        val target = renameTargetOf(viewModel, "a.txt")
+
+        viewModel.rename(target, "c.txt")
+
+        assertEquals(listOf(Triple(target, "c.txt", false)), archiveEdits.renames)
+        assertEquals(2, archives.reads.size)
+        assertEquals(1, localNav.refreshCount)
+    }
+
+    @Test
+    fun `같은 종류의 같은 이름이 있으면 확인을 기다렸다가 확인하면 덮어쓰기로 바꾼다`() {
+        val viewModel = viewModel()
+        val target = renameTargetOf(viewModel, "a.txt")
+
+        viewModel.rename(target, "b.txt")
+
+        assertEquals(RenameOverwrite.REPLACE_FILE, viewModel.pendingRename.value?.overwrite)
+        assertTrue(archiveEdits.renames.isEmpty())
+        viewModel.confirmRename()
+        assertEquals(listOf(Triple(target, "b.txt", true)), archiveEdits.renames)
+        assertNull(viewModel.pendingRename.value)
+    }
+
+    @Test
+    fun `종류가 다른 같은 이름은 입력 오류로 보이고 같은 종류는 오류가 아니다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        val file = rows.first { it.name == "a.txt" }
+
+        assertEquals(setOf(FileNameError.EXISTS_AS_OTHER_TYPE), viewModel.validateRename(file, "dir"))
+        assertEquals(emptySet<FileNameError>(), viewModel.validateRename(file, "b.txt"))
+        assertEquals(setOf(FileNameError.CONTAINS_PATH_SEPARATOR), viewModel.validateRename(file, "x/y"))
+    }
+
+    /** [name] 행 하나를 골라 이름 변경 대상으로 꺼낸다. */
+    private fun renameTargetOf(viewModel: ArchiveViewViewModel, name: String): ArchiveEntryTarget {
+        viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == name })
+        return checkNotNull(viewModel.submitRename())
+    }
+
+    @Test
     fun `프로세스가 다시 시작된 뒤 저장한 폴더가 없으면 루트로 돌아간다`() {
         val viewModel = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/a.zip", "folderNames" to arrayListOf("gone"))))
 
@@ -342,13 +425,10 @@ class ArchiveViewViewModelTest {
 
     /** `/s/a.zip`을 보는 ViewModel을 만든다. */
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/a.zip"))) =
-        ArchiveViewViewModel(handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), archiveAddUseCase(), FileNavigatorUseCase(localNav, localNav))
-
-    /** 이 테스트의 가짜 저장소로 압축 파일에 추가 UseCase를 만든다. */
-    private fun archiveAddUseCase(): ArchiveAddUseCase {
-        val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), RecordingOperationNotices(), GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
-        return ArchiveAddUseCase(orchestrator, archiveAdds)
-    }
+        ArchiveViewViewModel(
+            handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), ArchiveAddUseCase(orchestrator, archiveAdds),
+            ArchiveEditUseCase(orchestrator, notices, archiveEdits), ConflictCheckUseCase(notices, ExactNameMatching), FileNavigatorUseCase(localNav, localNav)
+        )
 
     /** 고르는 화면에서 [paths]를 고른 다중 선택 상태를 만든다. */
     private fun pickingSelection(vararg paths: String) = SelectionStateHolder<Nothing, Nothing>().apply {

@@ -9,7 +9,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.ConfirmCancelDialog
 import com.todokanai.composepracticenew.model.RenameOverwrite
-import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.PendingRename
 
 /**
@@ -64,7 +63,6 @@ private fun renameConflictMessage(pending: PendingRename): String = when (pendin
 private fun RenameConflictDialogPreview() {
     RenameConflictDialog(
         pending = PendingRename(
-            target = FileHolderItem(path = "/a", isDirectory = true, name = "a", size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L),
             newName = "b",
             overwrite = RenameOverwrite.MERGE_FOLDER
         ),

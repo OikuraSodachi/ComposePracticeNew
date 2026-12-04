@@ -15,13 +15,6 @@ class ArchiveAddUseCase(
 ) {
 
     /**
-     * [archivePath]의 압축 파일에 항목을 추가할 수 있는 형식인지 판정한다. 내용 보기가 추가 버튼을 보일지 정하는 데 쓴다.
-     * @param archivePath 압축 파일 경로
-     * @return 추가할 수 있는 형식의 이름이면 true
-     */
-    fun canAddTo(archivePath: String): Boolean = repository.canAddTo(archivePath)
-
-    /**
      * [sources]를 [archivePath] 압축 파일 안의 [folderNames] 폴더에 넣는다. 같은 이름의 항목과 암호화된 압축 파일의 비밀번호는 실행 중에 묻는다([ArchiveAddRepository.addFiles]).
      * @param sources 넣을 로컬 파일·폴더 경로. 비어 있지 않아야 한다
      * @param archivePath 항목을 넣을 압축 파일 경로

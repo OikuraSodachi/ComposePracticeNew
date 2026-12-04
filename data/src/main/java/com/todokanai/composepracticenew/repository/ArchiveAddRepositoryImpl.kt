@@ -13,8 +13,6 @@ class ArchiveAddRepositoryImpl @Inject constructor(
     private val zipAppend: ZipArchiveAppend
 ) : ArchiveAddRepository {
 
-    override fun canAddTo(archivePath: String): Boolean = zipAppend.canAddTo(archivePath)
-
     override suspend fun addFiles(
         sources: Set<String>,
         archivePath: String,
