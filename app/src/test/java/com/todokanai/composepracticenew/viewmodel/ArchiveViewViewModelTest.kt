@@ -278,15 +278,15 @@ class ArchiveViewViewModelTest {
         }
         val viewModel = viewModel()
 
-        val request = viewModel.passwordRequest.value!!
+        val request = viewModel.password.request.value!!
         assertEquals("a.zip", request.archiveName)
         assertEquals(ArchivePasswordPrompt.FIRST, request.prompt)
 
-        viewModel.answerPassword(request.id, "secret")
+        viewModel.password.answer(request.id, "secret")
 
         assertEquals(3, loadedRows(viewModel).size)
         assertEquals("secret", received)
-        assertNull(viewModel.passwordRequest.value)
+        assertNull(viewModel.password.request.value)
     }
 
     @Test
@@ -297,10 +297,10 @@ class ArchiveViewViewModelTest {
         }
         val viewModel = viewModel()
 
-        viewModel.cancelPassword(viewModel.passwordRequest.value!!.id)
+        viewModel.password.cancel(viewModel.password.request.value!!.id)
 
-        assertEquals(Unit, viewModel.closeRequest.value)
-        assertNull(viewModel.passwordRequest.value)
+        assertEquals(Unit, viewModel.password.closeRequest.value)
+        assertNull(viewModel.password.request.value)
         assertEquals(ArchiveViewContent.Loading, viewModel.uiState.value.content)
     }
 
@@ -328,7 +328,7 @@ class ArchiveViewViewModelTest {
         loadedRows(viewModel)
         val selection = pickingSelection("/local/x.txt", "/local/y.txt")
 
-        viewModel.addPicked { selection.submit()?.let { PickedEntries(it, listOf("dir")) } }
+        viewModel.edit.addPicked { selection.submit()?.let { PickedEntries(it, listOf("dir")) } }
 
         assertEquals(listOf(Triple(setOf("/local/x.txt", "/local/y.txt"), "/s/a.zip", listOf("dir"))), archiveAdds.calls)
         assertEquals(SelectionState.Default, selection.state.value)
@@ -343,7 +343,7 @@ class ArchiveViewViewModelTest {
         loadedRows(viewModel)
         val selection = pickingSelection("/local/x.txt")
 
-        viewModel.addPicked { selection.submit()?.let { PickedEntries(it, emptyList()) } }
+        viewModel.edit.addPicked { selection.submit()?.let { PickedEntries(it, emptyList()) } }
 
         assertEquals(emptyList<Any>(), archiveAdds.calls)
         assertTrue(selection.state.value is SelectionState.MultiSelect)
@@ -366,14 +366,14 @@ class ArchiveViewViewModelTest {
         viewModel.startMultiSelect(rows.first { it.name == "dir" })
         viewModel.onRowClick(rows.first { it.name == "a.txt" })
 
-        viewModel.showInfo()
+        viewModel.info.show()
 
         // 크기 합 계산은 주입한 테스트 디스패처에서 바로 끝나므로, 크기가 채워진 상태를 고르는 데만 쓴다
-        val summary = runBlocking { withTimeout(5_000) { viewModel.infoSummary.first { it?.size !is SizeInfo.Loading } } }
+        val summary = runBlocking { withTimeout(5_000) { viewModel.info.summary.first { it?.size !is SizeInfo.Loading } } }
         assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Exact(readableFileSize_td(2))), summary)
         assertEquals(listOf("dir", "a.txt"), selectedNames(viewModel))
-        viewModel.dismissInfo()
-        assertNull(viewModel.infoSummary.value)
+        viewModel.info.dismiss()
+        assertNull(viewModel.info.summary.value)
     }
 
     @Test
@@ -382,9 +382,9 @@ class ArchiveViewViewModelTest {
         viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
         viewModel.replaceSelection(emptyList())
 
-        viewModel.showInfo()
+        viewModel.info.show()
 
-        val summary = runBlocking { withTimeout(5_000) { viewModel.infoSummary.first { it?.size !is SizeInfo.Loading } } }
+        val summary = runBlocking { withTimeout(5_000) { viewModel.info.summary.first { it?.size !is SizeInfo.Loading } } }
         assertEquals(SelectionSummary.Multiple(count = 0, size = SizeInfo.Exact(readableFileSize_td(0))), summary)
     }
 
@@ -395,9 +395,9 @@ class ArchiveViewViewModelTest {
         await(viewModel) { it.content is ArchiveViewContent.Failed }
         viewModel.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)))
 
-        viewModel.showInfo()
+        viewModel.info.show()
 
-        assertNull(viewModel.infoSummary.value)
+        assertNull(viewModel.info.summary.value)
     }
 
     @Test
@@ -405,9 +405,9 @@ class ArchiveViewViewModelTest {
         val viewModel = viewModel()
         loadedRows(viewModel)
 
-        viewModel.showInfo()
+        viewModel.info.show()
 
-        assertNull(viewModel.infoSummary.value)
+        assertNull(viewModel.info.summary.value)
     }
 
     @Test
@@ -416,7 +416,7 @@ class ArchiveViewViewModelTest {
         val rows = loadedRows(viewModel)
         viewModel.startMultiSelect(rows.first { it.name == "a.txt" })
 
-        val target = viewModel.submitRename()
+        val target = viewModel.edit.submitRename()
 
         assertEquals(ArchiveEntryTarget("/s/a.zip", TEST_LISTING, emptyList(), ArchiveEntryKey.Item(2)), target)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
@@ -431,8 +431,8 @@ class ArchiveViewViewModelTest {
         val other = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
         other.startMultiSelect(loadedRows(other).first())
 
-        assertNull(viewModel.submitRename())
-        assertNull(other.submitRename())
+        assertNull(viewModel.edit.submitRename())
+        assertNull(other.edit.submitRename())
         assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
         assertTrue(other.uiState.value.selection is ArchiveViewSelection.MultiSelect)
     }
@@ -442,7 +442,7 @@ class ArchiveViewViewModelTest {
         val viewModel = viewModel()
         val target = renameTargetOf(viewModel, "a.txt")
 
-        viewModel.rename(target, "c.txt")
+        viewModel.edit.rename(target, "c.txt")
 
         assertEquals(listOf(Triple(target, "c.txt", false)), archiveEdits.renames)
         assertEquals(2, archives.reads.size)
@@ -454,13 +454,13 @@ class ArchiveViewViewModelTest {
         val viewModel = viewModel()
         val target = renameTargetOf(viewModel, "a.txt")
 
-        viewModel.rename(target, "b.txt")
+        viewModel.edit.rename(target, "b.txt")
 
-        assertEquals(RenameOverwrite.REPLACE_FILE, viewModel.pendingRename.value?.overwrite)
+        assertEquals(RenameOverwrite.REPLACE_FILE, viewModel.edit.pendingRename.value?.overwrite)
         assertTrue(archiveEdits.renames.isEmpty())
-        viewModel.confirmRename()
+        viewModel.edit.confirmRename()
         assertEquals(listOf(Triple(target, "b.txt", true)), archiveEdits.renames)
-        assertNull(viewModel.pendingRename.value)
+        assertNull(viewModel.edit.pendingRename.value)
     }
 
     @Test
@@ -469,15 +469,15 @@ class ArchiveViewViewModelTest {
         val rows = loadedRows(viewModel)
         val file = rows.first { it.name == "a.txt" }
 
-        assertEquals(setOf(FileNameError.EXISTS_AS_OTHER_TYPE), viewModel.validateRename(file, "dir"))
-        assertEquals(emptySet<FileNameError>(), viewModel.validateRename(file, "b.txt"))
-        assertEquals(setOf(FileNameError.CONTAINS_PATH_SEPARATOR), viewModel.validateRename(file, "x/y"))
+        assertEquals(setOf(FileNameError.EXISTS_AS_OTHER_TYPE), viewModel.edit.validateRename(file, "dir"))
+        assertEquals(emptySet<FileNameError>(), viewModel.edit.validateRename(file, "b.txt"))
+        assertEquals(setOf(FileNameError.CONTAINS_PATH_SEPARATOR), viewModel.edit.validateRename(file, "x/y"))
     }
 
     /** [name] 행 하나를 골라 이름 변경 대상으로 꺼낸다. */
     private fun renameTargetOf(viewModel: ArchiveViewViewModel, name: String): ArchiveEntryTarget {
         viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == name })
-        return checkNotNull(viewModel.submitRename())
+        return checkNotNull(viewModel.edit.submitRename())
     }
 
     @Test
