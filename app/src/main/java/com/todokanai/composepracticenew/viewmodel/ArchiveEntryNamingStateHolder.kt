@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 압축 파일 내용 보기의 이름 변경 흐름(새 이름 검증 → 같은 이름 판정 → 겹치지 않으면 실행 / 같은 종류가 겹치면 덮어쓰기 확인 후 실행)을 맡는다.
- * 판정은 내용 보기가 읽은 폴더로 한다([ConflictCheckUseCase.findArchiveRenameConflict]). ViewModel이 구성으로 보유한다.
+ * 판정은 내용 보기가 읽은 폴더로 한다([ConflictCheckUseCase.findArchiveRenameConflict]). [ArchiveEditStateHolder]가 구성으로 보유한다.
  * @param editUseCase 새 이름의 규칙과 덮어쓰기의 결과를 정하는 ArchiveEditUseCase
  * @param conflictCheckUseCase 같은 폴더의 기존 항목과 겹치는 방식을 판정하는 ConflictCheckUseCase
  */

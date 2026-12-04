@@ -7,7 +7,7 @@
 - 파일 이동, 복사, 삭제, rename
 - 원격 스토리지에서 파일 다운로드 / 업로드
 - (로컬 한정) 파일 압축, 압축 해제 — 지원 형식은 `ArchiveFormat`(압축)·`LocalArchiveExtraction`(압축 해제) KDoc
-- (로컬 한정) 압축 파일 내용 보기 — 압축 파일을 누르면 풀지 않고 안의 항목을 폴더처럼 탐색(고른 항목만 풀기, 압축 파일에 추가 — 범위는 `ArchiveViewViewModel`·`ArchiveEntryCopyRepository`·`ZipArchiveAppend` KDoc)
+- (로컬 한정) 압축 파일 내용 보기 — 압축 파일을 누르면 풀지 않고 안의 항목을 폴더처럼 탐색(고른 항목만 풀기, 압축 파일에 추가 — 범위는 `ArchiveViewViewModel`·`ArchiveEditStateHolder`·`ArchiveEntryCopyRepository`·`ZipArchiveAppend` KDoc)
 - 진행 표시가 있는 작업은 취소 가능
 
 ### IO 작업 scope
