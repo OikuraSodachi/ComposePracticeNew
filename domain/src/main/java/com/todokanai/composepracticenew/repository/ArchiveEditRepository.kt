@@ -20,8 +20,7 @@ interface ArchiveEditRepository {
      * @param overwrite 같은 이름의 항목이 있을 때 덮어쓰거나 합치는지
      * @param onProgress 진행 상태를 수신하는 콜백
      * @return 결과. 이름이 같으면 압축 파일을 다시 쓰지 않고 성공한다. [overwrite]가 아닌데 같은 이름이 있으면 [com.todokanai.composepracticenew.model.FailureReason.NameTaken],
-     * 파일과 폴더가 같은 자리에 놓이게 되면 [com.todokanai.composepracticenew.model.FailureReason.KindConflict],
-     * 합칠 두 폴더(아래 폴더 포함)가 모두 폴더 항목을 담고 있으면 [com.todokanai.composepracticenew.model.FailureReason.ArchiveFolderEntriesCollide],
+     * 파일과 폴더가 같은 자리에 놓이게 되면 [com.todokanai.composepracticenew.model.FailureReason.KindConflict], 덮어쓰기·합치기에 링크가 끼면 [com.todokanai.composepracticenew.model.FailureReason.UnsupportedLink],
      * 고른 항목만 고칠 수 없으면 [com.todokanai.composepracticenew.model.FailureReason.ArchiveEntriesNotIsolable]로 압축 파일을 바꾸지 않고 실패한다
      */
     suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>

@@ -14,29 +14,28 @@ class ZipEntryRenameTest {
     fun `안쪽 폴더의 파일은 그 이름 자리만 바꾼다`() {
         val plan = planned(entries("dir/", "dir/a.txt", "dir/b.txt"), listOf("dir"), ArchiveEntryKey.Item(1), "c.txt")
 
-        assertEquals(emptyList<String>(), plan.removals)
-        assertEquals(mapOf("dir/a.txt" to "dir/c.txt"), plan.renames)
+        assertEquals(listOf(rename("dir/a.txt" to "dir/c.txt")), plan.steps)
     }
 
     @Test
     fun `폴더 항목이 없는 폴더는 아래 항목마다 앞부분을 바꾼다`() {
         val plan = planned(entries("dir/x.txt", "dir/sub/y.txt", "other.txt"), emptyList(), ArchiveEntryKey.Folder("dir"), "new")
 
-        assertEquals(mapOf("dir/x.txt" to "new/x.txt", "dir/sub/y.txt" to "new/sub/y.txt"), plan.renames)
+        assertEquals(listOf(rename("dir/x.txt" to "new/x.txt", "dir/sub/y.txt" to "new/sub/y.txt")), plan.steps)
     }
 
     @Test
     fun `폴더 항목이 있는 폴더는 폴더 항목과 아래 항목을 함께 바꾼다`() {
         val plan = planned(entries("dir/", "dir/x.txt"), emptyList(), ArchiveEntryKey.Folder("dir"), "new")
 
-        assertEquals(mapOf("dir/" to "new/", "dir/x.txt" to "new/x.txt"), plan.renames)
+        assertEquals(listOf(rename("dir/" to "new/", "dir/x.txt" to "new/x.txt")), plan.steps)
     }
 
     @Test
     fun `원래 이름의 빈 자리와 점은 그대로 두고 이름 자리만 바꾼다`() {
         val plan = planned(entries("./dir//a.txt"), listOf("dir"), ArchiveEntryKey.Item(0), "b.txt")
 
-        assertEquals(mapOf("./dir//a.txt" to "./dir//b.txt"), plan.renames)
+        assertEquals(listOf(rename("./dir//a.txt" to "./dir//b.txt")), plan.steps)
     }
 
     @Test
@@ -64,16 +63,14 @@ class ZipEntryRenameTest {
 
         assertEquals(IoResult.ItemFailed(FailureReason.NameTaken("b.txt")), planOf(entries, emptyList(), ArchiveEntryKey.Item(0), "b.txt"))
         val plan = planned(entries, emptyList(), ArchiveEntryKey.Item(0), "b.txt", overwrite = true)
-        assertEquals(listOf("b.txt"), plan.removals)
-        assertEquals(mapOf("a.txt" to "b.txt"), plan.renames)
+        assertEquals(listOf(remove("b.txt"), rename("a.txt" to "b.txt")), plan.steps)
     }
 
     @Test
     fun `같은 이름의 폴더로 합치면 겹치는 파일만 지우고 나머지는 둔다`() {
         val plan = planned(entries("x/1.txt", "x/2.txt", "y/1.txt", "y/3.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
 
-        assertEquals(listOf("y/1.txt"), plan.removals)
-        assertEquals(mapOf("x/1.txt" to "y/1.txt", "x/2.txt" to "y/2.txt"), plan.renames)
+        assertEquals(listOf(remove("y/1.txt"), rename("x/1.txt" to "y/1.txt", "x/2.txt" to "y/2.txt")), plan.steps)
     }
 
     @Test
@@ -81,17 +78,52 @@ class ZipEntryRenameTest {
         val selectedHeader = planned(entries("x/", "x/1.txt", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
         val existingHeader = planned(entries("x/1.txt", "y/", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
 
-        assertEquals(mapOf("x/" to "y/", "x/1.txt" to "y/1.txt"), selectedHeader.renames)
-        assertEquals(mapOf("x/1.txt" to "y/1.txt"), existingHeader.renames)
+        assertEquals(listOf(rename("x/" to "y/", "x/1.txt" to "y/1.txt")), selectedHeader.steps)
+        assertEquals(listOf(rename("x/1.txt" to "y/1.txt")), existingHeader.steps)
     }
 
     @Test
-    fun `두 폴더 모두 폴더 항목이 있으면 합치지 않고 실패한다`() {
-        val top = planOf(entries("x/", "x/1.txt", "y/", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
-        val nested = planOf(entries("x/sub/", "x/sub/1.txt", "y/sub/", "y/sub/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+    fun `두 폴더 모두 폴더 항목이 있으면 아래 항목을 옮긴 뒤 고른 쪽 폴더 항목을 지운다`() {
+        val top = planned(entries("x/", "x/1.txt", "y/", "y/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val nested = planned(entries("x/sub/", "x/sub/1.txt", "y/sub/", "y/sub/2.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide("y")), top)
-        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide("y/sub")), nested)
+        assertEquals(listOf(rename("x/1.txt" to "y/1.txt"), remove("x/")), top.steps)
+        assertEquals(listOf(rename("x/sub/1.txt" to "y/sub/1.txt"), remove("x/sub/")), nested.steps)
+    }
+
+    @Test
+    fun `겹치는 폴더 항목 위의 고른 폴더 항목은 그 아래를 다 처리한 뒤 이름을 바꾼다`() {
+        val plan = planned(entries("x/", "x/sub/", "x/sub/1.txt", "x/sub/deep/", "y/sub/"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(
+            listOf(rename("x/sub/1.txt" to "y/sub/1.txt", "x/sub/deep/" to "y/sub/deep/"), remove("x/sub/"), rename("x/" to "y/")),
+            plan.steps
+        )
+    }
+
+    @Test
+    fun `고른 쪽 폴더 항목을 지우면 고르지 않은 항목도 지워지는 이름이면 실패한다`() {
+        val result = planOf(entries("x/", "x/1.txt", "y/", "x/../z.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(ARCHIVE)), result)
+    }
+
+    @Test
+    fun `덮어쓰기나 합치기에 링크가 끼면 실패하고 겹치지 않으면 링크도 옮긴다`() {
+        val linkOverFile = planOf(listOf(link("l"), file("b")), emptyList(), ArchiveEntryKey.Item(0), "b", overwrite = true)
+        val linkInMergedFolder = planOf(listOf(file("x/1.txt"), link("x/l"), file("y/2.txt")), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val linkAlone = planned(listOf(link("l")), emptyList(), ArchiveEntryKey.Item(0), "m")
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("b")), linkOverFile)
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("y/l")), linkInMergedFolder)
+        assertEquals(listOf(rename("l" to "m")), linkAlone.steps)
+    }
+
+    @Test
+    fun `실패 자리는 새 이름부터의 경로로 알린다`() {
+        val result = planOf(entries("top/x/c", "top/y/c/d.txt"), listOf("top"), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.KindConflict("y/c")), result)
     }
 
     @Test
@@ -111,8 +143,8 @@ class ZipEntryRenameTest {
             IoResult.ItemFailed(FailureReason.ArchiveEntryNameEncodingUnsupported(ARCHIVE)),
             planOf(unflagged, emptyList(), ArchiveEntryKey.Item(0), "가.txt")
         )
-        assertEquals(mapOf("a.txt" to "b.txt"), planned(unflagged, emptyList(), ArchiveEntryKey.Item(0), "b.txt").renames)
-        assertEquals(mapOf("a.txt" to "가.txt"), planned(entries("a.txt"), emptyList(), ArchiveEntryKey.Item(0), "가.txt").renames)
+        assertEquals(listOf(rename("a.txt" to "b.txt")), planned(unflagged, emptyList(), ArchiveEntryKey.Item(0), "b.txt").steps)
+        assertEquals(listOf(rename("a.txt" to "가.txt")), planned(entries("a.txt"), emptyList(), ArchiveEntryKey.Item(0), "가.txt").steps)
     }
 
     @Test
@@ -123,6 +155,18 @@ class ZipEntryRenameTest {
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong("dir/$longName", ZIP_ENTRY_PATH_LIMIT_BYTES)), result)
     }
+
+    /** 지우기 단계. */
+    private fun remove(vararg names: String) = ZipEditStep.Remove(names.toList())
+
+    /** 이름 바꾸기 단계. */
+    private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
+
+    /** UTF-8로 표시한 파일 항목. */
+    private fun file(path: String) = ZipRenameEntry(info(path), isUtf8Name = true)
+
+    /** UTF-8로 표시한 링크 항목. */
+    private fun link(path: String) = ZipRenameEntry(ArchiveEntryInfo(path, ArchiveEntryKind.LINK, size = 1, lastModifiedMillis = 0, isEncrypted = false), isUtf8Name = true)
 
     /** [paths]를 UTF-8로 표시한 항목들로 만든다. '/'로 끝나면 폴더다. */
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(info(it), isUtf8Name = true) }

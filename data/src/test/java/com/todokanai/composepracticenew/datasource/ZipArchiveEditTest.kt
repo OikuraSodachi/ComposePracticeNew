@@ -63,14 +63,14 @@ class ZipArchiveEditTest {
     }
 
     @Test
-    fun `두 폴더 모두 폴더 항목이 있으면 압축 파일을 바꾸지 않고 실패한다`() {
-        val zip = zipOf("x/" to "", "x/1.txt" to "1", "y/" to "", "y/2.txt" to "2")
-        val before = zip.readBytes()
+    fun `두 폴더 모두 폴더 항목이 있어도 합치고 같은 이름의 폴더 항목을 하나만 남긴다`() {
+        val zip = zipOf("x/" to "", "x/1.txt" to "1", "x/sub/" to "", "x/sub/a.txt" to "A", "y/" to "", "y/2.txt" to "2", "y/sub/" to "")
 
         val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveFolderEntriesCollide("y")), result)
-        assertArrayEquals(before, zip.readBytes())
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("y/", "y/1.txt", "y/2.txt", "y/sub/", "y/sub/a.txt"), namesOf(zip).sorted())
+        assertEquals(mapOf("y/1.txt" to "1", "y/2.txt" to "2", "y/sub/a.txt" to "A"), contentsOf(zip))
     }
 
     @Test
@@ -122,6 +122,9 @@ class ZipArchiveEditTest {
                 entries.forEach { (name, content) -> zf.addStream(content.byteInputStream(), ZipParameters().apply { fileNameInZip = name }) }
             }
         }
+
+    /** [zip]의 모든 항목 이름(폴더 항목 포함). */
+    private fun namesOf(zip: File): List<String> = ZipFile(zip).use { zf -> zf.fileHeaders.map { it.fileName } }
 
     /** [zip]의 파일 항목 이름과 내용. */
     private fun contentsOf(zip: File, password: String? = null): Map<String, String> =

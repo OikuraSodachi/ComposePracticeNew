@@ -58,8 +58,12 @@ class ZipArchiveEdit @Inject constructor(
         if (plan.isEmpty) return IoResult.Done
         // zip4j의 지우기·이름 바꾸기는 각각 사본 옆에 새 파일을 다 쓴 뒤 사본과 바꾼다 — 사본과 그 새 파일이 함께 있는 동안이 가장 크다
         return rewrite.rewrite(archive, copies = 2, addedBytes = 0, addedFiles = 0, password = null, onProgress) { zf, _ ->
-            if (plan.removals.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.removals) }
-            unwrappingZipTask { zf.renameFiles(plan.renames) }
+            plan.steps.forEach { step ->
+                when (step) {
+                    is ZipEditStep.Remove -> unwrappingZipTask { zf.removeFiles(step.names) }
+                    is ZipEditStep.Rename -> unwrappingZipTask { zf.renameFiles(step.names) }
+                }
+            }
         }
     }
 }
