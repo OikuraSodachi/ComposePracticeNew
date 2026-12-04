@@ -19,7 +19,7 @@ class RenameConflictTest {
 
     private fun conflictOf(target: Entry, newName: String, matchKeyOf: (String) -> String = { it }, siblings: List<Entry> = this.siblings) =
         ConflictRules.renameConflict(
-            target.path, target.isDirectory, newName, siblings, matchKeyOf, Entry::path, Entry::name, Entry::isDirectory
+            target.isDirectory, newName, siblings, matchKeyOf, { it.path == target.path }, Entry::name, Entry::isDirectory
         )
 
     @Test

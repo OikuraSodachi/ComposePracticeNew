@@ -25,7 +25,7 @@ import com.todokanai.composepracticenew.compose.presets.dropdownmenu.MyDropdownM
 class BottomButtonAction(@StringRes val labelRes: Int, val onClick: () -> Unit)
 
 /**
- * 주어진 항목을 하단 버튼과 더보기 메뉴로 그린다. 어떤 항목을 언제 보일지는 호출부가 정한다.
+ * 주어진 항목을 하단 버튼과 더보기 메뉴로 그린다. 어떤 항목을 언제 보일지는 호출부가 정한다. 더보기 항목이 없으면 더보기 버튼을 그리지 않는다.
  * @param primaryActions 하단에 바로 보이는 버튼 항목
  * @param moreActions 더보기 메뉴의 항목
  */
@@ -53,22 +53,25 @@ fun BottomButtons(
                 Text(stringResource(action.labelRes))
             }
         }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .wrapContentSize()
-        ) {
-            // 키 없이 remember — 더보기 메뉴 열림 여부는 이 컴포지션 동안만 유지한다(구성 변경 시 닫힌다)
-            val expanded = remember { mutableStateOf(false) }
-            TextButton(
-                modifier = Modifier,
-                onClick = { expanded.value = !expanded.value }
+        // 더보기 항목이 없으면 버튼을 그리지 않는다 — 눌러도 빈 메뉴만 열린다
+        if (moreActions.isNotEmpty()) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .wrapContentSize()
             ) {
-                Text(strMore)
-                MyDropdownMenu(
-                    contents = dropdownContents,
-                    expanded = expanded
-                )
+                // 키 없이 remember — 더보기 메뉴 열림 여부는 이 컴포지션 동안만 유지한다(구성 변경 시 닫힌다)
+                val expanded = remember { mutableStateOf(false) }
+                TextButton(
+                    modifier = Modifier,
+                    onClick = { expanded.value = !expanded.value }
+                ) {
+                    Text(strMore)
+                    MyDropdownMenu(
+                        contents = dropdownContents,
+                        expanded = expanded
+                    )
+                }
             }
         }
     }

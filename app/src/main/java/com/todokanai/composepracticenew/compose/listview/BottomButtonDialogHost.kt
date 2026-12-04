@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.compose.dialog.InfoDialog
 import com.todokanai.composepracticenew.compose.dialog.CompressDialog
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.PendingRename
+import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 /**
@@ -28,7 +29,7 @@ fun BottomButtonDialogHost(
     info: SelectionInfoActions,
     onSubmitSelection: () -> SubmittedSelection?,
     compress: CompressActions,
-    rename: RenameActions,
+    rename: RenameActions<FileHolderItem, SubmittedItem>,
     pendingRename: PendingRename?,
     onDelete: (SubmittedSelection) -> Unit,
 ) {

@@ -33,31 +33,29 @@ internal object ConflictRules {
         names.groupBy(matchKeyOf).values.filter { it.size > 1 }
 
     /**
-     * [targetPath] 항목의 이름을 [newName]으로 바꿀 때 같은 폴더의 기존 항목과 어떻게 겹치는지 판정한다.
+     * 이름을 바꿀 항목([isTarget])의 이름을 [newName]으로 바꿀 때 같은 폴더의 기존 항목과 어떻게 겹치는지 판정한다.
      * 이름을 바꿀 항목 자신은 비교에서 제외하므로, 대소문자·정규형만 바꾸는 이름 변경은 충돌이 아니다.
      * 이름이 정확히 같은 항목은 어느 저장소에서든 같은 항목이므로 그 종류로 정한다. 비교 값만 같은 항목은 같은 항목일 수도 있을 뿐이므로,
      * 같은 종류가 있으면 덮어쓸 수 있어 확인 대상으로 보고, 다른 종류뿐이면 충돌로 보지 않는다 — 덮어쓰지 않는 실행은 그 저장소가 같은 항목으로 다루면 실패하고 아니면 성공한다.
-     * @param targetPath 이름을 바꿀 항목의 경로
      * @param targetIsDirectory 이름을 바꿀 항목이 폴더이면 true
      * @param newName 새 이름
      * @param siblings 이름을 바꿀 항목이 있는 폴더의 항목 목록(그 항목 자신 포함 가능)
      * @param matchKeyOf 이름의 비교 값을 구하는 함수(그 폴더 저장소의 규칙)
-     * @param pathOf 항목의 경로를 꺼내는 함수 — 이름을 바꿀 항목 자신을 가려내는 데 쓴다
+     * @param isTarget 이름을 바꿀 항목 자신인지 판별하는 함수
      * @param nameOf 항목의 이름을 꺼내는 함수
      * @param isDirectoryOf 항목이 폴더인지 판별하는 함수
      * @return 겹치는 항목이 없으면 [RenameConflict.NONE], 있으면 두 항목의 종류에 따른 처리 방식
      */
     fun <T> renameConflict(
-        targetPath: String,
         targetIsDirectory: Boolean,
         newName: String,
         siblings: List<T>,
         matchKeyOf: (String) -> String,
-        pathOf: (T) -> String,
+        isTarget: (T) -> Boolean,
         nameOf: (T) -> String,
         isDirectoryOf: (T) -> Boolean,
     ): RenameConflict {
-        val others = siblings.filter { pathOf(it) != targetPath }
+        val others = siblings.filterNot(isTarget)
         others.firstOrNull { nameOf(it) == newName }?.let { return conflictBetween(targetIsDirectory, isDirectoryOf(it)) }
         val newKey = matchKeyOf(newName)
         val hasSameTypeMatch = others.any { isDirectoryOf(it) == targetIsDirectory && matchKeyOf(nameOf(it)) == newKey }
