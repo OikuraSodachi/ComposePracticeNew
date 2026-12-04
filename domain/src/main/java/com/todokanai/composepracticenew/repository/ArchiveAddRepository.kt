@@ -19,7 +19,7 @@ interface ArchiveAddRepository {
      * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
      * @param askPassword 암호화된 압축 파일의 비밀번호를 묻는 통로
      * @param onProgress 진행 상태를 수신하는 콜백
-     * @return 결과. 추가할 수 없는 압축 파일([ArchiveEditRepository.canModify]가 아닌 형식, 분할 압축)이거나 [sources]에 그 압축 파일 자신이 들어 있으면 압축 파일을 바꾸지 않고 실패한다.
+     * @return 결과. 추가할 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나 [sources]에 그 압축 파일 자신이 들어 있으면 압축 파일을 바꾸지 않고 실패한다.
      * 넣지 못한 항목(링크, 안을 읽지 못한 폴더)이 있으면 나머지를 넣고 그 항목들을 담은 [IoResult.PartiallyFailed]
      */
     suspend fun addFiles(

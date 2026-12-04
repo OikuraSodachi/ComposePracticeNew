@@ -25,6 +25,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.model.SortMode
+import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
@@ -68,8 +69,10 @@ class ArchiveViewViewModelTest {
     private val sortPreference = InMemorySortPreference()
     /** 압축 파일에 추가 저장소. */
     private val archiveAdds = RecordingArchiveAddRepository()
-    /** 압축 파일 안 항목 고치기 저장소. `/s/a.zip`만 바꿀 수 있다. */
-    private val archiveEdits = RecordingArchiveEditRepository(setOf("/s/a.zip"))
+    /** 압축 파일 안 항목 고치기 저장소. */
+    private val archiveEdits = RecordingArchiveEditRepository()
+    /** 바꿀 수 있는 형식 판정. `/s/a.zip`만 바꿀 수 있다. */
+    private val modifiability = ArchiveModifiability { it == "/s/a.zip" }
     /** 작업 실행 스코프. 작업이 그 자리에서 끝나도록 Unconfined로 둔다. */
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
     /** 추가 뒤 다시 조회하는 로컬 탐색. */
@@ -296,16 +299,21 @@ class ArchiveViewViewModelTest {
     }
 
     @Test
-    fun `넣을 수 있는 압축 파일은 목록을 다 읽은 뒤에만 추가할 수 있다`() {
+    fun `바꿀 수 있는 압축 파일은 목록을 다 읽은 뒤에만 추가하고 고칠 수 있다`() {
         archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
         val failed = viewModel()
         archives.contents = { IoResult.Success(tree) }
         val loaded = viewModel()
         val other = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
 
-        assertFalse(await(failed) { it.content is ArchiveViewContent.Failed }.canModify)
-        assertTrue(await(loaded) { it.content is ArchiveViewContent.Loaded }.canModify)
-        assertFalse(await(other) { it.content is ArchiveViewContent.Loaded }.canModify)
+        val states = listOf(
+            await(failed) { it.content is ArchiveViewContent.Failed },
+            await(loaded) { it.content is ArchiveViewContent.Loaded },
+            await(other) { it.content is ArchiveViewContent.Loaded },
+        )
+
+        assertEquals(listOf(false, true, false), states.map { it.canAdd })
+        assertEquals(listOf(false, true, false), states.map { it.canEdit })
     }
 
     @Test
@@ -426,8 +434,8 @@ class ArchiveViewViewModelTest {
     /** `/s/a.zip`을 보는 ViewModel을 만든다. */
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/a.zip"))) =
         ArchiveViewViewModel(
-            handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), ArchiveAddUseCase(orchestrator, archiveAdds),
-            ArchiveEditUseCase(orchestrator, notices, archiveEdits), ConflictCheckUseCase(notices, ExactNameMatching), FileNavigatorUseCase(localNav, localNav)
+            handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), ArchiveAddUseCase(orchestrator, archiveAdds, modifiability),
+            ArchiveEditUseCase(orchestrator, notices, archiveEdits, modifiability), ConflictCheckUseCase(notices, ExactNameMatching), FileNavigatorUseCase(localNav, localNav)
         )
 
     /** 고르는 화면에서 [paths]를 고른 다중 선택 상태를 만든다. */

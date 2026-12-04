@@ -130,12 +130,12 @@ fun ArchiveViewFrag(
                 if (isMultiSelect) {
                     ArchiveSelectionButtons(
                         modifier = Modifier,
-                        canRename = canRename(selectedRowsOf(uiState.selection), uiState.canModify),
+                        canRename = canRename(selectedRowsOf(uiState.selection), uiState.canEdit),
                         onCopy = onCopy,
                         onRename = dialogState.entryActions::openRename
                     )
                 } else {
-                    ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canModify, onAddFiles = onAddFiles)
+                    ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canAdd, onAddFiles = onAddFiles)
                 }
             }
         ) { contentPadding ->
@@ -195,11 +195,11 @@ private fun ArchiveEntryDialogs(
 /**
  * 고른 행들의 이름을 바꿀 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목은 위치가 정해지지 않아 이름을 바꾸지 않는다.
  * @param selected 고른 행들
- * @param canModify 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
+ * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
  * @return 하나만 골랐고 이름을 바꿀 수 있는 항목이면 true
  */
-private fun canRename(selected: List<ArchiveEntryRow>, canModify: Boolean): Boolean =
-    canModify && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
+private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
+    canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
 
 /**
  * 목록 읽기가 묻는 비밀번호 질문을 띄운다. 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다.

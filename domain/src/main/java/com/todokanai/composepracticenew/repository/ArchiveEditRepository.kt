@@ -13,13 +13,6 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 interface ArchiveEditRepository {
 
     /**
-     * [archivePath]의 압축 파일이 항목을 추가하거나 고칠 수 있는 형식인지 이름으로 판정한다. 이름으로 알 수 없는 제약(이름이 같은 분할 압축)은 실행할 때 거부한다.
-     * @param archivePath 압축 파일 경로
-     * @return 바꿀 수 있는 형식의 이름이면 true
-     */
-    fun canModify(archivePath: String): Boolean
-
-    /**
      * [target] 항목의 이름을 [newName]으로 바꾼다. 폴더면 그 아래 항목 전체의 위치가 함께 바뀐다. 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
      * 같은 폴더에 [newName] 항목이 있으면 [overwrite]일 때만 바꾼다: 파일은 기존 파일을 지우고, 폴더는 두 폴더를 합치며 겹치는 파일은 기존 것을 지운다.
      * @param target 이름을 바꿀 항목. 압축 해제 위치 밖을 가리키는 경로 항목이 아니어야 한다

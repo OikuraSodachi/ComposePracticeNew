@@ -19,6 +19,8 @@ import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveEditRepositoryImpl
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepositoryImpl
+import com.todokanai.composepracticenew.repository.ArchiveModifiability
+import com.todokanai.composepracticenew.repository.ArchiveModifiabilityImpl
 import com.todokanai.composepracticenew.repository.FileExplorerRepositoryImpl
 import com.todokanai.composepracticenew.repository.FileListFlowProducer
 import com.todokanai.composepracticenew.repository.FileSystemNameMatching
@@ -113,6 +115,10 @@ abstract class RepositoryModule {
     /** 압축 파일 안의 항목 고치기는 내용 보기(로컬 압축 파일)에서만 시작하므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindArchiveEditRepository(impl: ArchiveEditRepositoryImpl): ArchiveEditRepository
+
+    /** 압축 파일을 바꾸는 작업(추가·고치기)은 로컬 압축 파일에서만 하므로 로컬 구현만 바인딩한다. */
+    @Binds
+    abstract fun bindArchiveModifiability(impl: ArchiveModifiabilityImpl): ArchiveModifiability
 
     /** 정보 다이얼로그는 로컬 목록 화면에만 있으므로 로컬 구현만 바인딩한다. 원격 화면에 붙이려면 원격 구현을 따로 둔다. */
     @Binds

@@ -149,7 +149,6 @@ internal fun isZipSymlink(externalAttributes: ByteArray?): Boolean {
     return isSymlinkMode(unixMode)
 }
 
-/** zip4j가 UTF-8로 해석하지 못한 바이트를 바꿔 넣는 문자. */
 /**
  * 아카이브의 항목을 모두 읽는다. 이름을 해석하지 못한 항목이 있으면 아무것도 풀기 전에 실패한다 —
  * 목록 읽기·크기 측정·풀기·고치기가 같은 실패로 알리고, 일부만 풀린 채 끝나지 않도록.
@@ -179,4 +178,5 @@ internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntry
     isEncrypted = header.isEncrypted,
 )
 
+/** zip4j가 UTF-8로 해석하지 못한 바이트를 바꿔 넣는 문자. */
 private const val UNDECODABLE_MARK = '�'

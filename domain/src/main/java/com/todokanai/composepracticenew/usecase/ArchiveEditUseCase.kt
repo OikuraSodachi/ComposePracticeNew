@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.NamingOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ArchiveEditRepository
+import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
 /**
@@ -14,19 +15,21 @@ import com.todokanai.composepracticenew.repository.OperationNoticeReporter
  * @param orchestrator 인스턴스 ID·진행 핸들·실행 스코프를 제공하는 공통 오케스트레이터
  * @param notices 실행 전 거부 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter
  * @param repository 압축 파일 안의 항목을 고치는 ArchiveEditRepository
+ * @param modifiability 항목을 고칠 수 있는 압축 파일 형식을 판정하는 ArchiveModifiability
  */
 class ArchiveEditUseCase(
     private val orchestrator: FileOperationOrchestrator,
     private val notices: OperationNoticeReporter,
     private val repository: ArchiveEditRepository,
+    private val modifiability: ArchiveModifiability,
 ) {
 
     /**
-     * [archivePath]의 압축 파일이 항목을 추가하거나 고칠 수 있는 형식인지 판정한다. 내용 보기가 추가·고치기 메뉴를 보일지 정하는 데 쓴다.
+     * [archivePath]의 압축 파일이 항목을 고칠 수 있는 형식인지 판정한다. 내용 보기가 고치기 메뉴를 보일지 정하는 데 쓴다.
      * @param archivePath 압축 파일 경로
-     * @return 바꿀 수 있는 형식의 이름이면 true
+     * @return 고칠 수 있는 형식의 이름이면 true
      */
-    fun canModify(archivePath: String): Boolean = repository.canModify(archivePath)
+    fun canEdit(archivePath: String): Boolean = modifiability.canModify(archivePath)
 
     /**
      * 압축 파일 안 항목의 새 이름을 검증한다. 앱의 공통 규칙만 판정한다 — 압축 형식의 경로 길이 한도는 이름을 바꿀 때 [ArchiveEditRepository.rename]이 판정한다.
@@ -40,8 +43,7 @@ class ArchiveEditUseCase(
      * @param isDirectory 이름을 바꿀 항목이 폴더인지
      * @return 덮어쓰기의 결과
      */
-    fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite =
-        if (isDirectory) RenameOverwrite.MERGE_FOLDER else RenameOverwrite.REPLACE_FILE
+    fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     /**
      * [target] 항목의 이름을 [newName]으로 바꾼다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 알린다.

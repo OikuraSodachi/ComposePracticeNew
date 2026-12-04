@@ -73,8 +73,11 @@ class ArchiveViewViewModel @Inject constructor(
     /** 보고 있는 압축 파일의 경로. */
     private val archivePath: String = checkNotNull(savedStateHandle[ARG_ARCHIVE_PATH]) { "압축 파일 경로 인자가 없다" }
 
-    /** 이 압축 파일이 항목을 넣거나 고칠 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
-    private val isModifiable: Boolean = archiveEditUseCase.canModify(archivePath)
+    /** 이 압축 파일이 항목을 넣을 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
+    private val isAddable: Boolean = archiveAddUseCase.canAddTo(archivePath)
+
+    /** 이 압축 파일이 항목을 고칠 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
+    private val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
 
     /** 항목 이름 변경의 검증·같은 이름 판정·덮어쓰기 확인 흐름. */
     private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
@@ -102,7 +105,7 @@ class ArchiveViewViewModel @Inject constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
-                ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canModify = false)
+                ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canAdd = false, canEdit = false)
             )
 
     /** 답을 기다리는 비밀번호 질문과 그 답을 받을 자리. */
@@ -190,7 +193,7 @@ class ArchiveViewViewModel @Inject constructor(
      * @return 고른 항목. 하나만 고른 다중 선택이 아니거나 목록을 다 읽지 않았거나 고칠 수 없는 압축 파일이면 상태를 바꾸지 않고 null
      */
     fun submitRename(): ArchiveEntryTarget? {
-        if (!isModifiable) return null
+        if (!isEditable) return null
         val key = (selection.value as? ArchiveSelection.MultiSelect)?.keys?.singleOrNull() ?: return null
         val loaded = listing.value as? ArchiveListing.Loaded ?: return null
         selection.value = ArchiveSelection.None
@@ -241,7 +244,7 @@ class ArchiveViewViewModel @Inject constructor(
      * @param take 고르는 화면의 선택과 넣을 폴더를 꺼내는 함수. 꺼낼 선택이 없으면 null
      */
     fun addPicked(take: () -> PickedEntries?) {
-        if (!isModifiable || listing.value !is ArchiveListing.Loaded) return
+        if (!isAddable || listing.value !is ArchiveListing.Loaded) return
         val picked = take() ?: return
         val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }
         archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
@@ -338,7 +341,8 @@ class ArchiveViewViewModel @Inject constructor(
             is ArchiveListing.Failed -> ArchiveViewContent.Failed(failureTextOf(listing.failure, kind = null))
             is ArchiveListing.Loaded -> loadedContentOf(listing.contents.root, names, sortMode)
         }
-        return ArchiveViewUiState(archiveNameOf(), names, content, ArchiveViewSelection.None, canModify = isModifiable && listing is ArchiveListing.Loaded)
+        return ArchiveViewUiState(archiveNameOf(), names, content, ArchiveViewSelection.None,
+            canAdd = isAddable && listing is ArchiveListing.Loaded, canEdit = isEditable && listing is ArchiveListing.Loaded)
     }
 
     /**
@@ -425,14 +429,16 @@ class ArchiveViewViewModel @Inject constructor(
  * @param folderNames 루트부터 들어간 폴더 이름들
  * @param content 목록 영역의 상태
  * @param selection 선택 상태
- * @param canModify 지금 폴더에 로컬 항목을 넣거나 항목을 고칠 수 있는지 — 바꿀 수 있는 형식(ZIP)이고 목록을 다 읽었을 때만 true
+ * @param canAdd 지금 폴더에 로컬 항목을 넣을 수 있는지 — 넣을 수 있는 형식이고 목록을 다 읽었을 때만 true
+ * @param canEdit 항목을 고칠 수 있는지 — 고칠 수 있는 형식이고 목록을 다 읽었을 때만 true
  */
 data class ArchiveViewUiState(
     val archiveName: String,
     val folderNames: List<String>,
     val content: ArchiveViewContent,
     val selection: ArchiveViewSelection,
-    val canModify: Boolean,
+    val canAdd: Boolean,
+    val canEdit: Boolean,
 )
 
 /** 내용 보기 화면의 선택 상태. */

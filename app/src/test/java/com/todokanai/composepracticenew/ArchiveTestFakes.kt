@@ -58,15 +58,10 @@ internal class RecordingArchiveAddRepository : ArchiveAddRepository {
     }
 }
 
-/**
- * [modifiable]에 든 경로만 바꿀 수 있는 압축 파일로 보고, 이름 변경 요청을 기록하고 바로 성공하는 ArchiveEditRepository.
- * @param modifiable 바꿀 수 있는 압축 파일 경로
- */
-internal class RecordingArchiveEditRepository(private val modifiable: Set<String>) : ArchiveEditRepository {
+/** 이름 변경 요청을 기록하고 바로 성공하는 ArchiveEditRepository. */
+internal class RecordingArchiveEditRepository : ArchiveEditRepository {
     /** 받은 이름 변경 요청(대상, 새 이름, 덮어쓰기)을 순서대로. */
     val renames = mutableListOf<Triple<ArchiveEntryTarget, String, Boolean>>()
-
-    override fun canModify(archivePath: String): Boolean = archivePath in modifiable
 
     override suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         renames += Triple(target, newName, overwrite)

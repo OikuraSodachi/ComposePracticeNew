@@ -44,6 +44,7 @@ import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveCopyUseCase
 import com.todokanai.composepracticenew.repository.ArchiveAddRepository
+import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 import com.todokanai.composepracticenew.repository.ArchiveContentRepository
@@ -81,11 +82,12 @@ object UseCaseModule {
     fun provideArchiveCopyUseCase(orchestrator: FileOperationOrchestrator, repo: ArchiveEntryCopyRepository) = ArchiveCopyUseCase(orchestrator, repo)
 
     @Provides
-    fun provideArchiveAddUseCase(orchestrator: FileOperationOrchestrator, repo: ArchiveAddRepository) = ArchiveAddUseCase(orchestrator, repo)
+    fun provideArchiveAddUseCase(orchestrator: FileOperationOrchestrator, repo: ArchiveAddRepository, modifiability: ArchiveModifiability) =
+        ArchiveAddUseCase(orchestrator, repo, modifiability)
 
     @Provides
-    fun provideArchiveEditUseCase(orchestrator: FileOperationOrchestrator, notices: OperationNoticeReporter, repo: ArchiveEditRepository) =
-        ArchiveEditUseCase(orchestrator, notices, repo)
+    fun provideArchiveEditUseCase(orchestrator: FileOperationOrchestrator, notices: OperationNoticeReporter, repo: ArchiveEditRepository, modifiability: ArchiveModifiability) =
+        ArchiveEditUseCase(orchestrator, notices, repo, modifiability)
 
     @Provides
     fun provideFileInfoUseCase(repo: FileInfoRepository, paths: StoragePathRules) =
