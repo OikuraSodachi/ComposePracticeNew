@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
@@ -24,7 +25,7 @@ import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -51,6 +52,7 @@ import javax.inject.Inject
  * @param sortModeUseCase 정렬 기준을 조회하는 UseCase — 파일 목록과 같은 정렬을 쓴다
  * @param archiveAddUseCase 압축 파일에 로컬 항목을 넣는 UseCase
  * @param localNavigator 추가가 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
+ * @param defaultDispatcher 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class ArchiveViewViewModel @Inject constructor(
@@ -59,6 +61,7 @@ class ArchiveViewViewModel @Inject constructor(
     sortModeUseCase: SortModeUseCase,
     private val archiveAddUseCase: ArchiveAddUseCase,
     private val localNavigator: FileNavigatorUseCase,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /** 보고 있는 압축 파일의 경로. */
@@ -79,7 +82,7 @@ class ArchiveViewViewModel @Inject constructor(
     /** 지금 폴더의 표시 상태(선택 제외). 선택이 바뀔 때마다 정렬·날짜 포맷을 다시 하지 않도록 선택과 따로 만든다. */
     private val folderState: Flow<ArchiveViewUiState> =
         combine(listing, folderNames, sortModeUseCase.sortBy) { listing, names, sortMode -> uiStateOf(listing, names, sortMode) }
-            .flowOn(Dispatchers.Default) // 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 한다
+            .flowOn(defaultDispatcher) // 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 한다
 
     /** 화면 표시 상태. */
     val uiState: StateFlow<ArchiveViewUiState> =

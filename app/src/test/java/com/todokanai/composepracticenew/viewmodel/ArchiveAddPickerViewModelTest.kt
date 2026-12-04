@@ -33,9 +33,12 @@ class ArchiveAddPickerViewModelTest {
     /** 고르는 화면 전용 탐색. `/s`가 저장소 볼륨 루트다. */
     private val nav = PickerNavigator()
 
+    /** 메인과 ViewModel에 주입하는 입출력 디스패처를 함께 맡는 테스트 디스패처. */
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(dispatcher)
         nav.items["/s/dir"] = listOf(domainFile("/s/dir/a.zip"), domainFile("/s/dir/x.txt"), domainFolder("/s/dir/sub"))
     }
 
@@ -175,7 +178,7 @@ class ArchiveAddPickerViewModelTest {
 
     /** 이 테스트의 저장 상태로 ViewModel을 만든다. 압축 파일은 `/s/dir/a.zip`이다. */
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to ARCHIVE))) =
-        ArchiveAddPickerViewModel(handle, FileNavigatorUseCase(nav, nav)).also { handles[it] = handle }
+        ArchiveAddPickerViewModel(handle, FileNavigatorUseCase(nav, nav), dispatcher).also { handles[it] = handle }
 
     /** 만든 ViewModel마다 넘긴 저장 상태 — 프로세스 재시작을 흉내 내려고 그 내용을 새 저장 상태로 옮긴다. */
     private val handles = HashMap<ArchiveAddPickerViewModel, SavedStateHandle>()

@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ByteAmount
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IndeterminatePhase
@@ -14,7 +15,7 @@ import com.todokanai.composepracticenew.usecase.CancelOperationUseCase
 import com.todokanai.composepracticenew.usecase.ProgressUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,12 +34,14 @@ import javax.inject.Inject
  * @param progressUseCase 진행 중인 작업 상태를 제공하는 UseCase
  * @param cancelOperationUseCase 진행 중인 작업을 취소하는 UseCase
  * @param remoteSessionCheckUseCase 원격 작업 알림 클릭으로 원격 화면에 가기 전에 연결된 원격 세션이 있는지 확인하는 UseCase
+ * @param defaultDispatcher 크기 문자열 포맷을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class ProgressDialogViewModel @Inject constructor(
     progressUseCase: ProgressUseCase,
     private val cancelOperationUseCase: CancelOperationUseCase,
-    private val remoteSessionCheckUseCase: RemoteSessionCheckUseCase
+    private val remoteSessionCheckUseCase: RemoteSessionCheckUseCase,
+    @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
     /**
@@ -52,7 +55,7 @@ class ProgressDialogViewModel @Inject constructor(
     /** 진행률 다이얼로그에 띄울 작업. null이면 다이얼로그를 띄우지 않는다. */
     val shownProgress: StateFlow<ShownProgress?> =
         combine(progressUseCase.progressMap, dialogSelection.map { it.shownId }, ::shownProgressOf)
-            .flowOn(Dispatchers.Default) // 크기 문자열 포맷을 메인 스레드 밖에서 수행
+            .flowOn(defaultDispatcher) // 크기 문자열 포맷을 메인 스레드 밖에서 수행
             .stateIn(
                 scope = viewModelScope,
                 // 수집이 멈추면 마지막 값을 바로 버린다 — 복귀 직후 그 사이 끝난 작업의 다이얼로그가 다시 그려지지 않도록

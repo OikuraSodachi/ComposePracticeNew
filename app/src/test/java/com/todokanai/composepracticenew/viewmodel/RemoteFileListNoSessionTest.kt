@@ -48,9 +48,12 @@ class RemoteFileListNoSessionTest {
     /** 연결 상태를 테스트가 바꾸는 연결 저장소. 연결된 상태로 시작한다. */
     private val connection = FakeConnectionRepository()
 
+    /** 메인과 ViewModel에 주입하는 포맷 디스패처를 함께 맡는 테스트 디스패처. */
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(dispatcher)
     }
 
     @After
@@ -94,7 +97,8 @@ class RemoteFileListNoSessionTest {
             RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), NoOpMutationRepository, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
             RemoteConnectionStateUseCase(connection),
             ConflictCheckUseCase(notices, ExactNameMatching),
-            FixedMessages
+            FixedMessages,
+            dispatcher
         )
     }
 }

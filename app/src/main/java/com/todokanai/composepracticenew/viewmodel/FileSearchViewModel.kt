@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.SearchBatch
 import com.todokanai.composepracticenew.model.SearchQuery
@@ -18,7 +19,7 @@ import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
 import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,11 +38,13 @@ import javax.inject.Inject
  * 결과가 [FileSearchUseCase.MAX_RESULTS]를 넘으면 그 자리에서 멈추고, 다 훑은 것과 구별해 표시한다.
  * @param fileSearchUseCase 모든 저장소에서 이름으로 항목을 찾고 찾은 폴더나 항목의 위치로 이동하는 UseCase
  * @param itemOpener 파일 결과 열기 — 내용을 볼 수 있는 압축 파일은 내용 보기 화면으로 가라는 요청([LocalItemOpener.archiveViewRequest])을 낸다
+ * @param ioDispatcher 검색 결과 변환을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class FileSearchViewModel @Inject constructor(
     private val fileSearchUseCase: FileSearchUseCase,
-    val itemOpener: LocalItemOpener
+    val itemOpener: LocalItemOpener,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
     private companion object {
@@ -148,7 +151,7 @@ class FileSearchViewModel @Inject constructor(
                 status = if (batch.limitReached) SearchStatus.LimitReached else SearchStatus.Searching
             )
         }
-        .flowOn(Dispatchers.IO)
+        .flowOn(ioDispatcher)
 
     /**
      * 훑기가 끝난 뒤의 표시 상태. 상한에서 멈춘 검색은 그대로 두고, 아직 찾는 중으로 표시된 검색은 다 훑은 것으로 바꾼다.

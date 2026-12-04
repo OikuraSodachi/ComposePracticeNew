@@ -43,9 +43,12 @@ class ProgressDialogVisibilityTest {
     /** 검증 대상 ViewModel. 테스트마다 새로 만든다. */
     private lateinit var viewModel: ProgressDialogViewModel
 
+    /** 메인과 ViewModel에 주입하는 포맷 디스패처를 함께 맡는 테스트 디스패처. */
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(dispatcher)
         viewModel = createViewModel()
     }
 
@@ -197,7 +200,8 @@ class ProgressDialogVisibilityTest {
     private fun createViewModel() = ProgressDialogViewModel(
         progressUseCase = ProgressUseCase(progressRepo),
         cancelOperationUseCase = idleCancelOperationUseCase(),
-        remoteSessionCheckUseCase = RemoteSessionCheckUseCase(connection, RecordingOperationNotices())
+        remoteSessionCheckUseCase = RemoteSessionCheckUseCase(connection, RecordingOperationNotices()),
+        defaultDispatcher = dispatcher
     )
 
     /** 띄울 작업의 ID가 [expected]가 될 때까지 기다린다. 끝내 되지 않으면 runTest 시간 제한으로 실패한다. */

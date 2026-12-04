@@ -77,9 +77,12 @@ class ArchiveViewViewModelTest {
         ArchiveEntry.File("a.txt", 1, null, isEncrypted = false, ArchiveEntryKey.Item(2)),
     ))
 
+    /** 메인과 ViewModel에 주입하는 정렬 디스패처를 함께 맡는 테스트 디스패처. 정렬이 테스트 스레드에서 끝나 테스트가 끝난 뒤 메인으로 돌아오는 일이 없다. */
+    private val dispatcher = UnconfinedTestDispatcher()
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
+        Dispatchers.setMain(dispatcher)
         archives.contents = { IoResult.Success(tree) }
     }
 
@@ -342,7 +345,7 @@ class ArchiveViewViewModelTest {
 
     /** `/s/a.zip`을 보는 ViewModel을 만든다. */
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/a.zip"))) =
-        ArchiveViewViewModel(handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), archiveAddUseCase(), FileNavigatorUseCase(localNav, localNav))
+        ArchiveViewViewModel(handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), archiveAddUseCase(), FileNavigatorUseCase(localNav, localNav), dispatcher)
 
     /** 이 테스트의 가짜 저장소로 압축 파일에 추가 UseCase를 만든다. */
     private fun archiveAddUseCase(): ArchiveAddUseCase {

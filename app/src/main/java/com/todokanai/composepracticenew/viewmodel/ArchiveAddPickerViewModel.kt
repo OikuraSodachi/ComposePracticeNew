@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.ArchivePickerNavigator
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.ListingUiState
@@ -12,7 +13,7 @@ import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.inputpolicy.ExhaustLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -33,11 +34,13 @@ import javax.inject.Inject
  * 열림 여부·지금 폴더·선택은 ViewModel에만 둔다 — 화면 회전에는 이어지고, 프로세스가 종료되면 닫힌 채 내용 보기로 돌아온다(화면 안 다이얼로그 `ScreenDialogState`와 같은 규칙).
  * @param savedStateHandle 내비게이션 인자(압축 파일 경로)를 담는 저장 상태
  * @param navigator 고르는 화면 전용 로컬 탐색 UseCase
+ * @param ioDispatcher 목록 변환(항목마다 URI 문자열화)을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
 class ArchiveAddPickerViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     @ArchivePickerNavigator private val navigator: FileNavigatorUseCase,
+    @IoDispatcher ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
     /** 항목을 넣을 압축 파일의 경로. 고르는 화면은 이 압축 파일이 있는 폴더에서 시작한다. */
@@ -66,7 +69,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
         val mapper = ListingUiStateMapper(isLocalFile = true)
         emitAll(navigator.listing.map(mapper::map))
     }
-        .flowOn(Dispatchers.IO) // 항목마다 File().toUri() 문자열화 비용 → 메인 스레드 밖으로 오프로딩
+        .flowOn(ioDispatcher) // 항목마다 File().toUri() 문자열화 비용 → 메인 스레드 밖으로 오프로딩
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListingUiState.NoPath)
 
     /** 경로 표시줄 상태와 그 항목으로의 이동. */
