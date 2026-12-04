@@ -74,6 +74,28 @@ class ZipArchiveEditTest {
     }
 
     @Test
+    fun `합칠 폴더 위의 폴더 항목은 아래를 합친 뒤 새 이름으로 바꾼다`() {
+        val zip = zipOf("x/" to "", "x/sub/" to "", "x/sub/1.txt" to "1", "x/sub/deep/" to "", "y/sub/" to "")
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("y/", "y/sub/", "y/sub/1.txt", "y/sub/deep/"), namesOf(zip).sorted())
+        assertEquals(mapOf("y/sub/1.txt" to "1"), contentsOf(zip))
+    }
+
+    @Test
+    fun `이름이 겹치는 폴더 항목의 앞부분인 파일이 있어도 합친다`() {
+        val zip = zipOf("x/" to "", "x/s" to "S", "x/sub/" to "", "x/sub/a.txt" to "A", "y/" to "", "y/sub/" to "")
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("y/", "y/s", "y/sub/", "y/sub/a.txt"), namesOf(zip).sorted())
+        assertEquals(mapOf("y/s" to "S", "y/sub/a.txt" to "A"), contentsOf(zip))
+    }
+
+    @Test
     fun `암호화된 항목도 비밀번호 없이 이름을 바꾸고 같은 비밀번호로 풀린다`() {
         val zip = File(dir, "a.zip")
         ZipFile(zip, PASSWORD.toCharArray()).use { zf ->

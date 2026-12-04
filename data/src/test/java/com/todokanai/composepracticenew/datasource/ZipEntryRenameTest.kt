@@ -102,6 +102,16 @@ class ZipEntryRenameTest {
     }
 
     @Test
+    fun `이름이 겹치는 폴더 항목의 앞부분인 고른 파일은 그 폴더 항목을 처리한 뒤 이름을 바꾼다`() {
+        val plan = planned(entries("x/", "x/s", "x/sub/", "x/sub/a.txt", "y/", "y/sub/"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(
+            listOf(rename("x/sub/a.txt" to "y/sub/a.txt"), remove("x/sub/"), rename("x/s" to "y/s"), remove("x/")),
+            plan.steps
+        )
+    }
+
+    @Test
     fun `고른 쪽 폴더 항목을 지우면 고르지 않은 항목도 지워지는 이름이면 실패한다`() {
         val result = planOf(entries("x/", "x/1.txt", "y/", "x/../z.txt"), emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
 

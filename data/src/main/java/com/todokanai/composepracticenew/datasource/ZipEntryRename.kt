@@ -158,8 +158,8 @@ private fun kindsAt(items: List<Pair<List<String>, MergeEntryKind>>, depth: Int)
 
 /**
  * 계획을 zip4j 고치기 순서로 만든다. 덮어쓸 기존 파일을 먼저 지우고, 고른 항목의 이름을 한 번에 바꾼다.
- * 합치며 지울 폴더 항목과 그 위의 고른 폴더 항목은 한 번에 바꾸는 데서 빼고, 깊은 자리부터 단계마다 처리한다 —
- * zip4j는 '/'로 끝나는 이름을 지우면 그 아래 항목까지 지우고 폴더 항목 이름을 바꾸면 그 아래 항목도 함께 바꾸므로, 아래 항목을 먼저 옮겨 비운 뒤에 다룬다.
+ * 합치며 지울 폴더 항목과, 이름이 그 앞부분인 고른 항목(위의 폴더 항목, `x/sub/` 앞의 `x/s` 같은 파일)은 한 번에 바꾸는 데서 빼고, 깊은 자리부터 단계마다 처리한다 —
+ * zip4j는 '/'로 끝나는 이름을 지우면 그 아래 항목까지 지우고 이름을 바꾸면 그 이름으로 시작하는 항목도 함께 바꾸므로, 아래 항목을 먼저 옮겨 비운 뒤에 다룬다.
  * @param selected 이름을 바꿀 항목 번호
  * @param newPaths 이름을 바꿀 항목별 새 이름
  * @param overlaps 겹치는 항목
@@ -175,14 +175,14 @@ private fun editStepsOf(
     infos: List<ArchiveEntryInfo>,
 ): List<ZipEditStep> {
     val merged = overlaps.mergedFolders
-    val mergeAncestors = selected.filter { a -> a !in merged && infos[a].isFolder && merged.any { m -> isRawAncestor(infos[a].path, infos[m].path) } }.toSet()
-    val leveled = merged + mergeAncestors
+    val deferred = selected.filter { a -> a !in merged && merged.any { m -> isRawAncestor(infos[a].path, infos[m].path) } }.toSet()
+    val leveled = merged + deferred
     val steps = ArrayList<ZipEditStep>()
     steps.addRemove(overlaps.replacedFiles.map { infos[it].path })
     steps.addRename((selected - leveled).associate { infos[it].path to newPaths.getValue(it) })
     leveled.groupBy { segments[it]!!.size }.toSortedMap(reverseOrder()).values.forEach { level ->
         steps.addRemove(level.filter { it in merged }.map { infos[it].path })
-        steps.addRename(level.filter { it in mergeAncestors }.associate { infos[it].path to newPaths.getValue(it) })
+        steps.addRename(level.filter { it in deferred }.associate { infos[it].path to newPaths.getValue(it) })
     }
     return steps
 }
