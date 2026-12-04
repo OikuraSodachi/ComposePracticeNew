@@ -286,7 +286,7 @@ class FileSearchViewModelTest {
         scheduler.runCurrent()
     }
 
-    /** 결과 변환이 다른 스레드에서 끝나 [predicate]를 만족하는 상태가 될 때까지 기다린다. */
+    /** [predicate]를 만족하는 상태가 될 때까지 기다린다. 결과 변환은 주입한 테스트 디스패처에서 바로 끝나므로, 기대하는 상태를 고르는 데만 쓴다. */
     private fun awaitState(predicate: (SearchUiState) -> Boolean): SearchUiState = runBlocking {
         withTimeout(5_000) { viewModel.state.first { it != null && predicate(it) }!! }
     }

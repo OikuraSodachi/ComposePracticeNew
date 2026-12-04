@@ -373,7 +373,7 @@ class ArchiveViewViewModelTest {
     private fun awaitRows(viewModel: ArchiveViewViewModel, predicate: (List<ArchiveEntryRow>) -> Boolean) =
         (await(viewModel) { state -> (state.content as? ArchiveViewContent.Loaded)?.rows?.let(predicate) == true }.content as ArchiveViewContent.Loaded).rows
 
-    /** 화면 상태가 [predicate]를 만족할 때까지 기다린다. 정렬은 다른 스레드에서 하므로 실제 시간으로 기다린다. */
+    /** 화면 상태가 [predicate]를 만족할 때까지 기다린다. 정렬은 주입한 테스트 디스패처에서 바로 끝나므로, 기대하는 상태를 고르는 데만 쓴다. */
     private fun await(viewModel: ArchiveViewViewModel, predicate: (ArchiveViewUiState) -> Boolean): ArchiveViewUiState =
         runBlocking { withTimeout(TIMEOUT_MILLIS) { viewModel.uiState.first(predicate) } }
 

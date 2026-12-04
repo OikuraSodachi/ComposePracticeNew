@@ -30,7 +30,7 @@ import org.junit.Test
 /**
  * [ProgressDialogViewModel]이 진행 중인 작업 목록·닫기·알림 클릭을 받아 진행률 다이얼로그에 띄울 작업 하나를 내보내는지 검증하는 단위 테스트.
  * 어느 작업을 띄울지의 세부 규칙은 ProgressDialogSelectionTest가 검증한다.
- * 띄울 작업 계산이 Dispatchers.Default에서 돌므로 기대하는 값이 나올 때까지 기다린다.
+ * 띄울 작업 계산은 주입한 테스트 디스패처에서 바로 끝나며, 기대하는 값이 나왔는지는 그 값을 고를 때까지 기다려 확인한다.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgressDialogVisibilityTest {
@@ -174,7 +174,7 @@ class ProgressDialogVisibilityTest {
         progressRepo.setProgressState(1, uploadAt(30))
         viewModel = createViewModel()
         backgroundScope.launch { viewModel.shownProgress.collect {} }
-        // 띄울 작업 계산이 Dispatchers.Default에서 도므로, 가상 시간이 아닌 실제 시간으로 기다려야 계산이 끝나기 전에 통과하지 않는다
+        // 계산은 주입한 테스트 디스패처에서 바로 끝나므로 이 대기가 시작될 때 띄울 작업은 이미 정해져 있다 — 1초 동안 아무것도 띄우지 않는지 본다
         val shownBeforeNewJob = withContext(Dispatchers.Default) {
             withTimeoutOrNull(1_000) { viewModel.shownProgress.first { it != null } }
         }
