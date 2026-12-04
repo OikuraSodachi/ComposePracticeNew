@@ -357,7 +357,7 @@ class ArchiveViewViewModelTest {
     }
 
     @Test
-    fun `고른 항목의 정보를 열어도 선택은 그대로이고 닫으면 정보가 사라진다`() {
+    fun `고른 항목의 정보를 열면 크기를 채우고 선택은 그대로이며 닫으면 정보가 사라진다`() {
         val viewModel = viewModel()
         val rows = loadedRows(viewModel)
         viewModel.startMultiSelect(rows.first { it.name == "dir" })
@@ -365,9 +365,35 @@ class ArchiveViewViewModelTest {
 
         viewModel.showInfo()
 
-        assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Exact(readableFileSize_td(2))), viewModel.infoSummary.value)
+        // 크기는 메인 스레드 밖에서 채우므로 채워질 때까지 기다린다
+        val summary = runBlocking { withTimeout(5_000) { viewModel.infoSummary.first { it?.size !is SizeInfo.Loading } } }
+        assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Exact(readableFileSize_td(2))), summary)
         assertEquals(listOf("dir", "a.txt"), selectedNames(viewModel))
         viewModel.dismissInfo()
+        assertNull(viewModel.infoSummary.value)
+    }
+
+    @Test
+    fun `아무것도 고르지 않은 다중 선택이면 개수 0과 크기 0을 보인다`() {
+        val viewModel = viewModel()
+        viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
+        viewModel.replaceSelection(emptyList())
+
+        viewModel.showInfo()
+
+        val summary = runBlocking { withTimeout(5_000) { viewModel.infoSummary.first { it?.size !is SizeInfo.Loading } } }
+        assertEquals(SelectionSummary.Multiple(count = 0, size = SizeInfo.Exact(readableFileSize_td(0))), summary)
+    }
+
+    @Test
+    fun `목록을 다 읽지 않았으면 다중 선택 중이어도 정보를 열지 않는다`() {
+        archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
+        val viewModel = viewModel()
+        await(viewModel) { it.content is ArchiveViewContent.Failed }
+        viewModel.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)))
+
+        viewModel.showInfo()
+
         assertNull(viewModel.infoSummary.value)
     }
 

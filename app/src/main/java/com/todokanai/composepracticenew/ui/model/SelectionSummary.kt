@@ -151,6 +151,9 @@ sealed interface SizeInfo {
      */
     data class AtLeastUnrecorded(val text: String, val unrecordedCount: Int) : SizeInfo
 
+    /** 크기 합이 표현할 수 있는 범위(Long)를 넘었다. 넘친 값을 크기로 보이지 않도록 따로 둔다. */
+    data object TooLarge : SizeInfo
+
     /**
      * 크기를 구하지 못했다.
      * @param message 표시할 실패 문구. 원인을 모르면 null

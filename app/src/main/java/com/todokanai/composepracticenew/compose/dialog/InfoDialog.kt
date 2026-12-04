@@ -182,6 +182,7 @@ private fun sizeText(size: SizeInfo): String = when (size) {
     is SizeInfo.Exact -> size.text
     is SizeInfo.AtLeast -> stringResource(R.string.dialog_info_size_at_least, size.text, size.unreadableCount)
     is SizeInfo.AtLeastUnrecorded -> stringResource(R.string.dialog_info_size_at_least_unrecorded, size.text, size.unrecordedCount)
+    SizeInfo.TooLarge -> stringResource(R.string.dialog_info_size_too_large)
     is SizeInfo.Failed -> failedText(size.message)
 }
 

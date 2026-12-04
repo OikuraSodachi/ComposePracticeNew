@@ -20,6 +20,7 @@ import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
+import com.todokanai.composepracticenew.ui.model.archiveSizeInfoOf
 import com.todokanai.composepracticenew.ui.model.failureTextOf
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
@@ -41,7 +42,9 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
@@ -93,6 +96,9 @@ class ArchiveViewViewModel @Inject constructor(
 
     /** 정보 다이얼로그에 표시할 고른 항목의 요약. null이면 다이얼로그를 표시하지 않는다. 열 때의 목록으로 만든 값이라, 그 뒤 목록을 다시 읽어도 바뀌지 않는다. */
     val infoSummary: StateFlow<SelectionSummary?> = _infoSummary.asStateFlow()
+
+    /** 표시 중인 정보의 크기 계산(Latest 프리셋). 다시 열면 앞 계산을 취소하고, 닫으면 취소한다. */
+    private val infoLoading = LatestLauncher(viewModelScope)
 
     /** 목록 읽기 상태. */
     private val listing = MutableStateFlow<ArchiveListing>(ArchiveListing.Loading)
@@ -242,18 +248,25 @@ class ArchiveViewViewModel @Inject constructor(
     fun cancelRename() = naming.cancel()
 
     /**
-     * 다중 선택으로 고른 항목의 정보 다이얼로그를 연다. 선택은 비우지 않는다. 비어 있으면 개수 0을 보인다.
-     * 다중 선택이 아니거나 목록을 다 읽지 않았으면 아무것도 하지 않는다.
+     * 다중 선택으로 고른 항목의 정보 다이얼로그를 열고, 크기는 메인 스레드 밖에서 구해 채운다. 다시 열면 앞 크기 계산을 취소한다.
+     * 선택은 비우지 않는다. 비어 있으면 개수 0을 보인다. 다중 선택이 아니거나 목록을 다 읽지 않았으면 아무것도 하지 않는다.
      */
     fun showInfo() {
         val keys = (selection.value as? ArchiveSelection.MultiSelect)?.keys ?: return
         val names = folderNames.value
         val folder = loadedFolder(names) ?: return
-        _infoSummary.value = archiveSelectionSummaryOf(folder.entries.filter { it.key in keys }, archiveNameOf(), names)
+        val selected = folder.entries.filter { it.key in keys }
+        _infoSummary.value = archiveSelectionSummaryOf(selected, archiveNameOf(), names)
+        infoLoading.launch {
+            // 고른 폴더 아래 모든 항목을 훑으므로 큰 압축 파일에서도 화면이 끊기지 않도록 메인 스레드 밖에서 센다
+            val size = withContext(Dispatchers.Default) { archiveSizeInfoOf(selected) }
+            _infoSummary.update { it?.withSize(size) }
+        }
     }
 
-    /** 정보 다이얼로그를 닫는다. */
+    /** 정보 다이얼로그를 닫고 진행 중인 크기 계산을 취소한다. */
     fun dismissInfo() {
+        infoLoading.cancel()
         _infoSummary.value = null
     }
 
