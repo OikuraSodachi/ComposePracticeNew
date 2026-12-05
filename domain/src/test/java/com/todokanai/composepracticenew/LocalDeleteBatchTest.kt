@@ -32,7 +32,6 @@ class LocalDeleteBatchTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
 
-    /** 삭제 호출을 기록하는 저장소 가짜. */
     private val fileActionRepo = RecordingDeleteRepository()
 
     private val local = LocalFileOperationUseCase(

@@ -97,7 +97,6 @@ class MultiSelectMoreActionsTest {
         )
     }
 
-    /** [path]의 파일 항목을 만든다. */
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 }

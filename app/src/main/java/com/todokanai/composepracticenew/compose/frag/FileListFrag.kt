@@ -84,7 +84,6 @@ fun FileListFrag(
     val isSearchOpen by remember(searchState) { derivedStateOf { searchState.value != null } }
     /** 목록 스크롤 상태. 검색이 열려 목록을 그리지 않는 동안에도 남도록 이른 return보다 위에서 만든다 — 검색을 닫으면 같은 경로의 스크롤 위치로 돌아온다 */
     val listState = rememberListingScrollState(uiState.value.listing)
-    /** 압축 다이얼로그의 콜백 묶음. */
     // viewModel을 키로 — 리컴포지션마다 새 묶음을 만들어 하단 버튼 영역의 건너뛰기가 깨지지 않도록 같은 ViewModel 동안 유지한다
     val compressActions = remember(viewModel) {
         CompressActions(
@@ -94,7 +93,6 @@ fun FileListFrag(
             validateName = viewModel.archiveNaming::validateName,
         )
     }
-    /** 이름 변경 다이얼로그의 콜백 묶음. */
     // viewModel·onSubmitItem을 키로 — 위와 같은 이유로 같은 ViewModel 동안 유지하고, 꺼내는 콜백이 바뀌면 이전 콜백을 붙잡지 않도록 다시 만든다
     val renameActions = remember(viewModel, onSubmitItem) {
         RenameActions(

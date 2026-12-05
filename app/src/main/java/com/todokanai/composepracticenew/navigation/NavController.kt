@@ -275,7 +275,6 @@ private fun FileListDestination(
             onDismiss = infoViewModel::dismiss,
         )
     }
-    /** 로컬 화면의 전송 콜백 묶음. */
     // coordinator·navController·entry를 키로 — 위와 같은 이유로 이 셋이 같은 동안 유지한다
     val transferActions = remember(coordinator, navController, entry) {
         LocalTransferActions(

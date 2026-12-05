@@ -15,7 +15,6 @@ class BottomButtonDialogState : ScreenDialogState() {
     var compressTarget by mutableStateOf<String?>(null); private set
     val entryActions = EntryActionDialogs(::beginOpening)
 
-    /** [folder]에 압축 파일을 만드는 다이얼로그를 연다. */
     fun openCompress(folder: String) { beginOpening(); compressTarget = folder }
     fun dismissCompress() { compressTarget = null }
 

@@ -19,7 +19,6 @@ class EntryActionDialogs(private val beginOpening: () -> Unit) {
     fun openDelete()    { beginOpening(); deleteDialog = true }
     fun dismissDelete() { deleteDialog = false }
 
-    /** 이름 변경·삭제 다이얼로그를 모두 닫는다. */
     fun dismissAll() {
         renameDialog = false
         deleteDialog = false

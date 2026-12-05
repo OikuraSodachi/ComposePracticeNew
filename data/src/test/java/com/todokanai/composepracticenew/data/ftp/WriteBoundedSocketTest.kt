@@ -82,7 +82,6 @@ class WriteBoundedSocketTest {
         repeat(total / CHUNK_BYTES) { socket.getOutputStream().write(chunk) }
     }
 
-    /** [peer]를 파일 끝까지 읽는다. */
     private fun readToEnd(peer: Socket) {
         val buffer = ByteArray(CHUNK_BYTES)
         val input = peer.getInputStream()

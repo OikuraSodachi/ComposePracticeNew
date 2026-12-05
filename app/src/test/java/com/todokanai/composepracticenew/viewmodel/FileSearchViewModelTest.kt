@@ -57,9 +57,7 @@ class FileSearchViewModelTest {
     private val repo = ChannelSearchRepository()
     /** 검색할 저장소 볼륨 목록. */
     private val volumes = MutableStateFlow(listOf(StorageVolumeInfo("/storage/0", 0, 0)))
-    /** 이동한 경로를 기록하는 탐색 저장소. */
     private val nav = RecordingNavigator()
-    /** 외부 앱으로 연 파일 경로를 기록하는 파일 열기. */
     private val launcher = RecordingFileLauncher()
     /** 내용 보기로 열 압축 파일. */
     private val archives = ViewableArchives()

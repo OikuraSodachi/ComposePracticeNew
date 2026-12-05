@@ -12,7 +12,6 @@ import com.todokanai.composepracticenew.model.PreferenceFailure
 @Immutable
 sealed interface AppNotice {
 
-    /** 설정 저장소의 실패. */
     data class PreferenceFailed(val failure: PreferenceFailure) : AppNotice
 
     /** 파일 작업의 실패·거부·완료 메시지. */

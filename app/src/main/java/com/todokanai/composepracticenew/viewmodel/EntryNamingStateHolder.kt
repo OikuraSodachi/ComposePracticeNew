@@ -60,7 +60,6 @@ class EntryNamingStateHolder(
     /** 확인을 기다리는 이름 변경을 [requestRename]에 넘긴 실행 함수에 덮어쓰기(true)로 넘겨 실행한다. */
     fun confirmRename() = renameGate.confirm()
 
-    /** 확인을 기다리는 이름 변경을 취소한다. */
     fun cancelRename() = renameGate.cancel()
 
     /** 새 폴더를 만들 대상인 현재 폴더. 없으면 만들 곳이 없어 화면이 새 폴더 메뉴를 두지 않는다. */

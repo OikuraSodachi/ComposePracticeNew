@@ -74,7 +74,6 @@ internal class FakeFtpClient : SessionFtpClient() {
     var completePendingCalls = 0
     /** 목록 조회의 완료 응답을 읽으려고 completePendingCommand가 호출된 횟수. */
     var listingCompletionCalls = 0
-    /** disconnect가 호출된 횟수. */
     var disconnectCalls = 0
     /** 서버에 보낸 명령 이름(예: "DELE"). 목록 조회·크기 조회(MLST)·스트림·변경 명령만 기록한다. */
     val sentCommands = mutableListOf<String>()
@@ -90,9 +89,7 @@ internal class FakeFtpClient : SessionFtpClient() {
     val makeDirectoryRequests = mutableListOf<String>()
     /** rename으로 요청된 (원래 경로, 새 경로). */
     val renameRequests = mutableListOf<Pair<String, String>>()
-    /** 직전 명령의 응답 코드. */
     private var lastReplyCode = 0
-    /** 직전 명령의 응답 문자열. */
     private var lastReplyString = ""
     /** 직전 MLST 응답의 모든 줄. */
     private var lastReplyLines: List<String> = emptyList()

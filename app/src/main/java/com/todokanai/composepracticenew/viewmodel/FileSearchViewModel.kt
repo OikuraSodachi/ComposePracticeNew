@@ -51,7 +51,6 @@ class FileSearchViewModel @Inject constructor(
         const val QUERY_DEBOUNCE_MILLIS = 300L
     }
 
-    /** [state]의 변경 가능한 원본. */
     private val _state = MutableStateFlow<SearchUiState?>(null)
     /** 검색 결과 표시 상태. null이면 검색이 닫혀 있다. */
     val state: StateFlow<SearchUiState?> = _state.asStateFlow()

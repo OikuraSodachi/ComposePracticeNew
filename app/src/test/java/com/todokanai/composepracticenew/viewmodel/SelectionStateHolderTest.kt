@@ -231,7 +231,6 @@ class SelectionStateHolderTest {
         assertEquals(SelectionState.Receiving(SelectMode.Download(listOf(b))), holder.state.value)
     }
 
-    /** [path]의 파일 항목을 만든다. */
     private fun item(path: String, sizeBytes: Long? = null) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L)
 }

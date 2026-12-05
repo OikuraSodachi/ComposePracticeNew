@@ -25,7 +25,6 @@ import com.todokanai.composepracticenew.ui.model.ListingUiState
  * 다중 선택 중 목록 위에 모두 선택 체크박스와 선택한 항목 수를 보인다. 누르면 목록이 모두 선택돼 있을 때는 모두 해제하고, 아니면 목록 전체를 선택한다.
  * @param items 지금 보이는 목록의 항목 — 모두 선택의 대상
  * @param keyOf 항목의 목록 키 — 선택 여부를 이 키로 판단한다
- * @param selectedList 선택 목록을 반환하는 함수
  * @param onReplaceSelection 다중 선택 목록을 바꾸는 콜백
  */
 @Composable

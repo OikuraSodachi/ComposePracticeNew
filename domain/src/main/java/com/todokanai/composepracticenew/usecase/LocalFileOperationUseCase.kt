@@ -62,10 +62,7 @@ class LocalFileOperationUseCase(
         return false
     }
 
-    /**
-     * [destPath]가 [srcPath]의 부모(제자리 복사·이동)인지 판별한다.
-     * @return [destPath]가 [srcPath]의 부모면 true
-     */
+    /** [destPath]가 [srcPath]의 부모(제자리 복사·이동)인지 판별한다. */
     private fun isInPlace(srcPath: String, destPath: String): Boolean = paths.getParentPath(srcPath) == destPath
 
     /**

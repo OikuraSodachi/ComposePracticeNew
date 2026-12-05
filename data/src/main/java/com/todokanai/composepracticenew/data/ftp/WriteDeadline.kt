@@ -41,7 +41,6 @@ internal class WriteDeadline(
 
     /** 쓰기 한 번의 결과를 정한 쪽. */
     private enum class State {
-        /** 아직 정해지지 않았다. */
         PENDING,
         /** 쓰기가 제한 시간 안에 끝났다. */
         FINISHED,

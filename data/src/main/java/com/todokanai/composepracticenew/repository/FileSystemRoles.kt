@@ -9,9 +9,6 @@ import com.todokanai.composepracticenew.model.IoResult
  * 역할은 쓰는 곳마다 나뉜다(#442) — 한 역할만 바꾸거나(로컬 목록을 SAF로 등) 가짜로 만들 때 다른 역할을 함께 구현하지 않도록.
  */
 interface PathHandlingFileSystem {
-    /**
-     * @return 처리 가능하면 true
-     */
     fun handles(path: String): Boolean
 }
 
@@ -34,10 +31,7 @@ interface NavigableFileSystem : PathHandlingFileSystem {
 
 /** 경로의 부모와 표시 이름을 정하는 역할. */
 interface PathRuleFileSystem : PathHandlingFileSystem {
-    /**
-     * path의 부모 경로를 반환한다. 루트이면 null을 반환한다.
-     * @return 부모 경로 또는 null
-     */
+    /** path의 부모 경로를 반환한다. 루트이면 null을 반환한다. */
     fun getParent(path: String): String?
 
     /**

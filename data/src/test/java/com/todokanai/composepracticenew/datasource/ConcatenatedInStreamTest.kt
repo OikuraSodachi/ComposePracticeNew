@@ -92,7 +92,6 @@ class ConcatenatedInStreamTest {
     private fun files(vararg contents: String): List<File> =
         contents.mapIndexed { i, content -> File(dir, "a.7z.%03d".format(i + 1)).apply { writeText(content) } }
 
-    /** [stream]을 끝까지 읽는다. */
     private fun readAll(stream: ConcatenatedInStream): ByteArray {
         val out = ByteArrayOutputStream()
         val buffer = ByteArray(2)

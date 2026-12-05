@@ -93,7 +93,6 @@ class RemoteFileOperationUseCase(
         orchestrator.launch(FileOperationType.REMOTE_DELETE, onRefresh) { onProgress -> onSession(session) { mutationRepo.delete(it, targets, onProgress) } }
     }
 
-    /** [parentPath] 아래에 [dirName] 디렉터리를 원격 서버에 생성한다. */
     fun makeDirectoryRemote(parentPath: String, dirName: String, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(dirName, parentPath), dirName, NamingOperation.MAKE_FOLDER)) return
         val session = sessions.current()

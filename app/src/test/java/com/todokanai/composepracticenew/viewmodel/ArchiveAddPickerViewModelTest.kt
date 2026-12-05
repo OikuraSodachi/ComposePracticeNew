@@ -183,7 +183,6 @@ class ArchiveAddPickerViewModelTest {
     /** 만든 ViewModel마다 넘긴 저장 상태 — 프로세스 재시작을 흉내 내려고 그 내용을 새 저장 상태로 옮긴다. */
     private val handles = HashMap<ArchiveAddPickerViewModel, SavedStateHandle>()
 
-    /** 이 ViewModel의 저장 상태에 든 값을 모두 꺼낸다. */
     private fun ArchiveAddPickerViewModel.savedKeys(): Map<String, Any?> {
         val handle = checkNotNull(handles[this])
         return handle.keys().associateWith { handle.get<Any?>(it) }
@@ -199,10 +198,8 @@ class ArchiveAddPickerViewModelTest {
     private fun item(path: String, isDirectory: Boolean) =
         FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** [path]의 domain 파일 항목. */
     private fun domainFile(path: String) = DomainItem(path, isDirectory = false, name = path.substringAfterLast("/"), sizeBytes = 0L, lastModifiedMillis = 0L)
 
-    /** [path]의 domain 폴더 항목. */
     private fun domainFolder(path: String) = DomainItem(path, isDirectory = true, name = path.substringAfterLast("/"), sizeBytes = null, lastModifiedMillis = 0L)
 
     private companion object {

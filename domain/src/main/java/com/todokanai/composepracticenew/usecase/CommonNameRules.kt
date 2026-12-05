@@ -24,12 +24,10 @@ internal object CommonNameRules {
     /**
      * 첫 글자나 마지막 글자가 공백 문자인지 판별한다. 공백뿐인 이름은 [FileNameError.BLANK]로 따로 다룬다.
      * @param name 공백뿐이 아닌(비어 있지 않은) 검사 대상 이름
-     * @return 앞이나 뒤에 공백이 있으면 true
      */
     private fun hasLeadingOrTrailingWhitespace(name: String): Boolean =
         name.first().isWhitespace() || name.last().isWhitespace()
 
-    /** 경로 구분자인지 판별한다. */
     private fun isPathSeparator(c: Char): Boolean = c == '/' || c == '\\'
 
     /** 화면에 보이지 않으면서 이름을 보이는 모습과 다르게 만들거나 줄을 바꾸는 제어 문자인지 판별한다. */

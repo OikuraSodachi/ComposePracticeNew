@@ -90,7 +90,6 @@ class ZipArchiveExtractorIntegrityTest {
         zip.writeBytes(bytes)
     }
 
-    /** [content]의 CRC32 값. */
     private fun crcOf(content: String): Long = CRC32().apply { update(content.toByteArray()) }.value
 
     private companion object {

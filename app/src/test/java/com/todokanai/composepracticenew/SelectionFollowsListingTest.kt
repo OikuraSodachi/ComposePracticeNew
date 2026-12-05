@@ -157,7 +157,6 @@ class SelectionFollowsListingTest {
         assertEquals(listOf("/local/a.txt"), viewModel.localSelection.value.selected.map { it.path })
     }
 
-    /** 이 테스트의 가짜 저장소로 검증 대상을 만든다. */
     private fun createViewModel(): FileTransferCoordinatorViewModel {
         val notices = RecordingOperationNotices()
         val connection = FakeConnectionRepository()
@@ -173,10 +172,8 @@ class SelectionFollowsListingTest {
         )
     }
 
-    /** [items]를 담은 조회 완료 상태를 만든다. */
     private fun loaded(vararg items: DomainFileHolderItem) = DirectoryListing.Loaded(request, items.toList(), unreadableCount = 0)
 
-    /** [path]의 domain 파일 항목을 만든다. */
     private fun domainItem(path: String, sizeBytes: Long? = null) =
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = sizeBytes, lastModifiedMillis = 0L)
 

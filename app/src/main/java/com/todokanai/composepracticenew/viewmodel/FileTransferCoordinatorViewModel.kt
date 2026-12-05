@@ -109,13 +109,11 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /** 로컬 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
     fun addToLocalList(item: FileHolderItem) = local.add(item)
     fun removeFromLocalList(item: FileHolderItem) = local.remove(item)
-    /** 로컬 다중 선택 목록을 일괄 교체한다. */
     fun setLocalSelectedList(list: List<FileHolderItem>) = local.replaceSelection(list)
 
     /** 원격 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
     fun addToRemoteList(item: FileHolderItem) = remote.add(item)
     fun removeFromRemoteList(item: FileHolderItem) = remote.remove(item)
-    /** 원격 다중 선택 목록을 일괄 교체한다. */
     fun setRemoteSelectedList(list: List<FileHolderItem>) = remote.replaceSelection(list)
 
     /**

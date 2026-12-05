@@ -131,7 +131,6 @@ class FtpDownloaderDownloadConflictTest {
         assertFalse(File(dir, "b.txt").exists())
     }
 
-    /** 세션을 연결된 상태로 둔다. */
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
     /** 원격 a.txt를 [local]로 받는다. */

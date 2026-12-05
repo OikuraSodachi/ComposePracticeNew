@@ -7,7 +7,6 @@ package com.todokanai.composepracticenew.data.ftp
  */
 internal class FtpBrowsingParts<S>(session: S) where S : FtpCommandSession, S : FtpDataCommandSession {
 
-    /** 목록을 받아 해석하는 부품. */
     val listing = FtpListingReader(session, DataCommandRunner(session))
 
     /** 이름 변경·폴더 생성·폴더 확인을 실행하는 부품. */

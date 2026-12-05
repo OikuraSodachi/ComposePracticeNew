@@ -65,9 +65,7 @@ class ExtractionScopeTest {
         assertNotEquals(listingIdOf(listOf(file("ab"), file("c"))), listingIdOf(listOf(file("a"), file("bc"))))
     }
 
-    /** [path] 파일 항목의 목록 정보. */
     private fun file(path: String, size: Long = 1) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, size, lastModifiedMillis = null, isEncrypted = false)
 
-    /** [path] 폴더 항목의 목록 정보. */
     private fun folder(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, size = null, lastModifiedMillis = null, isEncrypted = false)
 }

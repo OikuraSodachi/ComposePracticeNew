@@ -17,7 +17,6 @@ import org.junit.Test
 /** [RemoteStorageUseCase]가 입력을 규칙(이름·주소 필수, 포트 1~65535)으로 검증하고, 검증을 통과한 입력을 그대로 저장하는지 검증하는 단위 테스트. */
 class RemoteStorageInputValidationTest {
 
-    /** 저장 요청을 기록하는 가짜 저장소. */
     private val repo = RecordingRemoteStorageRepository()
     private val useCase = RemoteStorageUseCase(repo)
 
@@ -73,12 +72,8 @@ class RemoteStorageInputValidationTest {
 
     /**
      * 검증에 쓸 입력값을 만든다.
-     * @param id 항목 id
      * @param name 서버 별칭
-     * @param address 서버 주소
      * @param port 포트 문자열
-     * @param settings 프로토콜 설정
-     * @return 입력값
      */
     private fun input(
         id: Long = 0,
