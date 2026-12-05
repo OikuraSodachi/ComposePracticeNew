@@ -22,7 +22,7 @@ class ArchiveEditUseCase(
     private val modifiability: ArchiveModifiability,
 ) {
 
-    /** [archivePath]의 압축 파일이 항목을 고칠 수 있는 형식인지 판정한다. 내용 보기가 고치기 메뉴를 보일지 정하는 데 쓴다. */
+    /** [archivePath]의 압축 파일이 항목을 고칠 수 있는 형식인지 판정한다. */
     fun canEdit(archivePath: String): Boolean = modifiability.canModify(archivePath)
 
     /**
@@ -35,9 +35,8 @@ class ArchiveEditUseCase(
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     /**
-     * [target] 항목의 이름을 [newName]으로 바꾼다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 알린다.
+     * 이름이 규칙을 위반하면 실행하지 않고 그 거부를 알린다.
      * @param overwrite 사용자가 덮어쓰기를 확인했으면 true
-     * @param onRefresh 작업 완료 후 목록을 갱신하는 suspend 콜백
      */
     fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(newName), newName, NamingOperation.RENAME)) return
@@ -47,9 +46,7 @@ class ArchiveEditUseCase(
     }
 
     /**
-     * [selection]으로 고른 항목을 지운다.
      * @param selection 지울 항목. 키가 하나 이상이어야 한다
-     * @param onRefresh 작업 완료 후 목록을 갱신하는 suspend 콜백
      */
     fun delete(selection: ArchiveEntrySelection, onRefresh: suspend () -> Unit) {
         orchestrator.launch(FileOperationType.ARCHIVE_DELETE, onRefresh) { onProgress ->
@@ -58,11 +55,10 @@ class ArchiveEditUseCase(
     }
 
     /**
-     * [selection]으로 고른 항목을 같은 압축 파일 안의 [destination] 폴더로 옮긴다. 목적지가 고른 항목이 있는 폴더이거나 고른 폴더 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
+     * 목적지가 고른 항목이 있는 폴더이거나 고른 폴더 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
      * 같은 이름의 항목은 옮기는 중에 묻는다([ArchiveEditRepository.move]).
      * @param selection 옮길 항목. 키가 하나 이상이어야 하고, 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
      * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트)
-     * @param onRefresh 작업 완료 후 목록을 갱신하는 suspend 콜백
      */
     fun move(selection: ArchiveEntrySelection, destination: List<String>, onRefresh: suspend () -> Unit) {
         if (rejectsDestination(selection, destination)) return

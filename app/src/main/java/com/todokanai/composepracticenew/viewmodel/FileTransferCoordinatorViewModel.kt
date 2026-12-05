@@ -29,13 +29,13 @@ import javax.inject.Inject
 /**
  * 로컬·원격 파일 탐색기의 선택 상태([SelectionState] — 전송 대기 포함)를 조율하고, 대기 대상의 다운로드·업로드(업로드는 확인할 때의 충돌 확인 포함)·압축 파일 항목 복사를 실행하는 ViewModel.
  * FILE_BROWSER_GRAPH에 scoped된다.
- * 전송 진입(업로드·다운로드·압축 파일 항목 복사)은 받는 화면에 남은 선택·대기를 묻지 않고 버린다 — 새로 시작한 전송이 받는 화면의 이전 선택보다 우선한다(의도된 동작).
+ * 전송 진입은 받는 화면에 남은 선택·대기를 묻지 않고 버린다 — 새로 시작한 전송이 받는 화면의 이전 선택보다 우선한다(의도된 동작).
  * @param localNavigator 다운로드 목적지(현재 로컬 경로)와 완료 후 새로고침, 로컬 다중 선택을 맞출 로컬 목록을 제공하는 UseCase
  * @param remoteNavigator 업로드 목적지(현재 원격 경로)와 원격 목록(원격 다중 선택도 이 목록에 맞춘다)을 제공하는 UseCase
- * @param remoteFileOperationUseCase 다운로드([LocalTransferExecutor]가 쓴다)·업로드를 실행하는 UseCase
+ * @param remoteFileOperationUseCase 다운로드·업로드를 실행하는 UseCase
  * @param uploadConflictCheckUseCase 업로드 전에 확인할 겹침(목적지에 이미 있는 이름, 함께 올리는 항목끼리)을 모으는 UseCase
- * @param remoteSessionCheckUseCase 원격 화면으로 가는 진입(하단 전환·업로드) 전에 연결된 원격 세션이 있는지 확인하는 UseCase
- * @param archiveCopyUseCase 압축 파일 내용 보기에서 고른 항목을 로컬 화면의 목적지에 푸는 UseCase([LocalTransferExecutor]가 쓴다)
+ * @param remoteSessionCheckUseCase 원격 화면으로 가는 진입 전에 연결된 원격 세션이 있는지 확인하는 UseCase
+ * @param archiveCopyUseCase 압축 파일 내용 보기에서 고른 항목을 로컬 화면의 목적지에 푸는 UseCase
  */
 @HiltViewModel
 class FileTransferCoordinatorViewModel @Inject constructor(
@@ -110,17 +110,17 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /** 로컬 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
     fun addToLocalList(item: FileHolderItem) = local.add(item)
     fun removeFromLocalList(item: FileHolderItem) = local.remove(item)
-    /** 로컬 다중 선택 목록을 일괄 교체한다. 드래그 범위 선택과 모두 선택/해제에 사용한다. */
+    /** 로컬 다중 선택 목록을 일괄 교체한다. */
     fun setLocalSelectedList(list: List<FileHolderItem>) = local.replaceSelection(list)
 
     /** 원격 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
     fun addToRemoteList(item: FileHolderItem) = remote.add(item)
     fun removeFromRemoteList(item: FileHolderItem) = remote.remove(item)
-    /** 원격 다중 선택 목록을 일괄 교체한다. 드래그 범위 선택과 모두 선택/해제에 사용한다. */
+    /** 원격 다중 선택 목록을 일괄 교체한다. */
     fun setRemoteSelectedList(list: List<FileHolderItem>) = remote.replaceSelection(list)
 
     /**
-     * 로컬 화면의 선택을 작업 대상으로 꺼내고 로컬 화면을 기본 모드로 되돌린다. 같은 저장소 작업(복사·이동·압축 해제·압축·삭제)은 확인할 때 이것으로 대상을 받는다.
+     * 로컬 화면의 선택을 작업 대상으로 꺼내고 로컬 화면을 기본 모드로 되돌린다. 같은 저장소 작업은 확인할 때 이것으로 대상을 받는다.
      * @return 꺼낸 선택. 로컬 화면에 꺼낼 선택이 없으면(기본 모드·다운로드 확인) null
      */
     fun submitLocalSelection(): SubmittedSelection? = local.submit()
@@ -158,7 +158,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     /**
      * 원격 선택을 꺼내 다운로드 대기 목록으로 로컬 화면에 넘긴다. 원격 화면은 꺼낼 때 기본 모드로 돌아간다.
-     * 로컬 화면에 남은 다중 선택이나 작업(복사·이동·압축 해제) 목적지 확인은 버린다.
+     * 로컬 화면에 남은 다중 선택이나 작업 목적지 확인은 버린다.
      * @return 다운로드 확인 단계로 들어갔는지. 원격 화면에 꺼낼 선택이 없으면 아무것도 바꾸지 않고 false
      */
     fun enterDownloadMode(): Boolean {

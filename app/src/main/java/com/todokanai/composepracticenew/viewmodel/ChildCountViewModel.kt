@@ -47,10 +47,7 @@ class ChildCountViewModel @Inject constructor(
     private fun currentOf(listing: ListingKey, directory: FileHolderItem): ChildCountInfo =
         latest?.takeIf { (key, _) -> key == listing }?.second?.currentOf(directory) ?: ChildCountInfo.Loading
 
-    /**
-     * [listing] 결과의 폴더 [directory]의 하위 항목 수를 내보낸다. 결과 보관소는 구독을 시작할 때 고른다 — 컴포지션이 아니라 수집 중에 상태를 바꾸도록.
-     * @return 표시 상태를 한 번 내보내는 Flow
-     */
+    /** [listing] 결과의 폴더 [directory]의 하위 항목 수를 내보낸다. 결과 보관소는 구독을 시작할 때 고른다 — 컴포지션이 아니라 수집 중에 상태를 바꾸도록. */
     private fun countOf(listing: ListingKey, directory: FileHolderItem): Flow<ChildCountInfo> = flow {
         emitAll(countsOf(listing).countOf(directory))
     }

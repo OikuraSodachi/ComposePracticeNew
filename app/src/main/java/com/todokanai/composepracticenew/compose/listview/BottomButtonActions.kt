@@ -8,7 +8,7 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 /**
  * 로컬 화면 하단 버튼이 쓰는 전송 콜백 묶음.
- * @param onConfirmTransfer 전송(다운로드·압축 파일 항목 복사) 확인 콜백 — 선택 초기화는 실제 실행 시점에 coordinator가 담당한다
+ * @param onConfirmTransfer 전송 확인 콜백 — 선택 초기화는 실제 실행 시점에 coordinator가 담당한다
  */
 class LocalTransferActions(
     val onConfirmTransfer: () -> Unit,
@@ -30,7 +30,7 @@ class CompressActions(
 )
 
 /**
- * 이름 변경 다이얼로그가 쓰는 콜백 묶음. 로컬·원격 목록과 압축 파일 내용 보기가 함께 쓴다.
+ * 이름 변경 다이얼로그가 쓰는 콜백 묶음.
  * @param I 선택에서 꺼낸 이름 변경 대상 타입
  * @param onSubmitItem 확인한 이름 변경의 대상으로 선택의 한 항목을 꺼내고 기본 모드로 되돌리는 콜백. 선택이 한 항목이 아니면 null
  * @param onRename 선택에서 꺼낸 항목과 새 이름으로 이름 변경을 실행하는 콜백

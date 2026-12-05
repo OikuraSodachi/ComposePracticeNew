@@ -13,13 +13,13 @@ class OperationQuestionUseCase(private val questions: OperationQuestionRepositor
     val current: StateFlow<OperationQuestion?> get() = questions.current
 
     /**
-     * [questionId]가 가리키는 충돌 질문에 [answer]로 답한다. 이미 답했거나 거둔 질문이면 아무것도 하지 않는다.
+     * [questionId]가 가리키는 충돌 질문에 [answer]로 답한다.
      * @param questionId 답할 질문의 식별자([OperationQuestion.id])
      */
     fun answerConflict(questionId: Long, answer: ConflictAnswer) = questions.answerConflict(questionId, answer)
 
     /**
-     * [questionId]가 가리키는 비밀번호 질문에 [answer]로 답한다. 이미 답했거나 거둔 질문이면 아무것도 하지 않는다.
+     * [questionId]가 가리키는 비밀번호 질문에 [answer]로 답한다.
      * @param questionId 답할 질문의 식별자([OperationQuestion.id])
      */
     fun answerPassword(questionId: Long, answer: PasswordAnswer) = questions.answerPassword(questionId, answer)

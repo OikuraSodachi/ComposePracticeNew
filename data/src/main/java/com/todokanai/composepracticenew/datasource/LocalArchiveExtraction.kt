@@ -38,7 +38,6 @@ class LocalArchiveExtraction @Inject constructor(
     /**
      * [zipFiles]를 [destPath]에 압축 해제한다.
      * @param zipFiles 압축 해제할 아카이브 파일 경로 집합. 아카이브 하나로 묶여야 한다([extractionTargetOf]가 null이 아니어야 한다) — 단일 아카이브 하나, 또는 분할 압축의 시작 볼륨과 그 세트의 다른 볼륨들
-     * @param layout 압축 해제한 항목을 [destPath]의 어디에 둘지 정하는 배치 방식
      * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로. 폴더끼리는 묻지 않고 합친다
      * @param askPassword 암호화된 아카이브의 비밀번호를 묻는 통로. 아카이브마다 필요할 때 따로 묻는다
      * @return 압축 해제 결과. 풀 수 없는 경로(지원하지 않는 형식, 시작 볼륨 없이 받은 분할 압축의 다른 볼륨)가 있으면 아무것도 해제하지 않고 실패한다.

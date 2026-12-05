@@ -15,7 +15,7 @@ interface PathHandlingFileSystem {
     fun handles(path: String): Boolean
 }
 
-/** 경로의 목록을 조회하고 이동할 경로를 정하는 역할. FileExplorerRepositoryImpl이 스토리지 타입별 분기 없이 위임한다. */
+/** 경로의 목록을 조회하고 이동할 경로를 정하는 역할. */
 interface NavigableFileSystem : PathHandlingFileSystem {
     /**
      * path 디렉터리의 파일 목록을 조회한다. 조회 실패는 빈 목록이 아니라 실패 결과로 돌려준다.
@@ -32,7 +32,7 @@ interface NavigableFileSystem : PathHandlingFileSystem {
     suspend fun resolveNavigationPath(path: String): String?
 }
 
-/** 경로의 부모와 표시 이름을 정하는 역할. FileSystemPathRules가 쓴다. */
+/** 경로의 부모와 표시 이름을 정하는 역할. */
 interface PathRuleFileSystem : PathHandlingFileSystem {
     /**
      * path의 부모 경로를 반환한다. 루트이면 null을 반환한다.
@@ -46,7 +46,7 @@ interface PathRuleFileSystem : PathHandlingFileSystem {
     fun displayName(path: String): String
 }
 
-/** 이 파일 시스템이 받지 않는 이름 규칙을 판정하는 역할. FileSystemNameRules가 쓴다. */
+/** 이 파일 시스템이 받지 않는 이름 규칙을 판정하는 역할. */
 interface NameRuleFileSystem : PathHandlingFileSystem {
     /**
      * [fullName]을 [location]에 쓸 때 이 파일 시스템이 받지 않는 이름 규칙을 구한다.

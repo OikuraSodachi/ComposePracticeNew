@@ -256,7 +256,7 @@ class FtpListingReader internal constructor(
     /**
      * MLSD로 받은 항목의 사실을 한 번 읽어, 나열한 디렉터리 자신·상위 항목(type=cdir/pdir)을 걸러낸다.
      * 걸러내지 않으면 트리 수집이 자기 자신을 하위 디렉터리로 보고 내려간다.
-     * @param withIdentities 식별값을 붙일지 여부. 식별값은 트리 수집만 쓴다
+     * @param withIdentities 식별값을 붙일지 여부
      * @return 디렉터리 안의 항목과 식별값, 자신·상위 항목이면 null
      */
     private fun receivedMlsdEntry(file: FTPFile, withIdentities: Boolean): ReceivedEntry? {

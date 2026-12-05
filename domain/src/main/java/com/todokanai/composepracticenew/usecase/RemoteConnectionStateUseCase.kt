@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * 원격 스토리지 연결 상태 조회를 담당하는 UseCase.
  * 연결 종료는 [RemoteDisconnectUseCase](앱이 요청한 종료)와 [RemoteConnectionDropUseCase](보호를 잃었을 때의 끊김 종료)가 맡는다 — 상태만 읽는 쪽이 연결을 끝낼 수 없도록(#453).
- * 원격 파일 작업은 [RemoteFileOperationUseCase]가 단일 진입점으로 담당한다.
  */
 class RemoteConnectionStateUseCase(repo: RemoteConnectionRepository) {
 

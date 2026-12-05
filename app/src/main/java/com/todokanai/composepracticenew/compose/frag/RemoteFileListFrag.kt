@@ -51,7 +51,7 @@ private fun RemoteFileListConnectionEffects(
 }
 
 /**
- * 원격 스토리지의 파일 목록을 표시하고 I/O 작업(다운로드·업로드·이름변경·삭제·새폴더)을 제공하는 화면.
+ * 원격 스토리지의 파일 목록을 표시하고 I/O 작업을 제공하는 화면.
  * @param selectedList 선택 목록을 반환하는 함수 — 값을 실제로 쓰는 하위 컴포저블에서 읽어 선택 변경 시 리컴포지션 범위를 좁힌다
  * @param onStartMultiSelect 드래그로 고른 첫 항목을 선택한 채로 다중 선택 모드로 전환하는 콜백
  * @param onReplaceSelection 다중 선택 목록을 바꾸는 콜백 — 드래그 범위 선택과 모두 선택/해제에 쓴다

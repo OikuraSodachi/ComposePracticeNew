@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /**
- * 목록 화면의 경로 breadcrumb 상태와 그 항목을 눌렀을 때의 이동을 맡는다. 로컬·원격 목록 ViewModel이 보유하고 화면이 멤버를 직접 쓴다.
+ * 목록 화면의 경로 breadcrumb 상태와 그 항목을 눌렀을 때의 이동을 맡는다.
  * @param scope 경로 수집과 이동 요청이 속할 CoroutineScope
  */
 class DirTreeStateHolder(

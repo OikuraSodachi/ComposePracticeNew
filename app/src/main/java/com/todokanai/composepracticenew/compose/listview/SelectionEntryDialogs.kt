@@ -8,7 +8,7 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 /**
- * 로컬·원격 목록 하단 버튼이 함께 쓰는 선택 항목 다이얼로그(이름 변경·덮어쓰기 확인·삭제)를 열림 상태에 따라 렌더링한다.
+ * 선택 항목 다이얼로그(이름 변경·덮어쓰기 확인·삭제)를 열림 상태에 따라 렌더링한다.
  * 열림 상태는 화면마다 다른 다이얼로그 상태 클래스가 보유하고, 이 컴포저블은 그 값과 콜백만 받는다.
  *
  * @param openId 다이얼로그를 연 회차의 id. 이름 변경 입력 상태를 회차마다 분리하는 키로 쓴다

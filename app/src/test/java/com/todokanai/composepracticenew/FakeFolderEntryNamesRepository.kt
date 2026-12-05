@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.repository.FolderEntryNamesRepository
 import kotlinx.coroutines.CompletableDeferred
 
 /**
- * 폴더 안 항목 이름을 정해 둔 값으로 돌려주는 테스트용 FolderEntryNamesRepository. 업로드 전 겹침 확인을 거치는 테스트가 쓴다.
+ * 폴더 안 항목 이름을 정해 둔 값으로 돌려주는 테스트용 FolderEntryNamesRepository.
  * @param entries [folderEntryNames]가 돌려줄 폴더별 항목 이름
  */
 internal class FakeFolderEntryNamesRepository(var entries: List<FolderEntryNames> = emptyList()) : FolderEntryNamesRepository {

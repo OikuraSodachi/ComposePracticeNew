@@ -14,7 +14,7 @@ import kotlinx.coroutines.sync.withPermit
 
 /**
  * 목록 조회 결과 하나에 속한 폴더들의 하위 항목 수. 폴더 행이 구독할 때 세고, 센 결과는 이 목록이 표시되는 동안 다시 쓴다.
- * 새 조회 결과(이동·새로고침·작업 후 갱신)에는 새 인스턴스를 쓰므로 그 목록의 폴더는 다시 센다 —
+ * 새 조회 결과에는 새 인스턴스를 쓰므로 그 목록의 폴더는 다시 센다 —
  * 폴더의 수정 시각으로는 내용이 바뀌었는지 알 수 없으므로 목록을 넘어 결과를 재사용하지 않는다.
  * 세기는 구독이 아니라 [scope]에서 돌며, 같은 폴더를 여러 구독이 기다려도 한 번만 센다.
  * 디렉터리 읽기는 중간에 끊을 수 없으므로, 읽기를 시작한 세기는 구독이 모두 떠나도(행이 화면을 벗어남) 끝까지 세어 결과를 남긴다.
@@ -45,10 +45,7 @@ class ListingChildCounts(
      */
     fun currentOf(directory: FileHolderItem): ChildCountInfo = results[directory.path] ?: ChildCountInfo.Loading
 
-    /**
-     * [directory]의 하위 항목 수를 내보낸다. 이 목록에서 이미 셌으면 그 결과를, 세는 중이면 그 세기를 기다린 결과를, 아니면 세어 결과를 한 번 내보낸다.
-     * @return 표시 상태를 한 번 내보내는 Flow
-     */
+    /** [directory]의 하위 항목 수를 내보낸다. 이 목록에서 이미 셌으면 그 결과를, 세는 중이면 그 세기를 기다린 결과를, 아니면 세어 결과를 한 번 내보낸다. */
     fun countOf(directory: FileHolderItem): Flow<ChildCountInfo> = flow {
         val counted = results[directory.path]
         if (counted != null) {

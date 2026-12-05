@@ -32,7 +32,6 @@ class ArchiveNaming(
     /**
      * [targetFolder]에 만들 압축 파일 이름([name]+[format]의 확장자)을 검증한다. 실행 시점의 강제는 UseCase가 한다.
      * @param targetFolder 다이얼로그를 연 때 [folderOf]로 정한 폴더 — 압축 실행에도 같은 값이 넘어간다
-     * @param name 사용자가 입력한 압축 파일 이름(확장자 제외)
      * @return 위반한 규칙의 집합. 비어 있으면 유효하다
      */
     fun validateName(targetFolder: String, name: String): Set<FileNameError> =

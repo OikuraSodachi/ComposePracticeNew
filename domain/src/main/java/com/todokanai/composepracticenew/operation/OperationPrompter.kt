@@ -81,7 +81,7 @@ internal class OperationPrompter(
 /**
  * 작업 질문에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 작업을 멈춘다. 작업 구현이 취소와 같은 길로 멈추도록 CancellationException이며,
  * [FileOperationOrchestrator]가 받아 취소가 아닌 실패로 알린다.
- * @param name 질문이 가리킨 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일)
+ * @param name 질문이 가리킨 이름
  */
 internal class UnansweredQuestion(val kind: QuestionKind, val name: String) :
     CancellationException("작업 질문에 답이 없어 작업을 멈춤: $name")

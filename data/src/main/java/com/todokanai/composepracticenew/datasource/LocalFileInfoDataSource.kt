@@ -49,7 +49,6 @@ class LocalFileInfoDataSource @Inject constructor() {
     /**
      * [paths]의 크기를 하위 항목까지 더해 측정한다. 읽지 못한 항목은 건너뛰고 모으며, 코루틴이 취소되면 측정을 멈춘다.
      * @param paths 측정할 항목의 절대 경로 목록
-     * @return 측정 결과. 읽지 못한 항목이 있으면 [SizeMeasurement.LowerBound]
      */
     suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = withContext(Dispatchers.IO) {
         val visitor = SizeVisitor(coroutineContext.job)

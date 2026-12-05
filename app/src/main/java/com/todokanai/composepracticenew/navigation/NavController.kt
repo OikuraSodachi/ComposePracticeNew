@@ -177,7 +177,6 @@ private fun rememberGraphCoordinator(navController: NavHostController): FileTran
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal fun NavHostController.enterFileBrowser(route: String) {
-    // 그래프를 나가는 경로는 여럿(저장소 버튼, 루트 뒤로가기, 세션 없음)이지만 들어오는 곳은 저장소 화면뿐이라 여기서 지운다
     clearSavedListState(NavDestinations.FILE_LIST)
     clearSavedListState(NavDestinations.REMOTE_FILE_LIST)
     navigate(route)
