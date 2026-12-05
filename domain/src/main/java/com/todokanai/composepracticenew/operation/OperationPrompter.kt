@@ -30,8 +30,6 @@ interface OperationPrompts : WriteConflictResolver, ArchivePasswordProvider
  * 작업 하나의 질문을 사용자에게 묻는다. 쓰기 충돌은 이 작업에서 "나머지에도 적용"한 답이 있으면 묻지 않고 쓴다.
  * 작업은 항목을 차례로 처리하므로 한 번에 하나만 묻는다. 묻는 동안 그 작업의 알림을 답을 기다리는 상태로 바꾸고, 답을 받으면 [onAnswered]로 진행 알림을 되돌린다.
  * 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없으면 [UnansweredQuestion]으로, 질문에서 취소하면 CancellationException으로 작업을 멈춘다.
- * @param operationType 이 작업의 종류
- * @param questions 질문을 맡기고 답을 기다리는 통로
  * @param onAwaiting 질문을 맡기기 직전에 질문 종류로 부르는 함수(알림을 답을 기다리는 상태로 바꾼다)
  * @param onAnswered 답을 받은 직후에 부르는 함수(진행 알림을 되돌린다)
  */
@@ -56,8 +54,6 @@ internal class OperationPrompter(
 
     /**
      * [conflict]를 묻고 답을 처리 방법으로 바꾼다. "나머지에도 적용"이면 [remembered]에 기억한다.
-     * @param conflict 겹친 항목
-     * @return 사용자가 고른 처리 방법
      * @throws UnansweredQuestion [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없을 때
      * @throws CancellationException 사용자가 질문에서 취소했을 때
      */
@@ -72,8 +68,6 @@ internal class OperationPrompter(
 
     /**
      * 알림을 [request]의 질문 종류로 답을 기다리는 상태로 바꾸고 [request]를 질문함에 맡겨 답을 기다린다. 답을 받으면 진행 알림을 되돌린다.
-     * @param request 묻는 내용
-     * @return 사용자의 답
      * @throws UnansweredQuestion [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없을 때
      */
     private suspend fun <A : Any> awaitAnswer(request: QuestionRequest<A>): A {
@@ -87,7 +81,6 @@ internal class OperationPrompter(
 /**
  * 작업 질문에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 작업을 멈춘다. 작업 구현이 취소와 같은 길로 멈추도록 CancellationException이며,
  * [FileOperationOrchestrator]가 받아 취소가 아닌 실패로 알린다.
- * @param kind 답을 받지 못한 질문의 종류
  * @param name 질문이 가리킨 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일)
  */
 internal class UnansweredQuestion(val kind: QuestionKind, val name: String) :

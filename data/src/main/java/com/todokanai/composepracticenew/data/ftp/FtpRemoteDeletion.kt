@@ -12,7 +12,6 @@ import com.todokanai.fileexplorer.defaultDisplayName
 /**
  * 고른 원격 파일·디렉터리를 하나의 작업으로 지운다. 디렉터리는 트리를 모아 리프부터 지우고, 진행을 작업 전체 기준으로 보고한다.
  * 실패는 결과로 알리며, 연결이 없거나 끊기면 [IoResult.ConnectionLost]를 돌려준다.
- * @param treeCollector 디렉터리 대상의 원격 트리를 모으는 FtpTreeCollector
  * @param commands 삭제 명령(DELE·RMD)과 대상 밖으로 나가는 이동을 실행하는 FtpCommandRunner
  */
 class FtpRemoteDeletion internal constructor(
@@ -25,8 +24,6 @@ class FtpRemoteDeletion internal constructor(
      * 먼저 디렉터리 대상의 트리를 모두 모은 뒤(찾은 항목 수는 작업 하나의 [PreparationProgressReporter]로 보고), 모은 항목 전체를 기준으로 지운 항목 수를 보고한다(#284).
      * 일부 대상이 실패해도 나머지를 끝까지 지운 뒤 실패를 모아 알리며, 연결이 끊기면 즉시 중단한다. 트리를 모으지 못한 디렉터리는 지우지 않고 실패로 알린다.
      * 취소하면 이미 지운 항목은 그대로 둔다.
-     * @param targets 삭제할 원격 파일·디렉터리
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 삭제 결과. 실패한 대상이 있으면 대상 이름 아래 실패를 모은 [IoResult.PartiallyFailed]
      */
     suspend fun delete(targets: List<RemoteDeletionTarget>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
@@ -43,8 +40,6 @@ class FtpRemoteDeletion internal constructor(
 
     /**
      * [target]을 지우기 전에 지울 항목을 정한다. 디렉터리는 원격 트리를 재귀 수집한다.
-     * @param target 삭제할 대상
-     * @param preparation 작업 하나의 준비 단계 보고기
      * @return 지울 항목, 트리를 모으지 못했으면 그 실패
      */
     private suspend fun deletionPlanOf(target: RemoteDeletionTarget, preparation: PreparationProgressReporter): IoResult<DeletionPlan> =
@@ -58,8 +53,6 @@ class FtpRemoteDeletion internal constructor(
     /**
      * path의 파일을 원격 서버에서 삭제한다. 명령을 보내기 전에 진행을 보고한다 — 여러 파일을 지우는 작업이 파일마다 취소를 확인하도록.
      * @param path 삭제할 원격 파일의 절대 경로 (ftp://server/path 형식)
-     * @param progress 작업 전체의 삭제 진행
-     * @return 명령 결과
      */
     private suspend fun deleteFile(path: String, progress: DeletionProgress): IoResult<Unit> {
         progress.beforeDeleting(defaultDisplayName(path))
@@ -79,7 +72,6 @@ class FtpRemoteDeletion internal constructor(
      * 항목마다 명령을 보내기 전에 진행을 보고한다 — 보고가 취소를 확인하므로 지우는 동안에도 취소가 듣는다.
      * @param path 삭제할 디렉터리의 절대 경로 (ftp://server/path 형식)
      * @param allItems [path] 아래에서 수집한 트리
-     * @param progress 작업 전체의 삭제 진행
      * @return 삭제 결과. 하위 항목 일부가 실패하면 [IoResult.PartiallyFailed]
      */
     private suspend fun removeDirectoryRecursive(path: String, allItems: List<ListedItem>, progress: DeletionProgress): IoResult<Unit> {
@@ -118,15 +110,11 @@ private sealed interface DeletionPlan {
     /** 이 대상이 진행에서 차지하는 항목 수. */
     val itemCount: Int
 
-    /** 파일 하나. */
     data object File : DeletionPlan {
         override val itemCount = 1
     }
 
-    /**
-     * 디렉터리와 그 아래에서 수집한 트리.
-     * @param items 수집한 하위 항목
-     */
+    /** 디렉터리와 그 아래에서 수집한 트리. */
     class Tree(val items: List<ListedItem>) : DeletionPlan {
         // 마지막에 지우는 디렉터리 자신도 센다
         override val itemCount = items.size + 1
@@ -137,7 +125,6 @@ private sealed interface DeletionPlan {
  * 삭제 작업 하나의 진행을 지울 항목 전체([total]) 기준으로 보고한다.
  * 명령을 보내기 전에 보고하므로 마지막 명령 직전에도 100%(작업 끝)를 보고하지 않는다 — 진행 다이얼로그는 100%인 작업을 끝난 작업으로 본다.
  * @param total 작업 전체에서 지울 항목 수(디렉터리 대상 자신 포함)
- * @param onProgress 진행 상태를 수신하는 콜백
  */
 private class DeletionProgress(private val total: Int, private val onProgress: (ProgressPhase) -> Unit) {
     /** 이미 명령을 보낸 항목 수. */

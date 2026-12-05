@@ -12,10 +12,7 @@ interface NewFolderNameDefaults {
     val defaultNewFolderName: String
 }
 
-/**
- * 문자열 리소스에서 새 폴더 기본 이름을 읽는 구현.
- * @param context 문자열 리소스 조회에 사용하는 애플리케이션 Context
- */
+/** 문자열 리소스에서 새 폴더 기본 이름을 읽는 구현. */
 @Singleton
 class ResourceOperationMessages @Inject constructor(
     @ApplicationContext private val context: Context

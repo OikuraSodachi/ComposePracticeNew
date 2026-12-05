@@ -23,20 +23,15 @@ class LocalArchiveCompression @Inject constructor(
     private val leftovers: LeftoverDiscarder
 ) {
 
-    /**
-     * [compress]가 만들 수 있는 아카이브 형식을 구한다.
-     * @return 구현이 등록된 형식의 집합
-     */
+    /** [compress]가 만들 수 있는 아카이브 형식을 구한다. */
     fun supportedFormats(): Set<ArchiveFormat> = compressors.keys
 
     /**
      * [targetFiles]를 [parentPath] 아래 `[baseName][ArchiveFormat.extension]` 아카이브로 압축한다. 그 이름이 이미 있으면 덮어쓰지 않고 `이름 (n).확장자` 형태의 새 이름으로 만든다.
-     * @param targetFiles 압축 대상 파일 경로 집합
      * @param parentPath 아카이브를 만들 디렉터리 경로
      * @param baseName 만들 아카이브 이름(확장자 제외)
      * @param format 만들 아카이브 형식
      * @param password 파일 항목을 AES-256으로 암호화할 비밀번호(비어 있지 않다). null이면 암호화하지 않는다
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 압축 결과. [format]을 쓰는 구현이 없으면 아무것도 만들지 않고 실패한다
      */
     suspend fun compress(
@@ -57,11 +52,8 @@ class LocalArchiveCompression @Inject constructor(
      * [compress]의 본체. 아카이브를 쓰기 전의 입출력 실패는 IOException으로 전파해 [compress]의 [localIo]가 결과로 바꾼다.
      * 링크는 따라가지 않고 아카이브에 넣지 않으며, 안을 나열하지 못한 폴더도 빈 폴더로 넣지 않는다(#422).
      * 나머지 항목으로 아카이브를 만든 뒤 넣지 못한 항목을 실패로 알린다.
-     * @param compressor 아카이브를 쓸 형식별 구현
-     * @param targetFiles 압축 대상 파일 경로 집합
      * @param desired 만들 아카이브의 희망 경로
      * @param password 암호화할 비밀번호. null이면 암호화하지 않는다
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 압축 결과. 넣지 못한 항목이 있으면 [IoResult.PartiallyFailed]
      */
     private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
@@ -104,7 +96,6 @@ class LocalArchiveCompression @Inject constructor(
     /**
      * [desired]에 번호 [index]를 붙인 후보 경로를 만든다. 0이면 원래 경로 그대로다.
      * @param desired 사용자가 지정한 생성 경로
-     * @param index 붙일 번호
      * @return 후보 파일 경로
      */
     private fun numberedFile(desired: File, index: Int): File {

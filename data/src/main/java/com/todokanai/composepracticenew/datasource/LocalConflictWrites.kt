@@ -53,7 +53,6 @@ internal inline fun <T, R> WriteSlot<T>.map(transform: (T) -> R): WriteSlot<R> =
 /**
  * [dir] 폴더를 만든다. 같은 이름의 항목이 이미 있으면 [ask]에 묻는다.
  * @param dir 만들 폴더. 부모 폴더는 있어야 한다
- * @param ask 겹침의 처리 방법을 묻는 함수
  * @return 새로 만들었거나 기존 폴더와 합치기로 했으면 [WriteSlot.Ready]
  * @throws java.io.IOException 폴더를 만들지 못했을 때
  */
@@ -69,7 +68,6 @@ internal inline fun createDirectoryResolving(dir: File, ask: (WriteConflict) -> 
 /**
  * [dir] 폴더를 만든다. 이미 폴더가 있으면 묻지 않고 합치고, 폴더가 아닌 항목이 있으면 [ask]에 묻는다(건너뛰기만 가능). 압축 해제가 폴더를 다루는 규칙이다.
  * @param dir 만들 폴더. 부모 폴더는 있어야 한다
- * @param ask 겹침의 처리 방법을 묻는 함수
  * @return 새로 만들었거나 기존 폴더와 합치면 [WriteSlot.Ready]
  * @throws java.io.IOException 폴더를 만들지 못했을 때
  */
@@ -88,7 +86,6 @@ internal inline fun mergeDirectoryResolving(dir: File, ask: (WriteConflict) -> C
  * 덮어쓰기는 지우고 다시 만들지 않고 한 번에 비우며 연다 — 지운 뒤 만들기 전에 생긴 항목과 다시 겹치지 않도록.
  * 닫는 일은 호출부가 한다.
  * @param file 만들 파일. 부모 폴더는 있어야 한다
- * @param ask 겹침의 처리 방법을 묻는 함수
  * @return 연 출력 스트림을 담은 [WriteSlot.Ready]
  * @throws java.io.IOException 파일을 열지 못했을 때
  */
@@ -106,7 +103,6 @@ internal inline fun openNewFileResolving(file: File, ask: (WriteConflict) -> Con
  * [file] 자리에 빈 파일을 만들어 이름을 확보한다. 같은 이름의 항목이 이미 있으면 [ask]에 묻는다.
  * 덮어쓰기로 한 기존 파일은 여기서 비우지 않는다 — 언제 그 자리를 대신할지(rename으로 대신하기, 받기 시작한 뒤 열기)는 호출부가 정한다.
  * @param file 확보할 파일 자리. 부모 폴더는 있어야 한다
- * @param ask 겹침의 처리 방법을 묻는 함수
  * @return 확보한 자리가 새로 만든 빈 파일인지 기존 파일인지를 담은 [WriteSlot.Ready]
  * @throws java.io.IOException 빈 파일을 만들지 못했을 때
  */
@@ -132,7 +128,6 @@ internal enum class FileReservation {
  * 같은 이름의 항목이 이미 있는 [target] 자리를 어떻게 할지 정한다. 링크면 묻지 않고, 아니면 [ask]에 묻는다.
  * @param target 같은 이름의 항목이 이미 있는 자리
  * @param sourceIsDirectory 쓰려는 항목이 폴더이면 true
- * @param ask 겹침의 처리 방법을 묻는 함수
  * @return 진행하기로 했으면 [WriteSlot.Ready], 건너뛰기로 했으면 [WriteSlot.Skipped], 링크면 [WriteSlot.Link]
  */
 internal inline fun resolveExisting(target: File, sourceIsDirectory: Boolean, ask: (WriteConflict) -> ConflictChoice): WriteSlot<Unit> {
@@ -146,7 +141,6 @@ internal inline fun resolveExisting(target: File, sourceIsDirectory: Boolean, as
  * @param target 같은 이름의 항목이 이미 있는 자리
  * @param existingKind [target]의 종류. 링크가 아니어야 한다
  * @param sourceIsDirectory 쓰려는 항목이 폴더이면 true
- * @return 겹침
  */
 internal fun conflictOf(target: File, existingKind: LocalEntryKind, sourceIsDirectory: Boolean): WriteConflict {
     val kind = when {

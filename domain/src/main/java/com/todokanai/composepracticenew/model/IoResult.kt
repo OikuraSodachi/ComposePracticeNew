@@ -8,10 +8,7 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface IoResult<out T> {
 
-    /**
-     * 작업이 성공했다.
-     * @param value 작업 결과값
-     */
+    /** 작업이 성공했다. */
     data class Success<out T>(val value: T) : IoResult<T>
 
     /** 작업이 실패했다. 표시 문구는 app 레이어가 실패 종류와 원인([FailureReason])으로 정한다(#218). */
@@ -37,7 +34,6 @@ sealed interface IoResult<out T> {
     /**
      * 원격 연결이 없거나 작업 도중 끊겨 남은 원격 작업을 진행할 수 없다.
      * 여러 대상을 처리하는 작업은 이 결과를 받으면 나머지 대상을 시도하지 않고 즉시 중단한다.
-     * @param reason 실패 원인
      */
     data class ConnectionLost(val reason: FailureReason) : Failure
 

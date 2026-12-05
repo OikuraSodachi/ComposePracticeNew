@@ -30,8 +30,6 @@ private val END_FADE_WIDTH = 24.dp
  * 한 줄로 표시하고, 너비를 넘어 잘리면 가로로 계속 흐르며 끝쪽을 흐리게 그려 잘렸다는 것을 보여주는 텍스트.
  * 너비 안에 들어오는 텍스트는 움직이지도 흐려지지도 않는다.
  * 흐름은 시스템의 애니메이션 배율 설정과 무관하게 계속된다(basicMarquee의 동작).
- * @param text 표시할 텍스트
- * @param style 텍스트 스타일
  * @param color 글자색. [Color.Unspecified]면 [style]의 색을 쓴다
  */
 @OptIn(ExperimentalFoundationApi::class)

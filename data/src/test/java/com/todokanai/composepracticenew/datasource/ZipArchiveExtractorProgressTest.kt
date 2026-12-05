@@ -17,7 +17,6 @@ class ZipArchiveExtractorProgressTest {
 
     /** 아카이브와 압축 해제 결과를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-extractor-progress-test").toFile()
-    /** 보고된 진행 상태. */
     private val reports = mutableListOf<ProgressPhase>()
 
     @After

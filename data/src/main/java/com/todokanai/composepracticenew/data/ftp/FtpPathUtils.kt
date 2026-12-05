@@ -5,7 +5,6 @@ private const val FTP_SCHEME = "ftp://"
 
 /**
  * 경로가 ftp:// 형식인지 판별한다.
- * @param path 판별할 경로
  * @return ftp:// 형식이면 true
  */
 internal fun isFtpUri(path: String): Boolean = path.startsWith(FTP_SCHEME)
@@ -49,7 +48,6 @@ internal fun isRemoteAncestorOf(ancestorPath: String, path: String): Boolean = p
 /**
  * ftp:// 형식의 디렉터리 경로 아래 항목의 경로를 만든다. 목록 항목의 경로도 이 규칙으로 만든다.
  * @param dirPath 디렉터리의 ftp:// 경로
- * @param name 항목 이름
  * @return 항목의 ftp:// 경로
  */
 internal fun childFtpUri(dirPath: String, name: String): String = childFtpUriPrefix(dirPath) + name
@@ -78,14 +76,8 @@ internal fun siblingFtpUri(path: String, name: String): String {
 /**
  * FTP 경로의 상위 디렉터리 경로를 구한다. 루트의 상위는 루트다.
  * @param ftpPath /로 시작하는 FTP 경로
- * @return 상위 디렉터리의 FTP 경로
  */
 internal fun parentFtpPath(ftpPath: String): String = ftpPath.trimEnd('/').substringBeforeLast('/', "").ifEmpty { "/" }
 
-/**
- * 원격 트리 항목 경로를 기준 디렉터리에 대한 상대 경로로 바꾼다.
- * @param entryPath 원격 트리 항목의 경로
- * @param rootPath 기준 원격 디렉터리 경로
- * @return 기준 디렉터리 아래 상대 경로
- */
+/** 원격 트리 항목 경로를 기준 디렉터리에 대한 상대 경로로 바꾼다. */
 internal fun relativeRemotePath(entryPath: String, rootPath: String): String = entryPath.removePrefix(rootPath).trimStart('/')

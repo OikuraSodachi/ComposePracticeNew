@@ -41,7 +41,6 @@ class SelectionFollowsListingTest {
     private val localNav = FakeNavigator()
     /** 원격 목록 조회 상태를 테스트가 정하는 탐색 저장소. */
     private val remoteNav = FakeNavigator()
-    /** 검증 대상 ViewModel. */
     private lateinit var viewModel: FileTransferCoordinatorViewModel
 
     /** 테스트가 내보내는 목록 조회 상태가 담는 조회 요청. */

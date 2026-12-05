@@ -18,7 +18,6 @@ interface RemoteFileMutationRepository {
     /**
      * [path]의 파일 또는 디렉토리를 같은 디렉터리 안에서 [newName]으로 이름 변경한다.
      * @param session 실행을 요청할 때 묶은 세션
-     * @param path 이름을 바꿀 항목의 경로
      * @param newName 새 이름(경로가 아닌 이름만)
      */
     suspend fun rename(session: RemoteSession, path: String, newName: String): IoResult<Unit>
@@ -27,7 +26,6 @@ interface RemoteFileMutationRepository {
      * [items]의 파일과 디렉터리(모든 하위 항목 포함)를 하나의 작업으로 삭제한다. 일부가 실패해도 나머지를 끝까지 삭제한 뒤 실패를 모아 알린다.
      * 대상을 한 번에 받아 진행을 작업 전체 기준으로 보고한다(#355).
      * @param session 실행을 요청할 때 묶은 세션. 이 세션의 서버에서 지운다
-     * @param items 삭제할 원격 파일·디렉터리 항목
      * @param onProgress 진행 상태를 수신하는 콜백. 하위 항목을 훑는 동안에는 준비 단계([IndeterminatePhase.Preparing])를, 지우는 동안에는 작업 전체의 항목 수 기준 진행을 보고한다
      */
     suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit>
@@ -35,8 +33,6 @@ interface RemoteFileMutationRepository {
     /**
      * [parentPath] 아래에 [name] 이름의 새 디렉토리를 생성한다.
      * @param session 실행을 요청할 때 묶은 세션
-     * @param parentPath 새 디렉터리를 만들 부모 경로
-     * @param name 새 디렉터리 이름
      */
     suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String): IoResult<Unit>
 }

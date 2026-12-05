@@ -5,12 +5,6 @@ import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteS
 
 /**
  * 원격 스토리지 접속 정보를 표현하는 앱 레이어 모델. domain 모듈의 RemoteStorageItem을 앱 레이어에서 격리한다.
- * @param id 고유 식별자
- * @param name 스토리지 표시 이름
- * @param address 서버 주소
- * @param port 서버 포트 번호
- * @param userId 로그인 아이디
- * @param password 로그인 비밀번호
  * @param settings 프로토콜과 그 프로토콜의 접속 설정
  */
 @Immutable

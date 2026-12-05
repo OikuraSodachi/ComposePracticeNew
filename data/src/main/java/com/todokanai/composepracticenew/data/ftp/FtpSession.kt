@@ -74,7 +74,6 @@ internal class FtpSession(
     /**
      * ioMutex를 확보한 상태로 [block]에 FTPClient를 넘겨 실행한다. 스레드 전환은 호출부가 결정한다.
      * @param block 잠금 안에서 실행할 FTP 명령
-     * @return block의 반환값
      */
     suspend fun <T> withClient(block: suspend (SessionFtpClient) -> T): T = ioMutex.withLock { block(client) }
 
@@ -154,8 +153,6 @@ internal class FtpSession(
      * 로그인 직후의 현재 디렉터리(홈)를 기록한다 — 연결 확인은 디렉터리를 옮기지 않으므로 그때의 현재 디렉터리가 홈이다. 서버가 PWD를 거부하면 홈을 모르는 채로 연다.
      * 여는 동안 종료가 요청됐으면([close]) 어느 단계에서 끝났든 열린 것으로 보지 않는다. 열지 못하면 소켓을 닫아 연결을 남기지 않는다.
      * 접속·응답 읽기는 막히는 소켓 I/O라 코루틴 취소를 듣지 않으므로, 취소되면 이 세션을 닫아(소켓을 닫아) 바로 끝낸다.
-     * @param endpoint 접속할 서버 정보
-     * @return 연 결과
      */
     suspend fun open(endpoint: FtpEndpoint): SessionOpening {
         check(openRequested.compareAndSet(false, true)) { "FtpSession can be opened only once" }
@@ -170,12 +167,7 @@ internal class FtpSession(
         }
     }
 
-    /**
-     * [client]로 [open]의 절차를 실행한다. ioMutex를 쥔 상태에서 부른다.
-     * @param client 이 세션의 FTP 클라이언트
-     * @param endpoint 접속할 서버 정보
-     * @return 연 결과
-     */
+    /** [client]로 [open]의 절차를 실행한다. ioMutex를 쥔 상태에서 부른다. */
     private suspend fun openOn(client: SessionFtpClient, endpoint: FtpEndpoint): SessionOpening {
         val result = try {
             client.connectTimeout = CONNECT_TIMEOUT_MS
@@ -195,7 +187,6 @@ internal class FtpSession(
 
     /**
      * 접속한 [client]로 로그인하고 전송 방식을 정한 뒤, 이 서버의 목록을 해석할 수 있는지 확인한다.
-     * @param client 서버에 접속한 FTPClient
      * @param endpoint 로그인 정보를 담은 서버 정보
      * @return 쓸 수 있으면 [SessionOpening.Opened]. 로그인이 거부됐으면 [SessionOpening.LoginRefused], 바이너리 전송 방식이 거부됐으면 [SessionOpening.BinaryTypeRefused],
      * 목록을 해석할 수 없으면 [SessionOpening.ListingFormatUnknown]
@@ -212,9 +203,6 @@ internal class FtpSession(
     /**
      * 여는 도중 난 IOException을 결과로 바꾼다. 종료 요청으로 소켓이 닫힌 실패는 닫힘으로, 접속 인사·응답의 421(commons-net이
      * [FTPConnectionClosedException]으로 던진다)은 서버의 거부로 본다.
-     * @param client 이 세션의 FTP 클라이언트
-     * @param cause 여는 도중 난 예외
-     * @return 연 결과
      */
     private suspend fun failedOpening(client: SessionFtpClient, cause: IOException): SessionOpening = when {
         stateMutex.withLock { isClosed } -> SessionOpening.Closed
@@ -222,10 +210,7 @@ internal class FtpSession(
         else -> SessionOpening.Unreachable(cause)
     }
 
-    /**
-     * 쓰지 않을 연결을 로그아웃 후 닫는다. 이미 닫혔거나 응답이 없어도 실패를 알리지 않는다 — 연결을 남기지 않는 것이 목적이다.
-     * @param client 닫을 FTPClient
-     */
+    /** 쓰지 않을 연결을 로그아웃 후 닫는다. 이미 닫혔거나 응답이 없어도 실패를 알리지 않는다 — 연결을 남기지 않는 것이 목적이다. */
     private fun closeQuietly(client: SessionFtpClient) {
         if (client.isConnected) runCatching { client.logout() }
         runCatching { client.disconnect() }
@@ -292,7 +277,6 @@ internal class FtpSession(
 /**
  * 세션을 쓸 수 없게 한 IOException(서버가 닫음·응답을 읽지 못함·접속하지 못함)을 원인으로 바꾼다.
  * @param cause 세션을 쓸 수 없게 한 예외
- * @return 연결이 끊긴 원인
  */
 internal fun connectionFailureReason(cause: IOException): FailureReason =
     if (cause is FTPConnectionClosedException) FailureReason.ConnectionClosed

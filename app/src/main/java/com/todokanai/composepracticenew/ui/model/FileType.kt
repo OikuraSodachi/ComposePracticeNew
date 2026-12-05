@@ -27,8 +27,6 @@ enum class FileType {
 
         /**
          * 이름과 폴더 여부로 항목 종류를 정한다. 확장자는 [FileNameParts.extensionOf] 규칙으로 꺼내 대소문자를 구분하지 않는다.
-         * @param name 파일 또는 폴더 이름
-         * @param isDirectory 폴더 여부
          * @return 폴더면 [Folder], 알려진 확장자면 해당 종류, 확장자가 없거나 모르는 확장자면 [Other]
          */
         fun of(name: String, isDirectory: Boolean): FileType {

@@ -29,7 +29,6 @@ import javax.inject.Singleton
  * Preferences DataStore 접근의 실행 위치·재시도·실패 정책을 한 곳에서 정의하는 래퍼.
  * 파일 손상은 [corruptionReset]의 핸들러가 빈 설정으로 바꾸며, 교체가 쓰였음은 이 클래스의 읽기·편집 성공으로 확인해 알린다. 이 클래스는 I/O 실패를 처리한다 —
  * [data]의 읽기 실패는 기본값으로 대신하며 다시 읽고, 저장 실패는 이전 값을 남긴다. 어느 쪽이든 결과를 받는 호출부가 없으므로 [failures]로 알려, 실패가 기본값이나 "바뀌지 않음"으로만 보이지 않게 한다.
- * @param dataStore 앱 전역에서 단일 인스턴스로 제공되는 Preferences DataStore
  * @param appScope 설정을 읽는 공유 수집과 저장 코루틴을 실행할 애플리케이션 수명 CoroutineScope
  * @param failures 읽기·저장 실패를 화면에 알리기 위해 넣는 알림 목록
  * @param corruptionReset 손상 파일 교체를 읽기·편집 성공 뒤에 알리는 곳
@@ -114,16 +113,12 @@ class PreferencesStore @Inject constructor(
      * 조건에 따라 값을 바꾸는 편집은 [transform] 안에서 현재 값을 확인해야 한다 — 그래야 직전 편집이 반영된 값을 기준으로 판단한다.
      * 저장 실패(IOException) 시 이 편집만 반영되지 않고 이전 값이 남으며, [PreferenceFailure.SAVE]를 알린다.
      * IOException이 아닌 예외(구현 오류)는 소비자를 끝내 [appScope]로 전파되며, 그 뒤의 호출은 그 예외를 던진다([pendingEdits]).
-     * @param transform 저장할 값을 MutablePreferences에 기록하는 편집 람다
      */
     fun launchEdit(transform: (MutablePreferences) -> Unit) {
         pendingEdits.trySend(transform).getOrThrow()
     }
 
-    /**
-     * [transform]을 한 번의 DataStore edit으로 반영한다. IOException이면 실패를 알리고 돌아와, 소비자 코루틴이 다음 편집을 계속 처리하게 한다.
-     * @param transform 반영할 편집 람다
-     */
+    /** [transform]을 한 번의 DataStore edit으로 반영한다. IOException이면 실패를 알리고 돌아와, 소비자 코루틴이 다음 편집을 계속 처리하게 한다. */
     private suspend fun applyEdit(transform: (MutablePreferences) -> Unit) {
         try {
             dataStore.edit { transform(it) }

@@ -16,10 +16,7 @@ class PendingRequest<T : Any> {
     /** 처리를 기다리는 요청. 없으면 null. */
     val request: StateFlow<T?> = _request.asStateFlow()
 
-    /**
-     * [request]를 보관한다. 처리를 기다리는 요청이 있으면 이것으로 바꾼다.
-     * @param request 보관할 요청
-     */
+    /** [request]를 보관한다. 처리를 기다리는 요청이 있으면 이것으로 바꾼다. */
     fun post(request: T) {
         _request.value = request
     }

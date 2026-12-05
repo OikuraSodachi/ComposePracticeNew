@@ -13,8 +13,6 @@ import java.text.DateFormat
 /**
  * 파일 목록 UI 표시용 앱 레이어 모델. domain 모듈의 FileHolderItem을 앱 레이어에서 격리하고, 표시용 문자열 포맷을 이 레이어에서 수행한다.
  * @param path 파일 절대 경로
- * @param isDirectory 디렉터리 여부
- * @param name 파일명
  * @param size 파일 크기(사람이 읽을 수 있는 문자열, 크기가 없으면 빈 문자열)
  * @param lastModified 마지막 수정 시각 문자열
  * @param sizeBytes 파일 크기(bytes). 디렉터리와 크기를 알 수 없는 파일은 null
@@ -56,7 +54,6 @@ data class FileHolderItem(
     companion object {
         /**
          * domain 모델 목록을 앱 레이어 모델 목록으로 변환한다. 날짜 포맷터는 목록당 1개만 만들어 재사용한다.
-         * @param domains 변환할 domain 모델 목록
          * @param isLocalFile 로컬 파일이면 true — 항목을 로컬로 표시해 썸네일을 불러온다
          */
         fun fromList(domains: List<DomainFileHolderItem>, isLocalFile: Boolean): List<FileHolderItem> {

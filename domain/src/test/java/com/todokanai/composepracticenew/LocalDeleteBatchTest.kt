@@ -30,13 +30,11 @@ import org.junit.Test
  */
 class LocalDeleteBatchTest {
 
-    /** 작업을 실행하는 스코프. */
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
 
     /** 삭제 호출을 기록하는 저장소 가짜. */
     private val fileActionRepo = RecordingDeleteRepository()
 
-    /** 검증 대상. */
     private val local = LocalFileOperationUseCase(
         FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, RecordingOperationNotices(), GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope),
         RecordingOperationNotices(),
@@ -55,7 +53,6 @@ class LocalDeleteBatchTest {
         assertEquals(listOf(setOf("/d/a", "/d/b.txt", "/d/c")), fileActionRepo.deleteCalls)
     }
 
-    /** 진행 상태를 기록하지 않는 테스트용 진행 저장소. */
     private object NoOpProgressReporter : ProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) {}
         override fun removeProgress(instanceId: Int) {}
@@ -76,7 +73,6 @@ class LocalDeleteBatchTest {
         override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

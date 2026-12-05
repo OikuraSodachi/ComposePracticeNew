@@ -11,7 +11,6 @@ import com.todokanai.composepracticenew.model.KnownSizeProgress
  * 크기를 아는 부분의 합과 파일마다의 크기는 목록 조회 시점의 값이다. 그 뒤 크기가 바뀐 파일은 받는 중에는 그 파일의 몫이 실제와 어긋날 수 있다
  * (줄어든 파일은 알려진 크기에 닿지 않고, 커진 파일은 알려진 크기를 넘는 바이트를 세지 않는다).
  * @param total 크기를 아는 부분의 합과 크기를 모르는 파일 수
- * @param throttle 보고 간격을 정하는 ProgressThrottle
  */
 internal class KnownSizeCounting(
     private val total: TransferTotal.Partial,

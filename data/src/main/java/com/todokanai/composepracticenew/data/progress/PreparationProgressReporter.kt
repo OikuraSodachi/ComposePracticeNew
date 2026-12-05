@@ -14,19 +14,13 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 class PreparationProgressReporter internal constructor(
     private val reporter: IndeterminateProgressReporter
 ) {
-    /**
-     * 진행 상태 콜백으로 보고기를 만든다.
-     * @param onProgress 진행 상태를 수신하는 콜백
-     */
+    /** 진행 상태 콜백으로 보고기를 만든다. */
     internal constructor(onProgress: (ProgressPhase) -> Unit) : this(IndeterminateProgressReporter(onProgress))
 
     /** 지금까지 찾은 항목 수. */
     private var foundEntries = 0
 
-    /**
-     * 항목 하나를 찾았음을 알리고, 보고할 때가 됐으면 보고한다.
-     * @param name 찾은 항목의 이름
-     */
+    /** 항목 하나를 찾았음을 알리고, 보고할 때가 됐으면 보고한다. */
     fun onEntryFound(name: String) {
         foundEntries++
         reporter.report { IndeterminatePhase.Preparing(foundEntries, name) }

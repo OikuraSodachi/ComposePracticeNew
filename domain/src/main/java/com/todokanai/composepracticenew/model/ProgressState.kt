@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.model
 /**
  * 진행 표시가 있는 파일 작업 하나의 진행 상태.
  * 작업은 진행 단계([ProgressPhase])만 보고하고, 작업 종류는 작업을 실행한 오케스트레이터가 붙인다.
- * @param operationType 진행 중인 작업 종류
  * @param phase 지금 단계와 그 단계의 진행
  */
 data class ProgressState(
@@ -25,7 +24,6 @@ sealed interface ProgressPhase {
      * 항목 수로 세는 진행(삭제). 진행도는 처리한 항목 수의 비율이다.
      * @param processed 처리한 항목 수(0 이상 [total] 이하)
      * @param total 전체 항목 수(1 이상)
-     * @param currentName 지금 처리하는 항목의 이름
      */
     data class Counted(
         val processed: Int,
@@ -44,9 +42,7 @@ sealed interface ProgressPhase {
     /**
      * 바이트로 세는 진행(복사·이동·압축·압축 해제·전송).
      * @param amount 작업 전체에 대한 바이트 진행. 크기를 모르는 파일이 섞였으면 퍼센트 없이 크기를 아는 부분의 진행이다
-     * @param writtenBytes 지금까지 처리한 바이트 수
      * @param fileIndex 지금 처리하는 파일의 1-based 순번. 시작 전이면 0, 끝났으면 [fileCount]
-     * @param fileCount 작업 대상 파일 개수
      * @param currentFile 지금 처리하는 파일. 시작·완료 보고처럼 처리 중인 파일이 없으면 null
      */
     data class Bytes(
@@ -82,7 +78,6 @@ sealed interface ByteAmount {
 
 /**
  * 바이트 진행에서 지금 처리하는 파일.
- * @param name 파일 이름
  * @param bytes 파일의 전체 크기(bytes). 크기를 모르는 파일이면 null
  */
 data class CurrentFile(

@@ -19,7 +19,6 @@ class RemoteStorageInputValidationTest {
 
     /** 저장 요청을 기록하는 가짜 저장소. */
     private val repo = RecordingRemoteStorageRepository()
-    /** 검증 대상. */
     private val useCase = RemoteStorageUseCase(repo)
 
     @Test

@@ -61,7 +61,6 @@ internal class FtpSessionManager(
     /**
      * 탐색 세션과 그 표지·부품·Keep-Alive.
      * @param token 이 세션의 표지. 연결에 성공하면 [current]로 내보낸다
-     * @param session 탐색 세션
      */
     private class Browsing(val token: RemoteSession, val session: FtpSession) {
         /** 이 세션에만 명령을 보내는 명령 부품. */
@@ -112,7 +111,6 @@ internal class FtpSessionManager(
      * 이전 세션은 더는 탐색 세션이 아니므로, 그 세션의 명령이 실패해도 [RemoteConnectionState.Lost]가 되지 않는다.
      * 연결 상태는 시작할 때 [RemoteConnectionState.Disconnected]로 두고, 아직 화면에 알리지 않은 이전 세션의 끊김은 알림함에서 뺀다 — 새 연결이 끊긴 것으로 보이지 않도록.
      * 접속하는 동안 종료([disconnect])가 요청되면 어느 단계에서 끝났든 실패로 알린다.
-     * @param server 접속할 서버
      * @return 연결 결과. 로그인했어도 서버의 목록을 해석할 수 없으면 연결을 닫고 실패를 돌려준다
      */
     suspend fun connect(server: RemoteStorageItem): ConnectResult = connectMutex.withLock {
@@ -140,12 +138,7 @@ internal class FtpSessionManager(
         }
     }
 
-    /**
-     * 연 결과를 연결 상태에 반영한다. 연 사이 종료나 다른 접속으로 바뀐 세션은 열렸어도 연결로 보지 않고 닫는다.
-     * @param mine 연 탐색 세션
-     * @param opening 연 결과
-     * @return 연결 결과
-     */
+    /** 연 결과를 연결 상태에 반영한다. 연 사이 종료나 다른 접속으로 바뀐 세션은 열렸어도 연결로 보지 않고 닫는다. */
     private suspend fun settle(mine: Browsing, opening: SessionOpening): ConnectResult {
         val isConnected = stateMutex.withLock {
             val stillMine = opening == SessionOpening.Opened && browsing === mine
@@ -164,8 +157,6 @@ internal class FtpSessionManager(
     /**
      * 연결로 삼지 못한 연 결과를 사용자에게 알릴 연결 실패 이유로 바꾼다.
      * 열렸지만 연결로 보지 않은 세션(연 사이 종료나 다른 접속으로 바뀜)은 다시 시도하면 될 수 있는 실패다.
-     * @param opening 연결로 삼지 못한 연 결과
-     * @return 연결 실패 이유
      */
     private fun connectFailureReasonOf(opening: SessionOpening): ConnectFailureReason = when (opening) {
         SessionOpening.ListingFormatUnknown -> ConnectFailureReason.LISTING_FORMAT_UNKNOWN
@@ -178,8 +169,6 @@ internal class FtpSessionManager(
     /**
      * 접속·응답 읽기에서 난 예외를 연결 실패 이유로 바꾼다. 예외와 그 원인을 차례로 보고 처음 알아본 것으로 정한다 —
      * commons-net은 접속 인사를 기다리다 난 시간 초과를 원인으로 담은 IOException으로 감싸 던진다.
-     * @param cause 접속·응답 읽기에서 난 예외
-     * @return 연결 실패 이유
      */
     private fun unreachableReasonOf(cause: IOException): ConnectFailureReason =
         generateSequence<Throwable>(cause) { it.cause }.firstNotNullOfOrNull(::knownConnectFailureOf) ?: ConnectFailureReason.CONNECTION_FAILED
@@ -187,7 +176,6 @@ internal class FtpSessionManager(
     /**
      * 접속 실패 원인을 알 수 있는 예외면 그 이유를 돌려준다.
      * Android는 소켓 연결 실패를 errno와 관계없이 대부분 [ConnectException]으로 던지므로, 서버의 거부와 네트워크 문제를 나누지 않고 접속할 수 없음으로 본다.
-     * @param error 볼 예외
      * @return 연결 실패 이유, 알아볼 수 없으면 null
      */
     private fun knownConnectFailureOf(error: Throwable): ConnectFailureReason? = when (error) {
@@ -278,9 +266,7 @@ internal class FtpSessionManager(
 
     /**
      * 연 작업 세션에서 Keep-Alive를 돌리며 [block]을 실행한다. Keep-Alive는 [block]이 끝나면 멈춘다.
-     * @param session 연 작업 세션
      * @param block 작업 세션의 부품으로 실행할 작업
-     * @return block의 결과
      */
     private suspend fun <T> runKeepingAlive(session: FtpSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> = coroutineScope {
         val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
@@ -291,17 +277,12 @@ internal class FtpSessionManager(
         }
     }
 
-    /**
-     * 작업 세션을 열지 못한 실패를 결과로 만든다.
-     * @param reason 열지 못한 원인
-     * @return 연결 끊김 결과
-     */
+    /** 작업 세션을 열지 못한 실패를 결과로 만든다. */
     private fun openFailure(reason: FailureReason): IoResult<Nothing> = IoResult.ConnectionLost(reason)
 
     /**
      * 연결된 탐색 세션이 끊겼으면 연결 상태를 끊김으로 바꾸고 같은 잠금 안에서 알림함에 넣는다 — 상태와 알림이 어긋나지 않도록.
      * 그 사이 다른 세션으로 바뀌었거나 종료·끊김 종료된 세션의 끊김은 무시한다.
-     * @param token 끊긴 탐색 세션의 표지
      */
     private suspend fun markBrowsingLost(token: RemoteSession) = stateMutex.withLock {
         if (connected !== token) return@withLock
@@ -355,11 +336,7 @@ internal class FtpSessionManager(
      */
     private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioTimeoutMillis, onLost)
 
-    /**
-     * 저장된 서버의 접속 정보를 FTP 세션의 접속 정보로 바꾼다.
-     * @param server 저장된 원격 서버
-     * @return FTP 접속 정보
-     */
+    /** 저장된 서버의 접속 정보를 FTP 세션의 접속 정보로 바꾼다. */
     private fun endpointOf(server: RemoteStorageItem): FtpEndpoint = when (val settings = server.settings) {
         is RemoteProtocolSettings.Ftp -> FtpEndpoint(server.address, server.port, server.userId, server.password, settings.encoding)
     }

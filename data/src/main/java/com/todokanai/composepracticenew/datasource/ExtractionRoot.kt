@@ -5,7 +5,6 @@ import java.io.File
 /**
  * 아카이브 항목을 풀 루트 디렉터리. 항목의 위치 검증(Zip Slip 차단)을 한 곳에 둔다.
  * 루트의 정규 경로는 만들 때 한 번만 구한다 — Android는 정규화 결과를 캐시하지 않으므로 항목마다 구하면 매번 파일시스템을 다시 조회한다.
- * @param root 추출 대상 루트 디렉터리
  */
 class ExtractionRoot(root: File) {
 

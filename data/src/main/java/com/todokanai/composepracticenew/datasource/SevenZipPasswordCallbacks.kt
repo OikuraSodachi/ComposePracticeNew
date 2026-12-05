@@ -30,7 +30,6 @@ internal class FailureRecorder {
 
     /**
      * 이미 실패했으면 그 예외로 다시 멈추고, 아니면 [block]을 실행하며 던진 예외를 [failure]에 보관한다.
-     * @param block 콜백 본문
      * @return [block]의 결과
      */
     fun <T> record(block: () -> T): T {
@@ -49,7 +48,6 @@ internal class FailureRecorder {
  * 줄 비밀번호가 없으면 열기를 멈추게 하고, 비밀번호를 물었다는 사실을 남겨 호출부가 비밀번호 때문에 열지 못했는지 가리게 한다.
  * 분할 압축을 열 때 라이브러리가 묻는 다른 볼륨은 [volumes]에서 받는다. 라이브러리는 마지막으로 받은 볼륨의 이름(NAME)으로 다음 볼륨의 이름을 계산한다.
  * @param password 줄 비밀번호. 없으면 null
- * @param volumes 다른 볼륨을 받는 통로
  */
 internal class SevenZipOpenCallback(
     private val password: String?,
@@ -78,7 +76,6 @@ internal class SevenZipOpenCallback(
  * 받은 내용은 버린다. 내용을 받을 때와 라이브러리가 진행을 알릴 때마다 비밀번호 확인 단계의 진행을 보고한다 — 진행 보고가 작업 취소를 확인하므로.
  * solid RAR은 확인할 항목에 닿기까지 앞 항목을 출력 없이 모두 푸는데, 그동안 라이브러리는 내용을 넘기지 않고 진행([setCompleted])만 알린다(#418).
  * 결과의 해석: OK면 통과, WRONG_PASSWORD(검증값이 있는 형식)면 틀림, 데이터·CRC 오류면 틀렸거나 손상(RAR4는 검증값이 없다). 그 밖의 결과는 비밀번호와 무관한 실패라 [FailureReason.UnreadableArchiveEntry]로 멈춘다.
- * @param candidate 확인할 비밀번호
  * @param reportChecking 비밀번호 확인 단계의 진행 보고. 취소됐으면 CancellationException을 던진다
  */
 internal class SevenZipPasswordCheckCallback(

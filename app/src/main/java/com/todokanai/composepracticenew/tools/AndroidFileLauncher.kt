@@ -15,7 +15,6 @@ import javax.inject.Singleton
 /**
  * 앱의 FileProvider로 만든 content URI를 ACTION_VIEW로 넘겨 [FileLauncher]를 구현한다.
  * 형식은 확장자로만 정하며, 알 수 없으면 열지 않는다. 여는 앱이 있는지는 시작을 시도해 판단한다.
- * @param context FileProvider URI 발급과 Activity 시작에 쓰는 애플리케이션 Context
  */
 @Singleton
 class AndroidFileLauncher @Inject constructor(

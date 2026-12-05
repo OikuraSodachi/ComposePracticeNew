@@ -128,7 +128,6 @@ class ZipEntryMoveTest {
         assertThrows(IllegalArgumentException::class.java) { planOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("x")), emptyList()) }
     }
 
-    /** 이름 바꾸기 단계. */
     private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
 
     /** UTF-8로 표시한 항목. '/'로 끝나면 폴더다. */

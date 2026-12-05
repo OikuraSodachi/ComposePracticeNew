@@ -14,8 +14,6 @@ import javax.inject.Inject
 /**
  * Activity 스코프에서 앱의 시작과 종료(시작 때 스토리지 목록 불러오기, 앱 종료)를 맡는 ViewModel.
  * 진행률 다이얼로그는 [ProgressDialogViewModel], 앱 알림은 [AppNoticeViewModel]이 맡는다(#448).
- * @param loadStorageListUseCase 물리 스토리지 목록을 로드·갱신하는 UseCase
- * @param exitHandler 원격 연결을 종료하고 앱 종료를 요청하는 핸들러
  * @param ioDispatcher 스토리지 목록 불러오기를 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel

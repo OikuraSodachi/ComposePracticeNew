@@ -43,8 +43,6 @@ val LocalOpenDialogRegistry = staticCompositionLocalOf<OpenDialogRegistry?> { nu
  * 떠 있는 동안 [LocalOpenDialogRegistry]에 등록되어, 진행률 다이얼로그가 이 다이얼로그를 덮지 않고 비켜난다.
  * 본문은 남는 높이를 넘으면 세로로 스크롤된다.
  * @param onDismissRequest 바깥 탭·뒤로가기로 닫을 때의 콜백
- * @param confirmButton 확인 버튼 영역
- * @param modifier 다이얼로그에 적용할 Modifier
  * @param dismissButton 취소 버튼 영역. null이면 두지 않는다
  * @param title 제목 영역. null이면 두지 않는다
  * @param text 본문 영역. null이면 두지 않는다

@@ -28,7 +28,6 @@ internal class ZipEditPlan(val steps: List<ZipEditStep>) {
 /**
  * zip4j 규칙으로 [steps]를 [infos]에 차례로 실행한 결과를 구한다.
  * @param steps 실행할 고치기
- * @param infos 항목별 목록 정보
  * @return 항목 번호별 결과 이름(지워졌으면 null). 이름 바꾸기에서 한 항목이 결과가 다른 둘 이상의 키로 시작하면(zip4j가 어느 쪽을 고를지 정해지지 않는다) null
  */
 internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntryInfo>): List<String?>? {
@@ -63,7 +62,6 @@ internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntry
 
 /**
  * zip4j가 고치기의 키 [key]를 지금 있는 항목으로 받아들일 때 찾는 항목 번호를 구한다 — 이름이 같은 항목, 없으면 '\\'를 '/'로, 그래도 없으면 '/'를 '\\'로 바꾼 이름과 같은 항목.
- * @param key 고치기의 키
  * @param names 항목 번호별 지금 이름(지워졌으면 null)
  * @return 찾은 항목 번호. 없으면 null(zip4j는 그 키를 쓰지 않는다)
  */

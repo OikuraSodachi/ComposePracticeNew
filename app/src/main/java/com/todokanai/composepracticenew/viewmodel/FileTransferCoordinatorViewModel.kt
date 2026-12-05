@@ -34,7 +34,6 @@ import javax.inject.Inject
  * @param remoteNavigator 업로드 목적지(현재 원격 경로)와 원격 목록(원격 다중 선택도 이 목록에 맞춘다)을 제공하는 UseCase
  * @param remoteFileOperationUseCase 다운로드([LocalTransferExecutor]가 쓴다)·업로드를 실행하는 UseCase
  * @param uploadConflictCheckUseCase 업로드 전에 확인할 겹침(목적지에 이미 있는 이름, 함께 올리는 항목끼리)을 모으는 UseCase
- * @param connectionStateUseCase 원격 세션 끊김을 알려주는 연결 상태 UseCase
  * @param remoteSessionCheckUseCase 원격 화면으로 가는 진입(하단 전환·업로드) 전에 연결된 원격 세션이 있는지 확인하는 UseCase
  * @param archiveCopyUseCase 압축 파일 내용 보기에서 고른 항목을 로컬 화면의 목적지에 푸는 UseCase([LocalTransferExecutor]가 쓴다)
  */
@@ -242,7 +241,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /**
      * 사용자가 본 업로드 충돌을 그 선택대로 처리한다. 이미 처리한 충돌이면 아무것도 하지 않는다.
      * @param conflictId 선택한 충돌의 [PendingConflict.id]
-     * @param resolution 사용자가 고른 처리 방법
      */
     fun resolveUploadConflict(conflictId: Long, resolution: ConflictResolution) = uploadConfirmation.resolve(conflictId, resolution)
 

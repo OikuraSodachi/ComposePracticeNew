@@ -12,13 +12,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Activity 스코프에서 앱 알림함 모두의 알림을 화면에 넘기는 ViewModel(#448).
- * @param operationNoticeUseCase 파일 작업의 실패·거부·완료 메시지를 알려주는 UseCase
- * @param connectionLossNoticeUseCase 원격 세션의 예기치 않은 끊김을 알려주는 UseCase
- * @param preferenceFailureUseCase 설정 저장소의 읽기·저장 실패와 손상 초기화를 알려주는 UseCase
- * @param connectFailureAlertUseCase 다시 시도하면 될 수 있는 원격 연결 실패를 알려주는 UseCase
- */
+/** Activity 스코프에서 앱 알림함 모두의 알림을 화면에 넘기는 ViewModel(#448). */
 @HiltViewModel
 class AppNoticeViewModel @Inject constructor(
     private val operationNoticeUseCase: OperationNoticeUseCase,

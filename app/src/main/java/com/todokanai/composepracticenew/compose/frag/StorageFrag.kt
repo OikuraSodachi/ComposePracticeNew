@@ -42,8 +42,6 @@ import kotlinx.coroutines.flow.StateFlow
  * @param onExitHandled 넘어갔다고 알리는 콜백
  * @param isCurrentScreen 이 화면이 백스택 맨 위인지 판정하는 함수
  * @param onScreenLeft 이 화면이 다른 화면으로 떠났다고 알리는 콜백
- * @param exitToLocalList 로컬 목록 화면으로 넘어가는 콜백
- * @param exitToRemoteList 원격 목록 화면으로 넘어가는 콜백
  */
 @Composable
 private fun StorageExitEffect(
@@ -71,7 +69,6 @@ private fun StorageExitEffect(
 /**
  * dialogState 플래그에 따라 원격 스토리지 추가·편집·삭제 다이얼로그를 조건부 렌더링한다.
  *
- * @param dialogState 다이얼로그 open/close 상태 홀더
  * @param onAdd 추가 확인 시 위반한 규칙이 없는 접속 정보를 전달하는 콜백
  * @param onUpdate 편집 확인 시 위반한 규칙이 없는 접속 정보를 전달하는 콜백
  * @param remoteStorageList deletingId로 삭제 대상을 찾을 원격 스토리지 목록
@@ -116,12 +113,10 @@ private fun List<RemoteStorageItem>.findById(id: Long?): RemoteStorageItem? =
 
 /**
  * 스토리지 선택 화면. 로컬/원격 스토리지 목록을 표시하고 탐색 진입점을 제공한다.
- * @param modifier 레이아웃 수정자
  * @param exitStorageFrag 고른 로컬 스토리지 루트로 이동한 뒤 파일 목록 화면으로 넘어가는 콜백
  * @param exitToRemoteFileFrag 원격 스토리지 연결 성공 후 원격 파일 목록 화면으로 이동하는 콜백
  * @param isCurrentScreen 이 화면이 백스택 맨 위인지 판정하는 함수. 화면을 떠났는지 백그라운드로 갔는지 가른다
  * @param onExit 앱을 완전히 종료한다(원격 연결 종료를 요청한 뒤 태스크 제거).
- * @param viewModel 스토리지 선택 화면의 ViewModel
  */
 @Composable
 fun StorageFrag(

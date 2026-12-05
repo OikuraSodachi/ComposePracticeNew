@@ -24,7 +24,6 @@ class WriteBoundedSocketTest {
         receiveBufferSize = SMALL_BUFFER
         bind(InetSocketAddress(InetAddress.getLoopbackAddress(), 0))
     }
-    /** 검증 대상 소켓. */
     private val socket = WriteBoundedSocket(WRITE_TIMEOUT_MILLIS).apply { sendBufferSize = SMALL_BUFFER }
 
     @After
@@ -97,7 +96,6 @@ class WriteBoundedSocketTest {
         const val WRITE_TIMEOUT_MILLIS = 300L
         /** 소켓 송수신 버퍼 크기. */
         const val SMALL_BUFFER = 4 * 1024
-        /** 한 번에 쓰는 크기. */
         const val CHUNK_BYTES = 64 * 1024
         /** 받는 쪽이 읽지 않을 때 쓰려는 전체 크기. 두 버퍼를 합친 것보다 훨씬 커서 반드시 막힌다. */
         const val STALL_BYTES = 64 * 1024 * 1024

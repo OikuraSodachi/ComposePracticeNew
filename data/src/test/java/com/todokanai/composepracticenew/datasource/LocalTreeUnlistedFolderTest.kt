@@ -22,7 +22,6 @@ class LocalTreeUnlistedFolderTest {
 
     /** 테스트 트리를 둘 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("local-tree-unlisted-test").toFile()
-    /** 작업 대상 폴더. */
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
     /** [source] 안의, 안을 나열하지 못하게 할 폴더. */
     private val locked = File(source, "locked").apply { mkdirs(); File(this, "hidden.txt").writeText("H") }

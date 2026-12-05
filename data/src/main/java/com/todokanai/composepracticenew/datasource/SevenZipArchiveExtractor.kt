@@ -71,7 +71,6 @@ class SevenZipArchiveExtractor(
 
     /**
      * 라이브러리에 넘길 풀 항목 번호.
-     * @param scope 풀 항목
      * @return 전체면 null(모든 항목을 푼다), 고른 항목이면 그 번호
      */
     private fun indicesOf(scope: ExtractionScope): IntArray? = when (scope) {
@@ -81,10 +80,7 @@ class SevenZipArchiveExtractor(
 
     /**
      * [index] 항목의 종류를 [scope]가 정한 풀 경로로 구한다.
-     * @param archive 열린 아카이브
      * @param index 항목 번호. 라이브러리가 풀겠다고 알린 항목이므로 [scope] 안에 있다
-     * @param scope 풀 항목과 그 경로
-     * @return 풀 경로를 담은 항목 종류
      */
     private fun scopedEntryOf(archive: IInArchive, index: Int, scope: ExtractionScope): SevenZipEntryKind {
         val kind = entryKindOf(archive, index)
@@ -97,7 +93,6 @@ class SevenZipArchiveExtractor(
      * [block]이 입출력 실패로 끝났는데 입력을 읽다 난 실패가 있으면 그 실패로 알린다 — 라이브러리가 감싼 예외나, 읽지 못해 생긴 항목 결과 오류 대신 원인을 알리도록.
      * @param path 아카이브 파일(분할 압축이면 시작 볼륨) 경로
      * @param passwords 항목 목록까지 암호화한 아카이브를 열 때 쓰는 비밀번호 세션
-     * @param block 연 아카이브로 할 일
      * @return [block]의 결과
      * @throws MissingArchiveVolumeException 분할 압축의 볼륨이 빠졌을 때
      */
@@ -118,7 +113,6 @@ class SevenZipArchiveExtractor(
     /**
      * [file]을 읽을 입력을 이름이 정한 볼륨 읽기 방식으로 만든다.
      * @param file 아카이브 파일(분할 압축이면 시작 볼륨)
-     * @return 입력
      * @throws MissingArchiveVolumeException 번호 볼륨의 가운데가 빠졌을 때
      */
     private fun inputOf(file: File): SevenZipInput = when (names(file.name)?.set?.layout) {
@@ -128,10 +122,7 @@ class SevenZipArchiveExtractor(
 
     /**
      * [input]을 [formats]의 순서대로 지정해 열어 보고, 처음 열린 형식의 아카이브를 돌려준다.
-     * @param input 아카이브 입력
-     * @param passwords 이 아카이브의 비밀번호 세션
      * @param name 실패 메시지에 쓰는 파일 이름
-     * @return 연 아카이브
      * @throws MissingArchiveVolumeException 어느 형식으로도 열지 못했고, 여는 중에 요청한 볼륨이 없었을 때
      * @throws LocalFailureException 어느 형식으로도 열지 못했을 때([FailureReason.UnreadableArchive])
      */
@@ -144,8 +135,6 @@ class SevenZipArchiveExtractor(
     /**
      * 연 아카이브가 오류를 알리는데 여는 중에 요청한 볼륨이 없었으면 그 볼륨이 빠진 것으로 알린다 —
      * 볼륨이 빠진 분할 압축이 있는 볼륨까지로 열려, 빠진 볼륨에 든 항목 없이 풀리지 않도록.
-     * @param archive 연 아카이브
-     * @param input 아카이브 입력
      * @param name 실패 메시지에 쓰는 파일 이름
      * @throws MissingArchiveVolumeException 볼륨이 빠졌을 때
      */
@@ -159,9 +148,6 @@ class SevenZipArchiveExtractor(
      * [input]을 [format] 아카이브로 연다. 여는 중에 라이브러리가 비밀번호를 물으면(항목 목록까지 암호화한 아카이브) 확인된 비밀번호를 주고,
      * 없거나 맞지 않으면 열릴 때까지 묻는다. 목록 암호화는 검증값이 없는 형식(RAR4)도 있어, 비밀번호를 준 뒤의 열기 실패는 '틀렸거나 손상'으로 본다.
      * 비밀번호를 묻지 않고 열지 못했으면 이 형식이 아닌 것으로 본다. 단 입력을 읽다 실패했으면 형식을 판별하지 못한 것이므로 그 실패로 끝낸다.
-     * @param format 지정해 열 형식
-     * @param input 아카이브 입력
-     * @param passwords 이 아카이브의 비밀번호 세션
      * @return 연 아카이브. [format]으로 열리지 않으면 null
      */
     private fun openAs(format: ArchiveFormat, input: SevenZipInput, passwords: ArchivePasswordSession): IInArchive? {
@@ -187,8 +173,6 @@ class SevenZipArchiveExtractor(
 
     /**
      * [scope] 안의 암호화된 파일 항목 중 비밀번호 확인으로 끝까지 풀어 볼 항목을 고른다(기준은 [passwordCheckEntryOf]).
-     * @param archive 열린 아카이브
-     * @param scope 풀 항목
      * @return 항목 번호. [scope] 안에 암호화된 파일 항목이 없으면 null
      */
     private fun passwordCheckIndexOf(archive: IInArchive, scope: ExtractionScope): Int? =
@@ -198,9 +182,6 @@ class SevenZipArchiveExtractor(
 
     /**
      * [index] 항목이 [scope] 안의 암호화된 파일 항목인지 판별한다.
-     * @param archive 열린 아카이브
-     * @param index 항목 번호
-     * @param scope 풀 항목
      * @return [scope] 안의 암호화된 파일 항목이면 true
      */
     private fun isEncryptedFileIn(archive: IInArchive, index: Int, scope: ExtractionScope): Boolean {
@@ -210,11 +191,8 @@ class SevenZipArchiveExtractor(
 
     /**
      * [candidate]로 [index] 항목을 출력 없이 끝까지 풀어 비밀번호를 확인한다.
-     * @param archive 열린 아카이브
-     * @param index 확인에 쓸 암호화된 파일 항목
      * @param candidate 후보 비밀번호
      * @param reportChecking 푸는 동안 부르는 비밀번호 확인 단계의 진행 보고. 보고가 작업 취소를 확인한다
-     * @return 확인 결과
      * @throws IOException 비밀번호와 무관하게 풀지 못했을 때(지원하지 않는 압축 방식 등)
      */
     private fun checkPassword(archive: IInArchive, index: Int, candidate: String, reportChecking: () -> Unit): PasswordCheck {
@@ -226,7 +204,6 @@ class SevenZipArchiveExtractor(
 
     /**
      * 라이브러리에 콜백을 넘긴 [extract]를 실행하고, 콜백이 처음 던진 예외를 원래 예외로 다시 던진다.
-     * @param callback 실패를 보관하는 콜백
      * @param extract 콜백으로 추출하는 호출
      */
     private fun runCollectingFailure(callback: FailureRecordingCallback, extract: () -> Unit) {
@@ -266,7 +243,6 @@ class SevenZipArchiveExtractor(
  * @param sizeOf 항목 번호로 압축 해제 후 크기를 구하는 함수(모르면 null)
  * @param verifiedPassword 이 아카이브에서 확인된 비밀번호를 구하는 함수(없으면 null)
  * @param writer 항목을 추출 루트 아래에 만드는 쓰기 도우미
- * @param tracker 누적 진행률 보고기
  */
 internal class SevenZipExtractCallback(
     private val entryOf: (Int) -> SevenZipEntryKind,
@@ -354,17 +330,12 @@ internal class SevenZipExtractCallback(
 
 /**
  * 항목의 압축 해제 후 크기를 구한다. 목록과 추출이 같은 기준으로 크기를 모르는 항목을 가르도록 한 곳에 둔다.
- * @param archive 열린 아카이브
- * @param index 항목 번호
  * @return 크기(bytes), 아카이브가 알려주지 않으면 null
  */
 private fun knownSizeOf(archive: IInArchive, index: Int): Long? = (archive.getProperty(index, PropID.SIZE) as? Long)?.takeIf { it >= 0 }
 
 /**
  * 열린 아카이브의 항목 하나의 목록 정보를 만든다. 종류는 추출과 같은 규칙([entryKindOf])으로 정한다.
- * @param archive 열린 아카이브
- * @param index 항목 번호
- * @return 목록 정보
  * @throws IOException 경로가 없는 항목일 때
  */
 private fun entryInfoOf(archive: IInArchive, index: Int): ArchiveEntryInfo {
@@ -384,9 +355,6 @@ private fun entryInfoOf(archive: IInArchive, index: Int): ArchiveEntryInfo {
 
 /**
  * 열린 아카이브의 항목을 추출이 어떻게 다루는지 판별한다.
- * @param archive 열린 아카이브
- * @param index 항목 번호
- * @return 항목 종류
  * @throws IOException 경로가 없는 항목일 때
  */
 private fun entryKindOf(archive: IInArchive, index: Int): SevenZipEntryKind =
@@ -394,8 +362,6 @@ private fun entryKindOf(archive: IInArchive, index: Int): SevenZipEntryKind =
 
 /**
  * 열린 아카이브의 항목이 링크인지 판별한다.
- * @param archive 열린 아카이브
- * @param index 항목 번호
  * @return 링크 항목이면 true
  */
 private fun isLinkEntry(archive: IInArchive, index: Int): Boolean =
@@ -410,8 +376,6 @@ private fun isLinkEntry(archive: IInArchive, index: Int): Boolean =
  * 항목 속성으로 추출이 그 항목을 어떻게 다루는지 판별한다. 목록·추출이 같은 규칙으로 항목을 고르도록 한 곳에 둔다.
  * 경로가 없는 항목은 놓을 위치를 정할 수 없으므로 읽지 못하는 아카이브로 알린다. 링크는 폴더로 표시돼 있어도(디렉터리 링크·정션) 링크로 판별한다.
  * 라이브러리 없이 검증할 수 있도록 속성 값만 받는다.
- * @param isFolder 항목의 IS_FOLDER 속성 값
- * @param path 항목의 PATH 속성 값
  * @param isLink 항목이 링크인지([isSevenZipLink])
  * @return '/' 구분으로 정규화한 경로의 [SevenZipEntryKind]
  * @throws LocalFailureException 경로가 없는 항목일 때([FailureReason.ArchiveEntryNameUnreadable])
@@ -445,14 +409,12 @@ internal fun isSevenZipLink(symLink: Any?, hardLink: Any?, posixAttrib: Any?, at
 
 /**
  * 링크 대상 속성 값이 링크를 나타내는지 판별한다. 링크가 아닌 항목은 형식에 따라 null이나 빈 문자열이다.
- * @param target SYM_LINK·HARD_LINK 속성 값
  * @return 비어 있지 않은 대상 경로면 true
  */
 private fun isLinkTarget(target: Any?): Boolean = (target as? String)?.isNotEmpty() == true
 
 /**
  * Windows 속성 값이 Unix 확장 표시(0x8000)와 함께 위쪽 16비트에 심볼릭 링크 모드를 담았는지 판별한다.
- * @param attributes ATTRIBUTES 속성 값
  * @return 링크 모드를 담았으면 true
  */
 private fun isUnixExtendedSymlink(attributes: Int): Boolean =

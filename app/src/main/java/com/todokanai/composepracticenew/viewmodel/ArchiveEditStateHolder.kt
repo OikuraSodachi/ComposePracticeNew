@@ -18,10 +18,6 @@ import kotlinx.coroutines.flow.StateFlow
 /**
  * 압축 파일 내용 보기에서 압축 파일을 바꾸는 작업(지금 폴더에 로컬 항목 추가, 항목 이름 변경·삭제·이동)의 가능 판정·대상 꺼내기·실행·끝난 뒤 다시 읽기를 맡는다.
  * ViewModel이 구성으로 보유하고 화면이 멤버를 직접 쓴다. 넣거나 고칠 수 없는 압축 파일이면 대상을 꺼내지 않는다 — 바꿀 수 없는데 선택만 비우지 않도록.
- * @param archivePath 보고 있는 압축 파일의 경로
- * @param archiveAddUseCase 압축 파일에 로컬 항목을 넣는 UseCase
- * @param archiveEditUseCase 압축 파일을 바꿀 수 있는지 판정하고 안의 항목을 고치는 UseCase
- * @param conflictCheckUseCase 이름 변경의 같은 이름 판정을 하는 UseCase
  * @param localNavigator 작업이 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
  * @param loadedContents 다 읽은 목록을 돌려주는 함수. 다 읽지 않았으면 null
  * @param folderNames 지금 폴더(루트부터의 이름들)를 돌려주는 함수
@@ -65,8 +61,6 @@ class ArchiveEditStateHolder(
 
     /**
      * [row]를 [name]으로 바꿀 때의 위반 규칙 집합을 반환한다(같은 폴더에 종류가 다른 같은 이름 항목 포함).
-     * @param row 이름을 바꿀 행
-     * @param name 사용자가 입력한 새 이름
      * @return 위반한 규칙의 집합. 지금 폴더의 목록이 없으면 판정할 수 없다는 오류
      */
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
@@ -79,7 +73,6 @@ class ArchiveEditStateHolder(
      * 꺼낸 뒤 목록을 다시 읽었으면 같은 이름을 판정하지 않고 실행한다 — 압축 파일이 바뀌었으면 실행이 실패로 알린다.
      * 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
      * @param target 선택에서 꺼낸 이름 변경 대상
-     * @param name 새 이름
      */
     fun rename(target: ArchiveEntryTarget, name: String) {
         val execute: (Boolean) -> Unit = { overwrite -> archiveEditUseCase.rename(target, name, overwrite, ::refreshAfterWrite) }

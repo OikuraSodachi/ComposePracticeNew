@@ -15,13 +15,11 @@ import org.junit.Test
 /** [ConflictGate]가 충돌이 없을 때만 바로 실행하고, 충돌이 있으면 들어온 순서대로 하나씩 사용자의 선택대로 처리하는지 검증하는 단위 테스트. */
 class ConflictGateTest {
 
-    /** 검증 대상 게이트. */
     private val gate = ConflictGate()
     /** 실행 함수가 받은 건너뛸 항목 목록 기록. */
     private val executions = mutableListOf<List<FileHolderItem>>()
     /** 취소 함수가 불린 횟수. */
     private var cancels = 0
-    /** 작업 대상 항목. */
     private val targets = listOf(item("a.txt"), item("b.txt"))
 
     @Test

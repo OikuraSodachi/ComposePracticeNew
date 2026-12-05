@@ -16,7 +16,6 @@ class FtpLeaveTargetTest {
     private val client = FakeFtpClient()
     /** [client]를 소유하고 현재 디렉터리를 기록하는 세션. */
     private val session = FtpSession(client)
-    /** 검증 대상. */
     private val commands = FtpOperationParts(session)
 
     @Test

@@ -15,13 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.ui.model.SelectMode
 
-/**
- * 확인 모드에서 취소 버튼과 [confirmLabelRes]를 표시하는 확인 버튼을 제공한다.
- * @param modifier 배치를 정하는 Modifier
- * @param confirm 확인 버튼이 부르는 콜백
- * @param cancel 취소 버튼이 부르는 콜백
- * @param confirmLabelRes 확인 버튼에 표시할 문자열 리소스
- */
+/** 확인 모드에서 취소 버튼과 [confirmLabelRes]를 표시하는 확인 버튼을 제공한다. */
 @Composable
 fun ConfirmButtons(
     modifier: Modifier,

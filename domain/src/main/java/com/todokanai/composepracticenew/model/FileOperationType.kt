@@ -30,7 +30,6 @@ enum class FileOperationType(val id: Int, val isRemote: Boolean) {
     companion object {
         /**
          * 직렬화된 [id]로부터 작업 종류를 복원한다.
-         * @param id [FileOperationType.id] 값
          * @return 일치하는 작업 종류, 없으면 null
          */
         fun fromId(id: Int): FileOperationType? = entries.firstOrNull { it.id == id }

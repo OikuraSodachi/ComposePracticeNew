@@ -24,7 +24,6 @@ class DirTreeTest {
 
     /** 현재 경로를 테스트가 정하는 탐색 저장소. */
     private val nav = FakeNavigator()
-    /** 검증 대상. */
     private val useCase = FileNavigatorUseCase(nav, nav)
 
     @Test

@@ -13,10 +13,6 @@ import javax.inject.Singleton
 /**
  * 로컬 파일 시스템에서 FileActionRepository 작업을 작업 단위 구현에 나눠 맡기는 저장소.
  * 스토리지 백엔드는 FileActionRepository 바인딩으로 바꾼다.
- * @param treeTransfer 복사·이동을 수행하는 LocalTreeTransfer
- * @param archiveCompression 형식별 압축을 조율하는 LocalArchiveCompression
- * @param archiveExtraction 형식별 압축 해제를 조율하는 LocalArchiveExtraction
- * @param entryMutator 이름변경·삭제·폴더 생성을 수행하는 LocalEntryMutator
  */
 @Singleton
 class FileActionRepositoryImpl @Inject constructor(

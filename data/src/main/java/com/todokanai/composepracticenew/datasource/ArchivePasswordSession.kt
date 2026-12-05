@@ -29,7 +29,6 @@ class ArchivePasswordSession(
      * 확인된 비밀번호를 돌려준다. 없으면 묻고, [check]가 받아들일 때까지 결과에 맞는 이유로 다시 묻는다.
      * 다시 묻기는 사용자가 취소하거나 답이 없을 때([ask]가 던지는 CancellationException)에만 끝난다.
      * @param check 후보 비밀번호로 출력을 만들지 않고 내용을 풀어 보는 함수
-     * @return 확인된 비밀번호
      */
     fun verifiedPassword(check: (String) -> PasswordCheck): String {
         verified?.let { return it }
@@ -49,10 +48,8 @@ class ArchivePasswordSession(
  * [askPassword]로 [archiveName]의 비밀번호를 묻는 세션을 만든다.
  * 추출 라이브러리의 콜백 안에서도 묻도록, 일시 중단하지 않고 [job]을 부모로 답을 기다린다 — [job]이 취소되면 기다림도 끝난다.
  * @param archiveName 비밀번호를 물을 때 보일 압축 파일 이름
- * @param askPassword 비밀번호를 묻는 통로
  * @param job 묻는 쪽(작업·목록 읽기)의 Job
  * @param reportChecking 비밀번호를 확인하려고 내용을 푸는 동안 부르는 진행 보고([ArchivePasswordSession]의 같은 이름 매개변수)
- * @return 새 비밀번호 세션
  */
 fun askingPasswordSession(archiveName: String, askPassword: ArchivePasswordProvider, job: Job, reportChecking: () -> Unit) = ArchivePasswordSession(
     ask = { prompt -> runBlocking(job) { askPassword.passwordFor(archiveName, prompt) } },
@@ -64,7 +61,6 @@ fun askingPasswordSession(archiveName: String, askPassword: ArchivePasswordProvi
  * 내용이 있는 항목 중 가장 작은 것을 고른다 — 0바이트 항목은 풀 내용이 없어 검증값이 없는 형식(RAR4)이나 짧은 형식(ZipCrypto 1바이트)에서
  * 틀린 비밀번호도 통과시키고, 큰 항목은 확인과 추출에서 두 번 읽게 되므로. 크기를 모르는 항목은 아는 항목 뒤에,
  * 0바이트 항목은 맨 뒤에 둔다(모두 0바이트면 어떤 비밀번호로 풀어도 결과가 빈 파일로 같다).
- * @param encryptedFiles 암호화된 파일 항목들
  * @param sizeOf 항목의 풀린 크기. 모르면 null
  * @return 확인에 쓸 항목. [encryptedFiles]가 비었으면 null
  */

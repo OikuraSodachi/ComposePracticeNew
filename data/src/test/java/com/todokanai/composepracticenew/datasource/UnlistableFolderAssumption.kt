@@ -11,17 +11,13 @@ import java.nio.file.attribute.AclFileAttributeView
 /**
  * [folder]의 안을 나열할 수 없게 한다. POSIX 권한으로 막지 못하면(Windows) 소유자의 폴더 나열을 거부하는 ACL 항목을 더한다.
  * 어느 쪽으로도 막을 수 없는 환경(root 계정 등)이면 테스트를 건너뛴다. 임시 폴더를 지울 수 있도록 테스트가 끝나면 [restoreListable]을 불러야 한다.
- * @param folder 나열할 수 없게 할 폴더
  */
 internal fun assumeUnlistable(folder: File) {
     if (!(folder.setReadable(false) && folder.listFiles() == null)) denyListingByAcl(folder)
     assumeTrue(folder.listFiles() == null)
 }
 
-/**
- * [assumeUnlistable]이 막은 [folder]의 나열을 다시 허용한다. 테스트가 옮겨 이미 없는 폴더면 아무것도 하지 않는다.
- * @param folder 되돌릴 폴더
- */
+/** [assumeUnlistable]이 막은 [folder]의 나열을 다시 허용한다. 테스트가 옮겨 이미 없는 폴더면 아무것도 하지 않는다. */
 internal fun restoreListable(folder: File) {
     if (!folder.exists()) return
     folder.setReadable(true)

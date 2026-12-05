@@ -63,7 +63,6 @@ import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
 /**
  * 내용 보기 목록 행의 LazyColumn 키. 드래그 선택(dragSelectGesture)이 손가락 아래 행을 이 키로 찾으므로 목록과 제스처가 함께 쓴다.
  * 한 폴더의 행만 구분하면 된다([ArchiveEntryKey]) — 파일은 압축 파일 안의 순번(Int), 폴더는 이름(String, 같은 이름의 폴더는 합쳐 있다)으로, 타입이 달라 서로 겹치지 않으며 Bundle에 담긴다.
- * @param row 행
  * @return 지금 폴더 안에서 행마다 하나인 키
  */
 internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.key) {
@@ -78,8 +77,6 @@ internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.k
  * 이름 변경은 하나만 골랐고 고칠 수 있는 압축 파일일 때만 보이며, 압축 해제 위치 밖을 가리키는 경로 항목에는 보이지 않는다.
  * 이동은 고른 항목을 꺼내 이동 모드로 들어가고, 이동 모드에서는 메뉴 줄 자리에 취소·여기로 이동 버튼을 겹쳐 그린다.
  * 비밀번호 질문은 이 화면이 아니라 [ArchivePasswordHost]가 띄운다 — 고르는 화면이 이 화면 대신 보이는 동안에도 묻도록.
- * @param modifier 화면의 배치를 정하는 Modifier
- * @param viewModel 목록 읽기·폴더 탐색·선택을 맡는 ViewModel
  * @param onCopy 복사 버튼이 부르는 콜백 — 고른 항목을 꺼내 로컬 목록에서 목적지를 고르게 한다
  * @param onAddFiles 메뉴 줄의 압축 파일에 파일 추가가 부르는 콜백 — 넣을 로컬 항목을 고르는 화면을 연다
  */
@@ -169,9 +166,6 @@ fun ArchiveViewFrag(
 
 /**
  * 고른 항목의 정보 다이얼로그, 이름 변경 다이얼로그와 그 덮어쓰기 확인, 삭제 확인을 띄운다. 로컬·원격 목록과 같은 부품([InfoDialog], [SelectionRenameDialogs], [DeleteDialog])을 쓴다.
- * @param viewModel 정보 다이얼로그를 닫고 이름 변경·삭제 대상을 꺼내 실행하는 내용 보기 ViewModel
- * @param dialogState 이 화면의 다이얼로그 열림 상태
- * @param selectedList 지금 고른 행들
  * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
  * @param infoSummary 정보 다이얼로그에 표시할 요약. null이면 정보 다이얼로그를 표시하지 않음
  */
@@ -214,7 +208,6 @@ private fun ArchiveEntryDialogs(
 
 /**
  * 고른 행들의 이름을 바꿀 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목은 위치가 정해지지 않아 이름을 바꾸지 않는다.
- * @param selected 고른 행들
  * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
  * @return 하나만 골랐고 이름을 바꿀 수 있는 항목이면 true
  */
@@ -223,7 +216,6 @@ private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolea
 
 /**
  * 고른 행들을 지울 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
- * @param selected 고른 행들
  * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
  * @return 하나 이상 골랐으면 true
  */
@@ -231,17 +223,13 @@ private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolea
 
 /**
  * 고른 행들을 옮길 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목은 위치가 정해지지 않아 옮기지 않는다.
- * @param selected 고른 행들
  * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
  * @return 하나 이상 골랐고 모두 옮길 수 있는 항목이면 true
  */
 private fun canMove(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.isNotEmpty() && selected.none { it.kind == ArchiveEntryRowKind.UNSAFE_PATH }
 
-/**
- * 목록 읽기가 묻는 비밀번호 질문을 띄운다. 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다.
- * @param viewModel 비밀번호 질문을 보관하는 내용 보기 ViewModel
- */
+/** 목록 읽기가 묻는 비밀번호 질문을 띄운다. 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다. */
 @Composable
 fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
     val passwordRequest by viewModel.password.request.collectAsStateWithLifecycle()
@@ -260,8 +248,6 @@ fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
 
 /**
  * 압축 파일 이름과 지금 폴더.
- * @param modifier 배치를 정하는 Modifier
- * @param archiveName 압축 파일 이름
  * @param folderNames 루트부터 들어간 폴더 이름들
  */
 @Composable
@@ -287,9 +273,7 @@ private fun ArchiveHeader(modifier: Modifier, archiveName: String, folderNames: 
 
 /**
  * 다중 선택이 아닐 때 목록 아래에 겹쳐 그리는 메뉴 줄. 높이는 [ArchiveSelectionButtons]([BottomButtons])와 같다 — 다중 선택으로 들어가도 목록 둘레가 움직이지 않도록.
- * @param modifier 배치를 정하는 Modifier
  * @param canAdd 지금 이 압축 파일에 항목을 넣을 수 있으면 true. false면 항목을 비활성으로 보인다
- * @param onAddFiles 압축 파일에 파일 추가가 부르는 콜백
  */
 @Composable
 private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -> Unit) {
@@ -306,14 +290,9 @@ private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -
 
 /**
  * 다중 선택 중 목록 아래에 겹쳐 그리는 작업 버튼. 로컬 목록과 같은 하단 버튼([BottomButtons])으로 그리며, 높이는 [ArchiveMenuBar]와 같다.
- * @param modifier 배치를 정하는 Modifier
  * @param canRename 더보기에 이름 변경을 넣는지
  * @param canDelete 더보기에 삭제를 넣는지
  * @param canMove 더보기에 이동을 넣는지
- * @param onCopy 복사 버튼이 부르는 콜백
- * @param onShowInfo 고른 항목의 정보 다이얼로그를 여는 콜백
- * @param onRename 이름 변경 다이얼로그를 여는 콜백
- * @param onDelete 삭제 확인 다이얼로그를 여는 콜백
  * @param onMove 고른 항목을 꺼내 이동 모드로 들어가는 콜백
  */
 @Composable
@@ -343,14 +322,7 @@ private fun ArchiveSelectionButtons(
 
 /**
  * 목록 영역. 읽는 중 표시, 읽기 실패 안내와 다시 시도 버튼, 빈 폴더 안내, 또는 항목 목록을 보인다.
- * @param modifier 목록 영역의 크기·배치를 정하는 Modifier
- * @param content 목록 영역의 상태
- * @param listState 항목 목록의 스크롤 상태
  * @param contentPadding 항목 목록의 안쪽 여백. 겹쳐 그린 버튼 높이를 받아 마지막 행이 버튼에 가리지 않게 한다
- * @param isMultiSelect 다중 선택 중이면 true
- * @param selectedKeys 선택된 행의 키
- * @param onRetry 다시 시도 버튼이 부르는 콜백
- * @param onRowClick 행을 눌렀을 때 부르는 콜백
  * @param startSelection 길게 누른 행으로 드래그 선택을 시작하는 함수
  * @param onReplaceSelection 드래그 범위를 반영한 선택 목록을 전달하는 콜백
  */
@@ -407,13 +379,9 @@ private fun ArchiveContent(
 
 /**
  * 지금 폴더의 항목 목록. 길게 누르기는 행이 아니라 목록(dragSelectGesture)만 받는다.
- * @param modifier 목록의 크기·배치를 정하는 Modifier
  * @param rows 표시할 행들(정렬됨)
  * @param listState 목록의 스크롤 상태. 폴더마다 새로 만든 것을 받는다
- * @param contentPadding 목록의 안쪽 여백
  * @param isMultiSelect 다중 선택 중이면 true — 모든 행을 누를 수 있다
- * @param selectedKeys 선택된 행의 키
- * @param onRowClick 행을 눌렀을 때 부르는 콜백
  * @param startSelection 길게 누른 행으로 드래그 선택을 시작하는 함수
  * @param onReplaceSelection 드래그 범위를 반영한 선택 목록을 전달하는 콜백
  */
@@ -457,7 +425,6 @@ private fun ArchiveEntryList(
 
 /**
  * 선택 상태에서 선택된 행들을 꺼낸다.
- * @param selection 선택 상태
  * @return 다중 선택이면 선택된 행들, 아니면 빈 목록
  */
 private fun selectedRowsOf(selection: ArchiveViewSelection): List<ArchiveEntryRow> = when (selection) {
@@ -467,7 +434,6 @@ private fun selectedRowsOf(selection: ArchiveViewSelection): List<ArchiveEntryRo
 
 /**
  * 선택 상태에서 선택된 행의 키를 꺼낸다.
- * @param selection 선택 상태
  * @return 다중 선택이면 선택된 행의 키, 아니면 빈 집합
  */
 private fun selectedKeysOf(selection: ArchiveViewSelection): Set<ArchiveEntryKey> = when (selection) {
@@ -480,7 +446,6 @@ private fun selectedKeysOf(selection: ArchiveViewSelection): Set<ArchiveEntryKey
  * 기본 모드에서 시작하면 다중 선택으로 들어가 범위를 선택하고, 다중 선택 중에 시작하면 시작 행의 선택 여부에 따라 범위를 선택하거나 해제한다.
  * 이동 목적지를 찾는 중에는 시작하지 않는다 — 옮길 항목은 이미 꺼냈다.
  * @param selection 드래그를 시작할 때의 선택 상태
- * @param anchor 드래그를 시작한 행
  * @param onStartMultiSelect anchor를 선택한 채로 다중 선택으로 들어가는 콜백 — 기본 모드에서만 부른다
  * @return 범위 선택 규칙. 시작하지 않으면 null
  */

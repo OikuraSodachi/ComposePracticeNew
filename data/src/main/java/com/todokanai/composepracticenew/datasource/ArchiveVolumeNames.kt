@@ -13,16 +13,10 @@ sealed interface ArchiveNameRole {
     /** 이 파일이 속한 볼륨 세트. */
     val set: VolumeSet
 
-    /**
-     * 압축 해제를 시작하는 파일: 단일 아카이브 또는 분할 압축의 시작 볼륨.
-     * @param set 이 파일이 속한 볼륨 세트
-     */
+    /** 압축 해제를 시작하는 파일: 단일 아카이브 또는 분할 압축의 시작 볼륨. */
     data class Entry(override val set: VolumeSet) : ArchiveNameRole
 
-    /**
-     * 분할 압축의 시작 볼륨이 아닌 볼륨. 혼자서는 풀지 않는다.
-     * @param set 이 파일이 속한 볼륨 세트
-     */
+    /** 분할 압축의 시작 볼륨이 아닌 볼륨. 혼자서는 풀지 않는다. */
     data class LaterVolume(override val set: VolumeSet) : ArchiveNameRole
 }
 
@@ -30,7 +24,6 @@ sealed interface ArchiveNameRole {
  * 한 아카이브를 이루는 볼륨들의 세트.
  * @param id 같은 폴더 안에서 세트를 가리는 값. 같은 이름의 다른 분할 방식(`x.zip`+`x.z01`과 `x.zip.001`)은 다른 값이다
  * @param folderName 아카이브 폴더에 풀 때 쓰는 폴더 이름(볼륨 번호와 확장자를 뺀 이름)
- * @param layout 볼륨을 읽는 방식
  */
 data class VolumeSet(val id: String, val folderName: String, val layout: VolumeLayout)
 
@@ -64,7 +57,6 @@ private val ZIP_SPLIT_VOLUME = Regex("""(.*)\.z(\d{2,})""", RegexOption.IGNORE_C
  * RAR 파일 이름의 역할을 정한다. `이름.part1.rar`(`part01` 등 0을 앞에 붙인 번호 포함)과 옛 방식의 `이름.rar`이 시작 볼륨이고,
  * `이름.partN.rar`(N ≥ 2)과 `이름.r00`·`이름.r01` …이 다른 볼륨이다. 단일 아카이브도 `이름.rar`이나 `이름.part1.rar`로 시작 볼륨과 같게 다룬다.
  * 이름이 `*.part2.rar`인 단일 아카이브, `.r99` 다음의 `.s00` 볼륨은 지원 범위 밖이다.
- * @param fileName 파일 이름
  * @return 역할. RAR 이름이 아니면 null
  */
 internal fun rarNameRoleOf(fileName: String): ArchiveNameRole? {
@@ -82,7 +74,6 @@ internal fun rarNameRoleOf(fileName: String): ArchiveNameRole? {
 /**
  * ZIP 파일 이름의 역할을 정한다. `이름.zip`이 시작 파일이고(PKWARE 분할이면 내용 목록이 이 마지막 볼륨에 있다) `이름.z01` …이 다른 볼륨이다.
  * 번호 분할은 `이름.zip.001`이 시작 볼륨이고 `.002` …이 다른 볼륨이다. 번호 분할의 확장자는 zip4j가 알아보는 소문자 `.zip.###`만 받는다.
- * @param fileName 파일 이름
  * @return 역할. ZIP 이름이 아니면 null
  */
 internal fun zipNameRoleOf(fileName: String): ArchiveNameRole? {
@@ -96,7 +87,6 @@ internal fun zipNameRoleOf(fileName: String): ArchiveNameRole? {
 
 /**
  * 7z 파일 이름의 역할을 정한다. `이름.7z`는 단일 아카이브, 번호 분할은 `이름.7z.001`이 시작 볼륨이고 `.002` …이 다른 볼륨이다.
- * @param fileName 파일 이름
  * @return 역할. 7z 이름이 아니면 null
  */
 internal fun sevenZipNameRoleOf(fileName: String): ArchiveNameRole? =
@@ -104,7 +94,6 @@ internal fun sevenZipNameRoleOf(fileName: String): ArchiveNameRole? =
 
 /**
  * 분할하지 않는 형식의 이름 역할을 정한다.
- * @param fileName 파일 이름
  * @param extension 형식의 확장자(점 포함, 대소문자 구분 없음)
  * @return 이름이 [extension]으로 끝나면 시작 파일 역할, 아니면 null
  */
@@ -116,7 +105,6 @@ internal fun singleFileRoleOf(fileName: String, extension: String): ArchiveNameR
 
 /**
  * `이름[extension].###` 번호 볼륨 이름의 역할을 정한다. `.001`이 시작 볼륨이다.
- * @param fileName 파일 이름
  * @param extension 자르기 전 아카이브의 확장자(점 포함)
  * @param ignoreCase 확장자의 대소문자를 구분하지 않을지
  * @return 역할. 번호 볼륨 이름이 아니면 null
@@ -131,7 +119,6 @@ private fun numberedRoleOf(fileName: String, extension: String, ignoreCase: Bool
 
 /**
  * 번호 볼륨 이름의 번호를 읽는다.
- * @param fileName 파일 이름
  * @return `.` 뒤 세 자리 숫자의 번호. 그런 이름이 아니면 null
  */
 private fun numberedVolumeNumberOf(fileName: String): Int? {
@@ -142,9 +129,7 @@ private fun numberedVolumeNumberOf(fileName: String): Int? {
 
 /**
  * 시작 볼륨 여부로 역할을 만든다.
- * @param set 볼륨 세트
  * @param isEntry 시작 볼륨이면 true
- * @return 역할
  */
 private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
     if (isEntry) ArchiveNameRole.Entry(set) else ArchiveNameRole.LaterVolume(set)
@@ -153,8 +138,6 @@ private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
  * 아카이브 폴더 이름을 정한다. 볼륨 번호와 확장자를 뺀 이름이 비면(숨김 표시 점으로 시작하는 `.zip` 등) 파일 이름을 그대로 써서,
  * 이름이 비어 대상 디렉터리에 바로 풀리는 일이 없게 한다.
  * @param base 볼륨 번호와 확장자를 뺀 이름
- * @param fileName 파일 이름
- * @return 폴더 이름
  */
 private fun folderNameOf(base: String, fileName: String): String = base.ifEmpty { fileName }
 

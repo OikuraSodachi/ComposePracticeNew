@@ -42,7 +42,6 @@ internal enum class LocalTreeEntryKind(val entryKind: LocalEntryKind) {
 
 /**
  * 로컬 트리를 훑어 나온 항목 하나.
- * @param file 항목
  * @param kind 훑을 때 정한 항목의 종류
  */
 internal class LocalTreeEntry(val file: File, val kind: LocalTreeEntryKind)
@@ -62,7 +61,6 @@ internal fun File.localTreeBottomUp(): Sequence<LocalTreeEntry> = sequence { vis
 
 /**
  * [file]과 그 아래 항목을 차례로 내놓는다.
- * @param file 훑을 항목
  * @param topDown true면 폴더를 하위 항목보다 먼저, false면 나중에 내놓는다
  */
 private suspend fun SequenceScope<LocalTreeEntry>.visitTree(file: File, topDown: Boolean) {
@@ -78,7 +76,6 @@ private suspend fun SequenceScope<LocalTreeEntry>.visitTree(file: File, topDown:
  * 항목 종류와 나열 결과로 순회 항목의 종류를 정한다.
  * @param kind 링크를 따라가지 않고 정한 항목의 종류
  * @param listed 폴더의 안을 나열했는지. 폴더가 아니면 쓰지 않는다
- * @return 순회 항목의 종류
  */
 private fun treeKindOf(kind: LocalEntryKind, listed: Boolean): LocalTreeEntryKind = when (kind) {
     LocalEntryKind.DIRECTORY -> if (listed) LocalTreeEntryKind.DIRECTORY else LocalTreeEntryKind.UNLISTED_DIRECTORY
@@ -106,7 +103,6 @@ internal fun unlistedFolderUnder(root: File, folder: File): FailedItem = failedI
  * 작업 대상 [root] 아래의 [file]을 [reason] 실패 항목으로 만든다.
  * @param root 사용자가 선택한 작업 대상
  * @param file [root] 자신 또는 그 아래의 항목
- * @param reason 실패 원인
  * @return [root]의 이름부터 시작하는 표시 경로를 담은 실패 항목
  */
 private fun failedItemUnder(root: File, file: File, reason: FailureReason): FailedItem {

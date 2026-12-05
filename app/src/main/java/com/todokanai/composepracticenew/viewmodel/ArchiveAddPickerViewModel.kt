@@ -116,36 +116,21 @@ class ArchiveAddPickerViewModel @Inject constructor(
         return PickedEntries(submitted, target)
     }
 
-    /**
-     * 항목을 선택에 넣는다. 기본 모드면 그 항목으로 다중 선택을 시작한다 — 고르는 화면에서는 파일을 누르면 바로 고른다.
-     * @param item 고를 항목
-     */
+    /** 항목을 선택에 넣는다. 기본 모드면 그 항목으로 다중 선택을 시작한다 — 고르는 화면에서는 파일을 누르면 바로 고른다. */
     fun select(item: FileHolderItem) {
         if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else selection.startMultiSelect(item)
     }
 
-    /**
-     * 항목을 선택에서 뺀다.
-     * @param item 뺄 항목
-     */
+    /** 항목을 선택에서 뺀다. */
     fun deselect(item: FileHolderItem) = selection.remove(item)
 
-    /**
-     * [first]를 선택한 채로 다중 선택을 시작한다. 길게 눌러 드래그 선택을 시작할 때 부른다.
-     * @param first 길게 누른 항목
-     */
+    /** [first]를 선택한 채로 다중 선택을 시작한다. 길게 눌러 드래그 선택을 시작할 때 부른다. */
     fun startMultiSelect(first: FileHolderItem) = selection.startMultiSelect(first)
 
-    /**
-     * 다중 선택 목록을 [items]로 바꾼다(드래그 범위 선택, 모두 선택).
-     * @param items 새 선택 목록
-     */
+    /** 다중 선택 목록을 [items]로 바꾼다(드래그 범위 선택, 모두 선택). */
     fun replaceSelection(items: List<FileHolderItem>) = selection.replaceSelection(items)
 
-    /**
-     * 폴더 안으로 들어간다.
-     * @param folder 들어갈 폴더 항목
-     */
+    /** 폴더 안으로 들어간다. */
     fun openFolder(folder: FileHolderItem) {
         viewModelScope.launch { navigator.setPath(folder.path) }
     }

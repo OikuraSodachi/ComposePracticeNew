@@ -17,11 +17,7 @@ import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dropdownmenu.MyDropdownMenu
 
-/**
- * 하단 버튼이나 더보기 메뉴의 항목 하나.
- * @param labelRes 표시할 문자열 리소스
- * @param onClick 눌렀을 때 실행할 동작
- */
+/** 하단 버튼이나 더보기 메뉴의 항목 하나. */
 class BottomButtonAction(@StringRes val labelRes: Int, val onClick: () -> Unit)
 
 /**

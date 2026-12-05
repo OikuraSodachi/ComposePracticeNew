@@ -42,11 +42,7 @@ import javax.inject.Inject
  * 선택은 항목 키([ArchiveEntryKey])로 들어, 이름이 같은 파일도 따로 고르고 정렬이 바뀌어도 이어진다. 키는 한 번 읽은 목록 안에서만 뜻이 있어, 목록을 다시 읽으면 다중 선택을 끝낸다.
  * 원격 압축 파일의 내용 보기와 항목 열기는 지원 범위 밖이다.
  * @param savedStateHandle 내비게이션 인자(압축 파일 경로)와 지금 폴더를 담는 저장 상태
- * @param archiveViewUseCase 압축 파일의 항목 목록을 읽는 UseCase
  * @param sortModeUseCase 정렬 기준을 조회하는 UseCase — 파일 목록과 같은 정렬을 쓴다
- * @param archiveAddUseCase 압축 파일에 로컬 항목을 넣는 UseCase
- * @param archiveEditUseCase 압축 파일을 바꿀 수 있는지 판정하고 안의 항목을 고치는 UseCase
- * @param conflictCheckUseCase 이름 변경의 같은 이름 판정을 하는 UseCase
  * @param localNavigator 추가·고치기가 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
  * @param defaultDispatcher 큰 폴더의 정렬·날짜 포맷과 고른 항목의 크기 합 계산을 메인 스레드 밖에서 할 디스패처
  */
@@ -130,7 +126,6 @@ class ArchiveViewViewModel @Inject constructor(
     /**
      * 누른 행을 처리한다. 다중 선택 중이면 그 행의 선택을 토글하고, 기본 모드와 이동 목적지를 찾는 중에는 폴더 안으로 들어간다(폴더가 아니면 아무것도 하지 않는다 — 항목 열기는 지원하지 않는다).
      * 다중 선택 중에는 폴더를 옮기지 않는다(#519).
-     * @param row 누른 행
      */
     fun onRowClick(row: ArchiveEntryRow) {
         when (val current = selection.value) {
@@ -139,18 +134,12 @@ class ArchiveViewViewModel @Inject constructor(
         }
     }
 
-    /**
-     * [anchor]를 선택한 채로 다중 선택으로 들어간다. 길게 눌러 드래그 선택을 시작할 때 부른다. 이미 다중 선택 중이면 아무것도 하지 않는다.
-     * @param anchor 길게 누른 행
-     */
+    /** [anchor]를 선택한 채로 다중 선택으로 들어간다. 길게 눌러 드래그 선택을 시작할 때 부른다. 이미 다중 선택 중이면 아무것도 하지 않는다. */
     fun startMultiSelect(anchor: ArchiveEntryRow) {
         if (selection.value == ArchiveSelection.None) selection.value = ArchiveSelection.MultiSelect(setOf(anchor.key))
     }
 
-    /**
-     * 다중 선택 목록을 [rows]로 바꾼다(드래그 범위 선택, 모두 선택). 다중 선택 중이 아니면 아무것도 하지 않는다 — 비어 있어도 다중 선택은 유지한다.
-     * @param rows 새 선택 목록
-     */
+    /** 다중 선택 목록을 [rows]로 바꾼다(드래그 범위 선택, 모두 선택). 다중 선택 중이 아니면 아무것도 하지 않는다 — 비어 있어도 다중 선택은 유지한다. */
     fun replaceSelection(rows: List<ArchiveEntryRow>) {
         if (selection.value is ArchiveSelection.MultiSelect) selection.value = ArchiveSelection.MultiSelect(rows.mapTo(HashSet()) { it.key })
     }
@@ -186,16 +175,10 @@ class ArchiveViewViewModel @Inject constructor(
         if (selection.value is ArchiveSelection.Moving) selection.value = ArchiveSelection.None
     }
 
-    /**
-     * 지금 폴더(루트부터의 이름들)를 반환한다. 고르는 화면을 열 때 고른 항목을 넣을 폴더로 넘긴다.
-     * @return 지금 폴더
-     */
+    /** 지금 폴더(루트부터의 이름들)를 반환한다. 고르는 화면을 열 때 고른 항목을 넣을 폴더로 넘긴다. */
     fun currentFolder(): List<String> = folderNames.value.toList()
 
-    /**
-     * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고 기본 모드로 돌아간다. 안쪽 폴더면 바깥 폴더로 가고, 루트면 기본 모드에서는 [close]로 화면을 닫으며 이동 모드에서는 이동 모드를 끝낸다.
-     * @param close 화면을 닫는 함수
-     */
+    /** 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고 기본 모드로 돌아간다. 안쪽 폴더면 바깥 폴더로 가고, 루트면 기본 모드에서는 [close]로 화면을 닫으며 이동 모드에서는 이동 모드를 끝낸다. */
     fun onBackPressed(close: () -> Unit) {
         val names = folderNames.value
         when (selection.value) {
@@ -222,10 +205,7 @@ class ArchiveViewViewModel @Inject constructor(
         savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(names.dropLast(1))
     }
 
-    /**
-     * 폴더 행이면 그 안으로 들어간다.
-     * @param row 누른 행
-     */
+    /** 폴더 행이면 그 안으로 들어간다. */
     private fun openFolder(row: ArchiveEntryRow) {
         if (row.kind != ArchiveEntryRowKind.FOLDER) return
         savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(folderNames.value + row.name)
@@ -246,20 +226,14 @@ class ArchiveViewViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 저장해 둔 지금 폴더가 [root]에 없으면(프로세스가 다시 시작되는 동안 압축 파일이 바뀜) 루트로 돌아간다.
-     * @param root 새로 읽은 루트 폴더
-     */
+    /** 저장해 둔 지금 폴더가 [root]에 없으면(프로세스가 다시 시작되는 동안 압축 파일이 바뀜) 루트로 돌아간다. */
     private fun keepFolderIn(root: ArchiveFolder) {
         if (root.folderAt(folderNames.value) == null) savedStateHandle[KEY_FOLDER_NAMES] = ArrayList<String>()
     }
 
     /**
      * 목록 상태·지금 폴더·정렬 기준으로 화면 상태를 만든다.
-     * @param listing 목록 읽기 상태
      * @param names 지금 폴더 이름들
-     * @param sortMode 정렬 기준
-     * @return 화면 상태
      */
     private fun uiStateOf(listing: ArchiveListing, names: List<String>, sortMode: SortMode): ArchiveViewUiState {
         val content = when (listing) {
@@ -273,8 +247,6 @@ class ArchiveViewViewModel @Inject constructor(
 
     /**
      * 선택 상태를 화면에 보일 선택으로 바꾼다.
-     * @param content 지금 폴더의 목록 영역 상태
-     * @param selection 선택 상태
      * @return 다중 선택이면 지금 폴더의 행 중 선택된 것들(화면의 행 순서)과 그 키
      */
     private fun selectionOf(content: ArchiveViewContent, selection: ArchiveSelection): ArchiveViewSelection = when (selection) {
@@ -288,9 +260,7 @@ class ArchiveViewViewModel @Inject constructor(
 
     /**
      * 읽은 트리에서 지금 폴더의 행들을 만든다.
-     * @param root 루트 폴더
      * @param names 지금 폴더 이름들
-     * @param sortMode 정렬 기준
      * @return 지금 폴더의 행들. 폴더를 찾지 못하는 동안([keepFolderIn]이 루트로 돌리기 직전)은 읽는 중
      */
     private fun loadedContentOf(root: ArchiveFolder, names: List<String>, sortMode: SortMode): ArchiveViewContent {
@@ -312,10 +282,7 @@ class ArchiveViewViewModel @Inject constructor(
          */
         data class Loaded(val contents: ArchiveContents) : ArchiveListing
 
-        /**
-         * 읽지 못했다.
-         * @param failure 실패 결과
-         */
+        /** 읽지 못했다. */
         data class Failed(val failure: IoResult.Failure) : ArchiveListing
     }
 
@@ -351,10 +318,7 @@ class ArchiveViewViewModel @Inject constructor(
 
 /**
  * 내용 보기 화면의 표시 상태.
- * @param archiveName 압축 파일 이름
  * @param folderNames 루트부터 들어간 폴더 이름들
- * @param content 목록 영역의 상태
- * @param selection 선택 상태
  * @param canAdd 지금 폴더에 로컬 항목을 넣을 수 있는지 — 넣을 수 있는 형식이고 목록을 다 읽었을 때만 true
  * @param canEdit 항목을 고칠 수 있는지 — 고칠 수 있는 형식이고 목록을 다 읽었을 때만 true
  */

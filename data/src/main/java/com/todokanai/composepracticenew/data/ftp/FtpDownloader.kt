@@ -31,7 +31,6 @@ import kotlinx.coroutines.withContext
  * 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다.
  * 덮어쓸 로컬 파일은 서버가 전송을 받아들인 뒤에 연다 — 거부되면 기존 파일을 비우지 않는다.
  * @param session 전송에 사용할 FTPClient와 잠금을 소유한 FTP 세션
- * @param treeCollector 디렉터리 다운로드 시 원격 트리를 수집하는 FtpTreeCollector
  * @param dataCommands 전송 명령(RETR)을 목록 조회와 같은 규칙으로 실행하는 실행기
  * @param leftovers 받지 못한 로컬 파일을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
  */
@@ -47,10 +46,7 @@ class FtpDownloader internal constructor(
      * 일부 항목이 실패해도 끝까지 진행한 뒤 실패를 모아 알리며, 연결이 끊기면 남은 항목을 시도하지 않는다.
      * 받다 실패한 로컬 파일은 남겨 두고, 취소된 경우에만 지운다.
      * 로컬 파일·폴더 자리는 세션 잠금 밖에서 "없을 때만 만들기"로 먼저 확보하고, 이미 있으면 [resolveConflict]에 묻는다 — 답을 기다리는 동안 세션을 붙잡지 않도록.
-     * @param sources 받을 원격 항목과 저장할 로컬 자리
      * @param resolveConflict 같은 이름의 로컬 항목을 만났을 때 처리 방법을 묻는 통로
-     * @param onProgress 진행 상태를 수신하는 콜백
-     * @return 전송 결과
      */
     suspend fun download(
         sources: List<DownloadSource>,
@@ -73,8 +69,6 @@ class FtpDownloader internal constructor(
     /**
      * [source]를 받기 전에 크기를 구한다. 파일은 MLST로, 디렉터리는 원격 트리를 재귀 수집해 구한다.
      * 찾은 항목을 [preparation]에 알린다 — 수집이 오래 걸려도 진행이 보이고 취소가 듣도록(#284).
-     * @param source 받을 원격 항목
-     * @param preparation 이 다운로드의 준비 단계 진행 보고기
      * @return 받을 계획, 또는 크기·트리를 구하지 못한 실패
      */
     private suspend fun planOf(source: DownloadSource, preparation: PreparationProgressReporter): IoResult<DownloadPlan> =
@@ -215,7 +209,6 @@ class FtpDownloader internal constructor(
 
     /**
      * 다운로드가 받기로 확보한 로컬 파일 자리.
-     * @param file 받을 로컬 파일
      * @param createdHere 빈 파일을 이 다운로드가 만들었으면 true. 덮어쓰기로 한 기존 파일이면 false
      */
     private class ClaimedFile(val file: File, val createdHere: Boolean)
@@ -227,8 +220,6 @@ class FtpDownloader internal constructor(
 
         /**
          * 원격 파일 하나.
-         * @param ftpPath 받을 원격 파일의 FTP 경로
-         * @param localFile 저장할 로컬 파일
          * @param size 파일 크기. 모르면 null
          */
         class SingleFile(val ftpPath: String, val localFile: File, val size: Long?) : DownloadPlan {
@@ -238,7 +229,6 @@ class FtpDownloader internal constructor(
         /**
          * 재귀 수집한 원격 디렉터리 트리.
          * @param remotePath ftp://server/path 형식의 원격 디렉터리 경로
-         * @param localRoot 트리를 받을 로컬 폴더
          * @param items 트리 아래의 모든 항목(폴더·해석하지 못한 목록 줄 포함)
          */
         class Tree(val remotePath: String, val localRoot: File, val items: List<ListedItem>) : DownloadPlan {
@@ -253,12 +243,10 @@ class FtpDownloader internal constructor(
      * 세션 잠금 안에서 원격 파일 하나를 [localFile]로 받는다. 단일 파일·디렉터리 다운로드가 공유하며,
      * 진행률 보고 규칙은 호출부가 [onChunk]·[onAcked]로 결정한다. 받다 만 파일은 취소된 경우에만 지운다.
      * @param client 잠금을 확보한 FTP 클라이언트
-     * @param ftpPath 받을 원격 파일의 FTP 경로
      * @param localFile 저장할 로컬 파일([claimLocalFile]로 확보한 자리) — 취소 시 삭제된다
      * @param onOpened 서버가 전송을 받아들여 로컬 파일을 열 때 호출되는 콜백
      * @param onChunk 버퍼마다 읽은 바이트 수를 받는 콜백
      * @param onAcked 서버가 전송 완료를 확인한 뒤 호출되는 콜백
-     * @return 전송 결과
      */
     private suspend fun downloadOne(
         client: FtpCommandClient,
@@ -284,7 +272,6 @@ class FtpDownloader internal constructor(
      * 응답을 끝까지 읽은 뒤 항목 줄만 해석하므로, 응답을 읽다 실패한 예외(연결 끊김·타임아웃·응답 형식 오류)는 삼키지 않고 전파해
      * [FtpSession.withConnectedClient]가 세션을 종료하게 한다. FTPClient.mlistFile은 응답 읽기 실패와 항목 해석 실패를 같은 예외로 섞어 던지므로 쓰지 않는다.
      * @param client 잠금을 확보한 FTP 클라이언트
-     * @param ftpPath 크기를 조회할 원격 파일의 FTP 경로
      * @return 파일 크기(bytes, 0 이상), 알 수 없으면 null
      */
     private fun remoteFileSize(client: FtpCommandClient, ftpPath: String): Long? {

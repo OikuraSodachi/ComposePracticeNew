@@ -14,7 +14,6 @@ import com.todokanai.composepracticenew.model.WriteConflict
 fun interface WriteConflictResolver {
     /**
      * [conflict]를 어떻게 처리할지 정한다.
-     * @param conflict 겹친 항목
      * @return 처리 방법. [com.todokanai.composepracticenew.model.WriteConflictKind.canProceed]가 아닌 겹침에는 SKIP만 돌려준다
      */
     suspend fun resolve(conflict: WriteConflict): ConflictChoice

@@ -77,13 +77,10 @@ class ArchiveNamingTest {
         assertEquals(setOf(FileNameError.BLANK), errors)
     }
 
-    /** [path]의 파일 항목. */
     private fun file(path: String) = item(path, isDirectory = false)
 
-    /** [path]의 폴더 항목. */
     private fun folder(path: String) = item(path, isDirectory = true)
 
-    /** [path]의 항목. */
     private fun item(path: String, isDirectory: Boolean) = FileHolderItem(
         path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "",
         sizeBytes = null, lastModifiedMillis = 0L, isLocal = true

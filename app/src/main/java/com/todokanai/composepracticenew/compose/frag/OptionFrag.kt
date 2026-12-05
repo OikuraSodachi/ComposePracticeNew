@@ -40,17 +40,11 @@ private val TopBarHeight = 48.dp
 
 /**
  * 파일 목록 위의 옵션 영역. 상단 버튼 바, 경로 표시줄, 새 폴더·정렬 다이얼로그를 조합한다. 로컬·원격 화면이 공통으로 사용한다.
- * @param modifier 레이아웃 수정자
- * @param navigateToStorage 저장소 선택 화면으로 이동하는 콜백
  * @param dirTree 경로 표시줄에 보여줄 현재 경로의 디렉터리 목록
- * @param onDirClick 경로 표시줄 항목 클릭 콜백
- * @param sortMode 현재 정렬 기준
- * @param onSortModeSelected 정렬 기준 선택 콜백
  * @param newFolderTarget 새 폴더를 만들 현재 폴더. null이면 만들 곳이 없어 새 폴더 메뉴를 두지 않는다
  * @param onNewFolder 다이얼로그를 연 때의 대상 폴더와 입력한 이름으로 새 폴더를 만드는 콜백
  * @param suggestFolderName 새 폴더 다이얼로그에 미리 채울 이름을 만드는 함수
  * @param validateFolderName 대상 폴더와 새 폴더 이름을 검증해 위반한 규칙 집합을 반환하는 함수
- * @param onExit 앱 종료 콜백
  * @param onSearchClick 검색 버튼 클릭 콜백. null이면 검색 버튼을 두지 않는다(원격 화면, 다중 선택 중)
  * @param selectionBar 상단 버튼 바 자리에 대신 그릴 선택 바(다중 선택 중). null이면 상단 버튼 바를 그린다
  */
@@ -117,10 +111,7 @@ fun OptionFrag(
 
 /**
  * 저장소 이동 버튼, 검색 버튼, 더보기 메뉴(새 폴더·정렬·종료)를 보여주는 상단 버튼 바. 더보기 메뉴의 열림 상태는 이 컴포저블이 보유한다.
- * @param navigateToStorage 저장소 선택 화면으로 이동하는 콜백
  * @param onNewFolderClick 더보기 메뉴의 새 폴더 항목 클릭 콜백. null이면 새 폴더 항목을 두지 않는다
- * @param onSortClick 더보기 메뉴의 정렬 항목 클릭 콜백
- * @param onExit 더보기 메뉴의 종료 항목 클릭 콜백
  * @param onSearchClick 검색 버튼 클릭 콜백. null이면 검색 버튼을 두지 않는다
  */
 @Composable
@@ -186,7 +177,6 @@ private fun OptionTopBar(
  * 현재 경로의 디렉터리를 가로로 나열하고, 항목을 누르면 그 디렉터리로 이동하게 하는 경로 표시줄.
  * 항목 사이의 구분은 경로 구분자가 아니라 화면 장식(화살표)으로 보여 준다 — 구분자는 저장소마다 다르기 때문이다.
  * @param dirTree 표시할 디렉터리 목록(루트부터 현재 디렉터리까지)
- * @param onDirClick 항목 클릭 콜백
  */
 @Composable
 internal fun PathBreadcrumb(
@@ -224,9 +214,7 @@ private fun PathSeparator() {
 
 /**
  * [dialogState]에 따라 새 폴더·정렬 다이얼로그를 조건부로 렌더링한다.
- * @param dialogState 다이얼로그 열림 상태 홀더
  * @param sortMode 정렬 다이얼로그에서 선택된 것으로 보여줄 현재 정렬 기준
- * @param onSortModeSelected 정렬 기준 선택 콜백
  * @param onNewFolder 대상 폴더와 입력한 이름으로 새 폴더를 만드는 콜백
  * @param suggestFolderName 새 폴더 다이얼로그에 미리 채울 이름을 만드는 함수
  * @param validateFolderName 대상 폴더와 새 폴더 이름을 검증해 위반한 규칙 집합을 반환하는 함수

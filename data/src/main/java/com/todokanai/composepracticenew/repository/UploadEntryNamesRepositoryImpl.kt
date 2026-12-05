@@ -24,7 +24,6 @@ class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRep
     /**
      * [paths] 중 폴더마다 그 아래 모든 폴더(자신 포함)의 바로 안 항목 이름을 읽는다. 폴더가 아닌 경로는 건너뛰고, 코루틴이 취소되면 멈춘다.
      * 업로드가 건너뛰는 항목(링크, 나열하지 못한 폴더)은 이름에 넣지 않는다. 경로 자신이 링크면 읽지 않는다.
-     * @param paths 항목의 절대 경로 목록
      * @return 폴더별 항목 이름(바로 안에 항목이 있는 폴더만, 위 폴더부터)
      */
     override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> = withContext(Dispatchers.IO) {
@@ -34,7 +33,6 @@ class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRep
 
     /**
      * [root] 아래 폴더마다 바로 안 항목 이름을 모은다.
-     * @param root 읽기 시작할 폴더
      * @param job 취소를 확인할 작업
      * @return 폴더별 항목 이름(처음 나온 순서)
      */
@@ -49,7 +47,6 @@ class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRep
 
     /**
      * [folder]의 표시용 경로를 [root]의 이름부터 '/'로 이어 만든다.
-     * @param root 읽기 시작한 폴더
      * @param folder [root] 자신 또는 그 아래 폴더
      * @return 표시용 경로
      */

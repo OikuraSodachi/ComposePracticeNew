@@ -13,24 +13,13 @@ import java.util.Locale
  * 명령 이름은 "CWD"·"LIST"·"MLSD"·"MLST"·"RETR"·"STOR"·"DELE"·"RMD"·"MKD"·"RENAME"이다.
  */
 internal sealed interface ServerBehavior {
-    /**
-     * 서버가 명령을 거부 응답으로 받는다. 응답을 끝까지 읽은 것이므로 제어 채널은 살아 있다.
-     * @param code 응답 코드
-     * @param text 응답 문자열
-     */
+    /** 서버가 명령을 거부 응답으로 받는다. 응답을 끝까지 읽은 것이므로 제어 채널은 살아 있다. */
     data class Refuse(val code: Int, val text: String) : ServerBehavior
 
-    /**
-     * commons-net이 명령 중 예외를 던진다 — 연결 닫힘(FTPConnectionClosedException)·응답 타임아웃·구현 오류 등을 재현한다.
-     * @param error 던질 예외
-     */
+    /** commons-net이 명령 중 예외를 던진다 — 연결 닫힘(FTPConnectionClosedException)·응답 타임아웃·구현 오류 등을 재현한다. */
     data class Fail(val error: Exception) : ServerBehavior
 
-    /**
-     * 서버가 데이터 연결을 열어(150) 목록을 보낸 뒤 완료 응답 대신 거부 응답으로 끝낸다 — 전송 중단을 재현한다. 목록 조회 명령에만 쓴다.
-     * @param code 마지막 응답 코드
-     * @param text 마지막 응답 문자열
-     */
+    /** 서버가 데이터 연결을 열어(150) 목록을 보낸 뒤 완료 응답 대신 거부 응답으로 끝낸다 — 전송 중단을 재현한다. 목록 조회 명령에만 쓴다. */
     data class RefuseAfterData(val code: Int, val text: String) : ServerBehavior
 }
 
@@ -228,10 +217,7 @@ internal class FakeFtpClient : SessionFtpClient() {
     /**
      * [command]에 정해 둔 서버 동작을 따른다. 거부면 응답을 남기고 [refused]를, 예외면 그 예외를 던지고, 없으면 [normal]을 실행한다.
      * 전송 뒤 거부([ServerBehavior.RefuseAfterData])는 목록 조회만 쓰므로 [transferListing]이 처리한다.
-     * @param command 명령 이름
      * @param refused 거부됐을 때 commons-net이 돌려주는 값
-     * @param normal 정상 응답일 때의 동작
-     * @return 명령의 반환값
      */
     private inline fun <T> respond(command: String, refused: () -> T, normal: () -> T): T {
         sentCommands += command
@@ -252,8 +238,6 @@ internal class FakeFtpClient : SessionFtpClient() {
      * 목록 조회 [command]에 정해 둔 서버 동작을 따른다. commons-net처럼 데이터 연결을 열기 전에 거부되면 null을 돌려준다.
      * 정상이면 150으로 전송을 시작해 [lines]를 보내고 완료 응답을 226으로, 전송 뒤 거부면 150으로 [lines]를 보낸 뒤 완료 응답을 거부 응답으로 남긴다.
      * 완료 응답은 [completePendingCommand]가 읽는다.
-     * @param command 목록 조회 명령 이름
-     * @param lines 데이터 연결로 보낼 목록 줄
      * @return 목록 데이터 스트림, 거부되면 null
      */
     private fun listingStream(command: String, lines: () -> List<String>): InputStream? {
@@ -267,8 +251,6 @@ internal class FakeFtpClient : SessionFtpClient() {
 
     /**
      * 150으로 목록 전송을 시작하고, [finalReply]를 [completePendingCommand]가 읽을 완료 응답으로 남긴다.
-     * @param lines 데이터 연결로 보낼 목록 줄
-     * @param finalReply 완료 응답의 코드와 문자열
      * @return 목록 데이터 스트림. [listingReadFailure]가 있으면 읽을 때 그 예외를 던진다
      */
     private fun startListing(lines: List<String>, finalReply: Pair<Int, String>): InputStream {
@@ -290,7 +272,6 @@ internal class FakeFtpClient : SessionFtpClient() {
      * 유닉스 계열 LIST 목록 줄 하나를 만든다. commons-net이 [SYSTEM_TYPE]으로 고르는 해석기가 읽는 형식이다.
      * @param mode 종류와 권한(예: "drwxr-xr-x")
      * @param size 크기(바이트)
-     * @param name 항목 이름
      * @return LIST 목록 줄
      */
     private fun unixListLine(mode: String, size: Int, name: String): String = "$mode 1 user group $size Jan  1 00:00 $name"

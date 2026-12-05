@@ -28,7 +28,6 @@ class ZipPasswordTest {
 
     /** 아카이브와 압축 해제 결과를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-password-test").toFile()
-    /** 압축 해제 목적지. */
     private val out = File(dir, "out")
 
     @After
@@ -181,7 +180,6 @@ class ZipPasswordTest {
      * 항목마다 정한 비밀번호로 [method] 암호화한 ZIP을 zip4j로 만든다(항목마다 다른 비밀번호를 쓰려고 항목마다 따로 더한다).
      * @param entries (항목 이름, 비밀번호) 목록
      * @param contents 항목 이름별 내용. 없는 항목은 [CONTENT]
-     * @param method 암호화 방식
      */
     private fun zipOf(entries: List<Pair<String, String>>, method: EncryptionMethod, contents: Map<String, String> = emptyMap()): File =
         File(dir, "test.zip").also { zip ->
@@ -238,7 +236,6 @@ class ZipPasswordTest {
 
     /**
      * 항목 데이터가 시작하는 위치를 지역 헤더(30바이트 + 이름 + 추가 필드)를 건너뛰어 구한다.
-     * @param bytes ZIP 파일 전체
      * @param header 항목 헤더
      * @return 항목 데이터의 시작 위치
      */
@@ -252,7 +249,6 @@ class ZipPasswordTest {
     /**
      * 정해 둔 답을 차례로 주고 받은 이유를 기록하는 비밀번호 세션. 답이 떨어지면 취소한다(사용자가 질문에서 취소한 것과 같은 길).
      * @param asked 받은 이유를 기록할 목록
-     * @param answers 차례로 줄 비밀번호
      */
     private fun session(asked: MutableList<ArchivePasswordPrompt>, vararg answers: String): ArchivePasswordSession {
         val remaining = ArrayDeque(answers.toList())
@@ -268,7 +264,6 @@ class ZipPasswordTest {
     }
 
     private companion object {
-        /** 항목 내용. */
         const val CONTENT = "password-protected-content"
         /** AES 항목 끝의 HMAC 길이(bytes). */
         const val AES_MAC_LENGTH = 10

@@ -20,10 +20,7 @@ interface FileOperationServiceController {
     fun start(requestId: Int): Boolean
 }
 
-/**
- * FileOperationForegroundService로 [FileOperationServiceController]를 구현한다.
- * @param context 서비스 시작 Intent 발송에 사용하는 애플리케이션 Context
- */
+/** FileOperationForegroundService로 [FileOperationServiceController]를 구현한다. */
 @Singleton
 class FileOperationServiceControllerImpl @Inject constructor(
     @ApplicationContext private val context: Context

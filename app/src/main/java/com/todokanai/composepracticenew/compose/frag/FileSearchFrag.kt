@@ -46,9 +46,7 @@ import com.todokanai.composepracticenew.viewmodel.FileSearchViewModel
  * 모든 저장소에서 이름으로 항목을 찾는 검색 화면. 검색창, 진행·읽지 못한 항목 안내, 결과 목록을 조합한다.
  * 로컬 목록 화면 안에서 목록 대신 그려지며 내비게이션 destination이 아니다 — 뒤로가기는 검색만 닫고 백스택·현재 경로는 건드리지 않는다.
  * 검색어와 결과는 이 화면에서 읽는다 — 결과 묶음·글자 입력마다의 리컴포지션이 로컬 목록 화면(FileListFrag)까지 번지지 않도록.
- * @param modifier 검색 화면의 크기·배치를 정하는 Modifier
  * @param selectMode 지금 로컬 화면의 선택 모드. 결과를 눌렀을 때 여는지를 목록 행과 같은 규칙으로 정하는 데 쓴다
- * @param viewModel 검색어·결과를 갖고 검색어 변경·닫기·결과 열기를 받는 ViewModel
  */
 @Composable
 fun FileSearchFrag(
@@ -89,12 +87,7 @@ fun FileSearchFrag(
     }
 }
 
-/**
- * 뒤로 버튼, 검색어 입력칸, 지우기 버튼으로 된 검색창. 처음 그려질 때 입력칸에 포커스를 준다.
- * @param query 표시할 검색어
- * @param onQueryChange 검색어를 바꾸는 콜백
- * @param onClose 검색을 닫는 콜백
- */
+/** 뒤로 버튼, 검색어 입력칸, 지우기 버튼으로 된 검색창. 처음 그려질 때 입력칸에 포커스를 준다. */
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
     // 키 없음 — 입력칸과 같은 수명으로 1회 생성해 포커스 요청 대상을 유지한다
@@ -133,9 +126,6 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose:
 /**
  * 검색 상태에 따라 결과 목록, 결과 없음 안내, 저장소 없음 안내 중 하나를 보여준다.
  * "결과 없음"은 다 훑었는데 찾은 항목이 없을 때만 보여, 훑는 중이거나 아무것도 훑지 않은 것을 결과 없음으로 보이지 않게 한다.
- * @param state 검색 결과 표시 상태
- * @param onResultClick 결과 항목을 누른 콜백
- * @param onOpenLocation 결과 항목의 위치 열기 콜백
  */
 @Composable
 private fun SearchResultContent(
@@ -153,8 +143,6 @@ private fun SearchResultContent(
 /**
  * 검색 결과 목록.
  * @param results 표시할 결과. 찾은 순서다
- * @param onResultClick 결과 항목을 누른 콜백
- * @param onOpenLocation 결과 항목의 위치 열기 콜백
  */
 @Composable
 private fun SearchResultList(
@@ -178,10 +166,7 @@ private fun SearchResultList(
     }
 }
 
-/**
- * 결과 영역 가운데에 안내 문구를 보여준다.
- * @param text 안내 문구
- */
+/** 결과 영역 가운데에 안내 문구를 보여준다. */
 @Composable
 private fun CenteredNotice(text: String) {
     Text(

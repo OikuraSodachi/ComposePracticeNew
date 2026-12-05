@@ -15,14 +15,12 @@ import java.io.InputStream
 
 /**
  * 목록 조회 결과와, 서버가 알려준 식별값(MLSD `unique`). 트리 수집이 순환을 판별하는 데 쓴다.
- * @param items 조회한 항목과 해석하지 못한 줄
  * @param identities 항목 경로 → 식별값. 서버가 식별값을 알려준 항목만 담는다
  */
 internal data class IdentifiedListing(val items: List<ListedItem>, val identities: Map<String, String>)
 
 /**
  * 서버에게 받은 목록 항목 하나와 그 식별값.
- * @param file 받은 항목
  * @param identity 서버가 알려준 식별값. 없으면 null
  */
 private data class ReceivedEntry(val file: FTPFile, val identity: String?)
@@ -42,7 +40,6 @@ private class ListingTooLargeException : IOException("목록이 메모리 상한
  * 목록 해석기는 받은 줄을 모두 들고 있다가 항목으로 바꾸므로, 끝까지 받은 뒤에 세면 한 폴더의 항목이 아주 많거나
  * 서버가 목록을 끝없이 보낼 때 세기 전에 메모리가 바닥난다. 데이터가 조금씩이라도 계속 오면 읽기 상한에도 걸리지 않는다.
  * 받는 동안의 추정치는 같은 목록을 받은 뒤의 추정([FtpTreeCollector]의 `TreeMemoryBudget`)보다 항상 크다.
- * @param stream 목록 데이터 스트림
  * @param peakBytes 추정 메모리 상한(바이트)
  * @param entryPathPrefixLength 변환한 항목 경로의 앞부분(조회한 디렉터리의 경로)의 문자 수
  */
@@ -91,7 +88,6 @@ private class BoundedListingStream(
     /**
      * 받은 양을 더하고, 추정 메모리가 상한을 넘었으면 받기를 멈춘다.
      * @param bytes 새로 받은 바이트 수
-     * @param lines 새로 받은 줄 끝 수
      * @throws ListingTooLargeException 추정 메모리가 상한을 넘은 경우
      */
     private fun count(bytes: Long, lines: Long) {
@@ -165,7 +161,6 @@ class FtpListingReader internal constructor(
      * 서버(ProFTPD 등)가 있어 경로 인자의 해석이 서버마다 갈릴 수 있다.
      * 다른 명령은 모두 절대 경로를 쓰지만, 세션이 조회한 폴더 안에 남으므로 그 폴더나 상위 폴더를 지우거나 옮기는 명령은 먼저 밖으로 나간다([FtpCommandRunner.leavingTarget]).
      * @param client 잠금을 확보한 FTP 클라이언트
-     * @param ftpPath 조회할 디렉터리의 FTP 경로
      * @param path 항목 경로를 만들 ftp://server/path 형식의 디렉터리 경로
      * @param limit 목록을 받는 동안의 메모리 상한. null이면 두지 않는다
      * @return 디렉터리의 항목 목록(LIST 목록에는 항목을 식별할 값이 없어 식별값은 없다), 또는 조회 실패
@@ -180,7 +175,6 @@ class FtpListingReader internal constructor(
     /**
      * MLSD로 목록을 조회한다.
      * @param client 잠금을 확보한 FTP 클라이언트
-     * @param ftpPath 조회할 디렉터리의 FTP 경로
      * @param path 항목 경로를 만들 ftp://server/path 형식의 디렉터리 경로
      * @param withIdentities 서버가 알려준 항목 식별값(MLSD `unique`)도 읽으면 true — 트리 수집이 순환 판별에 쓴다
      * @param limit 목록을 받는 동안의 메모리 상한. null이면 두지 않는다
@@ -202,13 +196,10 @@ class FtpListingReader internal constructor(
      * 서버가 데이터 연결을 열기 전에 거부했거나 마지막 응답이 거부([FtpReplyRules.isListingCompleted])면 이 조회의 실패다.
      * 목록 데이터를 받다 실패하면(읽기 상한 초과 포함) 받은 일부를 목록으로 보지 않고 이 조회의 실패로 돌려준다 — 완료 응답까지 읽었으므로 세션은 유지된다.
      * 받는 동안의 메모리 상한([limit])을 넘은 것도 데이터를 받다 난 실패라 같은 경로로 연결을 중단으로 닫고, 결과는 [ListingLimit.exceeded]다.
-     * @param request 보낼 목록 조회 명령과 그 명령으로 목록 데이터 스트림을 여는 동작
      * @param client 잠금을 확보한 FTP 클라이언트
-     * @param parser 목록 줄 해석기
      * @param path 항목 경로를 만들 ftp://server/path 형식의 디렉터리 경로
      * @param limit 목록을 받는 동안의 메모리 상한. null이면 두지 않는다
      * @param received 해석한 항목이 디렉터리 안의 항목이면 그 항목과 식별값을, 아니면(자신·상위 항목) null을 돌려주는 동작
-     * @return 조회 결과
      */
     private suspend fun receiveListing(
         request: DataStreamRequest<InputStream>,
@@ -243,11 +234,8 @@ class FtpListingReader internal constructor(
      *
      * 알려진 한계: 목록은 서버가 드러내는 항목뿐이라(RFC 3659 §7.1, 유닉스 계열 LIST의 `.` 항목 등)
      * 서버가 숨긴 항목이 빠져도 폴더의 목록으로 보고한다. 표준 명령으로는 항목이 없음을 증명할 수 없어(MLST·SIZE의 550은 없음과 거부를 구분하지 않는다) 없앨 수 없다.
-     * @param lines 받은 항목 줄
-     * @param parser 목록 줄 해석기
      * @param received 해석한 항목이 디렉터리 안의 항목이면 그 항목과 식별값을, 아니면 null을 돌려주는 동작
      * @param path 항목 경로를 만들 ftp://server/path 형식의 디렉터리 경로
-     * @return 받은 목록과 식별값
      */
     private fun identifiedListing(
         lines: List<String>,
@@ -270,7 +258,6 @@ class FtpListingReader internal constructor(
     /**
      * MLSD로 받은 항목의 사실을 한 번 읽어, 나열한 디렉터리 자신·상위 항목(type=cdir/pdir)을 걸러낸다.
      * 걸러내지 않으면 트리 수집이 자기 자신을 하위 디렉터리로 보고 내려간다.
-     * @param file MLSD로 받은 항목
      * @param withIdentities 식별값을 붙일지 여부. 식별값은 트리 수집만 쓴다
      * @return 디렉터리 안의 항목과 식별값, 자신·상위 항목이면 null
      */
@@ -282,9 +269,7 @@ class FtpListingReader internal constructor(
 
     /**
      * FTP 목록 항목 하나를 domain 항목으로 바꾼다.
-     * @param file 변환할 FTP 목록 항목
      * @param path 항목 경로를 만들 ftp://server/path 형식의 디렉터리 경로
-     * @return 변환된 항목
      */
     private fun toFileEntry(file: FTPFile, path: String): FileEntry = FileEntry(
         name = file.name,

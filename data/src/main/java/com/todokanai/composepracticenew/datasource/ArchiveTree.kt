@@ -12,7 +12,6 @@ import com.todokanai.composepracticenew.model.ArchiveFolder
  * 폴더가 아닌 항목의 키는 [entries]에서의 순번이고, 폴더의 키는 그 이름이다([ArchiveEntryKey]).
  * 재귀하지 않는다 — 깊이 중첩된 경로에서 스택이 넘치지 않도록.
  * @param entries [ArchiveExtractor.entries]가 읽은 항목 목록
- * @return 루트 폴더
  */
 internal fun archiveTreeOf(entries: List<ArchiveEntryInfo>): ArchiveFolder {
     val root = FolderNode(name = "", lastModifiedMillis = null)
@@ -39,7 +38,6 @@ internal fun archiveTreeOf(entries: List<ArchiveEntryInfo>): ArchiveFolder {
 
 /**
  * 트리를 만드는 동안의 폴더.
- * @param name 폴더 이름
  * @param lastModifiedMillis 폴더 항목의 수정 시각. 폴더 항목이 없으면 null
  */
 private class FolderNode(val name: String, var lastModifiedMillis: Long?) {
@@ -54,9 +52,7 @@ private class FolderNode(val name: String, var lastModifiedMillis: Long?) {
 
     /**
      * 바로 아래의 [name] 폴더를 찾고, 없으면 만들어 [created]에 넣는다.
-     * @param name 폴더 이름
      * @param created 만든 순서의 폴더 목록
-     * @return 폴더
      */
     fun childFolder(name: String, created: MutableList<FolderNode>): FolderNode =
         folders.getOrPut(name) {

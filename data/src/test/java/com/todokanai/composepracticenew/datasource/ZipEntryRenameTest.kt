@@ -184,7 +184,6 @@ class ZipEntryRenameTest {
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong("dir/$longName", ZIP_ENTRY_PATH_LIMIT_BYTES)), result)
     }
 
-    /** 이름 바꾸기 단계. */
     private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
 
     /** UTF-8로 표시한 파일 항목. */
@@ -196,7 +195,6 @@ class ZipEntryRenameTest {
     /** [paths]를 UTF-8로 표시한 항목들로 만든다. '/'로 끝나면 폴더다. */
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(entryInfo(it), isUtf8Name = true) }
 
-    /** 계획을 정한다. */
     private fun planOf(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false) =
         zipRenamePlanOf(entries, folderNames, key, newName, overwrite, ARCHIVE)
 

@@ -60,10 +60,7 @@ class OpenFileUseCaseTest {
         assertEquals(listOf(NoticeMessage.OpenFailed(OpenFailure.REFUSED, "song.mp3")), notices.failures)
     }
 
-    /**
-     * 열려고 한 경로를 기록하고 언제나 [result]로 답하는 가짜 파일 열기.
-     * @param result 여는 요청에 돌려줄 결과
-     */
+    /** 열려고 한 경로를 기록하고 언제나 [result]로 답하는 가짜 파일 열기. */
     private class RecordingFileLauncher(private val result: FileLaunchResult) : FileLauncher {
         /** 열려고 한 경로. 받은 순서대로 쌓는다. */
         val launched = mutableListOf<String>()

@@ -16,8 +16,6 @@ class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
 
     /**
      * [key]의 알림 id를 돌려준다. 처음이면 새 id를 붙인다.
-     * @param key 알림을 띄우는 주체의 키
-     * @return 그 키의 알림 id
      * @throws ArithmeticException 새 id가 Int 범위를 넘을 때(README의 지원 범위 절)
      */
     @Synchronized
@@ -27,10 +25,7 @@ class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
         next
     }
 
-    /**
-     * [key]에 붙인 알림 id를 잊는다. 그 키의 알림을 더 띄우지 않을 때 부른다. 잊은 id는 다시 붙이지 않는다.
-     * @param key 알림을 띄우는 주체의 키
-     */
+    /** [key]에 붙인 알림 id를 잊는다. 그 키의 알림을 더 띄우지 않을 때 부른다. 잊은 id는 다시 붙이지 않는다. */
     @Synchronized
     fun release(key: K) {
         assigned.remove(key)

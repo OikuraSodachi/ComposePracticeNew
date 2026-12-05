@@ -46,9 +46,7 @@ import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
 /**
  * 파일 작업 하나의 진행률을 표시하는 다이얼로그.
  *
- * @param progress 표시할 작업의 진행 상태.
  * @param onDismissRequest 다이얼로그 바깥 탭·뒤로가기·닫기 버튼의 콜백. 작업은 계속 진행된다.
- * @param onCancel 이 작업을 취소하는 버튼의 콜백.
  */
 @Composable
 fun CustomProgressDialog(
@@ -129,7 +127,6 @@ private fun PercentPart(percent: Int?, sizeText: String?) {
 
 /**
  * 지금 처리하는 항목의 이름과 크기를 보여준다.
- * @param name 항목 이름
  * @param size 항목 크기의 표시 문구. 모르면 null
  */
 @Composable
@@ -152,7 +149,6 @@ private fun CurrentNamePart(name: String, size: String?) {
 /**
  * 처리한 항목 수의 막대와 "처리 / 전체" 줄을 보여준다.
  * @param index 처리한(처리 중인) 항목 순번
- * @param total 전체 항목 수
  */
 @Composable
 private fun CountPart(index: Int, total: Int) {
@@ -190,7 +186,6 @@ private fun IndeterminatePart(phase: IndeterminatePhaseModel) {
 
 /**
  * 퍼센트 없이 보이는 단계에서 지금 다루는 대상의 이름을 고른다.
- * @param phase 단계
  * @return 준비 단계면 마지막으로 찾은 항목, 비밀번호 확인이면 압축 파일의 이름
  */
 private fun phaseTargetName(phase: IndeterminatePhaseModel): String = when (phase) {

@@ -56,18 +56,13 @@ internal class FakeNavigator : FileNavigatorRepository, StoragePathRules {
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
     private var generation = 0L
 
-    /**
-     * [path]로 이동한 것처럼 현재 경로와 새 조회 요청을 정한다. 목록 상태는 바꾸지 않는다.
-     * @param path 이동할 경로
-     * @return 새 조회 요청
-     */
+    /** [path]로 이동한 것처럼 현재 경로와 새 조회 요청을 정한다. 목록 상태는 바꾸지 않는다. */
     fun moveTo(path: String): ListingRequest {
         currentPath.value = path
         return ListingRequest(path, ++generation).also { listingRequest.value = it }
     }
 
     override suspend fun navigate(path: String) = NavigateResult.Navigated
-    /** [refresh]가 불린 횟수. */
     var refreshCount = 0
         private set
 

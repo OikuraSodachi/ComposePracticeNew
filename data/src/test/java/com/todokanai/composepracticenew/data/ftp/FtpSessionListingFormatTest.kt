@@ -127,7 +127,6 @@ class FtpSessionListingFormatTest {
     /**
      * [script]대로 응답하는 서버를 띄워 접속한다.
      * @param script 기본 응답을 덮어쓸 명령별 응답 동작
-     * @return 연결 결과
      */
     private fun connectTo(script: Map<String, (ScriptedFtpServer.Exchange) -> Unit>): ConnectResult {
         server = fixture.server(script)

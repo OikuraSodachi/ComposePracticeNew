@@ -16,11 +16,9 @@ class ArchiveEntryWriterTest {
 
     /** 추출 루트를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("archive-entry-writer-test").toFile()
-    /** 추출 루트. */
     private val root = File(dir, "out").also { it.mkdirs() }
     /** 검증 대상이 쓰지 않은 파일 항목을 넘기는 진행률 보고기. */
     private val tracker = ByteProgressTracker(1, 1, onProgress = {})
-    /** 검증 대상. */
     private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder)
 
     @After

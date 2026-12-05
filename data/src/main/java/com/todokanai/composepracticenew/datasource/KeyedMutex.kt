@@ -23,7 +23,6 @@ internal class KeyedMutex<K : Any> {
 
     /**
      * [key]의 잠금을 쥔 채 [block]을 실행한다.
-     * @param key 잠글 키
      * @param block 잠금 안에서 실행할 일
      * @return [block]의 결과
      */

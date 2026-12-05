@@ -18,7 +18,6 @@ import com.todokanai.composepracticenew.model.FileNameError
  * 비밀번호 설정을 켜면 비밀번호와 그 확인을 입력받으며, 둘이 같고 비어 있지 않아야 확인할 수 있다.
  * @param initialText 입력란에 미리 채울 기본 압축 파일 이름(확장자 제외)
  * @param onConfirm 확인 시 입력 이름과 비밀번호(설정하지 않았으면 null)를 전달받는 콜백
- * @param onDismiss 다이얼로그를 닫는 콜백
  * @param validate 입력 이름을 검증해 위반한 규칙 집합을 반환하는 함수
  */
 @Composable
@@ -58,12 +57,6 @@ fun CompressDialog(
 /**
  * 비밀번호 설정 체크박스와, 켰을 때 보이는 비밀번호·비밀번호 확인 입력란.
  * 확인 입력란은 입력이 있고 비밀번호와 다를 때만 불일치를 표시한다 — 입력하기 전부터 오류가 보이지 않도록.
- * @param protect 비밀번호 설정을 켰는지
- * @param onProtectChange 체크 상태가 바뀔 때의 콜백
- * @param password 비밀번호 입력값
- * @param onPasswordChange 비밀번호 입력이 바뀔 때의 콜백
- * @param confirmation 비밀번호 확인 입력값
- * @param onConfirmationChange 비밀번호 확인 입력이 바뀔 때의 콜백
  */
 @Composable
 private fun PasswordSettingFields(
@@ -98,8 +91,6 @@ private fun PasswordSettingFields(
 
 /**
  * 비밀번호 설정을 켠 상태에서 확인할 수 있는 입력인지 판정한다.
- * @param password 비밀번호 입력값
- * @param confirmation 비밀번호 확인 입력값
  * @return 비밀번호가 비어 있지 않고 확인과 같으면 true
  */
 private fun isPasswordReady(password: String, confirmation: String): Boolean =

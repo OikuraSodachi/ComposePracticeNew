@@ -36,7 +36,6 @@ class LocalTreeSymlinkTest {
     private val dir: File = Files.createTempDirectory("local-tree-symlink-test").toFile()
     /** 링크가 가리킬, 작업 대상 밖의 폴더. */
     private val outside = File(dir, "outside").apply { mkdirs(); File(this, "keep.txt").writeText("K") }
-    /** 작업 대상 폴더. */
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
     /** 복사·이동 목적지 폴더. */
     private val target = File(dir, "dst").apply { mkdirs() }
@@ -370,10 +369,7 @@ class LocalTreeSymlinkTest {
         assertCompleted(states)
     }
 
-    /**
-     * 마지막 진행 상태가 모든 파일을 처리한 100%인지 확인한다.
-     * @param states 작업이 보고한 진행 상태
-     */
+    /** 마지막 진행 상태가 모든 파일을 처리한 100%인지 확인한다. */
     private fun assertCompleted(states: List<ProgressPhase>) {
         val last = states.last().asBytes()
         assertEquals(100, last.asKnown().percent)
@@ -382,7 +378,6 @@ class LocalTreeSymlinkTest {
 
     /**
      * [entryNames]를 담은 [name] ZIP 파일을 목적지 밖에 만든다. 항목 내용은 "N"이다.
-     * @param name 아카이브 파일 이름
      * @param entryNames 담을 '/' 구분 항목 경로
      */
     private fun zipOf(name: String, vararg entryNames: String): File =

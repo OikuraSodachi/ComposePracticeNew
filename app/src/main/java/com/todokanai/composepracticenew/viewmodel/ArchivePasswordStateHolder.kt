@@ -50,19 +50,12 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
     /** 화면 닫기 요청을 처리했다고 알린다. */
     fun onCloseHandled() = pendingClose.consume(Unit)
 
-    /**
-     * [id] 질문에 [password]로 답한다. 이미 끝난 질문이면 아무것도 하지 않는다.
-     * @param id 답할 질문의 id
-     * @param password 입력한 비밀번호
-     */
+    /** [id] 질문에 [password]로 답한다. 이미 끝난 질문이면 아무것도 하지 않는다. */
     fun answer(id: Long, password: String) {
         pending.value?.takeIf { it.request.id == id }?.answer?.complete(password)
     }
 
-    /**
-     * [id] 질문을 취소한다. 목록 읽기를 끝내고 화면을 닫는다. 이미 끝난 질문이면 아무것도 하지 않는다.
-     * @param id 취소할 질문의 id
-     */
+    /** [id] 질문을 취소한다. 목록 읽기를 끝내고 화면을 닫는다. 이미 끝난 질문이면 아무것도 하지 않는다. */
     fun cancel(id: Long) {
         val question = pending.value?.takeIf { it.request.id == id } ?: return
         question.answer.complete(null)
@@ -71,7 +64,6 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
 
     /**
      * 답을 기다리는 비밀번호 질문.
-     * @param request 화면에 보일 질문
      * @param answer 입력한 비밀번호를 받을 자리. 취소하면 null
      */
     private class PendingPassword(val request: ArchivePasswordRequest, val answer: CompletableDeferred<String?>)
@@ -79,8 +71,6 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
 
 /**
  * 내용 보기 화면이 띄우는 비밀번호 질문.
- * @param id 질문 id
- * @param archiveName 비밀번호를 묻는 압축 파일 이름
  * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
  */
 data class ArchivePasswordRequest(val id: Long, val archiveName: String, val prompt: ArchivePasswordPrompt)

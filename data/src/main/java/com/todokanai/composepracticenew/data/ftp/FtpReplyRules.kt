@@ -47,7 +47,6 @@ internal object FtpReplyRules {
      * 2xx로 끝난 빈 목록은 빈 폴더로 본다. 열지 못한 폴더를 2xx로 답하는 서버(vsftpd의 "226 Transfer done (but failed to open directory)")는
      * 응답 코드로 구분할 수 없다(#266).
      * 판별 기준(2xx)은 [isSystemTypeReply]와 같지만, 명령마다 해석을 따로 정하는 규칙표이므로 별도 규칙으로 둔다.
-     * @param replyCode 서버의 마지막 응답 코드
      * @return 목록을 끝까지 보냈으면(2xx) true
      */
     fun isListingCompleted(replyCode: Int): Boolean = FTPReply.isPositiveCompletion(replyCode)
@@ -56,25 +55,17 @@ internal object FtpReplyRules {
      * SYST 응답이 서버의 시스템 종류를 알려준 것인지 판별한다.
      * RFC 959는 215를 정하지만 다른 2xx로 답하는 서버가 있어 commons-net처럼 2xx 전체를 받아들인다.
      * 거부(4xx·5xx)는 서버가 시스템 종류를 알려주지 않은 것이다.
-     * @param replyCode SYST의 응답 코드
      * @return 시스템 종류를 알려줬으면 true
      */
     fun isSystemTypeReply(replyCode: Int): Boolean = FTPReply.isPositiveCompletion(replyCode)
 
-    /**
-     * [command]를 서버가 거부한 마지막 응답을 이 항목만의 실패로 만든다.
-     * @param command 거부된 명령
-     * @param reply 서버가 보낸 거부 응답 문자열
-     * @return 서버 응답을 원인으로 담은 실패
-     */
+    /** [command]를 서버가 거부한 마지막 응답을 이 항목만의 실패로 만든다. */
     fun refusal(command: FtpCommand, reply: String): IoResult.ItemFailed =
         IoResult.ItemFailed(FailureReason.ServerRefused(command.step, reply.trim(), mayHaveHiddenEntries(command)))
 
     /**
      * 데이터 연결을 쓰는 명령의 거부(데이터 연결을 열기 전의 거부 [DataCommandOutcome.Refused], 목록 조회의 거부 완료 응답)를 이 항목만의 실패로 만든다.
      * @param step 거부된 단계. 데이터 연결을 열기 전의 거부면 [refusedDataStepOf]로 정한 단계다
-     * @param reply 서버가 보낸 거부 응답 문자열
-     * @return 거부된 단계와 서버 응답을 원인으로 담은 실패
      */
     fun dataCommandRefusal(step: RemoteStep, reply: String): IoResult.ItemFailed =
         IoResult.ItemFailed(FailureReason.ServerRefused(step, reply.trim()))
@@ -90,17 +81,12 @@ internal object FtpReplyRules {
     fun refusedDataStepOf(command: FtpDataCommand, refusedCommand: String): RemoteStep =
         if (refusedCommand.equals(command.name, ignoreCase = true)) command.step else RemoteStep.PREPARE_TRANSFER
 
-    /**
-     * 데이터를 다 주고받았지만 서버가 완료를 확인하지 않은 전송을 이 항목만의 실패로 만든다.
-     * @param reply 서버가 보낸 완료 응답 문자열
-     * @return 서버 응답을 원인으로 담은 실패
-     */
+    /** 데이터를 다 주고받았지만 서버가 완료를 확인하지 않은 전송을 이 항목만의 실패로 만든다. */
     fun unacknowledgedTransfer(reply: String): IoResult.ItemFailed = IoResult.ItemFailed(FailureReason.TransferUnconfirmed(reply.trim()))
 
     /**
      * MLST 응답에서 파일 크기를 읽는다. 항목 줄은 응답의 둘째 줄이며 공백으로 시작한다(RFC 3659 §7.2).
      * 서버가 거부했거나 항목 줄이 없거나 해석할 수 없는 값(숫자가 아닌 size, 짧은 unix.mode 등 commons-net 해석기가 예외를 던지는 값)이면 크기를 모른다.
-     * @param replyCode MLST의 응답 코드
      * @param replyLines 응답을 끝까지 읽은 MLST 응답 줄
      * @return 파일 크기(bytes), 알 수 없으면 -1
      */
@@ -112,7 +98,6 @@ internal object FtpReplyRules {
 
     /**
      * MLST 항목 줄을 해석한다.
-     * @param entryLine 앞 공백을 뗀 항목 줄
      * @return 해석한 항목. commons-net 해석기가 해석하지 못하면 null
      */
     private fun parseMlstEntry(entryLine: String): FTPFile? = try {
@@ -127,7 +112,6 @@ internal object FtpReplyRules {
      * 목록에 보이지 않는 항목이 남아 거부됐을 수 있는 명령인지 판별한다. 서버 응답만으로는 원인을 알 수 없어 가능성으로 알린다.
      * RMD는 목록에서 본 하위 항목을 모두 지운 뒤에만 보내지만, 목록에 없는 숨긴 항목([FtpListingReader.identifiedListing])이 남아 거부됐을 수 있다.
      * 거부 응답은 권한 없음과 비어 있지 않음을 구분하지 않는다.
-     * @param command 거부된 명령
      * @return 숨은 항목이 남아 거부됐을 수 있으면 true
      */
     private fun mayHaveHiddenEntries(command: FtpCommand): Boolean = when (command) {

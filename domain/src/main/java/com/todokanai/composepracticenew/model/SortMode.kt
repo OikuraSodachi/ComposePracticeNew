@@ -4,7 +4,6 @@ package com.todokanai.composepracticenew.model
  * 파일 목록 정렬 모드의 저장 식별자, 표시 순서(선언 순서), 정렬 규칙을 한 곳에서 정의한다.
  * 표시 문구는 app 레이어가 exhaustive `when`으로 정한다.
  * @param id DataStore에 저장되는 문자열 식별자(기존 저장값과 호환되도록 변경 금지). 저장 전용이며 UI 표시·선택 판별에 쓰지 않는다
- * @param comparator 이 모드의 정렬 규칙
  */
 enum class SortMode(val id: String, val comparator: Comparator<SortableEntry>) {
     BY_DEFAULT("BY_DEFAULT", compareBy<SortableEntry> { !it.isDirectory }.thenBy { it.name }),
@@ -21,7 +20,6 @@ enum class SortMode(val id: String, val comparator: Comparator<SortableEntry>) {
     companion object {
         /**
          * 저장된 [id]로부터 정렬 모드를 복원한다.
-         * @param id [SortMode.id] 값
          * @return 일치하는 정렬 모드, 알 수 없는 값이면 [BY_DEFAULT]
          */
         fun fromId(id: String?): SortMode = entries.firstOrNull { it.id == id } ?: BY_DEFAULT

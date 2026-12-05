@@ -34,18 +34,15 @@ import org.junit.Test
  */
 class OperationLauncherTest {
 
-    /** 작업을 실행할 스코프. */
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
     /** 완료·오류 메시지와 진행 상태 제거를 기록하는 진행 저장소. */
     private val progressReporter = RecordingProgressReporter()
 
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
     /** 받은 알림 요청을 기록하는 알림기. */
     private val notifier = RecordingNotifier()
     /** 실패로 바뀐 구현 오류의 기록. */
     private val recordedFailures = mutableListOf<Throwable>()
-    /** 검증 대상. */
     private val orchestrator = FileOperationOrchestrator(notifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, UnexpectedFailureRecorder { recordedFailures += it }, scope)
 
     /** 작업 코루틴에서 전파된 예외. 받은 순서대로 쌓는다. */
@@ -205,15 +202,11 @@ class OperationLauncherTest {
         assertEquals(listOf(NoticeMessage.Completed(instant)), notices.completions)
     }
 
-    /**
-     * [block]을 순간 작업([instant]) 하나로 실행한다.
-     * @param block 결과를 돌려주는 작업
-     */
+    /** [block]을 순간 작업([instant]) 하나로 실행한다. */
     private fun launch(block: suspend () -> IoResult<Unit>) = orchestrator.launchInstant(instant, onRefresh = {}, block = block)
 
     /**
      * [block]을 진행 표시가 있는 작업 하나로 실행한다.
-     * @param operationType 작업 종류
      * @param block 진행 보고 콜백을 받아 결과를 돌려주는 작업
      */
     private fun launch(
@@ -221,18 +214,11 @@ class OperationLauncherTest {
         block: suspend (onProgress: (ProgressPhase) -> Unit) -> IoResult<Unit>
     ) = orchestrator.launch(operationType = operationType, onRefresh = {}, block = block)
 
-    /**
-     * 목록 갱신이 언제나 던지는 순간 작업([instant]) 하나로 [block]을 [propagatingOrchestrator]에서 실행한다.
-     * @param block 결과를 돌려주는 작업
-     */
+    /** 목록 갱신이 언제나 던지는 순간 작업([instant]) 하나로 [block]을 [propagatingOrchestrator]에서 실행한다. */
     private fun launchFailingRefresh(block: suspend () -> IoResult<Unit>) =
         propagatingOrchestrator.launchInstant(instant, onRefresh = { throw IllegalStateException("갱신 오류") }, block = block)
 
-    /**
-     * 목록 갱신이 언제나 던지는 진행 표시가 있는 작업 하나로 [block]을 [propagatingOrchestrator]에서 실행한다.
-     * @param operationType 작업 종류
-     * @param block 결과를 돌려주는 작업
-     */
+    /** 목록 갱신이 언제나 던지는 진행 표시가 있는 작업 하나로 [block]을 [propagatingOrchestrator]에서 실행한다. */
     private fun launchFailingRefresh(operationType: FileOperationType, block: suspend () -> IoResult<Unit>) =
         propagatingOrchestrator.launch(
             operationType = operationType,

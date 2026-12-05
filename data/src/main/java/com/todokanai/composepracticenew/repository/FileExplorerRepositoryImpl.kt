@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.StateFlow
  * 경로 종류별 처리는 파일 시스템에 위임하므로, 화면마다 다루는 스토리지는 넘기는 집합으로 정하고
  * 새 스토리지 타입은 이 클래스 수정 없이 DI 등록만으로 추가된다. 서버 연결은 다루지 않는다.
  * @param listingProducer 목록 조회 요청으로 목록 조회 상태 StateFlow를 만드는 FileListFlowProducer
- * @param appScope 파일 탐색 Flow를 공유할 애플리케이션 수명 CoroutineScope
- * @param started 목록 Flow를 공유하기 시작하고 멈추는 정책
  * @param fileSystems 이 저장소가 다루는 경로 종류별 NavigableFileSystem 집합 — 각 handles()는 서로 배타적이다
  * @param pathRules 거부한 이동을 알릴 때 경로의 표시 이름을 구하는 같은 화면의 StoragePathRules
  * @param notices 거부한 이동을 알리는 OperationNoticeReporter — 부르는 곳마다 결과를 확인하지 않아도 거부가 알려지도록 여기서 직접 알린다

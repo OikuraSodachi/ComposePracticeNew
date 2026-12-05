@@ -41,14 +41,12 @@ class ListingChildCounts(
 
     /**
      * [directory]의 지금 알고 있는 표시 상태를 돌려준다. 세지 않는다.
-     * @param directory 이 목록의 폴더 항목
      * @return 다 셌으면 그 결과, 아니면 [ChildCountInfo.Loading]
      */
     fun currentOf(directory: FileHolderItem): ChildCountInfo = results[directory.path] ?: ChildCountInfo.Loading
 
     /**
      * [directory]의 하위 항목 수를 내보낸다. 이 목록에서 이미 셌으면 그 결과를, 세는 중이면 그 세기를 기다린 결과를, 아니면 세어 결과를 한 번 내보낸다.
-     * @param directory 이 목록의 폴더 항목
      * @return 표시 상태를 한 번 내보내는 Flow
      */
     fun countOf(directory: FileHolderItem): Flow<ChildCountInfo> = flow {
@@ -67,11 +65,7 @@ class ListingChildCounts(
         emit(count)
     }
 
-    /**
-     * [directory]를 세어 결과를 남긴다. 차례가 오면 더는 취소하지 않는 읽기로 표시한다.
-     * @param directory 셀 폴더 항목
-     * @return 센 표시 상태
-     */
+    /** [directory]를 세어 결과를 남긴다. 차례가 오면 더는 취소하지 않는 읽기로 표시한다. */
     private suspend fun count(directory: FileHolderItem): ChildCountInfo {
         val count = permits.withPermit {
             reading += directory.path
@@ -85,7 +79,6 @@ class ListingChildCounts(
 
     /**
      * [counting]을 기다리던 구독 하나가 떠난다. 남은 구독이 없고 아직 읽기를 시작하지 않았으면 그 세기를 취소한다.
-     * @param path 세던 폴더 경로
      * @param counting 그 경로의 진행 중인 세기
      */
     private fun leave(path: String, counting: Counting) {

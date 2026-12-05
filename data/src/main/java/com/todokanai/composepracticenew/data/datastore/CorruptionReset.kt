@@ -13,7 +13,6 @@ import javax.inject.Singleton
  * 핸들러는 교체 값을 만들 뿐이고 파일 쓰기는 그 뒤 DataStore가 하며, 쓰기가 끝났음을 알리는 콜백은 없다.
  * DataStore는 교체 파일을 쓰지 못하면 손상 예외를 다시 던지고, 쓴 뒤에야 읽기·편집을 성공으로 돌려준다(datastore-core 1.1.1에서 확인).
  * 그래서 핸들러가 불린 뒤 처음 성공한 읽기·편집([confirmIfReplaced])에서 알린다.
- * @param failures 초기화를 넣을 알림 목록
  */
 @Singleton
 class CorruptionReset @Inject constructor(

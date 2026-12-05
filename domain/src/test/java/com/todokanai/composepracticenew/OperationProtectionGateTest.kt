@@ -38,7 +38,6 @@ class OperationProtectionGateTest {
     private val notices = RecordingOperationNotices()
     /** 테스트가 결과를 정하는 작업 보호. */
     private val protection = GatedProtection()
-    /** 검증 대상 오케스트레이터. */
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, protection, UnexpectedQuestions, NoOpFailureRecorder, scope)
 
     @After
@@ -111,7 +110,6 @@ class OperationProtectionGateTest {
         }
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

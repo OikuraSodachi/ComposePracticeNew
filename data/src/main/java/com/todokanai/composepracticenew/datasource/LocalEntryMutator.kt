@@ -29,10 +29,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      * [targetFile]의 이름을 [newName]으로 변경한다.
      * 같은 이름의 다른 항목이 있으면 [overwrite]가 false일 때 실패한다. true면 파일은 기존 파일을 교체하고,
      * 폴더는 기존 폴더에 합친다(겹치는 항목은 덮어쓰고 나머지는 유지, 옮기지 못한 항목은 나머지를 끝까지 옮긴 뒤 모아 알린다). 파일↔폴더처럼 종류가 다르면 항상 실패한다.
-     * @param targetFile 이름을 변경할 파일의 절대 경로
-     * @param newName 변경할 새 이름
      * @param overwrite 같은 이름의 항목을 덮어쓸지 여부
-     * @return 이름 변경 결과
      */
     suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = withContext(Dispatchers.IO) {
         val source = File(targetFile)
@@ -41,10 +38,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     /**
      * [rename]의 본체. 입출력 실패는 IOException으로 전파해 [rename]의 [localIo]가 원인으로 바꾼다. 실패 원인에 이름 변경이라는 맥락은 붙이지 않는다(app이 작업으로 머리말을 붙인다, #460).
-     * @param source 이름을 변경할 항목
-     * @param newName 변경할 새 이름
      * @param overwrite 같은 이름의 항목을 덮어쓸지 여부
-     * @return 이름 변경 결과
      */
     private suspend fun renameEntry(source: File, newName: String, overwrite: Boolean): IoResult<Unit> {
         val dest = File(source.parentFile, newName)
@@ -78,7 +72,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      * [source] 폴더의 내용을 [dest] 폴더에 합친 뒤 비게 된 [source]를 지운다. 겹치는 파일은 덮어쓰고 겹치지 않는 [dest]의 항목은 유지한다.
      * 하위 어디에서든 파일↔폴더 종류가 겹치거나, 링크가 있거나, 안을 나열하지 못한 폴더를 같은 이름의 폴더에 합쳐야 하면 아무것도 바꾸기 전에 실패한다.
      * 합치는 중에 옮기지 못한 항목은 나머지를 끝까지 옮긴 뒤 모아 알린다.
-     * @param source 이름을 바꿀 폴더
      * @param dest 같은 이름의 기존 폴더
      * @return 합치기 결과. 옮기지 못한 항목은 [source]의 이름부터 시작하는 경로로 모은 [IoResult.PartiallyFailed] — 순간 작업의 부분 실패 문구에는 대상 이름이 없으므로
      */
@@ -94,8 +87,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      * [source] 트리를 [dest]에 겹쳐 보았을 때 합칠 수 없는 첫 항목을 찾는다. 항목마다 합치기 규칙([mergeActionOf])이 막는지(링크, 종류가 다른 자리) 본다.
      * 안을 나열하지 못한 [source]의 폴더도 겹치는 자리에 [dest]의 폴더가 있으면 합칠 수 없다(#422).
      * 겹치는 폴더가 없으면 안을 읽지 않고 통째로 옮기므로 막지 않는다. [source] 자신도 따진다.
-     * @param source 합칠 폴더
-     * @param dest 합쳐질 기존 폴더
      * @return 합칠 수 없는 원인과 그 항목의 경로, 없으면 null
      */
     private fun findMergeBlocker(source: File, dest: File): FailureReason? =
@@ -112,8 +103,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     /**
      * 합칠 항목 [file]이 [dest]에 놓일 자리를 실패 표시용으로 만든다.
-     * @param source 합칠 폴더
-     * @param dest 합쳐질 기존 폴더
      * @param file [source] 자신 또는 그 아래 항목
      * @return [dest]의 이름부터 시작하는 '/' 구분 경로. [file]이 [source] 자신이면 [dest]의 이름
      */
@@ -124,8 +113,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      * [source]의 각 항목을 [dest]로 옮긴 뒤 비게 된 [source]를 지운다. 옮기지 못한 항목이 있어도 나머지를 끝까지 옮기고 실패한 항목을 모아 알린다 —
      * 항목을 하나씩 옮기는 작업이라 중간에 멈추면 일부만 옮겨진 상태가 되는데, 하나의 실패로 알리면 그 상태를 설명하지 못하므로(#426).
      * 옮기지 못한 항목이 남은 [source]는 비울 수 없으므로 지우지 않고, 실패로 세지도 않는다(삭제와 같은 방식).
-     * @param source 비울 폴더
-     * @param dest 항목을 받을 폴더
      * @return 합치기 결과. 옮기지 못한 항목은 [source] 기준 상대 경로로 모은 [IoResult.PartiallyFailed]
      */
     private suspend fun mergeInto(source: File, dest: File): IoResult<Unit> {
@@ -152,8 +139,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     /**
      * 두 경로가 같은 항목(같은 inode)을 가리키는지 확인한다.
-     * @param a 비교할 경로
-     * @param b 비교할 경로
      * @return 같은 항목이면 true
      * @throws IOException 판정하지 못했을 때(권한 거부 등). 다른 항목으로 보면 같은 항목을 덮어쓰거나 합칠 수 있으므로 [localIo]가 실패로 알리게 한다
      */
@@ -171,7 +156,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      * 지우지 못한 항목을 품은 상위 폴더는 비울 수 없으므로 시도하지도, 실패로 세지도 않는다(GNU rm과 같은 방식).
      * 링크는 따라가지 않고 링크 자신만 지운다 — 링크가 가리키는 대상은 선택한 항목이 아니다(대상 자신이 링크여도 같다).
      * @param targetFiles 삭제할 파일 또는 디렉터리의 절대 경로
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 삭제 결과. 일부 항목을 지우지 못하면 대상 이름 아래 실패를 모은 [IoResult.PartiallyFailed]
      */
     suspend fun delete(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
@@ -185,9 +169,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     /**
      * [root]의 트리 항목 [files]를 리프부터 삭제한다. 지우지 못한 항목을 품은 상위 폴더는 시도하지 않는다.
-     * @param root 삭제 대상
      * @param files [root]와 하위 항목, 리프부터의 순서
-     * @param progress 작업 전체의 삭제 진행
      * @return 삭제 결과. 지우지 못한 항목은 [root] 기준 상대 경로로 모은다(대상 자신은 빈 경로)
      */
     private suspend fun deleteTree(root: File, files: List<File>, progress: LocalDeletionProgress): IoResult<Unit> =
@@ -218,12 +200,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      */
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 
-    /**
-     * [parentPath] 아래에 [name] 디렉터리를 생성한다.
-     * @param parentPath 새 폴더를 생성할 부모 디렉터리 경로
-     * @param name 생성할 폴더 이름
-     * @return 생성 결과
-     */
+    /** [parentPath] 아래에 [name] 디렉터리를 생성한다. */
     suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo {
             Files.createDirectory(File(parentPath, name).toPath())
@@ -235,7 +212,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 /**
  * 삭제 작업 하나의 진행을 모든 대상의 항목 수 합계 기준으로 보고한다.
  * @param total 작업 전체에서 지울 항목 수. 0이면 1로 본다
- * @param onProgress 진행 상태를 수신하는 콜백
  */
 private class LocalDeletionProgress(total: Int, private val onProgress: (ProgressPhase) -> Unit) {
     /** 진행률을 나눌 항목 수. */

@@ -37,7 +37,6 @@ class RenameOverwriteTest {
 
     private val scope = CoroutineScope(Job())
 
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope)
     private val local = LocalFileOperationUseCase(orchestrator, notices, NoOpFileActionRepository, FileNameUseCase(NoStorageNameRules), LocalPathRules())
@@ -88,13 +87,11 @@ class RenameOverwriteTest {
         override suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
     }
 
-    /** 진행 상태를 기록하지 않는 테스트용 진행 저장소. */
     private object NoOpProgressReporter : ProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) {}
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

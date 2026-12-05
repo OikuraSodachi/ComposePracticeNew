@@ -43,8 +43,6 @@ import com.todokanai.composepracticenew.viewmodel.ArchiveAddPickerViewModel
  * 압축 파일 내용 보기 안에서 압축 파일에 넣을 로컬 항목(파일·폴더, 여러 개)을 고르는 화면. 내용 보기 destination 안의 상태로, 내용 보기 대신 보인다.
  * 위에 제목과 경로 표시줄을, 아래에 지금 폴더의 목록과 취소·추가 버튼을 보인다. 폴더를 누르면 들어가고, 파일을 누르면 고른다.
  * 길게 눌러 끌면 폴더까지 고르며(다중 선택), 다중 선택 중에는 제목 자리에 모두 선택 바를 겹쳐 그리고 폴더를 옮기지 않는다(#519).
- * @param modifier 화면의 배치를 정하는 Modifier
- * @param viewModel 열림·폴더 탐색·선택을 맡는 ViewModel
  * @param canAdd 지금 압축 파일에 항목을 넣을 수 있으면 true(내용 보기가 목록을 다 읽었을 때). false면 추가 버튼을 비활성으로 보인다
  * @param onConfirm 추가 버튼이 부르는 콜백 — 고른 항목을 꺼내 압축 파일에 넣는다
  */
@@ -128,12 +126,7 @@ fun ArchiveAddPickerFrag(
     }
 }
 
-/**
- * 고르는 화면에서 [item]을 눌렀을 때 할 일을 정한다. 다중 선택 중에는 선택을 토글하고, 아니면 폴더는 들어가고 파일은 고른다.
- * @param isMultiSelect 다중 선택 중이면 true
- * @param item 누른 항목
- * @return 누른 항목에 할 일
- */
+/** 고르는 화면에서 [item]을 눌렀을 때 할 일을 정한다. 다중 선택 중에는 선택을 토글하고, 아니면 폴더는 들어가고 파일은 고른다. */
 internal fun pickerClickActionOf(isMultiSelect: Boolean, item: FileHolderItem): ItemClickAction = when {
     isMultiSelect -> ItemClickAction.TOGGLE
     item.isDirectory -> ItemClickAction.OPEN
@@ -142,10 +135,7 @@ internal fun pickerClickActionOf(isMultiSelect: Boolean, item: FileHolderItem): 
 
 /**
  * 고르는 화면의 제목(넣을 압축 파일)과 지금 폴더의 경로 표시줄.
- * @param modifier 배치를 정하는 Modifier
- * @param archiveName 넣을 압축 파일의 이름
  * @param dirTree 저장소 볼륨 루트부터 지금 폴더까지
- * @param onDirClick 경로 표시줄 항목을 눌렀을 때의 콜백
  */
 @Composable
 private fun PickerHeader(
@@ -169,11 +159,8 @@ private fun PickerHeader(
 
 /**
  * 고르는 화면의 목록 아래에 겹쳐 그리는 취소·추가 버튼. 높이는 내용 보기의 메뉴 줄과 같다.
- * @param modifier 배치를 정하는 Modifier
- * @param selectedCount 고른 항목 수
  * @param canAdd 지금 압축 파일에 항목을 넣을 수 있으면 true
  * @param onCancel 취소 버튼이 부르는 콜백 — 고르는 화면을 닫는다
- * @param onConfirm 추가 버튼이 부르는 콜백
  */
 @Composable
 private fun PickerButtons(

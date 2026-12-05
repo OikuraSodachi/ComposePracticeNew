@@ -19,18 +19,12 @@ enum class QuestionKind {
     ARCHIVE_PASSWORD,
 }
 
-/**
- * 작업이 질문함에 맡기는 묻기 요청. 질문의 종류([kind])·가리키는 이름([name])과 받을 답의 타입([A])을 한 값에 묶는다(#462).
- * @param kind 이 요청이 묻는 질문의 종류
- */
+/** 작업이 질문함에 맡기는 묻기 요청. 질문의 종류([kind])·가리키는 이름([name])과 받을 답의 타입([A])을 한 값에 묶는다(#462). */
 sealed class QuestionRequest<A : Any>(val kind: QuestionKind) {
     /** 질문이 가리키는 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일). 답이 없어 멈출 때 알린다. */
     abstract val name: String
 
-    /**
-     * 쓰기 충돌을 처리할 방법을 묻는 요청.
-     * @param conflict 겹친 항목
-     */
+    /** 쓰기 충돌을 처리할 방법을 묻는 요청. */
     data class Conflict(val conflict: WriteConflict) : QuestionRequest<ConflictAnswer>(QuestionKind.CONFLICT) {
         override val name: String get() = conflict.name
     }
@@ -60,8 +54,6 @@ enum class ArchivePasswordPrompt {
 
 /**
  * 압축 해제 중 암호화된 압축 파일의 비밀번호를 기다리는 질문.
- * @param id 질문 식별자
- * @param operationType 질문한 작업의 종류
  * @param archiveName 비밀번호를 묻는 압축 파일의 이름
  * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
  */

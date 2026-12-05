@@ -8,7 +8,6 @@ import net.lingala.zip4j.model.FileHeader
 /**
  * 사본에 넣을 항목 하나.
  * @param target 압축 파일 안의 '/' 구분 경로(폴더도 끝에 '/'를 붙이지 않는다)
- * @param source 내용을 읽을 로컬 항목
  */
 internal data class PlannedWrite(val target: String, val source: ArchiveSource)
 
@@ -23,11 +22,8 @@ internal data class AppendPlan(val writes: List<PlannedWrite>, val removals: Lis
  * ZIP에 넣을 항목마다 쓸지, 덮어쓸지, 건너뛸지를 정한다. 겹치면 [ask]에 묻는다: 폴더끼리는 묻지 않고 합치고, 파일끼리는 묻고, 종류가 엇갈리면 건너뛰기만 할 수 있다.
  * 건너뛴 폴더의 안쪽 항목은 묻지 않고 함께 건너뛴다. 정한 항목도 이름 목록에 더해, 넣는 항목끼리 이름이 겹쳐도 같은 길로 묻는다.
  * @param entries 넣을 항목. 폴더 항목은 그 하위 항목보다 앞에 온다
- * @param headers 원본의 항목
  * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들
  * @param archiveName 질문에 보일 압축 파일 이름
- * @param ask 겹침의 처리 방법을 묻는 함수
- * @return 쓸 항목과 지울 기존 항목
  */
 internal fun appendPlanOf(
     entries: List<ArchiveSource>,
@@ -78,8 +74,6 @@ private fun prefixOf(folderNames: List<String>): String = folderNames.joinToStri
 /**
  * 겹친 자리의 질문을 만든다.
  * @param target 겹친 항목의 압축 파일 안 경로
- * @param archiveName 압축 파일 이름
- * @param kind 겹침 종류
  * @return 질문. 폴더 경로는 압축 파일 이름부터 보인다
  */
 internal fun zipWriteConflictOf(target: String, archiveName: String, kind: WriteConflictKind): WriteConflict {

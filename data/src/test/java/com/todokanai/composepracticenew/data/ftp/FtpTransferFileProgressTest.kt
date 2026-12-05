@@ -24,13 +24,9 @@ class FtpTransferFileProgressTest {
     private val dir: File = Files.createTempDirectory("ftp-file-progress-test").toFile()
     /** 데이터 스트림을 주고받는 가짜 클라이언트. */
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
-    /** 검증 대상 세션. */
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-    /** 검증 대상 다운로더. */
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
-    /** 검증 대상 업로더. */
     private val uploader = FtpOperationParts(session).uploader(OperationNotices())
-    /** 보고된 진행 상태. */
     private val reports = mutableListOf<ProgressPhase>()
 
     @After

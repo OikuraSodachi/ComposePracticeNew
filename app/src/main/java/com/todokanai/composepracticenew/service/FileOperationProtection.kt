@@ -10,7 +10,6 @@ import javax.inject.Singleton
 /**
  * 파일 작업 보호 서비스([FileOperationForegroundService])로 [OperationProtection]을 구현한다.
  * 작업마다 시작 요청을 따로 보내고, 그 요청으로 서비스가 포그라운드가 됐는지 거부됐는지를 요청 id로 받는다.
- * @param controller 시작 요청을 보내는 컨트롤러
  */
 @Singleton
 class FileOperationProtection @Inject constructor(
@@ -31,7 +30,6 @@ class FileOperationProtection @Inject constructor(
 
     /**
      * 서비스가 시작 요청의 결과를 알린다. 이미 기다리지 않는 요청(작업이 취소됨)이면 무시한다.
-     * @param requestId 시작 요청의 id
      * @param granted 그 요청으로 포그라운드가 됐으면 true, 시스템이 거부했으면 false
      */
     fun report(requestId: Int, granted: Boolean) {

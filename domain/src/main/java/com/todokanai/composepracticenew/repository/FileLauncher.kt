@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.FileLaunchResult
 interface FileLauncher {
     /**
      * path의 파일을 연다.
-     * @param path 열 파일의 경로
      * @return 넘겼으면 [FileLaunchResult.Launched], 열지 못했으면 그 이유
      */
     fun launch(path: String): FileLaunchResult

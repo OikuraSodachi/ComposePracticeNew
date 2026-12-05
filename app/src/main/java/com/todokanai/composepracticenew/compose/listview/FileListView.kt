@@ -35,7 +35,6 @@ private val ScrollbarTouchTargetWidth = 48.dp
 
 /**
  * 파일 목록 행의 LazyColumn 키. 드래그 선택(dragSelectGesture)이 손가락 아래 행을 이 키로 찾으므로 목록과 제스처가 함께 쓴다.
- * @param item 행의 항목
  * @return 항목의 경로 — 목록 안에서 항목마다 하나다
  */
 internal fun fileListKeyOf(item: FileHolderItem): Any = item.path
@@ -146,7 +145,6 @@ fun FileListView(
  * 선택 모드에 맞춰 드래그 선택을 시작하고 이번 드래그의 범위 선택 규칙을 정한다.
  * 기본 모드에서 시작하면 다중 선택으로 들어가 범위를 선택하고, 다중 선택 중에 시작하면 시작 항목의 선택 여부에 따라 범위를 선택하거나 해제한다.
  * @param selectMode 드래그를 시작할 때의 선택 모드
- * @param anchor 드래그를 시작한 항목
  * @param selectedList 선택 목록을 반환하는 함수
  * @param onStartMultiSelect anchor를 선택한 채로 다중 선택 모드로 전환을 요청하는 콜백 — 기본 모드에서만 부른다
  * @return 범위 선택 규칙. 목적지 확인 단계처럼 선택을 편집하지 않는 모드면 null이며 드래그 선택을 시작하지 않는다
@@ -165,8 +163,6 @@ private fun startDragSelection(
 /**
  * 폴더 행 [directory]의 하위 항목 수를 [childCounts]에서 구독한다. 행이 composition을 벗어나거나(스크롤로 화면 밖) 화면이 STARTED 미만이면 세던 것을 멈춘다.
  * @param childCounts 행이 속한 목록 조회 결과의 하위 항목 수
- * @param directory 폴더 행의 항목
- * @return 지금의 표시 상태
  */
 @Composable
 private fun childCountOf(childCounts: ChildCountSource, directory: FileHolderItem): ChildCountInfo =

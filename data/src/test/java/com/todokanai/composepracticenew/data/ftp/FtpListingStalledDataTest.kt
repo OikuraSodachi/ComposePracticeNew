@@ -63,7 +63,6 @@ class FtpListingStalledDataTest {
 
     /**
      * 받는 쪽 데이터 소켓을 끝까지 읽어, 상대가 연결을 어떻게 끝냈는지 돌려준다.
-     * @param socket 서버가 받은 데이터 연결
      * @return 정상 닫기면 [DataEnd.EOF], 리셋이면 [DataEnd.RESET]
      */
     private fun readToEnd(socket: Socket): DataEnd = try {
@@ -76,7 +75,6 @@ class FtpListingStalledDataTest {
 
     /** 클라이언트가 데이터 연결을 끝낸 방식. */
     private enum class DataEnd {
-        /** 정상 닫기. */
         EOF,
         /** 연결 리셋. 중단으로 읽힌다. */
         RESET
@@ -85,7 +83,6 @@ class FtpListingStalledDataTest {
     /**
      * [onList]대로 LIST에 응답하는 서버에 접속해 세션을 로그인 상태로 둔다.
      * 제어 연결의 응답 대기는 서버가 늦게 보내는 완료 응답을 받을 만큼 길게 다시 둔다 — 이 테스트는 데이터 연결의 상한만 검증한다.
-     * @param onList LIST를 받았을 때의 응답 동작
      */
     private fun connect(onList: (ScriptedFtpServer.Exchange) -> Unit) {
         val scripted = ScriptedFtpServer(mapOf("LIST" to onList)).also { server = it }

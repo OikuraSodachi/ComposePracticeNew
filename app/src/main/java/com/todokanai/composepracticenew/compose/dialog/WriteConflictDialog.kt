@@ -27,7 +27,6 @@ import com.todokanai.composepracticenew.ui.model.operationLabelRes
 /**
  * 진행 중인 작업이 쓰려는 자리에 같은 이름의 항목이 있을 때 처리 방법을 묻는 다이얼로그.
  * 파일은 덮어쓰기, 폴더는 합치기를 고를 수 있고, 종류가 엇갈리면 건너뛰기만 고를 수 있다. 바깥을 눌러 닫지 않는다 — 답하지 않고 닫으면 작업이 계속 기다리므로.
- * @param question 묻는 질문
  * @param onAnswer 사용자의 답을 전달하는 콜백
  */
 @Composable

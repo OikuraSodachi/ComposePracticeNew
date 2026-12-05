@@ -60,7 +60,6 @@ class RemoteRootNavigationWiringTest {
 
     /**
      * [item]의 루트로 이동하면 원격 탐색 저장소의 현재 경로가 [expectedRoot]가 되는지 단언한다.
-     * @param item 원격 스토리지 접속 정보
      * @param expectedRoot 기대하는 루트 URI
      */
     private fun assertNavigatesToRoot(item: RemoteStorageItem, expectedRoot: String) {
@@ -69,11 +68,7 @@ class RemoteRootNavigationWiringTest {
         assertEquals(expectedRoot, nav.currentPath.value)
     }
 
-    /**
-     * [address]만 다른 접속 정보를 만든다.
-     * @param address 서버 주소
-     * @return 접속 정보
-     */
+    /** [address]만 다른 접속 정보를 만든다. */
     private fun serverAt(address: String) = RemoteStorageItem(name = "nas", address = address, port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
     /** 모든 이동을 거부하는 탐색 저장소. 목록 기능은 쓰지 않는다. */

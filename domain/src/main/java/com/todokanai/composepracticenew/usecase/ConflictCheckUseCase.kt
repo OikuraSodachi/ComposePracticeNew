@@ -18,7 +18,6 @@ import com.todokanai.composepracticenew.repository.StorageNameMatching
  * 확인된 목록을 얻는 일과 거부 알림을 이 클래스에서만 하므로, 호출부가 미확인 목록으로 판정하거나 거부 처리를 빠뜨릴 수 없다.
  * 판정 결과에 판정한 목록의 경로를 담아, 호출부가 판정한 폴더와 다른 폴더에 실행하지 않게 한다.
  * 이름은 그 폴더 저장소의 비교 규칙([StorageNameMatching])으로만 비교하므로, 모든 판정이 저장소가 같은 항목으로 다룰 수 있는 이름을 겹침으로 본다.
- * @param notices 거부 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter
  * @param nameMatching 이름이 놓인 폴더의 저장소가 같은 항목으로 다룰 수 있는 이름을 가려내는 StorageNameMatching
  */
 class ConflictCheckUseCase(
@@ -36,8 +35,6 @@ class ConflictCheckUseCase(
     /**
      * 업로드 시 [destination]의 현재 폴더에 같은 이름이 이미 있는 항목을 판정한다.
      * 함께 올리는 항목끼리의 겹침은 [UploadConflictCheckUseCase]가 더해 판정한다.
-     * @param items 작업 대상 항목
-     * @param destination 목적지 폴더를 탐색 중인 FileNavigatorUseCase
      * @param nameOf 항목에서 파일 이름을 꺼내는 함수
      * @return 판정한 목적지 경로와 충돌 항목. 목적지 목록을 확인하지 못했으면 거부를 알리고 null
      */
@@ -49,9 +46,6 @@ class ConflictCheckUseCase(
     /**
      * [folder]의 현재 폴더에 있는 [targetPath] 항목의 이름을 [newName]으로 바꿀 때 기존 항목과 어떻게 겹치는지 판정한다.
      * 확인된 목록에 [targetPath] 항목이 없으면(이름 변경을 시작한 뒤 다른 폴더로 이동한 경우 등) 그 항목의 폴더 목록이 아니므로 판정하지 않는다.
-     * @param targetPath 이름을 바꿀 항목의 경로
-     * @param targetIsDirectory 이름을 바꿀 항목이 폴더이면 true
-     * @param newName 새 이름
      * @param folder 이름을 바꿀 항목이 있는 폴더를 탐색 중인 FileNavigatorUseCase
      * @return 겹치는 방식. 그 항목의 폴더 목록을 확인하지 못했으면 거부를 알리고 null
      */
@@ -68,8 +62,6 @@ class ConflictCheckUseCase(
     /**
      * 이름 입력 중 미리 보기용으로 [findRenameConflict]와 같은 판정을 하되, 목록을 확인하지 못했어도 거부를 알리지 않는다.
      * 입력할 때마다 호출되므로 알리면 같은 오류가 반복 표시된다. 실행 시점의 판정·거부는 [findRenameConflict]가 한다.
-     * @param targetPath 이름을 바꿀 항목의 경로
-     * @param targetIsDirectory 이름을 바꿀 항목이 폴더이면 true
      * @param newName 입력 중인 새 이름
      * @param folder 이름을 바꿀 항목이 있는 폴더를 탐색 중인 FileNavigatorUseCase
      * @return 겹치는 방식. 그 항목의 폴더 목록을 확인하지 못했으면 null
@@ -88,9 +80,6 @@ class ConflictCheckUseCase(
      * 내용 보기가 읽은 목록으로 판정하며, 실행은 압축 파일의 목록이 그 목록과 같을 때만 하므로([com.todokanai.composepracticenew.repository.ArchiveEditRepository]) 판정이 실행 때와 같다.
      * 압축 파일 안의 이름은 대소문자를 구별해 그대로 비교한다 — [nameMatching]은 쓰지 않는다.
      * @param folder 이름을 바꿀 항목이 있는 폴더(내용 보기가 읽은 트리)
-     * @param key 이름을 바꿀 항목의 키
-     * @param newName 새 이름
-     * @return 겹치는 방식
      */
     fun findArchiveRenameConflict(folder: ArchiveFolder, key: ArchiveEntryKey, newName: String): RenameConflict {
         // 키는 화면이 이 폴더의 행에서 꺼냈다 — 없으면 구현 오류다
@@ -111,7 +100,6 @@ class ConflictCheckUseCase(
      * 입력란 기본값용이라 목록을 확인하지 못했어도 거부를 알리지 않고 번호 없이 제안한다. 실행 시점의 겹침 처리는 각 작업이 한다.
      * @param baseName 확장자를 뺀 원하는 이름
      * @param extension 점을 포함한 확장자(없으면 빈 문자열)
-     * @param folder 항목을 만들 폴더를 탐색 중인 FileNavigatorUseCase
      * @return 제안할 이름(확장자 제외)
      */
     fun suggestNewEntryName(baseName: String, extension: String, folder: FileNavigatorUseCase): String =
@@ -161,8 +149,6 @@ class ConflictCheckUseCase(
      * @param listing 이름을 바꿀 항목이 있는 폴더의 확인된 목록
      * @param targetPath 이름을 바꿀 항목의 경로
      * @param targetIsDirectory 이름을 바꿀 항목이 폴더이면 true
-     * @param newName 새 이름
-     * @return 겹치는 방식
      */
     private fun renameConflictAmong(
         listing: DirectoryListing.Loaded,
@@ -199,16 +185,11 @@ class ConflictCheckUseCase(
             ?: ListingMatchKeys(listing, listing.items.associate { it.name to nameMatching.matchKeyOf(it.name, listing.request.path) })
                 .also { lastListingKeys = it }
 
-    /**
-     * 항목들의 이름 목록을 만든다.
-     * @param items 이름을 모을 항목
-     * @return 이름 목록
-     */
+    /** 항목들의 이름 목록을 만든다. */
     private fun namesOf(items: List<FileHolderItem>): List<String> = items.map { it.name }
 
     /**
      * 한 목록의 항목 이름별 비교 값.
-     * @param listing 비교 값을 구한 목록
      * @param byName 항목 이름 → 그 목록 폴더 저장소 규칙의 비교 값
      */
     private class ListingMatchKeys(val listing: DirectoryListing.Loaded, val byName: Map<String, String>)

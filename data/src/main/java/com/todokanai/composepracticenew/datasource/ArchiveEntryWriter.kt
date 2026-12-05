@@ -15,7 +15,6 @@ import java.nio.file.Files
  * 실패로 알리는 항목([failures])은 루트 밖이나 루트 자신을 가리키는 항목, 자리에 심볼릭 링크가 있어 묻지 않고 건너뛴 항목(폴더면 그 아래 항목 전체), 그리고 링크 항목([skipLink])이다.
  * 묻고 건너뛴 항목은 실패가 아니다. 만들지 못한 폴더·파일은 IOException으로 알린다.
  * 쓰지 않은 파일 항목은 이유와 무관하게 진행률에서 처리한 것으로 넘긴다 — 진행률이 멈춰 있다가 완료 때 건너뛰지 않도록.
- * @param root 항목의 위치를 정하는 추출 루트
  * @param ask 겹침의 처리 방법을 묻는 함수. 추출 라이브러리의 콜백 안에서 부르므로 일시 중단하지 않고 답을 기다린다
  * @param tracker 쓰지 않은 파일 항목을 넘길 누적 진행률 보고기
  * @param leftovers 취소로 멈춘 파일 항목을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
@@ -124,7 +123,6 @@ class ArchiveEntryWriter(
 
     /**
      * 링크가 있어 풀지 않은 자리 [target]의 실패 항목을 만든다.
-     * @param target 루트 아래의 자리
      * @return 루트 기준 경로와 [FailureReason.UnsupportedLink]을 담은 실패
      */
     private fun linkFailureAt(target: File): FailedItem = FailedItem(root.directory.slashRelativePathOf(target), FailureReason.UnsupportedLink())

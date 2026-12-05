@@ -19,7 +19,6 @@ class OnceInput internal constructor() {
     /**
      * 아직 처리하지 않았으면 처리한 것으로 표시하고 [action]을 실행한다. 이미 처리했으면 아무것도 하지 않는다.
      * 같은 프레임의 두 번째 클릭도, [action] 안에서 다시 들어온 입력도 걸러진다.
-     * @param action 처리할 동작
      */
     fun run(action: () -> Unit) {
         if (isConsumed) return
@@ -29,9 +28,6 @@ class OnceInput internal constructor() {
     }
 }
 
-/**
- * 컴포지션에 묶인 [OnceInput]을 만든다. 이 컴포저블이 컴포지션에 있는 동안 입력을 한 번만 처리한다.
- * @return 이 컴포지션 위치의 [OnceInput]
- */
+/** 컴포지션에 묶인 [OnceInput]을 만든다. 이 컴포저블이 컴포지션에 있는 동안 입력을 한 번만 처리한다. */
 @Composable
 fun rememberOnceInput(): OnceInput = remember { OnceInput() }

@@ -17,9 +17,7 @@ data class FailedItem(val path: String, val reason: FailureReason?) {
 
     /**
      * 바깥 경로와 안쪽 상대 경로를 '/'로 잇는다. 어느 쪽이 빈 문자열(작업 대상 자신)이면 다른 쪽을 그대로 쓴다.
-     * @param parentPath 바깥 경로
      * @param childPath 안쪽 상대 경로
-     * @return 이은 경로
      */
     private fun joinedPath(parentPath: String, childPath: String): String = when {
         childPath.isEmpty() -> parentPath

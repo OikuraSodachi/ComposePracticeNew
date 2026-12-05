@@ -115,12 +115,10 @@ class ArchiveTreeTest {
     /** 크기·시각이 없는 파일 항목. */
     private fun file(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, size = null, lastModifiedMillis = null, isEncrypted = false)
 
-    /** 폴더 항목. */
     private fun folder(path: String, lastModified: Long? = null) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, size = null, lastModifiedMillis = lastModified, isEncrypted = false)
 
     /**
      * 트리를 "종류 경로" 줄로 펼친다(폴더 D, 파일 F, 링크 L, 위험한 경로 U). 폴더는 자기 줄 바로 뒤에 안쪽 항목이 온다.
-     * @param folder 펼칠 폴더
      * @param prefix 이 폴더의 경로 접두어
      * @return 담긴 순서의 줄들
      */

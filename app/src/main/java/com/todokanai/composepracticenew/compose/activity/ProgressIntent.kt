@@ -9,13 +9,11 @@ import com.todokanai.notificationids.NotificationProcessToken
 /**
  * 진행 알림 클릭 intent가 가리키는 작업.
  * @param operationTypeId 작업의 FileOperationType.id
- * @param instanceId 작업 인스턴스 ID
  */
 internal data class ProgressDialogRequest(val operationTypeId: Int, val instanceId: Int)
 
 /**
  * [intent]가 이 프로세스가 만든 진행 알림의 클릭 intent이면 그 작업을 돌려준다.
- * @param intent Activity가 받은 intent
  * @return 가리키는 작업. 진행 알림 intent가 아니거나 다른 프로세스가 만든 것이면 null
  */
 internal fun progressDialogRequestOf(intent: Intent?): ProgressDialogRequest? {

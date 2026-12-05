@@ -23,7 +23,6 @@ internal interface FtpCommandClient {
 
     /**
      * 현재 디렉터리를 옮기고, 옮겼으면 [workingDirectory]에 기록한다. 이동과 기록이 어긋나지 않도록 디렉터리 이동은 이 함수로만 한다.
-     * @param pathname 옮겨 갈 디렉터리의 FTP 경로
      * @return 옮겼으면 true, 서버가 거부하면 false
      * @throws IOException 응답을 읽지 못한 경우
      */
@@ -31,7 +30,6 @@ internal interface FtpCommandClient {
 
     /**
      * 서버가 FEAT로 [feature]를 알렸는지 판별한다.
-     * @param feature 확인할 기능
      * @return 알렸으면 true
      * @throws IOException 응답을 읽지 못한 경우
      */
@@ -39,33 +37,20 @@ internal interface FtpCommandClient {
 
     /**
      * 서버의 시스템 종류를 돌려준다.
-     * @return 서버가 알려준 시스템 종류
      * @throws IOException 응답을 읽지 못했거나 서버가 거부한 경우
      */
     fun getSystemType(): String
 
-    /**
-     * 제어 채널의 문자 인코딩을 돌려준다.
-     * @return 인코딩 이름
-     */
+    /** 제어 채널의 문자 인코딩을 돌려준다. */
     fun getControlEncoding(): String
 
-    /**
-     * 마지막 응답의 코드를 돌려준다.
-     * @return 응답 코드
-     */
+    /** 마지막 응답의 코드를 돌려준다. */
     fun getReplyCode(): Int
 
-    /**
-     * 마지막 응답 전체를 문자열로 돌려준다.
-     * @return 응답 문자열
-     */
+    /** 마지막 응답 전체를 문자열로 돌려준다. */
     fun getReplyString(): String
 
-    /**
-     * 마지막 응답을 줄 단위로 돌려준다.
-     * @return 응답 줄
-     */
+    /** 마지막 응답을 줄 단위로 돌려준다. */
     fun getReplyStrings(): Array<String>
 
     /**
@@ -77,7 +62,6 @@ internal interface FtpCommandClient {
 
     /**
      * MLSD의 데이터 스트림을 연다.
-     * @param pathname 조회할 디렉터리의 FTP 경로
      * @return 데이터 스트림, 서버가 거부하면 null
      * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
@@ -85,7 +69,6 @@ internal interface FtpCommandClient {
 
     /**
      * RETR의 데이터 스트림을 연다.
-     * @param remote 받을 파일의 FTP 경로
      * @return 데이터 스트림, 서버가 거부하면 null
      * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
@@ -93,7 +76,6 @@ internal interface FtpCommandClient {
 
     /**
      * STOR의 데이터 스트림을 연다.
-     * @param remote 저장할 파일의 FTP 경로
      * @return 데이터 스트림, 서버가 거부하면 null
      * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
@@ -109,8 +91,6 @@ internal interface FtpCommandClient {
     /**
      * MLST를 보내고 응답을 끝까지 읽는다. 항목 줄은 [getReplyStrings]에 남는다.
      * 임의 명령을 보내는 함수는 두지 않는다 — CWD를 보내면 [workingDirectory]가 서버와 어긋난다.
-     * @param pathname 조회할 항목의 FTP 경로
-     * @return 응답 코드
      * @throws IOException 응답을 읽지 못한 경우
      */
     fun sendMlst(pathname: String): Int
@@ -124,8 +104,6 @@ internal interface FtpCommandClient {
 
     /**
      * 항목의 이름을 바꾸거나 옮긴다.
-     * @param from 원래 FTP 경로
-     * @param to 새 FTP 경로
      * @return 서버가 받아들이면 true
      * @throws IOException 응답을 읽지 못한 경우
      */
@@ -133,7 +111,6 @@ internal interface FtpCommandClient {
 
     /**
      * 파일을 지운다.
-     * @param pathname 지울 파일의 FTP 경로
      * @return 서버가 받아들이면 true
      * @throws IOException 응답을 읽지 못한 경우
      */
@@ -141,7 +118,6 @@ internal interface FtpCommandClient {
 
     /**
      * 빈 디렉터리를 지운다.
-     * @param pathname 지울 디렉터리의 FTP 경로
      * @return 서버가 받아들이면 true
      * @throws IOException 응답을 읽지 못한 경우
      */

@@ -27,15 +27,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * 스토리지 선택 화면의 로컬·원격 스토리지 목록과 진입(로컬 경로 설정·원격 연결)을 담당하는 ViewModel.
- * @param storageVolumeUseCase 로컬 스토리지 볼륨 목록을 제공하는 UseCase
- * @param remoteStorageUseCase 원격 접속 정보를 관리하는 UseCase
- * @param remoteConnectionUseCase 원격 연결과 루트 이동을 수행하는 UseCase
- * @param connectionStateUseCase 원격 연결 진행 상태를 제공하는 UseCase
- * @param localNavigator 선택한 로컬 스토리지 루트로 이동하는 UseCase
- * @param connectFailureReportUseCase 다시 시도하면 될 수 있는 연결 실패를 알림함에 맡기는 UseCase
- */
+/** 스토리지 선택 화면의 로컬·원격 스토리지 목록과 진입(로컬 경로 설정·원격 연결)을 담당하는 ViewModel. */
 @HiltViewModel
 class StorageViewModel @Inject constructor(
     storageVolumeUseCase: StorageVolumeUseCase,
@@ -46,11 +38,7 @@ class StorageViewModel @Inject constructor(
     connectFailureReportUseCase: ConnectFailureReportUseCase
 ) : ViewModel() {
 
-    /**
-     * 스토리지 선택 화면에 필요한 UI 상태를 담는 클래스.
-     * @param storageList 로컬 스토리지 목록
-     * @param remoteStorageList 원격 스토리지 목록
-     */
+    /** 스토리지 선택 화면에 필요한 UI 상태를 담는 클래스. */
     data class UiState(
         val storageList: List<StorageHolderItem> = emptyList(),
         val remoteStorageList: List<RemoteStorageItem> = emptyList()
@@ -152,7 +140,6 @@ class StorageViewModel @Inject constructor(
 
     /**
      * [input]을 검증해 저장에 넘길 값을 돌려준다. 화면은 위반이 없을 때만 확인을 허용하므로, 위반하면 저장하지 않고 닫히는 대신 구현 오류로 실패한다.
-     * @param input 저장할 접속 정보
      * @return 검증을 통과한 값
      */
     private fun validInputOf(input: RemoteStorageInput): RemoteStorageInputCheck.Valid =

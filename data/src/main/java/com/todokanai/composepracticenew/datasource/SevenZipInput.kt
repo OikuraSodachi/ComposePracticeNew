@@ -54,10 +54,7 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
      */
     abstract val missingVolume: String?
 
-    /**
-     * 시작 파일을 열고, 라이브러리가 다른 볼륨을 요청하면 같은 폴더에서 찾아 연다(RAR 분할, 단일 아카이브).
-     * @param first 시작 파일
-     */
+    /** 시작 파일을 열고, 라이브러리가 다른 볼륨을 요청하면 같은 폴더에서 찾아 연다(RAR 분할, 단일 아카이브). */
     class SelfLocating(private val first: File) : SevenZipInput() {
 
         /** 연 볼륨 스트림. 라이브러리가 같은 볼륨을 다시 요청하면 이것을 쓴다. */
@@ -94,8 +91,6 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
         /**
          * [file]을 처음부터 읽는 스트림을 만든다. 파일은 한 번만 열어 두고, 줄 때마다 읽기 위치를 처음으로 돌린다([stream]의 한 번에 아카이브 하나 전제) —
          * 7-Zip은 받은 스트림의 지금 위치를 아카이브(볼륨)의 시작으로 보는데, 열어 둔 파일은 이전 열기(비밀번호 없이 열다 실패한 열기 등)가 읽은 위치에 남아 있으므로.
-         * @param file 볼륨 파일
-         * @return 처음 위치의 스트림
          */
         private fun streamOf(file: File): IInStream =
             opened.getOrPut(file.path) { ConcatenatedInStream(listOf(file), failures) }.also { it.seek(0, ISeekableStream.SEEK_SET) }
@@ -219,7 +214,6 @@ internal class StreamFailureLog {
 
     /**
      * [block]을 실행하고, 던진 예외를 처음 것만 보관한 뒤 라이브러리 계약대로 SevenZipException으로 넘긴다.
-     * @param block 스트림 본문
      * @return [block]의 결과
      */
     fun <T> record(block: () -> T): T =

@@ -40,10 +40,7 @@ class DataCommandRunnerCancelCleanupTest {
         assertEquals(CancelCleanup.Done, result)
     }
 
-    /**
-     * 상태 확인이 [stateLock]을 거치는 세션. [FtpSession.isReady]가 상태 잠금을 쥐고 확인하는 것을 흉내 낸다.
-     * @param stateLock 세션 상태 잠금
-     */
+    /** 상태 확인이 [stateLock]을 거치는 세션. [FtpSession.isReady]가 상태 잠금을 쥐고 확인하는 것을 흉내 낸다. */
     private class StateLockedSession(private val stateLock: Mutex) : FtpDataCommandSession {
         override fun <S : Closeable> openDataConnection(open: () -> S?): DataConnectionOpening<S> =
             error("정리 테스트는 데이터 연결을 열지 않는다")

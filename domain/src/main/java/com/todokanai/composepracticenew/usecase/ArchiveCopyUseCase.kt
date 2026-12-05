@@ -5,11 +5,7 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 
-/**
- * 압축 파일 내용 보기에서 고른 항목을 로컬 폴더로 복사(압축 해제)하는 UseCase.
- * @param orchestrator 인스턴스 ID·진행 핸들·질문 통로·실행 스코프를 제공하는 공통 오케스트레이터
- * @param repository 고른 항목만 푸는 ArchiveEntryCopyRepository
- */
+/** 압축 파일 내용 보기에서 고른 항목을 로컬 폴더로 복사(압축 해제)하는 UseCase. */
 class ArchiveCopyUseCase(
     private val orchestrator: FileOperationOrchestrator,
     private val repository: ArchiveEntryCopyRepository,
@@ -20,7 +16,6 @@ class ArchiveCopyUseCase(
      * @param selection 내용 보기에서 고른 항목. 비어 있지 않아야 한다
      * @param destPath 풀 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     * @return Unit
      */
     fun copy(selection: ArchiveEntrySelection, destPath: String, onRefresh: suspend () -> Unit) {
         // 빈 선택은 내용 보기가 복사로 넘기지 않는다 — 여기 닿았다면 구현 오류다

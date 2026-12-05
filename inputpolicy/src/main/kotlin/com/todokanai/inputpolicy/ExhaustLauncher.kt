@@ -13,7 +13,6 @@ import kotlinx.coroutines.launch
  */
 class ExhaustLauncher(private val scope: CoroutineScope) {
 
-    /** [isRunning]의 원본. */
     private val _isRunning = MutableStateFlow(false)
 
     /** 실행 중인 작업이 있는지. 작업이 끝나면(실패·취소 포함) false가 된다. */

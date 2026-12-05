@@ -55,10 +55,7 @@ class MyDatabaseMigrationTest {
         assertEquals(item, saved)
     }
 
-    /**
-     * 앱과 같은 조립으로 DB를 열어 저장소를 만든다.
-     * @return 열린 DB를 쓰는 저장소
-     */
+    /** 앱과 같은 조립으로 DB를 열어 저장소를 만든다. */
     private fun repository(): RemoteStorageRepositoryImpl {
         val opened = DatabaseModule().provideMyDatabase(context).also { database = it }
         return RemoteStorageRepositoryImpl(opened.remoteStorageInfoDao())

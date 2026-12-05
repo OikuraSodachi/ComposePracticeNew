@@ -29,9 +29,6 @@ import com.todokanai.composepracticenew.ui.model.asString
  * 같은 경로를 다시 조회하는 중이면 직전 목록 위에 얇은 진행 막대를 겹쳐 보여준다.
  * 조회 실패를 빈 폴더로 표시하지 않도록 "빈 폴더"는 조회를 마친 목록이 비었고 읽지 못한 항목도 없을 때만 보여준다.
  * 읽지 못한 항목이 있으면 그 수를 목록 위에 안내한다.
- * @param modifier 목록 영역의 크기·배치를 정하는 Modifier
- * @param listing 표시할 목록 상태
- * @param onRetry 조회 실패 안내의 다시 시도 버튼이 호출하는 콜백
  * @param content 항목이 하나 이상일 때 그 목록 상태로 목록을 그리는 컴포저블. [modifier]가 적용된 영역 안에 그려진다
  */
 @Composable
@@ -72,7 +69,6 @@ fun DirectoryListingContent(
 /**
  * 같은 경로를 다시 조회하는 중임을 알리는 얇은 진행 막대. 목록을 가리지 않도록 목록 위쪽 가장자리에 겹쳐 그린다.
  * 이 동안 작업이 거부되는 이유를 화면에서 알 수 있게 한다.
- * @param modifier 진행 막대의 배치를 정하는 Modifier
  */
 @Composable
 private fun RefreshingIndicator(modifier: Modifier) {
@@ -92,12 +88,7 @@ private fun PartiallyUnreadableNotice(count: Int) {
     )
 }
 
-/**
- * 목록 조회 실패 안내. 실패 종류에 맞는 문구와 서버 응답 등 상세 내용, 다시 시도 버튼을 보여준다.
- * @param modifier 안내 영역의 크기·배치를 정하는 Modifier
- * @param failure 표시할 조회 실패 상태
- * @param onRetry 다시 시도 버튼이 호출하는 콜백
- */
+/** 목록 조회 실패 안내. 실패 종류에 맞는 문구와 서버 응답 등 상세 내용, 다시 시도 버튼을 보여준다. */
 @Composable
 private fun ListingFailureNotice(modifier: Modifier, failure: ListingUiState.Failed, onRetry: () -> Unit) {
     Column(
@@ -120,7 +111,6 @@ private fun ListingFailureNotice(modifier: Modifier, failure: ListingUiState.Fai
 
 /**
  * 목록 조회 실패 종류에 맞는 안내 문구 리소스를 반환한다.
- * @param reason 조회 실패 종류
  * @return 안내 문구 문자열 리소스 ID
  */
 @StringRes

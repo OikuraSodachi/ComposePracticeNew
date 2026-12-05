@@ -83,7 +83,6 @@ class FtpTransferTransientRefusalTest {
 
     /**
      * 데이터 스트림 요청을 [refusal] 응답으로 거부하는 가짜 클라이언트에 로그인된 세션과 FTP 명령 부품을 만든다.
-     * @param refusal 스트림 거부 응답
      * @return 가짜 클라이언트, 세션, FTP 명령 부품
      */
     private fun connectedParts(refusal: ServerBehavior.Refuse): Triple<FakeFtpClient, FtpSession, FtpOperationParts<*>> {

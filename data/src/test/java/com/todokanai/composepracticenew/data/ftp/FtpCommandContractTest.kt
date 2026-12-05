@@ -24,8 +24,6 @@ import java.nio.file.Files
 /**
  * 서버 동작 × FTP 명령 계약 테스트 행렬. 모든 명령이 같은 서버 동작에 같은 의미의 결과를 내는지 검증한다.
  * 새 명령은 [commands]에 한 줄을, 새 서버 동작은 [behaviors]에 한 줄과 [expectedOutcome]의 한 갈래를 더하면 모든 조합이 검증된다.
- * @param command 실행할 명령 행
- * @param behavior 그 명령에 서버가 보일 동작
  */
 @RunWith(Parameterized::class)
 class FtpCommandContractTest internal constructor(private val command: CommandRow, private val behavior: BehaviorColumn) {
@@ -34,13 +32,10 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
     private val dir: File = Files.createTempDirectory("ftp-contract-test").toFile()
     /** 서버 동작을 재현하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
-    /** 검증 대상 세션. */
     private val session = FtpSession(client)
     /** 검증 대상 파일 명령 실행기. */
     private val parts = FtpOperationParts(session)
-    /** 검증 대상 다운로더. */
     private val downloader = parts.downloader(UnexpectedLeftoverDiscarder)
-    /** 검증 대상 업로더. */
     private val uploader = parts.uploader(OperationNotices())
 
     @After
@@ -98,8 +93,6 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
     /**
      * 명령 행이 실행에 쓰는 대상.
      * @param parts FTP 명령 부품(화면 명령·트리 수집·삭제)
-     * @param downloader FTP 다운로더
-     * @param uploader FTP 업로더
      * @param dir 전송에 쓸 로컬 임시 디렉터리
      */
     internal class Fixture(val parts: FtpOperationParts<*>, val downloader: FtpDownloader, val uploader: FtpUploader, val dir: File)
@@ -110,7 +103,6 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
      * @param name 테스트 이름에 표시할 행 이름. 같은 명령을 다른 용도로 쓰는 행을 구분한다
      * @param step 서버가 거부했을 때 기대하는 단계. 거부 결과가 없는 행은 null
      * @param mayHaveHiddenEntries 거부된 원인이 목록에 보이지 않는 항목일 수 있는 행인지([FtpReplyRules.refusal])
-     * @param refused 서버가 이 명령을 거부했을 때의 기대 결과
      * @param prepare 명령이 그 단계까지 정상 진행되도록 가짜 클라이언트를 준비하는 함수
      * @param run 공개 API로 명령을 실행하는 함수
      */
@@ -139,11 +131,9 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
         NOT_CONNECTED(null),
     }
 
-    /** 기대하는 결과 종류. */
     internal enum class Outcome { ITEM_FAILED, CONTINUES, CONNECTION_LOST, NOT_SENT, THROWS }
 
     companion object {
-        /** 모든 명령 행. */
         private val commands = listOf(
             CommandRow("LIST", step = RemoteStep.LIST_FOLDER) { it.parts.listing.listFiles("ftp://host/r") },
             CommandRow("LIST", step = RemoteStep.LIST_FOLDER, name = "LIST(트리 수집)") { it.parts.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) },
@@ -178,15 +168,9 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
             },
         )
 
-        /** 모든 서버 동작 열. */
         private val behaviors = BehaviorColumn.entries
 
-        /**
-         * 명령과 서버 동작의 기대 결과 — 이 행렬이 검증하는 계약이다.
-         * @param command 명령 행
-         * @param behavior 서버 동작
-         * @return 기대 결과
-         */
+        /** 명령과 서버 동작의 기대 결과 — 이 행렬이 검증하는 계약이다. */
         private fun expectedOutcome(command: CommandRow, behavior: BehaviorColumn): Outcome = when (behavior) {
             BehaviorColumn.REFUSED_450, BehaviorColumn.REFUSED_550 -> command.refused
             BehaviorColumn.CONNECTION_CLOSED, BehaviorColumn.REPLY_TIMEOUT -> Outcome.CONNECTION_LOST

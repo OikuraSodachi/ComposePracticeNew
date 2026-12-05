@@ -6,10 +6,7 @@ sealed interface ConnectResult {
     /** 연결과 로그인을 마쳐 서버를 탐색할 수 있다. */
     data object Connected : ConnectResult
 
-    /**
-     * 연결하지 못했거나, 연결했지만 쓸 수 없어 종료했다.
-     * @param reason 실패한 이유
-     */
+    /** 연결하지 못했거나, 연결했지만 쓸 수 없어 종료했다. */
     data class Failed(val reason: ConnectFailureReason) : ConnectResult
 }
 

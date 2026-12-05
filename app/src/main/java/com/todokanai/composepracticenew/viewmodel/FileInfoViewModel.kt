@@ -26,7 +26,6 @@ import javax.inject.Inject
  * 표시 상태를 이 ViewModel(목록 destination의 백스택 항목에 스코프)에 두므로 화면 회전에도 다이얼로그와 계산이 이어진다.
  * 같은 이유로 다이얼로그를 연 채 다른 화면으로 갔다가(알림 탭 등) 이 목록으로 돌아오면 떠날 때의 다이얼로그가 그대로 보인다 — 의도된 동작이다.
  * 로컬 목록 화면 전용이다 — [FileInfoUseCase]는 로컬 파일 시스템 구현에 바인딩돼 있다.
- * @param fileInfoUseCase 선택 항목의 속성·크기·하위 항목 수를 구하는 UseCase
  */
 @HiltViewModel
 class FileInfoViewModel @Inject constructor(
@@ -41,10 +40,7 @@ class FileInfoViewModel @Inject constructor(
     /** 지금 표시 중인 요약의 정보 계산(Latest 프리셋). 다시 열면 앞 계산을 취소하고, 닫으면 취소한다. */
     private val loading = LatestLauncher(viewModelScope)
 
-    /**
-     * [items]의 정보 다이얼로그를 열고 크기를, 항목이 하나면 속성(폴더면 이어서 하위 항목 수)을 저장소에서 읽기 시작한다.
-     * @param items 정보를 표시할 선택 항목 목록
-     */
+    /** [items]의 정보 다이얼로그를 열고 크기를, 항목이 하나면 속성(폴더면 이어서 하위 항목 수)을 저장소에서 읽기 시작한다. */
     fun show(items: List<FileHolderItem>) {
         _summary.value = SelectionSummary.loading(items, locationOf = { fileInfoUseCase.locationOf(it.toDomain()) })
         loading.launch {

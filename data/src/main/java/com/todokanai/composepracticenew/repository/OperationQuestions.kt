@@ -43,9 +43,6 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
 
     /**
      * [request]를 발급한 [id]의 질문으로 만든다.
-     * @param id 발급한 질문 id
-     * @param operationType 질문하는 작업의 종류
-     * @param request 묻는 내용
      * @return 화면이 보고 답할 질문
      */
     private fun questionOf(id: Long, operationType: FileOperationType, request: QuestionRequest<*>): OperationQuestion = when (request) {
@@ -56,7 +53,6 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
     /**
      * 새 id로 만든 질문을 맡기고 답을 기다린다. 취소·시간 초과로 기다림이 끝나면 질문을 거둔다.
      * @param question 발급한 id로 질문을 만드는 함수
-     * @return 사용자의 답
      */
     private suspend fun <A> submit(question: (Long) -> OperationQuestion): A {
         val entry = synchronized(lock) {
@@ -70,11 +66,7 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
         }
     }
 
-    /**
-     * [id] 질문이 [Q] 종류일 때만 [answer]로 답한다 — 종류가 다른 답이 질문에 닿지 않도록.
-     * @param id 답할 질문의 id
-     * @param answer 사용자의 답
-     */
+    /** [id] 질문이 [Q] 종류일 때만 [answer]로 답한다 — 종류가 다른 답이 질문에 닿지 않도록. */
     private inline fun <reified Q : OperationQuestion, A> answer(id: Long, answer: A) {
         val entry = synchronized(lock) { entries.firstOrNull { it.question.id == id && it.question is Q } } ?: return
         // 답한 질문은 묻는 작업이 다시 이어지기 전에 빼서, 화면이 같은 질문을 다시 띄우지 않게 한다
@@ -94,10 +86,7 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
         _current.value = entries.firstOrNull()?.question
     }
 
-    /**
-     * 답을 기다리는 질문 하나.
-     * @param question 질문
-     */
+    /** 답을 기다리는 질문 하나. */
     private class Entry<A>(val question: OperationQuestion) {
         /** 질문에 온 답. */
         val reply = CompletableDeferred<A>()

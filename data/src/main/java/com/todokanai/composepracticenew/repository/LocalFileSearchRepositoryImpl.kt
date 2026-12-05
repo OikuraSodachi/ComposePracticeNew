@@ -10,7 +10,6 @@ import javax.inject.Inject
 
 /**
  * 로컬 파일 시스템을 훑어 이름으로 항목을 찾는 FileSearchRepository 구현체.
- * @param dataSource 로컬 디렉터리 트리를 훑어 이름이 맞는 항목을 찾는 LocalFileSearchDataSource
  * @param converter 찾은 FileEntry를 domain FileHolderItem으로 바꾸는 변환기
  */
 class LocalFileSearchRepositoryImpl @Inject constructor(

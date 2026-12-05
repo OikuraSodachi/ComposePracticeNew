@@ -52,7 +52,6 @@ class FtpRepositoryPathTest {
             },
         )
     )
-    /** 검증 대상. */
     private val repo = FtpRepositoryImpl(fixture.manager, OperationNotices(), UnexpectedLeftoverDiscarder)
     /** 연결한 탐색 세션의 표지. */
     private val session: RemoteSession = run {
@@ -97,10 +96,7 @@ class FtpRepositoryPathTest {
         assertEquals("data", File(dir, "a.txt").readText())
     }
 
-    /**
-     * 받은 명령과 그 인자를 [requests]에 기록한다.
-     * @param command 받은 명령 이름
-     */
+    /** 받은 명령과 그 인자를 [requests]에 기록한다. */
     private fun ScriptedFtpServer.Exchange.record(command: String) {
         requests += command to argument
     }

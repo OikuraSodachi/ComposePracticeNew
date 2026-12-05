@@ -30,10 +30,7 @@ internal sealed interface ListedItem {
      */
     fun failureName(rootPath: String): String
 
-    /**
-     * 해석한 항목.
-     * @param entry 항목
-     */
+    /** 해석한 항목. */
     data class Entry(val entry: FileEntry) : ListedItem {
         override val locationPath: String get() = entry.path
         override val occupiedPath: String get() = entry.path
@@ -44,7 +41,6 @@ internal sealed interface ListedItem {
      * 해석하지 못한 목록 줄. 무엇인지 모르므로 그 줄이 나온 디렉터리 안을 차지한 것으로 본다.
      * MLSD의 심볼릭 링크 줄(`type=OS.unix=symlink`, `type=OS.unix=slink:<대상>`)도 여기에 든다 — 링크는 지원 범위 밖이다.
      * @param dirPath 그 줄을 받은 디렉터리의 경로 (ftp://server/path 형식)
-     * @param line 받은 줄
      */
     data class Unreadable(val dirPath: String, val line: String) : ListedItem {
         /**
