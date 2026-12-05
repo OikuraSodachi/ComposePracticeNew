@@ -32,13 +32,11 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 | `ProgressTracker` | `progressMap` | Ongoing operation progress |
 | `StorageVolumeRepositoryImpl` | `storageList` | Available storage volumes |
 
-경로 이동·목록 조회 상태의 계약은 `FileNavigatorRepository`·`ListingRequest` KDoc에 있다.
-
 - 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Navigation (`navigation/NavController.kt`)
 
-`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다. 그래프 스코프, 백스택 모양(들어온 경로마다 다른 것이 의도된 동작이다), 목록 화면 상태 저장은 `AppNavHost` KDoc에, 압축 파일 내용 보기 안의 고르는 화면은 `ArchiveViewDestination` KDoc에 있다.
+`STORAGE` 밖에 `FILE_BROWSER_GRAPH`(`FILE_LIST`, `REMOTE_FILE_LIST`)가 있다.
 
 ### 사용자 입력
 
@@ -46,7 +44,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 ### UI Modes (`ui/model/SelectMode`)
 
-선택 모드의 타입 구성은 `SelectMode` KDoc에 있다. 선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 
 ### Dialog State
 
@@ -63,7 +61,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - 작업 종류는 `FileOperationType` enum이며, 레이어별 표시 문자열은 enum에 대한 exhaustive `when`으로 매핑한다.
 - 파일 입출력(로컬·원격 작업, 목록 조회)의 실패는 예외가 아니라 domain `IoResult`(`Success` / `ItemFailed` / `PartiallyFailed` / `ConnectionLost`)로 돌려준다. 받는 쪽은 exhaustive `when`으로 처리한다. 예외는 취소·구현 오류에만 쓰며, 앱 수명 흐름을 지키기 위해 결과로 바꾸는 곳은 `launchOperation`과 `FileListFlowProducer.load` 두 경계뿐이다. 두 경계는 예외를 기록하고(작업은 domain `UnexpectedFailureRecorder`) 내부 예외 메시지 없이 일반 실패 문구로 알린다.
 - 실패는 문장이 아니라 원인(domain sealed `FailureReason`)을 담는다(#218). 서버 응답·예외 메시지처럼 번역하지 않는 값은 원인의 필드로 담고, 문구는 app의 `failureTextOf`가 원인마다 문자열 리소스로 만든다. 원격 원인은 프로토콜 명령 대신 작업 단계(`RemoteStep`)로 나눈다.
-- 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다. `ConnectionLost`면 남은 항목을 시도하지 않는다. 부분 실패(`PartiallyFailed`)의 머리말 규칙은 그 KDoc에 있다.
+- 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다. `ConnectionLost`면 남은 항목을 시도하지 않는다.
 - FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
 - 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
@@ -87,7 +85,7 @@ Top-level `_td`-suffixed functions are pure/standalone helpers. The `_td` suffix
 - domain과 app은 경로를 합성·분해하지 않는다(구분자를 가정하지 않는다). 저장소 계약은 목적지를 "디렉터리 + 이름"으로 받아 경로를 구현이 만들고, 항목 이름은 목록이 준 `FileHolderItem.name`을, 부모·표시 이름은 `StoragePathRules.getParentPath` / `displayNameOf`(탐색 상태와 분리된 경로 규칙, 구현은 저장소별 `PathRuleFileSystem`)를 쓴다. 예외는 실패 메시지용 표시 경로(`FailedItem.path`)뿐이다.
 - 사용자가 입력한 이름의 규칙은 둘로 나뉜다: 앱이 모든 저장소에 강제하는 공통 규칙은 `FileNameUseCase`, 저장소의 파일 시스템이 정하는 제약(길이 한도 등)은 이름이 놓일 위치로 고르는 `StorageNameRules`(구현 `FileSystemNameRules` → 경로별 `NameRuleFileSystem.nameViolationsOf`, 로컬·원격 화면별 바인딩)가 판정한다. 위치는 새 항목이면 만들 폴더, 이름 변경이면 그 항목 자신이다.
 - 원격 스토리지 구현체는 data 모듈에 별도 클래스로 작성하고, Hilt 바인딩만 교체하여 전환 가능하게 유지한다.
-- 저장된 원격 서버는 `RemoteStorageItem.settings`(sealed `RemoteProtocolSettings`)로 프로토콜과 그 프로토콜의 설정을 함께 갖는다. 프로토콜을 추가하면 exhaustive `when`이 처리할 곳을 컴파일 오류로 알려 준다. 여러 프로토콜의 동시 지원 범위는 `RepositoryModule`의 원격 바인딩 KDoc에 있다.
+- 저장된 원격 서버는 `RemoteStorageItem.settings`(sealed `RemoteProtocolSettings`)로 프로토콜과 그 프로토콜의 설정을 함께 갖는다. 프로토콜을 추가하면 exhaustive `when`이 처리할 곳을 컴파일 오류로 알려 준다.
 
 ## Feature Roadmap
 
@@ -99,6 +97,6 @@ See [ROADMAP.md](ROADMAP.md).
 
 ## Key Conventions
 
-- 정렬 모드는 domain `SortMode` enum이며(저장 식별자 `id`의 규칙은 그 KDoc), 표시 문구는 app 레이어 exhaustive `when` → 문자열 리소스로 매핑한다.
+- 정렬 모드는 domain `SortMode` enum이며, 표시 문구는 app 레이어 exhaustive `when` → 문자열 리소스로 매핑한다.
 - Compose "fragments" (`*Frag`) are stateless composables that receive a ViewModel; they are not Android `Fragment` classes.
 - Compose "holders" (`*Holder`) are item-level composables for list rows.
