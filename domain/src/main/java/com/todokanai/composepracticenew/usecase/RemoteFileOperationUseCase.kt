@@ -18,7 +18,7 @@ import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 
 /**
  * 원격 파일 작업을 조율하는 단일 진입점 UseCase.
- * 이름 변경·새 폴더처럼 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
+ * 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
  * 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금 연결된 세션([RemoteSession])에 묶는다.
  * 요청할 때 연결돼 있지 않으면 저장소를 부르지 않고 [FailureReason.NotConnected] 실패로 끝낸다.
  * @param sessions 작업을 묶을 지금의 원격 세션을 읽는 RemoteSessionProvider

@@ -13,7 +13,6 @@ import com.todokanai.composepracticenew.viewmodel.BottomButtonDialogViewModel
 class BottomButtonDialogState : ScreenDialogState() {
     /** 열린 압축 다이얼로그가 압축 파일을 만들 폴더. null이면 닫혀 있다. 열 때 정해, 검증과 실행이 같은 폴더를 쓴다. */
     var compressTarget by mutableStateOf<String?>(null); private set
-    /** 선택한 항목의 이름 변경·삭제 다이얼로그 열림 상태. */
     val entryActions = EntryActionDialogs(::beginOpening)
 
     /** [folder]에 압축 파일을 만드는 다이얼로그를 연다. */

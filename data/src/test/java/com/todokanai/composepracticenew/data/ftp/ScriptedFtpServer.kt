@@ -98,7 +98,6 @@ internal class ScriptedFtpServer(
         }
     }
 
-    /** 로그인·전송 방식·수동 모드·시스템 종류·디렉터리 이동·현재 디렉터리에 대한 기본 응답. */
     private fun defaultHandlers(): Map<String, (Exchange) -> Unit> = mapOf(
         "USER" to { it.send("331 Password required") },
         "PASS" to { it.send("230 Logged in") },

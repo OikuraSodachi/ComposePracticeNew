@@ -30,7 +30,6 @@ class FtpUploaderUnlistedFolderTest {
     /** [source] 안의, 안을 나열하지 못하게 할 폴더. */
     private val locked = File(source, "locked").apply { mkdirs(); File(this, "hidden.txt").writeText("H") }
 
-    /** 서버 응답을 정하고 보낸 명령을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
 
     private val session = FtpSession(client)

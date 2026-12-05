@@ -42,7 +42,6 @@ class FtpTransferStalledTransferTest {
         dir.deleteRecursively()
     }
 
-    // 상한이 동작하지 않으면 전송이 끝나지 않으므로 테스트 시간을 제한한다
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun `다운로드 중 서버가 데이터를 보내지 않으면 읽기 상한에 그 파일만 실패하고 데이터 연결을 리셋한다`() {
         val serverEnd = AtomicReference<DataEnd>()
@@ -62,7 +61,6 @@ class FtpTransferStalledTransferTest {
         assertTrue(runBlocking { session.isReady() })
     }
 
-    // 상한이 동작하지 않으면 전송이 끝나지 않으므로 테스트 시간을 제한한다
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun `업로드 중 서버가 받기를 멈추면 쓰기 상한에 그 파일만 실패하고 서버는 파일 끝이 아니라 연결 리셋을 받는다`() {
         val localFile = File(dir, "a.bin").apply { writeBytes(ByteArray(STALL_BYTES)) }

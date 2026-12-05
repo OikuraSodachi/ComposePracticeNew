@@ -18,9 +18,10 @@ import androidx.compose.ui.unit.sp
 
 /**
  * 선택할 수 있는 목록 행의 틀 — 선택 강조 배경, 왼쪽의 아이콘·이름 칸([iconAndName]), 오른쪽 아래의 양 칸([amount]).
+ * 파일 목록 행과 압축 파일 내용 보기 행이 같은 모양과 선택 표시를 쓰도록 한 곳에 둔다.
  * 길게 누르기는 받지 않는다 — 목록의 드래그 선택(dragSelectGesture)이 맡는다.
  * @param isSelected 선택된 행이면 true — 배경을 강조한다
- * @param amount 오른쪽 아래 칸의 문구(크기, 하위 항목 수 등). 비어 있으면 빈 칸이다
+ * @param amount 오른쪽 아래 칸의 문구. 비어 있으면 빈 칸이다
  * @param iconAndName 왼쪽의 아이콘·이름 칸을 그리는 컴포저블([FileIconAndName])
  */
 @Composable

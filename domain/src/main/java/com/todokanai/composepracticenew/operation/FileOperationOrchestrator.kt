@@ -25,7 +25,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 파일 작업의 공통 인프라(인스턴스 ID, 진행 핸들, 콜백, 실행 스코프)를 제공하는 오케스트레이터.
+ * 파일 작업의 공통 인프라를 제공하는 오케스트레이터.
  * 작업 인스턴스 ID는 이 클래스만 발급한다. 진행 핸들·완료 콜백·실행 엔진을 이 클래스 안에 private으로 두어,
  * 작업은 이 클래스의 진입점([launch]·[launchInstant]·[launchAsking])으로만 띄우고, 발급하지 않은 ID로 작업을 띄울 수 없다(같은 모듈 안에서도).
  * @param protection 진행 표시가 있는 작업이 시작 전에 받는 프로세스 보호

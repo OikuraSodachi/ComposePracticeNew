@@ -34,7 +34,6 @@ class FtpListingStalledDataTest {
         server?.close()
     }
 
-    // 상한이 동작하지 않으면 조회가 끝나지 않으므로 테스트 시간을 제한한다
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun `목록 데이터가 오지 않으면 그 폴더만 실패하고 세션은 다음 조회를 그대로 처리한다`() {
         val listCount = AtomicInteger()

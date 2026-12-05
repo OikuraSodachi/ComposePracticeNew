@@ -30,7 +30,6 @@ class FtpDownloaderSymlinkDownloadTest {
     /** 링크가 가리킬, 다운로드 목적지 밖의 파일. */
     private val outsideFile = File(dir, "keep.txt").apply { writeText("K") }
 
-    /** 서버 응답을 정하고 보낸 명령을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
 
     private val session = FtpSession(client)

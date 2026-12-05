@@ -20,7 +20,7 @@ import javax.inject.Singleton
  * 같은 압축 파일을 바꾸는 앱의 쓰기는 [withLock]으로 차례로 실행한다 — 뒤에 교체한 사본이 앞의 쓰기를 지우지 않는다.
  * 사본을 만든 뒤 교체하기 전에 다른 앱이 원본을 바꾸면 그 변경은 교체로 사라진다(지원 범위 밖 — 파일 시스템에 잠금이 없다).
  * @param freeSpaceOf 폴더가 놓인 파티션의 여유 공간을 구하는 함수. 테스트에서 공간 부족을 재현하도록 넘긴다
- * @param syncToDisk 다 쓴 사본을 교체 전에 장치에 기록하는 함수. 테스트에서 넘긴다
+ * @param syncToDisk 다 쓴 사본을 교체 전에 장치에 기록하는 함수
  * @param leftovers 끝까지 쓰지 못한 임시 사본을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
  */
 @Singleton

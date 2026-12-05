@@ -25,7 +25,6 @@ class FtpTransferLocalFileFailureTest {
     /** 테스트의 로컬 파일을 두는 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-local-failure-test").toFile()
 
-    /** 서버 응답을 정하고 보낸 명령을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
 
     private val session = FtpSession(client)

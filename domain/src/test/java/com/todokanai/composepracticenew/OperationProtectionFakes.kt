@@ -24,7 +24,7 @@ internal object UnexpectedQuestions : OperationQuestionAsker {
     }
 }
 
-/** 기록한 구현 오류를 버리는 테스트용 기록기. 구현 오류 기록을 다루지 않는 테스트가 쓴다. */
+/** 기록한 구현 오류를 버리는 테스트용 기록기. */
 internal object NoOpFailureRecorder : UnexpectedFailureRecorder {
     override fun record(error: Throwable) {}
 }

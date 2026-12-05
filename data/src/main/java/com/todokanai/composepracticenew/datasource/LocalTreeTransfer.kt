@@ -144,7 +144,6 @@ class LocalTreeTransfer internal constructor(
 
     /**
      * [copyEntry]의 본문. [src] 자신의 입출력 실패는 IOException으로 던져 [copyEntry]가 [src]의 실패로 바꾼다.
-     * @return [src]의 모든 항목을 옮겼으면 true. 건너뛰거나 실패한 항목이 있으면 false
      */
     private suspend fun copyEntryOrThrow(
         src: File,
@@ -217,7 +216,6 @@ class LocalTreeTransfer internal constructor(
 
     /**
      * [renameEntry]의 본문. [src] 자신의 입출력 실패는 IOException으로 던져 [renameEntry]가 [src]의 실패로 바꾼다.
-     * @return [src]의 모든 항목을 옮겼으면 true. 건너뛰거나 실패한 항목이 있으면 false
      */
     private suspend fun renameEntryOrThrow(
         src: File,

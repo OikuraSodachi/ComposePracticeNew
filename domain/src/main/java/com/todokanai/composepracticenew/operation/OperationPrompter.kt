@@ -22,7 +22,7 @@ internal val MAX_QUESTION_ANSWER_WAIT: Duration = 6.hours
 
 /**
  * 실행 중에 사용자에게 묻는 작업이 받는 통로 묶음. 쓰기 충돌과 압축 파일 비밀번호를 같은 질문함으로 묻는다.
- * 충돌만 묻는 작업(복사·이동·다운로드)은 [WriteConflictResolver]로만 넘긴다.
+ * 충돌만 묻는 작업은 [WriteConflictResolver]로만 넘긴다.
  */
 interface OperationPrompts : WriteConflictResolver, ArchivePasswordProvider
 

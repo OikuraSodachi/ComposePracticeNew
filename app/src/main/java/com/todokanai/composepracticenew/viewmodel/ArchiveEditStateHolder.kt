@@ -49,7 +49,6 @@ class ArchiveEditStateHolder(
     /** 항목 이름 변경의 검증·같은 이름 판정·덮어쓰기 확인 흐름. */
     private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
 
-    /** 같은 이름의 항목이 있어 덮어쓰기 확인을 기다리는 이름 변경. */
     val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
 
     /**

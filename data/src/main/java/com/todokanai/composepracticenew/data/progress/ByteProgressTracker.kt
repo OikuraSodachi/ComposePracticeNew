@@ -7,7 +7,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * 바이트 단위 파일 작업(로컬 복사·이동·압축·압축해제, FTP 파일·디렉터리 전송)의 누적 진행을 보고한다. 단일 파일도 파일 하나짜리 작업으로 보고,
+ * 바이트 단위 파일 작업의 누적 진행을 보고한다. 단일 파일도 파일 하나짜리 작업으로 보고,
  * 모든 작업이 생성 옵션 없이 같은 규칙을 따른다. 트래커는 누적 바이트·파일 순번·100% 보고를 맡고, 바이트를 진행 값으로 바꾸는 계산은 [total]에 맞는 [ProgressCounting]
  * (전체 크기를 알면 [PercentCounting], 모르면 [KnownSizeCounting])이 맡는다.
  * 파일마다 처리를 마치면([onFileCompleted], 서버 ACK·출력 닫기 등) 그 파일의 몫을 확정한다 — 크기를 아는 부분의 진행은 이 확정으로만 쌓이므로, 시작한 파일을 성공적으로 마친 쪽은 반드시 알린다.
@@ -78,7 +78,7 @@ class ByteProgressTracker internal constructor(
 
     /**
      * 처리한 바이트 없이, 계산 방식이 보고할 때라고 하면 지금의 진행을 다시 보고한다.
-     * 바이트를 내지 않고 일하는 동안(라이브러리가 건너뛴 항목을 출력 없이 푸는 동안 등)에도 보고가 이어져 작업 취소가 듣도록 쓴다.
+     * 바이트를 내지 않고 일하는 동안에도 보고가 이어져 작업 취소가 듣도록 쓴다.
      * @param fileBytes 그 항목의 전체 크기 — null이면 크기를 모르는 항목이며 보고에서 생략
      */
     fun reportCurrent(fileName: String, fileBytes: Long?) {

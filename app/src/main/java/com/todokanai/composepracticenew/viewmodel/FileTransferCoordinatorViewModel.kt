@@ -71,7 +71,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /** 로컬 화면이 받는 전송(다운로드·압축 파일 항목 복사)을 실행하는 실행기. */
     private val localTransfers = LocalTransferExecutor(remoteFileOperationUseCase, archiveCopyUseCase, refreshLocal = { localNavigator.refresh() })
 
-    /** 업로드 실행 전 사용자 확인을 기다리는 충돌. */
     val uploadConflict: StateFlow<PendingConflict?> = uploadConfirmation.conflict
 
     /** 진행 중인 업로드 전 겹침 확인 중 가장 먼저 시작한 확인의 식별자. null이면 진행 중인 확인 없음. 표시와 멈출 확인 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */

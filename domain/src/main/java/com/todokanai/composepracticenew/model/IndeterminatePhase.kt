@@ -8,7 +8,7 @@ package com.todokanai.composepracticenew.model
 sealed interface IndeterminatePhase : ProgressPhase {
 
     /**
-     * 처리를 시작하기 전에 대상 트리를 훑는 준비 단계(전체 크기·항목 수 산정, 원격 트리 수집).
+     * 처리를 시작하기 전에 대상 트리를 훑는 준비 단계.
      * 훑기가 끝나야 전체를 알 수 있으므로 지금까지 찾은 항목 수만 담는다.
      */
     data class Preparing(

@@ -24,7 +24,6 @@ class FtpRepositoryPathTest {
 
     /** 받은 파일을 저장하고 올릴 파일을 두는 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-repository-path-test").toFile()
-    /** 세션 관리자로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture()
     /** 서버가 받은 (명령, 인자). 받은 순서대로 쌓는다. */
     private val requests = CopyOnWriteArrayList<Pair<String, String>>()

@@ -21,7 +21,6 @@ import kotlin.concurrent.thread
  */
 class FtpSessionManagerStateTest {
 
-    /** 세션 관리자로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture()
     private val manager = fixture.manager
     /** 목록 조회(LIST)를 받으면 응답하지 않고 연결을 닫는 서버. */

@@ -21,7 +21,7 @@ sealed interface ProgressPhase {
     data object Starting : ProgressPhase
 
     /**
-     * 항목 수로 세는 진행(삭제). 진행도는 처리한 항목 수의 비율이다.
+     * 항목 수로 세는 진행. 진행도는 처리한 항목 수의 비율이다.
      * @param processed 처리한 항목 수(0 이상 [total] 이하)
      * @param total 전체 항목 수(1 이상)
      */

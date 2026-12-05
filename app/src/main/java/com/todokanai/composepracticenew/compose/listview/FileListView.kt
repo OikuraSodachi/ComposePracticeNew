@@ -40,7 +40,7 @@ private val ScrollbarTouchTargetWidth = 48.dp
 internal fun fileListKeyOf(item: FileHolderItem): Any = item.path
 
 /**
- * 보이는 목록의 경로마다 스크롤 위치를 하나씩 만든다. 목록(FileListView)을 화면에서 빼는 분기(검색, 조회 중 표시 등)보다 위인 화면 단위에서 불러야 한다 —
+ * 보이는 목록의 경로마다 스크롤 위치를 하나씩 만든다. 목록(FileListView)을 화면에서 빼는 분기보다 위인 화면 단위에서 불러야 한다 —
  * 그래야 목록이 잠시 빠졌다 돌아와도 같은 경로면 위치가 남는다.
  * @param listing 지금 목록 상태. 항목을 보여 주는 상태가 아니면(조회 중·실패) 위치를 버린다
  * @return 지금 경로의 목록 스크롤 상태
@@ -59,7 +59,7 @@ fun rememberListingScrollState(listing: ListingUiState): LazyListState {
  * @param listState 목록과 스크롤바가 함께 쓰는 스크롤 상태. 목록이 화면에서 빠져도 위치가 남도록 호출부가 [rememberListingScrollState]로 만들어 넘긴다
  * @param contentPadding 목록 안쪽 여백. 목록 위에 겹친 하단 버튼의 높이를 받아, 마지막 행과 스크롤바 끝이 버튼에 가리지 않게 한다
  * @param selectedList 선택 목록을 반환하는 함수 — 항목별 선택 여부를 derivedStateOf로 구독해, 선택이 바뀐 행만 리컴포지션한다
- * @param childCounts [fileHolderItemList]의 폴더별 하위 항목 수. 폴더 행이 화면에 있는 동안에만 센다. null이면 세지 않는다(원격 목록)
+ * @param childCounts [fileHolderItemList]의 폴더별 하위 항목 수. 폴더 행이 화면에 있는 동안에만 센다. null이면 세지 않는다
  * @param clickActionOf 누른 항목에 할 일을 정하는 함수 — 화면의 선택 모드 규칙
  * @param onOpen 항목을 여는 콜백. [clickActionOf]가 열기로 정한 항목에만 부른다
  * @param onReplaceSelection 다중 선택 목록을 바꾸는 콜백 — 드래그 범위 선택에 쓴다
