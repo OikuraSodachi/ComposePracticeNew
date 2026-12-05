@@ -131,6 +131,7 @@
     <string name="progress_compressing">압축 중</string>
     <string name="progress_adding_to_archive">압축 파일에 추가 중</string>
     <string name="progress_renaming_in_archive">압축 파일 안에서 이름 바꾸는 중</string>
+    <string name="progress_deleting_in_archive">압축 파일 안에서 지우는 중</string>
     <string name="progress_unzipping">압축 해제 중</string>
     <string name="progress_downloading">다운로드 중</string>
     <string name="progress_uploading">업로드 중</string>
@@ -203,6 +204,7 @@
     <string name="op_name_compress">압축</string>
     <string name="op_name_add_to_archive">압축 파일에 추가</string>
     <string name="op_name_rename_in_archive">압축 파일 안 이름 변경</string>
+    <string name="op_name_delete_in_archive">압축 파일 안 삭제</string>
     <string name="op_name_unzip">압축 해제</string>
     <string name="op_name_download">다운로드</string>
     <string name="op_name_upload">업로드</string>
@@ -230,6 +232,7 @@
     <string name="failure_partial_heading_compress">압축에 넣지 못함</string>
     <string name="failure_partial_heading_add_to_archive">압축 파일에 넣지 못함</string>
     <string name="failure_partial_heading_rename_in_archive">압축 파일 안에서 이름을 바꾸지 못함</string>
+    <string name="failure_partial_heading_delete_in_archive">압축 파일 안에서 지우지 못함</string>
     <string name="failure_partial_heading_unzip">압축을 풀지 못함</string>
     <string name="failure_partial_heading_download">다운로드 실패</string>
     <string name="failure_partial_heading_upload">업로드 실패</string>

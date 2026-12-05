@@ -15,31 +15,6 @@ internal const val ZIP_ENTRY_PATH_LIMIT_BYTES = 0xFFFF
  */
 internal data class ZipRenameEntry(val info: ArchiveEntryInfo, val isUtf8Name: Boolean)
 
-/** 사본에 차례로 실행할 zip4j의 이름 기준 고치기 하나. */
-internal sealed interface ZipEditStep {
-
-    /**
-     * zip4j `removeFiles`. 이름이 정확히 같은 항목을 모두 지우고, '/'로 끝나는 이름은 그 이름으로 시작하는 항목도 모두 지운다. 지금 있는 항목의 이름이 아닌 키는 쓰지 않는다.
-     * @param names 지울 항목의 지금 이름
-     */
-    data class Remove(val names: List<String>) : ZipEditStep
-
-    /**
-     * zip4j `renameFiles`. 키로 시작하는 항목마다 키 자리를 값으로 바꾼다(어느 키를 고를지는 정해지지 않는다). 키가 폴더 항목인데 값이 '/'로 끝나지 않으면 값에 '/'를 붙인다. 지금 있는 항목의 이름이 아닌 키는 쓰지 않는다.
-     * @param names 지금 이름 → 새 이름
-     */
-    data class Rename(val names: Map<String, String>) : ZipEditStep
-}
-
-/**
- * 사본에 차례로 실행할 zip4j 고치기들.
- * @param steps 실행할 순서의 고치기
- */
-internal class ZipRenamePlan(val steps: List<ZipEditStep>) {
-    /** 바꿀 것이 없으면(새 이름이 지금 이름과 같다) true. */
-    val isEmpty: Boolean get() = steps.isEmpty()
-}
-
 /**
  * 내용 보기의 [folderNames] 폴더에서 [key]로 고른 항목의 이름을 [newName]으로 바꾸는 zip4j 고치기를 정한다.
  * 고른 항목은 내용 보기와 같은 판정([selectedEntryPathsOf])으로 찾고, 각 항목의 원래 이름에서 그 폴더 바로 아래 자리의 이름만 바꾼다.
@@ -63,7 +38,7 @@ internal fun zipRenamePlanOf(
     newName: String,
     overwrite: Boolean,
     archiveName: String,
-): IoResult<ZipRenamePlan> {
+): IoResult<ZipEditPlan> {
     val depth = folderNames.size
     val infos = entries.map { it.info }
     val segments = infos.map { extractionSegmentsOf(it.path) }
@@ -71,7 +46,7 @@ internal fun zipRenamePlanOf(
     // 키는 같은 목록(식별값을 확인했다)에서 읽었고 풀 수 없는 경로 항목은 메뉴에 없다 — 여기 닿았다면 구현 오류다
     require(selected.isNotEmpty()) { "목록에 없는 키로 이름을 바꿀 수 없다" }
     require(selected.all { segments[it] != null }) { "압축 해제 위치 밖을 가리키는 항목은 이름을 바꿀 수 없다" }
-    if (selected.all { segments[it]!![depth] == newName }) return IoResult.Success(ZipRenamePlan(emptyList()))
+    if (selected.all { segments[it]!![depth] == newName }) return IoResult.Success(ZipEditPlan(emptyList()))
 
     val newPaths = selected.associateWith { renamedPathOf(infos[it].path, depth, newName) }
     newPaths.values.firstOrNull { it.toByteArray(Charsets.UTF_8).size > ZIP_ENTRY_PATH_LIMIT_BYTES }?.let {
@@ -95,7 +70,7 @@ internal fun zipRenamePlanOf(
         }
     }
     if (isolatedResultOf(steps, infos) != expected) return IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(archiveName))
-    return IoResult.Success(ZipRenamePlan(steps))
+    return IoResult.Success(ZipEditPlan(steps))
 }
 
 /**
@@ -187,51 +162,6 @@ private fun editStepsOf(
     return steps
 }
 
-/**
- * zip4j 규칙으로 [steps]를 [infos]에 차례로 실행한 결과를 구한다.
- * @param steps 실행할 고치기
- * @param infos 항목별 목록 정보
- * @return 항목 번호별 결과 이름(지워졌으면 null). 이름 바꾸기에서 한 항목이 결과가 다른 둘 이상의 키로 시작하면(zip4j가 어느 쪽을 고를지 정해지지 않는다) null
- */
-internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntryInfo>): List<String?>? {
-    val names = infos.mapTo(ArrayList<String?>()) { it.path }
-    for (step in steps) {
-        when (step) {
-            is ZipEditStep.Remove -> {
-                val keys = step.names.filter { zip4jHeaderOf(it, names) != null }
-                names.indices.forEach { i ->
-                    val name = names[i] ?: return@forEach
-                    if (keys.any { name == it || (it.endsWith('/') && name.startsWith(it)) }) names[i] = null
-                }
-            }
-            is ZipEditStep.Rename -> {
-                val keys = step.names.mapNotNull { (from, to) ->
-                    val header = zip4jHeaderOf(from, names) ?: return@mapNotNull null
-                    from to if (infos[header].isFolder && !to.endsWith('/')) "$to/" else to
-                }
-                val renamed = names.map { name ->
-                    name ?: return@map null
-                    val results = keys.filter { (from, _) -> name.startsWith(from) }.mapTo(HashSet()) { (from, to) -> to + name.substring(from.length) }
-                    if (results.size > 1) return null
-                    results.singleOrNull() ?: name
-                }
-                names.clear()
-                names += renamed
-            }
-        }
-    }
-    return names
-}
-
-/**
- * zip4j가 고치기의 키 [key]를 지금 있는 항목으로 받아들일 때 찾는 항목 번호를 구한다 — 이름이 같은 항목, 없으면 '\\'를 '/'로, 그래도 없으면 '/'를 '\\'로 바꾼 이름과 같은 항목.
- * @param key 고치기의 키
- * @param names 항목 번호별 지금 이름(지워졌으면 null)
- * @return 찾은 항목 번호. 없으면 null(zip4j는 그 키를 쓰지 않는다)
- */
-private fun zip4jHeaderOf(key: String, names: List<String?>): Int? =
-    sequenceOf(key, key.replace('\\', '/'), key.replace('/', '\\')).firstNotNullOfOrNull { candidate -> names.indexOf(candidate).takeIf { it >= 0 } }
-
 /** [ancestor]가 [descendant]와 다르고 zip4j 이름 기준으로 그 앞부분이면 true. */
 private fun isRawAncestor(ancestor: String, descendant: String): Boolean = ancestor != descendant && descendant.startsWith(ancestor)
 
@@ -269,9 +199,6 @@ private fun renamedPathOf(raw: String, depth: Int, newName: String): String {
 
 /** [segments]의 진짜 앞부분들(길이 1부터 마지막 하나를 뺀 길이까지). */
 private fun properPrefixesOf(segments: List<String>): List<List<String>> = (1 until segments.size).map { segments.subList(0, it) }
-
-/** 폴더 항목이면 true. */
-private val ArchiveEntryInfo.isFolder: Boolean get() = kind == ArchiveEntryKind.FOLDER
 
 /** 이 항목의 합치기 규칙([mergeActionOf])상의 종류. */
 private val ArchiveEntryInfo.mergeKind: MergeEntryKind

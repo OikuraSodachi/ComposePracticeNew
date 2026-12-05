@@ -38,6 +38,7 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.BottomButtonAction
 import com.todokanai.composepracticenew.compose.BottomButtons
 import com.todokanai.composepracticenew.compose.dialog.ArchivePasswordDialog
+import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
 import com.todokanai.composepracticenew.compose.dialog.InfoDialog
 import com.todokanai.composepracticenew.compose.holder.ArchiveEntryHolder
 import com.todokanai.composepracticenew.compose.listview.ListWithBottomButtons
@@ -132,9 +133,11 @@ fun ArchiveViewFrag(
                     ArchiveSelectionButtons(
                         modifier = Modifier,
                         canRename = canRename(selectedRowsOf(uiState.selection), uiState.canEdit),
+                        canDelete = canDelete(selectedRowsOf(uiState.selection), uiState.canEdit),
                         onCopy = onCopy,
                         onShowInfo = viewModel.info::show,
-                        onRename = dialogState.entryActions::openRename
+                        onRename = dialogState.entryActions::openRename,
+                        onDelete = dialogState.entryActions::openDelete
                     )
                 } else {
                     ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canAdd, onAddFiles = onAddFiles)
@@ -159,8 +162,8 @@ fun ArchiveViewFrag(
 }
 
 /**
- * 고른 항목의 정보 다이얼로그, 이름 변경 다이얼로그와 그 덮어쓰기 확인을 띄운다. 로컬·원격 목록과 같은 부품([InfoDialog], [SelectionRenameDialogs])을 쓴다.
- * @param viewModel 정보 다이얼로그를 닫고 이름 변경 대상을 꺼내 실행하는 내용 보기 ViewModel
+ * 고른 항목의 정보 다이얼로그, 이름 변경 다이얼로그와 그 덮어쓰기 확인, 삭제 확인을 띄운다. 로컬·원격 목록과 같은 부품([InfoDialog], [SelectionRenameDialogs], [DeleteDialog])을 쓴다.
+ * @param viewModel 정보 다이얼로그를 닫고 이름 변경·삭제 대상을 꺼내 실행하는 내용 보기 ViewModel
  * @param dialogState 이 화면의 다이얼로그 열림 상태
  * @param selectedList 지금 고른 행들
  * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
@@ -195,6 +198,12 @@ private fun ArchiveEntryDialogs(
         rename = rename,
         pendingRename = pendingRename,
     )
+    if (dialogState.entryActions.deleteDialog) {
+        DeleteDialog(
+            onConfirm = { viewModel.edit.submitDelete()?.let(viewModel.edit::delete) },
+            onDismiss = dialogState.entryActions::dismissDelete
+        )
+    }
 }
 
 /**
@@ -205,6 +214,14 @@ private fun ArchiveEntryDialogs(
  */
 private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
+
+/**
+ * 고른 행들을 지울 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
+ * @param selected 고른 행들
+ * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
+ * @return 하나 이상 골랐으면 true
+ */
+private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean = canEdit && selected.isNotEmpty()
 
 /**
  * 목록 읽기가 묻는 비밀번호 질문을 띄운다. 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다.
@@ -276,18 +293,29 @@ private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -
  * 다중 선택 중 목록 아래에 겹쳐 그리는 작업 버튼. 로컬 목록과 같은 하단 버튼([BottomButtons])으로 그리며, 높이는 [ArchiveMenuBar]와 같다.
  * @param modifier 배치를 정하는 Modifier
  * @param canRename 더보기에 이름 변경을 넣는지
+ * @param canDelete 더보기에 삭제를 넣는지
  * @param onCopy 복사 버튼이 부르는 콜백
  * @param onShowInfo 고른 항목의 정보 다이얼로그를 여는 콜백
  * @param onRename 이름 변경 다이얼로그를 여는 콜백
+ * @param onDelete 삭제 확인 다이얼로그를 여는 콜백
  */
 @Composable
-private fun ArchiveSelectionButtons(modifier: Modifier, canRename: Boolean, onCopy: () -> Unit, onShowInfo: () -> Unit, onRename: () -> Unit) {
-    // 콜백과 canRename을 키로 — 선택이 바뀌어 이름 변경을 넣을지가 달라질 때만 항목 목록을 다시 만든다
+private fun ArchiveSelectionButtons(
+    modifier: Modifier,
+    canRename: Boolean,
+    canDelete: Boolean,
+    onCopy: () -> Unit,
+    onShowInfo: () -> Unit,
+    onRename: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    // 콜백과 canRename·canDelete를 키로 — 선택이 바뀌어 이름 변경·삭제를 넣을지가 달라질 때만 항목 목록을 다시 만든다
     val primaryActions = remember(onCopy) { listOf(BottomButtonAction(R.string.btn_copy, onCopy)) }
-    val moreActions = remember(canRename, onShowInfo, onRename) {
+    val moreActions = remember(canRename, canDelete, onShowInfo, onRename, onDelete) {
         buildList {
             add(BottomButtonAction(R.string.btn_info, onShowInfo))
             if (canRename) add(BottomButtonAction(R.string.btn_rename, onRename))
+            if (canDelete) add(BottomButtonAction(R.string.btn_delete, onDelete))
         }
     }
     BottomButtons(modifier = modifier, primaryActions = primaryActions, moreActions = moreActions)
