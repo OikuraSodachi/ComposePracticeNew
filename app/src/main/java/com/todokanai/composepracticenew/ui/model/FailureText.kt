@@ -351,6 +351,7 @@ private fun partialFailureHeadingRes(operationType: FileOperationType?): Int = w
     FileOperationType.ARCHIVE_ADD -> R.string.failure_partial_heading_add_to_archive
     FileOperationType.ARCHIVE_RENAME -> R.string.failure_partial_heading_rename_in_archive
     FileOperationType.ARCHIVE_DELETE -> R.string.failure_partial_heading_delete_in_archive
+    FileOperationType.ARCHIVE_MOVE -> R.string.failure_partial_heading_move_in_archive
     FileOperationType.UNZIP -> R.string.failure_partial_heading_unzip
     FileOperationType.DOWNLOAD -> R.string.failure_partial_heading_download
     FileOperationType.UPLOAD -> R.string.failure_partial_heading_upload
@@ -365,5 +366,5 @@ private fun partialFailureHeadingRes(operationType: FileOperationType?): Int = w
 private fun headingStepOf(operationType: FileOperationType?): RemoteStep? = when (operationType) {
     FileOperationType.DOWNLOAD -> RemoteStep.DOWNLOAD
     FileOperationType.UPLOAD -> RemoteStep.UPLOAD
-    FileOperationType.COPY, FileOperationType.MOVE, FileOperationType.DELETE, FileOperationType.REMOTE_DELETE, FileOperationType.COMPRESS, FileOperationType.UNZIP, FileOperationType.ARCHIVE_COPY, FileOperationType.ARCHIVE_ADD, FileOperationType.ARCHIVE_RENAME, FileOperationType.ARCHIVE_DELETE, null -> null
+    FileOperationType.COPY, FileOperationType.MOVE, FileOperationType.DELETE, FileOperationType.REMOTE_DELETE, FileOperationType.COMPRESS, FileOperationType.UNZIP, FileOperationType.ARCHIVE_COPY, FileOperationType.ARCHIVE_ADD, FileOperationType.ARCHIVE_RENAME, FileOperationType.ARCHIVE_DELETE, FileOperationType.ARCHIVE_MOVE, null -> null
 }

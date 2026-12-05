@@ -58,13 +58,16 @@ internal class RecordingArchiveAddRepository : ArchiveAddRepository {
     }
 }
 
-/** 이름 변경·삭제 요청을 기록하고 바로 성공하는 ArchiveEditRepository. */
+/** 이름 변경·삭제·이동 요청을 기록하고 바로 성공하는 ArchiveEditRepository. */
 internal class RecordingArchiveEditRepository : ArchiveEditRepository {
     /** 받은 이름 변경 요청(대상, 새 이름, 덮어쓰기)을 순서대로. */
     val renames = mutableListOf<Triple<ArchiveEntryTarget, String, Boolean>>()
 
     /** 받은 삭제 요청을 순서대로. */
     val deletes = mutableListOf<ArchiveEntrySelection>()
+
+    /** 받은 이동 요청(대상, 옮겨 갈 폴더)을 순서대로. */
+    val moves = mutableListOf<Pair<ArchiveEntrySelection, List<String>>>()
 
     override suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         renames += Triple(target, newName, overwrite)
@@ -73,6 +76,16 @@ internal class RecordingArchiveEditRepository : ArchiveEditRepository {
 
     override suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         deletes += selection
+        return IoResult.Done
+    }
+
+    override suspend fun move(
+        selection: ArchiveEntrySelection,
+        destination: List<String>,
+        resolveConflict: WriteConflictResolver,
+        onProgress: (ProgressPhase) -> Unit,
+    ): IoResult<Unit> {
+        moves += selection to destination
         return IoResult.Done
     }
 }

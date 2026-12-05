@@ -50,14 +50,14 @@ internal fun appendPlanOf(
             ExistingKind.FOLDER -> when (entry) {
                 // 폴더끼리는 합친다 — 이미 있는 폴더 항목을 다시 쓰지 않는다
                 is ArchiveSource.Folder -> Unit
-                is ArchiveSource.Regular -> ask(conflictOf(target, archiveName, WriteConflictKind.TYPE_MISMATCH))
+                is ArchiveSource.Regular -> ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.TYPE_MISMATCH))
             }
             ExistingKind.FILE -> when (entry) {
                 is ArchiveSource.Folder -> {
-                    ask(conflictOf(target, archiveName, WriteConflictKind.TYPE_MISMATCH))
+                    ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.TYPE_MISMATCH))
                     skippedFolders += entry.name
                 }
-                is ArchiveSource.Regular -> if (ask(conflictOf(target, archiveName, WriteConflictKind.FILE)) == ConflictChoice.PROCEED) {
+                is ArchiveSource.Regular -> if (ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.FILE)) == ConflictChoice.PROCEED) {
                     removals += names.fileHeaderNamesOf(target)
                     writes += PlannedWrite(target, entry)
                 }
@@ -82,7 +82,7 @@ private fun prefixOf(folderNames: List<String>): String = folderNames.joinToStri
  * @param kind 겹침 종류
  * @return 질문. 폴더 경로는 압축 파일 이름부터 보인다
  */
-private fun conflictOf(target: String, archiveName: String, kind: WriteConflictKind): WriteConflict {
+internal fun zipWriteConflictOf(target: String, archiveName: String, kind: WriteConflictKind): WriteConflict {
     val parent = target.substringBeforeLast('/', missingDelimiterValue = "")
     return WriteConflict(target.substringAfterLast('/'), if (parent.isEmpty()) archiveName else "$archiveName/$parent", kind)
 }

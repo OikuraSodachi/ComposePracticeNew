@@ -22,6 +22,8 @@ enum class FileOperationType(val id: Int, val isRemote: Boolean) {
     ARCHIVE_RENAME(30, false),
     /** 압축 파일 내용 보기에서 고른 항목들을 압축 파일 안에서 지우기. */
     ARCHIVE_DELETE(31, false),
+    /** 압축 파일 내용 보기에서 고른 항목들을 압축 파일 안의 다른 폴더로 옮기기. */
+    ARCHIVE_MOVE(32, false),
     DOWNLOAD(25, true),
     UPLOAD(26, true);
 

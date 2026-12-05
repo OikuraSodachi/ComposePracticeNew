@@ -23,6 +23,7 @@ class OperationLabelTest {
         FileOperationType.ARCHIVE_ADD to R.string.progress_adding_to_archive,
         FileOperationType.ARCHIVE_RENAME to R.string.progress_renaming_in_archive,
         FileOperationType.ARCHIVE_DELETE to R.string.progress_deleting_in_archive,
+        FileOperationType.ARCHIVE_MOVE to R.string.progress_moving_in_archive,
         FileOperationType.DOWNLOAD to R.string.progress_downloading,
         FileOperationType.UPLOAD to R.string.progress_uploading,
         null to R.string.progress_processing

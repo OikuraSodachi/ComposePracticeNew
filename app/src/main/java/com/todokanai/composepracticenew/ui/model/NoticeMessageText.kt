@@ -44,7 +44,7 @@ fun noticeTextOf(message: NoticeMessage): UiText = when (message) {
 @StringRes
 fun completionTextRes(kind: OperationKind): Int = when (kind) {
     is OperationKind.Tracked -> when (kind.type) {
-        FileOperationType.MOVE -> R.string.noti_move_complete
+        FileOperationType.MOVE, FileOperationType.ARCHIVE_MOVE -> R.string.noti_move_complete
         FileOperationType.DELETE, FileOperationType.REMOTE_DELETE, FileOperationType.ARCHIVE_DELETE -> R.string.noti_delete_complete
         FileOperationType.DOWNLOAD -> R.string.noti_download_complete
         FileOperationType.UPLOAD -> R.string.noti_upload_complete
@@ -79,6 +79,7 @@ private fun operationNameRes(operationType: FileOperationType): Int = when (oper
     FileOperationType.ARCHIVE_ADD -> R.string.op_name_add_to_archive
     FileOperationType.ARCHIVE_RENAME -> R.string.op_name_rename_in_archive
     FileOperationType.ARCHIVE_DELETE -> R.string.op_name_delete_in_archive
+    FileOperationType.ARCHIVE_MOVE -> R.string.op_name_move_in_archive
     FileOperationType.UNZIP -> R.string.op_name_unzip
     FileOperationType.DOWNLOAD -> R.string.op_name_download
     FileOperationType.UPLOAD -> R.string.op_name_upload
@@ -95,7 +96,7 @@ private fun cancelRemainderRes(operationType: FileOperationType): Int = when (op
     FileOperationType.MOVE -> R.string.notice_cancel_remainder_move
     FileOperationType.DELETE, FileOperationType.REMOTE_DELETE -> R.string.notice_cancel_remainder_delete
     FileOperationType.COMPRESS -> R.string.notice_cancel_remainder_compress
-    FileOperationType.ARCHIVE_ADD, FileOperationType.ARCHIVE_RENAME, FileOperationType.ARCHIVE_DELETE -> R.string.notice_cancel_remainder_archive_unchanged
+    FileOperationType.ARCHIVE_ADD, FileOperationType.ARCHIVE_RENAME, FileOperationType.ARCHIVE_DELETE, FileOperationType.ARCHIVE_MOVE -> R.string.notice_cancel_remainder_archive_unchanged
     FileOperationType.UNZIP -> R.string.notice_cancel_remainder_unzip
     FileOperationType.DOWNLOAD -> R.string.notice_cancel_remainder_download
     FileOperationType.UPLOAD -> R.string.notice_cancel_remainder_upload

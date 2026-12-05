@@ -23,6 +23,8 @@ import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NoticeMessage
+import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.repository.ArchiveModifiability
@@ -513,6 +515,94 @@ class ArchiveViewViewModelTest {
         assertEquals(listOf(selection), archiveEdits.deletes)
         assertEquals(2, archives.reads.size)
         assertEquals(1, localNav.refreshCount)
+    }
+
+    @Test
+    fun `고른 항목으로 이동 모드에 들어가 폴더를 옮겨 다니다 확인하면 지금 폴더로 옮기고 다시 읽는다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        val file = rows.first { it.name == "a.txt" }
+        viewModel.startMultiSelect(file)
+
+        viewModel.startMove()
+        assertEquals(ArchiveViewSelection.Moving, viewModel.uiState.value.selection)
+        viewModel.onRowClick(rows.first { it.kind == ArchiveEntryRowKind.FOLDER })
+        awaitRows(viewModel) { it.singleOrNull()?.name == "in.txt" }
+        viewModel.confirmMove()
+        viewModel.confirmMove()
+
+        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(file.key))
+        assertEquals(listOf(selection to listOf("dir")), archiveEdits.moves)
+        assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
+        assertEquals(2, archives.reads.size)
+        assertEquals(1, localNav.refreshCount)
+    }
+
+    @Test
+    fun `이동 모드의 뒤로가기는 바깥 폴더로 가고 루트에서는 화면을 닫지 않고 이동 모드만 끝낸다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows.first { it.name == "a.txt" })
+        viewModel.startMove()
+        viewModel.onRowClick(rows.first { it.kind == ArchiveEntryRowKind.FOLDER })
+        awaitRows(viewModel) { it.singleOrNull()?.name == "in.txt" }
+
+        var closed = false
+        viewModel.onBackPressed { closed = true }
+        awaitRows(viewModel) { it.size == 3 }
+        assertEquals(ArchiveViewSelection.Moving, viewModel.uiState.value.selection)
+        viewModel.onBackPressed { closed = true }
+
+        assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
+        assertFalse(closed)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection, List<String>>>(), archiveEdits.moves)
+    }
+
+    @Test
+    fun `이동 모드를 취소하면 옮기지 않고 기본 모드로 돌아간다`() {
+        val viewModel = viewModel()
+        viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
+        viewModel.startMove()
+
+        viewModel.cancelMove()
+        viewModel.confirmMove()
+
+        assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection, List<String>>>(), archiveEdits.moves)
+    }
+
+    @Test
+    fun `고른 폴더 안이나 고른 항목이 있는 폴더로는 옮기지 않고 거부를 알린다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        val folder = rows.first { it.kind == ArchiveEntryRowKind.FOLDER }
+        viewModel.startMultiSelect(folder)
+        viewModel.startMove()
+        viewModel.onRowClick(folder)
+        awaitRows(viewModel) { it.singleOrNull()?.name == "in.txt" }
+        viewModel.confirmMove()
+
+        viewModel.onBackPressed {}
+        val root = awaitRows(viewModel) { it.size == 3 }
+        viewModel.startMultiSelect(root.first { it.name == "a.txt" })
+        viewModel.startMove()
+        viewModel.confirmMove()
+
+        assertEquals(emptyList<Pair<ArchiveEntrySelection, List<String>>>(), archiveEdits.moves)
+        assertEquals(
+            listOf(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, "dir"), NoticeMessage.SameDestination(RelocateOperation.MOVE)),
+            notices.failures
+        )
+    }
+
+    @Test
+    fun `바꿀 수 없는 압축 파일이면 이동 모드에 들어가지 않고 선택을 그대로 둔다`() {
+        val viewModel = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
+        viewModel.startMultiSelect(loadedRows(viewModel).first())
+
+        viewModel.startMove()
+
+        assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
     }
 
     /** [name] 행 하나를 골라 이름 변경 대상으로 꺼낸다. */

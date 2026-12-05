@@ -1,10 +1,13 @@
 package com.todokanai.composepracticenew.usecase
 
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.NamingOperation
+import com.todokanai.composepracticenew.model.NoticeMessage
+import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ArchiveEditRepository
@@ -72,4 +75,47 @@ class ArchiveEditUseCase(
             repository.delete(selection, onProgress)
         }
     }
+
+    /**
+     * [selection]으로 고른 항목을 같은 압축 파일 안의 [destination] 폴더로 옮긴다. 목적지가 고른 항목이 있는 폴더이거나 고른 폴더 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
+     * 같은 이름의 항목은 옮기는 중에 묻는다([ArchiveEditRepository.move]).
+     * @param selection 옮길 항목. 키가 하나 이상이어야 하고, 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
+     * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트)
+     * @param onRefresh 작업 완료 후 목록을 갱신하는 suspend 콜백
+     * @return Unit
+     */
+    fun move(selection: ArchiveEntrySelection, destination: List<String>, onRefresh: suspend () -> Unit) {
+        if (rejectsDestination(selection, destination)) return
+        orchestrator.launchAsking(FileOperationType.ARCHIVE_MOVE, onRefresh) { onProgress, prompts ->
+            repository.move(selection, destination, prompts, onProgress)
+        }
+    }
+
+    /**
+     * [destination]이 [selection]과 맞지 않는 목적지면 거부 메시지를 보관하고 작업을 중단해야 함을 알린다.
+     * 로컬 이동([LocalFileOperationUseCase])과 같이 두 가지를 사유마다 다른 메시지로 알린다: 고른 폴더 자신이거나 그 안쪽(자기 안으로), 고른 항목이 있는 폴더(제자리).
+     * 경로를 합성하지 않도록 폴더 이름 목록으로 판정한다.
+     * @param selection 옮길 항목
+     * @param destination 옮겨 갈 폴더의 이름들(루트부터)
+     * @return 맞지 않는 목적지라 작업을 실행하지 않아야 하면 true
+     */
+    private fun rejectsDestination(selection: ArchiveEntrySelection, destination: List<String>): Boolean {
+        selection.keys.filterIsInstance<ArchiveEntryKey.Folder>().firstOrNull { isInside(destination, selection.folderNames + it.name) }?.let { folder ->
+            notices.report(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, folder.name))
+            return true
+        }
+        if (destination == selection.folderNames) {
+            notices.report(NoticeMessage.SameDestination(RelocateOperation.MOVE))
+            return true
+        }
+        return false
+    }
+
+    /**
+     * [path] 폴더가 [folder] 자신이거나 그 안쪽인지 판별한다.
+     * @param path 판별할 폴더의 이름들(루트부터)
+     * @param folder 기준 폴더의 이름들(루트부터)
+     * @return 자신이거나 안쪽이면 true
+     */
+    private fun isInside(path: List<String>, folder: List<String>): Boolean = path.size >= folder.size && path.subList(0, folder.size) == folder
 }

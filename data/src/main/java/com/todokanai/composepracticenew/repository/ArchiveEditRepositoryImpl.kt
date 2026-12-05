@@ -20,4 +20,11 @@ class ArchiveEditRepositoryImpl @Inject constructor(
 
     override suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
         zipEdit.delete(selection, onProgress)
+
+    override suspend fun move(
+        selection: ArchiveEntrySelection,
+        destination: List<String>,
+        resolveConflict: WriteConflictResolver,
+        onProgress: (ProgressPhase) -> Unit,
+    ): IoResult<Unit> = zipEdit.move(selection, destination, resolveConflict, onProgress)
 }
