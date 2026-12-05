@@ -31,7 +31,6 @@ class FileOperationProtectionTest {
         }
     }
 
-    /** 시작 요청을 기록하는 테스트용 컨트롤러. */
     private val controller = RecordingController()
 
     private val protection = FileOperationProtection(controller)

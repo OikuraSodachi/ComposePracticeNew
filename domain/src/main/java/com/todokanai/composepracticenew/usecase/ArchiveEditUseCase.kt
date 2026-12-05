@@ -89,7 +89,6 @@ class ArchiveEditUseCase(
      * [path] 폴더가 [folder] 자신이거나 그 안쪽인지 판별한다.
      * @param path 판별할 폴더의 이름들(루트부터)
      * @param folder 기준 폴더의 이름들(루트부터)
-     * @return 자신이거나 안쪽이면 true
      */
     private fun isInside(path: List<String>, folder: List<String>): Boolean = path.size >= folder.size && path.subList(0, folder.size) == folder
 }

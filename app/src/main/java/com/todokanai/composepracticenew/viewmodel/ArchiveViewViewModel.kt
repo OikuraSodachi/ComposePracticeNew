@@ -290,7 +290,6 @@ class ArchiveViewViewModel @Inject constructor(
          * @param keys 선택한 항목의 키. 비어 있어도 다중 선택이다
          */
         data class MultiSelect(val keys: Set<ArchiveEntryKey>) : ArchiveSelection {
-            /** [key]의 선택을 뒤집은 선택. */
             fun toggled(key: ArchiveEntryKey): MultiSelect = MultiSelect(if (key in keys) keys - key else keys + key)
         }
 

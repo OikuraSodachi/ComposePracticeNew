@@ -84,7 +84,6 @@ class ArchiveEditStateHolder(
     /** 확인을 기다리는 이름 변경을 덮어쓰기로 실행한다. */
     fun confirmRename() = naming.confirm()
 
-    /** 확인을 기다리는 이름 변경을 취소한다. */
     fun cancelRename() = naming.cancel()
 
     /**

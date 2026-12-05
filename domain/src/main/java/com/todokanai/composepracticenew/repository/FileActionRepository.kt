@@ -69,6 +69,5 @@ interface FileActionRepository {
      */
     fun extractionTargetOf(paths: Set<String>): String?
 
-    /** Creates a new directory named [name] under [parentPath]. */
     suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit>
 }

@@ -59,7 +59,6 @@ enum class ArchiveEntryRowKind {
     /** 들어갈 수 있는 폴더. */
     FOLDER,
     FILE,
-    /** 내용이 암호화된 파일. */
     ENCRYPTED_FILE,
     /** 링크(압축 해제하지 않는다). */
     LINK,

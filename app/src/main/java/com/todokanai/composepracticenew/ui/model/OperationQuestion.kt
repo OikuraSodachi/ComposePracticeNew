@@ -14,7 +14,6 @@ sealed interface OperationQuestion {
     val id: Long
 
     companion object {
-        /** domain [DomainOperationQuestion]을 표시용 질문으로 바꾼다. */
         fun from(question: DomainOperationQuestion): OperationQuestion = when (question) {
             is DomainConflictQuestion -> ConflictQuestion.from(question)
             is DomainPasswordQuestion -> PasswordQuestion.from(question)
@@ -34,7 +33,6 @@ data class PasswordQuestion(
     val prompt: ArchivePasswordPrompt,
 ) : OperationQuestion {
     companion object {
-        /** domain [DomainPasswordQuestion]을 표시용 질문으로 바꾼다. */
         fun from(question: DomainPasswordQuestion) = PasswordQuestion(
             id = question.id,
             operationType = question.operationType,

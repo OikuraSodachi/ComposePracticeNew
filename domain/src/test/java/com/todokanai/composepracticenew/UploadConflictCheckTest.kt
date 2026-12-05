@@ -89,7 +89,6 @@ class UploadConflictCheckTest {
         assertEquals(emptyList<List<String>>(), sourceInfo.requests)
     }
 
-    /** [items]를 목적지에 올릴 때의 겹침을 판정한다. */
     private suspend fun findConflicts(items: List<FileHolderItem>) =
         useCase.findConflicts(items, navigator, nameOf = { it.name }, pathOf = { it.path })
 
@@ -99,7 +98,6 @@ class UploadConflictCheckTest {
         nav.directoryListing.value = DirectoryListing.Loaded(destination, items, unreadableCount = 0)
     }
 
-    /** [path]의 파일 항목을 만든다. */
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 

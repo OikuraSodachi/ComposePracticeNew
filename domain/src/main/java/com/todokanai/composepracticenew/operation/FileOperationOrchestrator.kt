@@ -232,13 +232,11 @@ class FileOperationOrchestrator(
         var latest: ProgressState? = null
             private set
 
-        /** [state]를 이 인스턴스의 진행 상태로 업데이트한다. */
         fun set(state: ProgressState) {
             latest = state
             progressReporter.setProgressState(instanceId, state)
         }
 
-        /** 이 인스턴스의 진행 상태를 제거한다. */
         fun clear() = progressReporter.removeProgress(instanceId)
     }
 

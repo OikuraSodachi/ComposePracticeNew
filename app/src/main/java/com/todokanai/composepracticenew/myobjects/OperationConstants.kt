@@ -5,7 +5,6 @@ package com.todokanai.composepracticenew.myobjects
  */
 object OperationConstants {
 
-    /** 알림 채널 식별자. */
     const val CHANNEL_ID: String = "Todokanai_FileManager"
 
     /** 알림 클릭 시 진행률 다이얼로그를 복원할 작업 종류의 id(FileOperationType.id)를 전달하는 Intent extra 키. */

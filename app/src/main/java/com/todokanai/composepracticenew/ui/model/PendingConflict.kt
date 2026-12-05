@@ -28,7 +28,6 @@ data class PendingConflict(
  */
 data class NameCollisionGroup(val folderLabel: String?, val names: List<String>) {
     companion object {
-        /** domain [NameCollision]을 표시용 묶음으로 바꾼다. */
         fun from(collision: NameCollision) = NameCollisionGroup(collision.folderLabel, collision.names)
     }
 }

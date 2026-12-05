@@ -3,10 +3,6 @@ package com.todokanai.composepracticenew.data.ftp
 /** FTP 원격 경로를 식별하는 URI 스킴 접두사. 경로 형식 규칙이 이 파일 밖으로 흩어지지 않도록 공개하지 않는다. */
 private const val FTP_SCHEME = "ftp://"
 
-/**
- * 경로가 ftp:// 형식인지 판별한다.
- * @return ftp:// 형식이면 true
- */
 internal fun isFtpUri(path: String): Boolean = path.startsWith(FTP_SCHEME)
 
 /**

@@ -22,7 +22,6 @@ data class ConflictQuestion(
     val kind: WriteConflictKind,
 ) : OperationQuestion {
     companion object {
-        /** domain [DomainConflictQuestion]을 표시용 질문으로 바꾼다. */
         fun from(question: DomainConflictQuestion) = ConflictQuestion(
             id = question.id,
             operationType = question.operationType,

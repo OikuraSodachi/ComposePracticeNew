@@ -15,7 +15,6 @@ class OptionDialogState : ScreenDialogState() {
     var newFolderTarget by mutableStateOf<String?>(null); private set
     var sortDialog by mutableStateOf(false); private set
 
-    /** [target] 폴더에 새 폴더를 만드는 다이얼로그를 연다. */
     fun openNewFolder(target: String) { beginOpening(); newFolderTarget = target }
     fun dismissNewFolder() { newFolderTarget = null }
 

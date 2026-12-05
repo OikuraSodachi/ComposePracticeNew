@@ -18,7 +18,6 @@ import kotlinx.coroutines.flow.update
  */
 class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
-    /** [state]의 변경 가능한 원본. */
     private val _state = MutableStateFlow<SelectionState<Op, T>>(SelectionState.Default)
     val state: StateFlow<SelectionState<Op, T>> = _state.asStateFlow()
 
@@ -169,7 +168,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
  * 한 항목만 받는 작업 함수가 이 값을 받아, 선택 초기화를 빠뜨리거나 여러 항목을 넘기는 호출을 컴파일 단계에서 막는다(#446).
  */
 sealed interface SubmittedItem {
-    /** 작업 대상 항목. */
     val item: FileHolderItem
 }
 
@@ -178,6 +176,5 @@ sealed interface SubmittedItem {
  * 선택을 대상으로 하는 작업 함수가 목록 대신 이 값을 받아, 선택 초기화를 빠뜨린 호출을 컴파일 단계에서 막는다.
  */
 sealed interface SubmittedSelection {
-    /** 작업 대상 항목 목록. */
     val items: List<FileHolderItem>
 }

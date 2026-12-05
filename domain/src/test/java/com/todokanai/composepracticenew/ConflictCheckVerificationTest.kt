@@ -205,11 +205,9 @@ class ConflictCheckVerificationTest {
         assertEquals(listOf(NoticeMessage.DestinationUnverified), notices.failures)
     }
 
-    /** [path]의 파일 항목을 만든다. */
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 
-    /** [path]의 폴더 항목을 만든다. */
     private fun folder(path: String) = item(path).copy(isDirectory = true)
 
 

@@ -201,7 +201,6 @@ class LocalArchiveExtraction @Inject constructor(
      */
     private data class TargetArchive(val path: String, val extractor: ArchiveExtractor, val folderName: String)
 
-    /** 압축 해제할 경로들을 아카이브로 묶은 결과. */
     private sealed interface ArchiveGrouping {
 
         /** 모두 아카이브 하나로 묶인다. */

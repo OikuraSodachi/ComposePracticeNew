@@ -6,7 +6,6 @@ package com.todokanai.composepracticenew.repository
  */
 class FileSystemNameMatching(fileSystems: Set<NameMatchFileSystem>) : StorageNameMatching {
 
-    /** 경로별 파일 시스템을 고르는 라우터. */
     private val router = FileSystemRouter(fileSystems)
 
     // 충돌 판정은 탐색이 조회한 목록의 폴더에서만 물으므로, 처리할 파일 시스템이 없는 위치는 배선 오류다

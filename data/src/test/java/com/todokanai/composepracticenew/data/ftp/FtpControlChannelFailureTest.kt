@@ -111,7 +111,6 @@ class FtpControlChannelFailureTest {
         assertTrue(runBlocking { session.isReady() })
     }
 
-    /** 세션을 로그인 완료 상태로 만든다. */
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
     /** 세션이 끊김 상태가 되고 소켓이 닫혔는지 확인한다. */

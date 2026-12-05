@@ -134,7 +134,6 @@ class ConflictGateTest {
         assertNotEquals(first, pendingId())
     }
 
-    /** 지금 확인을 기다리는 충돌의 식별자. */
     private fun pendingId(): Long = gate.pending.value!!.id
 
     /** 지금 확인을 기다리는 충돌을 식별자를 뺀 내용으로 비교하도록 식별자를 0으로 바꾼다. */
@@ -144,6 +143,5 @@ class ConflictGateTest {
     private fun request(targets: List<FileHolderItem>, conflicts: List<FileHolderItem>, collisions: List<NameCollisionGroup> = emptyList()) =
         gate.request(targets, conflicts, collisions, onCancel = { cancels++ }) { executions += it }
 
-    /** [name] 파일 항목을 만든다. */
     private fun item(name: String) = FileHolderItem(path = "/src/$name", isDirectory = false, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 }

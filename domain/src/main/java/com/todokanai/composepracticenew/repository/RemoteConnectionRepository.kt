@@ -20,7 +20,6 @@ interface RemoteConnectionRepository {
      */
     suspend fun connect(item: RemoteStorageItem): ConnectResult
 
-    /** 서버와의 연결을 종료한다. */
     suspend fun disconnect()
 
     /**

@@ -42,7 +42,6 @@ class FileListFlowProducerTest {
     private val responses = mutableMapOf<String, suspend () -> IoResult<ListedDirectory>>()
     private val fetchCounts = mutableMapOf<String, Int>()
     private var stopCount = 0
-    /** 기록된 예상하지 못한 예외. */
     private val unexpectedFailures = mutableListOf<Throwable>()
     /** 테스트가 만든 공유 스코프. 테스트가 끝나면 취소한다. */
     private val sharingScopes = mutableListOf<CoroutineScope>()

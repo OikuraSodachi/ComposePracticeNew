@@ -96,7 +96,6 @@ class ArchiveViewViewModelTest {
         ArchiveEntry.File("a.txt", 1, null, isEncrypted = false, ArchiveEntryKey.Item(2)),
     ))
     /** 메인과 ViewModel에 주입하는 디스패처(정렬·크기 합 계산)를 함께 맡는 테스트 디스패처. 계산이 테스트 스레드에서 끝나 테스트가 끝난 뒤 메인으로 돌아오는 일이 없다. */
-    /** 메인과 ViewModel에 주입하는 정렬 디스패처를 함께 맡는 테스트 디스패처. 정렬이 테스트 스레드에서 끝나 테스트가 끝난 뒤 메인으로 돌아오는 일이 없다. */
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -630,7 +629,6 @@ class ArchiveViewViewModelTest {
         paths.forEachIndexed { index, path -> if (index == 0) startMultiSelect(localItem(path)) else add(localItem(path)) }
     }
 
-    /** [path]의 로컬 파일 항목을 만든다. */
     private fun localItem(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 

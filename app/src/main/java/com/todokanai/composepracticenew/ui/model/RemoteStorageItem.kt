@@ -18,7 +18,6 @@ data class RemoteStorageItem(
     val settings: RemoteProtocolSettings
 ) {
     companion object {
-        /** domain 모듈의 RemoteStorageItem을 앱 레이어 모델로 변환한다. */
         fun from(domain: DomainRemoteStorageItem) = RemoteStorageItem(
             id = domain.id,
             name = domain.name,

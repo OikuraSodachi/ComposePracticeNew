@@ -28,7 +28,6 @@ private data class ScrollMetrics(
 /**
  * 현재 [LazyListState]에서 스크롤바 계산에 필요한 지표를 추출한다.
  *
- * @param minThumbHeightFraction thumb 최소 높이 비율
  * @return 계산 가능한 상태이면 [ScrollMetrics], 아이템이 없거나 높이가 0이면 null
  */
 private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): ScrollMetrics? {

@@ -11,6 +11,5 @@ enum class ItemClickAction {
     /** 연다 — 폴더는 그리로 이동하고, 파일은 외부 앱으로 연다. */
     OPEN,
 
-    /** 아무것도 하지 않는다. */
     IGNORE,
 }

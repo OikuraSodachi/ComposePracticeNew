@@ -39,7 +39,6 @@ class OperationLauncherTest {
     private val progressReporter = RecordingProgressReporter()
 
     private val notices = RecordingOperationNotices()
-    /** 받은 알림 요청을 기록하는 알림기. */
     private val notifier = RecordingNotifier()
     /** 실패로 바뀐 구현 오류의 기록. */
     private val recordedFailures = mutableListOf<Throwable>()

@@ -41,7 +41,6 @@ class ChildCountViewModelTest {
         Dispatchers.setMain(UnconfinedTestDispatcher())
     }
 
-    /** Main 디스패처를 되돌린다. */
     @After
     fun tearDown() {
         Dispatchers.resetMain()

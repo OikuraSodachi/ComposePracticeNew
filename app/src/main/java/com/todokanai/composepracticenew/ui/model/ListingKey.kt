@@ -10,7 +10,6 @@ import com.todokanai.composepracticenew.model.ListingRequest
 data class ListingKey(val path: String, val generation: Long) {
 
     companion object {
-        /** domain 목록 조회 요청을 화면용 키로 바꾼다. */
         fun from(request: ListingRequest): ListingKey = ListingKey(request.path, request.generation)
     }
 }

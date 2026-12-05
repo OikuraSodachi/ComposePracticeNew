@@ -286,7 +286,6 @@ class PreferencesStoreTest {
         assertEquals(listOf(PreferenceFailure.RESET), reported)
     }
 
-    /** [fake] 위에 검증 대상을 만든다. */
     private fun TestScope.storeOf(fake: FakePreferencesDataStore) = PreferencesStore(fake, storeScopes.scopeFor(this), failures, corruptionReset)
 
     /**
