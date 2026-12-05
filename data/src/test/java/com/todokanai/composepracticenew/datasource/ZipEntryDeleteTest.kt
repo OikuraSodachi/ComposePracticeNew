@@ -13,37 +13,37 @@ class ZipEntryDeleteTest {
     fun `고른 파일들만 지운다`() {
         val plan = planned(infos("a.txt", "b.txt", "c.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(2)))
 
-        assertEquals(listOf(remove("a.txt", "c.txt")), plan.steps)
+        assertEquals(listOf(removeStep("a.txt", "c.txt")), plan.steps)
     }
 
     @Test
     fun `폴더 항목이 없는 폴더는 아래 항목마다 지운다`() {
         val plan = planned(infos("dir/x.txt", "dir/sub/y.txt", "other.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("dir")))
 
-        assertEquals(listOf(remove("dir/x.txt", "dir/sub/y.txt")), plan.steps)
+        assertEquals(listOf(removeStep("dir/x.txt", "dir/sub/y.txt")), plan.steps)
     }
 
     @Test
     fun `안쪽 폴더에서 고른 폴더는 폴더 항목과 아래 항목을 함께 지운다`() {
         val plan = planned(infos("top/", "top/dir/", "top/dir/x.txt", "top/keep.txt"), listOf("top"), setOf(ArchiveEntryKey.Folder("dir")))
 
-        assertEquals(listOf(remove("top/dir/", "top/dir/x.txt")), plan.steps)
+        assertEquals(listOf(removeStep("top/dir/", "top/dir/x.txt")), plan.steps)
     }
 
     @Test
     fun `루트의 풀 수 없는 경로 항목도 지운다`() {
         val plan = planned(infos("../evil.txt", "ok.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0)))
 
-        assertEquals(listOf(remove("../evil.txt")), plan.steps)
+        assertEquals(listOf(removeStep("../evil.txt")), plan.steps)
     }
 
     @Test
     fun `링크는 링크 자신만 지운다`() {
-        val infos = listOf(info("l", ArchiveEntryKind.LINK), info("l.txt"))
+        val infos = listOf(entryInfo("l", ArchiveEntryKind.LINK), entryInfo("l.txt"))
 
         val plan = planned(infos, emptyList(), setOf(ArchiveEntryKey.Item(0)))
 
-        assertEquals(listOf(remove("l")), plan.steps)
+        assertEquals(listOf(removeStep("l")), plan.steps)
     }
 
     @Test
@@ -61,17 +61,8 @@ class ZipEntryDeleteTest {
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(ARCHIVE)), result)
     }
 
-    /** 지우기 단계. */
-    private fun remove(vararg names: String) = ZipEditStep.Remove(names.toList())
-
     /** [paths]의 목록 정보들. '/'로 끝나면 폴더다. */
-    private fun infos(vararg paths: String) = paths.map(::info)
-
-    /** [path]의 목록 정보. '/'로 끝나면 폴더다. */
-    private fun info(path: String) = info(path, if (path.endsWith('/')) ArchiveEntryKind.FOLDER else ArchiveEntryKind.FILE)
-
-    /** 종류가 [kind]인 [path]의 목록 정보. */
-    private fun info(path: String, kind: ArchiveEntryKind) = ArchiveEntryInfo(path, kind, size = 1, lastModifiedMillis = 0, isEncrypted = false)
+    private fun infos(vararg paths: String) = paths.map(::entryInfo)
 
     /** 계획을 정한다. */
     private fun planOf(infos: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>) = zipDeletePlanOf(infos, folderNames, keys, ARCHIVE)
