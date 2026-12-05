@@ -112,13 +112,13 @@ fun ModeAwareButtons(
             modifier = modifier,
             confirm = { onConfirmOperation(selectMode) },
             cancel = onResetSelection,
-            mode = selectMode
+            confirmLabelRes = selectMode.labelRes
         )
         is LocalTransferMode -> ConfirmButtons(
             modifier = modifier,
             confirm = transfer.onConfirmTransfer,
             cancel = onResetSelection,
-            mode = selectMode
+            confirmLabelRes = selectMode.labelRes
         )
     }
 }

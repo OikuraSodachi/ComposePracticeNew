@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.compose
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -12,16 +13,21 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
-import com.todokanai.composepracticenew.ui.model.ConfirmMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
 
-/** 확인 모드에서 취소 버튼과, 모드가 보유한 라벨을 표시하는 확인 버튼을 제공한다. */
+/**
+ * 확인 모드에서 취소 버튼과 [confirmLabelRes]를 표시하는 확인 버튼을 제공한다.
+ * @param modifier 배치를 정하는 Modifier
+ * @param confirm 확인 버튼이 부르는 콜백
+ * @param cancel 취소 버튼이 부르는 콜백
+ * @param confirmLabelRes 확인 버튼에 표시할 문자열 리소스
+ */
 @Composable
 fun ConfirmButtons(
     modifier: Modifier,
     confirm:()->Unit,
     cancel:()->Unit,
-    mode: ConfirmMode
+    @StringRes confirmLabelRes: Int
 ) {
     Row(
         modifier = modifier
@@ -38,7 +44,7 @@ fun ConfirmButtons(
             onClick = confirm,
             Modifier.weight(1f)
         ) {
-            Text(stringResource(mode.labelRes))
+            Text(stringResource(confirmLabelRes))
         }
     }
 }
@@ -52,7 +58,7 @@ private fun ConfirmButtonsPreview(){
             modifier = Modifier,
             confirm = {},
             cancel = {},
-            mode = SelectMode.LocalOperation.Unzip
+            confirmLabelRes = SelectMode.LocalOperation.Unzip.labelRes
         )
     }
 }

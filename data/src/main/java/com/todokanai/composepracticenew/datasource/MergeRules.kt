@@ -25,11 +25,25 @@ internal sealed interface MergeAction {
     /** 두 폴더를 합친다 — 안의 항목마다 다시 정한다. */
     data object MergeInto : MergeAction
 
-    /**
-     * 합칠 수 없어 아무것도 바꾸지 않고 실패한다.
-     * @param reasonAt 실패 자리(합쳐지는 쪽 이름부터의 '/' 구분 경로)를 받아 실패 원인을 만드는 함수
-     */
-    class Blocked(val reasonAt: (String) -> FailureReason) : MergeAction
+    /** 합칠 수 없어 아무것도 바꾸지 않고 실패한다. */
+    sealed interface Blocked : MergeAction {
+        /**
+         * 실패 원인을 만든다.
+         * @param location 실패 자리(합쳐지는 쪽 이름부터의 '/' 구분 경로)
+         * @return 실패 원인
+         */
+        fun reasonAt(location: String): FailureReason
+    }
+
+    /** 파일과 폴더가 같은 자리에 놓인다. */
+    data object KindMismatch : Blocked {
+        override fun reasonAt(location: String): FailureReason = FailureReason.KindConflict(location)
+    }
+
+    /** 링크가 낀다. */
+    data object LinkInvolved : Blocked {
+        override fun reasonAt(location: String): FailureReason = FailureReason.UnsupportedLink(location)
+    }
 }
 
 /**
@@ -40,17 +54,17 @@ internal sealed interface MergeAction {
  * @return 다루는 방법
  */
 internal fun mergeActionOf(moving: MergeEntryKind, existing: MergeEntryKind?): MergeAction = when (moving) {
-    MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
+    MergeEntryKind.LINK -> MergeAction.LinkInvolved
     MergeEntryKind.FILE -> when (existing) {
         null -> MergeAction.Move
         MergeEntryKind.FILE -> MergeAction.Replace
-        MergeEntryKind.FOLDER -> MergeAction.Blocked(FailureReason::KindConflict)
-        MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
+        MergeEntryKind.FOLDER -> MergeAction.KindMismatch
+        MergeEntryKind.LINK -> MergeAction.LinkInvolved
     }
     MergeEntryKind.FOLDER -> when (existing) {
         null -> MergeAction.Move
         MergeEntryKind.FOLDER -> MergeAction.MergeInto
-        MergeEntryKind.FILE -> MergeAction.Blocked(FailureReason::KindConflict)
-        MergeEntryKind.LINK -> MergeAction.Blocked(FailureReason::UnsupportedLink)
+        MergeEntryKind.FILE -> MergeAction.KindMismatch
+        MergeEntryKind.LINK -> MergeAction.LinkInvolved
     }
 }
