@@ -36,6 +36,7 @@ class LocalFileInfoDataSource @Inject constructor() {
 
     /**
      * 항목 [path]의 속성을 읽는다. 항목이 심볼릭 링크면 링크가 가리키는 대상의 속성이다(크기 측정과 같은 대상).
+     * @param path 항목의 절대 경로
      * @return 항목 속성, 또는 항목을 읽지 못한 실패(없어진 항목, 끊긴 링크 등)
      */
     suspend fun readAttributes(path: String): IoResult<ItemAttributes> = withContext(Dispatchers.IO) {
@@ -47,6 +48,7 @@ class LocalFileInfoDataSource @Inject constructor() {
 
     /**
      * [paths]의 크기를 하위 항목까지 더해 측정한다. 읽지 못한 항목은 건너뛰고 모으며, 코루틴이 취소되면 측정을 멈춘다.
+     * @param paths 측정할 항목의 절대 경로 목록
      * @return 측정 결과. 읽지 못한 항목이 있으면 [SizeMeasurement.LowerBound]
      */
     suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = withContext(Dispatchers.IO) {
@@ -57,6 +59,7 @@ class LocalFileInfoDataSource @Inject constructor() {
 
     /**
      * 디렉터리 [path] 바로 아래의 항목 수를 센다. 이름만 나열하고 항목마다 속성을 읽지 않는다.
+     * @param path 디렉터리의 절대 경로
      * @return 바로 아래 항목 수, 또는 디렉터리를 읽지 못한 실패(디렉터리가 아님, 권한 없음 등)
      */
     suspend fun countChildren(path: String): IoResult<Int> = withContext(Dispatchers.IO) {

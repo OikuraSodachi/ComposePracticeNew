@@ -29,6 +29,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      * [targetFile]의 이름을 [newName]으로 변경한다.
      * 같은 이름의 다른 항목이 있으면 [overwrite]가 false일 때 실패한다. true면 파일은 기존 파일을 교체하고,
      * 폴더는 기존 폴더에 합친다(겹치는 항목은 덮어쓰고 나머지는 유지, 옮기지 못한 항목은 나머지를 끝까지 옮긴 뒤 모아 알린다). 파일↔폴더처럼 종류가 다르면 항상 실패한다.
+     * @param targetFile 이름을 변경할 파일의 절대 경로
      * @param overwrite 같은 이름의 항목을 덮어쓸지 여부
      */
     suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = withContext(Dispatchers.IO) {

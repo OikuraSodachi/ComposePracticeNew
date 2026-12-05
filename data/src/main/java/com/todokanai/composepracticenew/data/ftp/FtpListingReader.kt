@@ -88,6 +88,7 @@ private class BoundedListingStream(
     /**
      * 받은 양을 더하고, 추정 메모리가 상한을 넘었으면 받기를 멈춘다.
      * @param bytes 새로 받은 바이트 수
+     * @param lines 새로 받은 줄 끝 수
      * @throws ListingTooLargeException 추정 메모리가 상한을 넘은 경우
      */
     private fun count(bytes: Long, lines: Long) {

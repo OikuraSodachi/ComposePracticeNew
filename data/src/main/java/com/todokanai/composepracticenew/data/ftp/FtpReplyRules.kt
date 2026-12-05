@@ -98,6 +98,7 @@ internal object FtpReplyRules {
 
     /**
      * MLST 항목 줄을 해석한다.
+     * @param entryLine 앞 공백을 뗀 항목 줄
      * @return 해석한 항목. commons-net 해석기가 해석하지 못하면 null
      */
     private fun parseMlstEntry(entryLine: String): FTPFile? = try {

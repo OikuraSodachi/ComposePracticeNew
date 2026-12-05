@@ -42,6 +42,7 @@ class RemoteFileOperationUseCase(
      * 원격 항목 [items]를 [localDestPath]에 같은 이름으로 다운로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
      * (취소·"나머지에도 적용"·진행률이 모두 이 묶음 전체에 걸리도록).
      * 같은 이름의 로컬 항목은 받는 중에 그 항목을 쓰려 할 때 사용자에게 묻는다.
+     * @param items 다운로드할 원격 파일 또는 디렉터리 항목
      * @param localDestPath 로컬 저장 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      */
@@ -55,6 +56,7 @@ class RemoteFileOperationUseCase(
     /**
      * 로컬 항목 [items]를 [remoteDestPath]에 같은 이름으로 업로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
      * (취소·진행률이 모두 이 묶음 전체에 걸리도록, #356).
+     * @param items 업로드할 로컬 파일 또는 디렉터리 항목
      * @param remoteDestPath 업로드 대상 원격 디렉터리 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      */

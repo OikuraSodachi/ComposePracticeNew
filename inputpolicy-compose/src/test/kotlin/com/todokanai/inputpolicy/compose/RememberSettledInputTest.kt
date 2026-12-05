@@ -71,9 +71,7 @@ class RememberSettledInputTest {
         assertEquals(1, harness.tap())
     }
 
-    /**
-     * 대상 1을 구성한 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다.
-     */
+    /** 대상 1을 구성한 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다. */
     private fun settleTest(block: (Harness) -> Unit) = runTest {
         val harness = Harness(this, key = 1)
         try {
