@@ -18,6 +18,7 @@ fun operationLabelRes(type: FileOperationType?): Int = when (type) {
     FileOperationType.COMPRESS -> R.string.progress_compressing
     FileOperationType.ARCHIVE_ADD -> R.string.progress_adding_to_archive
     FileOperationType.ARCHIVE_RENAME -> R.string.progress_renaming_in_archive
+    FileOperationType.ARCHIVE_DELETE -> R.string.progress_deleting_in_archive
     FileOperationType.UNZIP -> R.string.progress_unzipping
     FileOperationType.DOWNLOAD -> R.string.progress_downloading
     FileOperationType.UPLOAD -> R.string.progress_uploading

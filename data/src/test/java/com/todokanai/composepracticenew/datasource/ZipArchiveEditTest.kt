@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FailureReason
@@ -17,7 +18,7 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** [ZipArchiveEdit]가 실제 ZIP 안의 항목 이름을 바꾸고 내용을 그대로 두며, 목록이 바뀌었으면 압축 파일을 바꾸지 않는지 검증하는 단위 테스트. */
+/** [ZipArchiveEdit]가 실제 ZIP 안의 항목 이름을 바꾸거나 항목을 지우고 남은 내용을 그대로 두며, 목록이 바뀌었으면 압축 파일을 바꾸지 않는지 검증하는 단위 테스트. */
 class ZipArchiveEditTest {
 
     /** 압축 파일을 둘 임시 디렉터리. */
@@ -142,10 +143,60 @@ class ZipArchiveEditTest {
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveNotModifiable("a.rar")), result)
     }
 
+    @Test
+    fun `고른 파일과 폴더를 지우고 다른 항목은 내용 그대로 둔다`() {
+        val zip = zipOf("dir/" to "", "dir/x.txt" to "X", "dir/sub/y.txt" to "Y", "a.txt" to "A", "b.txt" to "B")
+
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Folder("dir"), ArchiveEntryKey.Item(3)))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("b.txt"), namesOf(zip))
+        assertEquals(mapOf("b.txt" to "B"), contentsOf(zip))
+        assertEquals(listOf("a.zip"), dir.list()!!.toList())
+    }
+
+    @Test
+    fun `암호화된 항목이 남아도 비밀번호 없이 지우고 남은 항목은 같은 비밀번호로 풀린다`() {
+        val zip = File(dir, "a.zip")
+        ZipFile(zip, PASSWORD.toCharArray()).use { zf ->
+            listOf("s.txt" to "secret", "t.txt" to "gone").forEach { (name, content) ->
+                zf.addStream(content.byteInputStream(), ZipParameters().apply {
+                    fileNameInZip = name
+                    isEncryptFiles = true
+                    encryptionMethod = EncryptionMethod.AES
+                    aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                })
+            }
+        }
+
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(1)))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("s.txt" to "secret"), contentsOf(zip, PASSWORD))
+    }
+
+    @Test
+    fun `지우기 전에 목록이 바뀌었으면 압축 파일을 바꾸지 않고 실패한다`() {
+        val zip = zipOf("a.txt" to "A")
+        val before = zip.readBytes()
+
+        val result = runBlocking { edit.delete(ArchiveEntrySelection(zip.path, ArchiveListingId("old"), emptyList(), setOf(ArchiveEntryKey.Item(0)))) {} }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed("a.zip")), result)
+        assertArrayEquals(before, zip.readBytes())
+    }
+
+    /** [zip]의 지금 목록으로 고른 [keys] 항목을 지운다. */
+    private fun delete(zip: File, folderNames: List<String>, keys: Set<ArchiveEntryKey>): IoResult<Unit> =
+        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys)) {} }
+
+    /** [zip]의 지금 목록의 식별값. */
+    private fun listingOf(zip: File): ArchiveListingId =
+        ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
+
     /** [zip]의 지금 목록으로 고른 [key] 항목의 이름을 바꾼다. */
     private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false): IoResult<Unit> {
-        val listing = ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
-        return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listing, folderNames, key), newName, overwrite) {} }
+        return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listingOf(zip), folderNames, key), newName, overwrite) {} }
     }
 
     /** [entries](이름 → 내용)를 담은 `a.zip`을 만든다. */

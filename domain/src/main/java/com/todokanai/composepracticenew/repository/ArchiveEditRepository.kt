@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
@@ -24,4 +25,14 @@ interface ArchiveEditRepository {
      * 고른 항목만 고칠 수 없으면 [com.todokanai.composepracticenew.model.FailureReason.ArchiveEntriesNotIsolable]로 압축 파일을 바꾸지 않고 실패한다
      */
     suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
+
+    /**
+     * [selection]으로 고른 항목을 지운다. 폴더면 그 아래 항목 전체를, 링크면 링크 자신을 지운다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
+     * 남은 항목의 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
+     * @param selection 지울 항목. 키가 하나 이상이어야 한다
+     * @param onProgress 진행 상태를 수신하는 콜백
+     * @return 결과. 고칠 수 없는 형식의 압축 파일이면 [com.todokanai.composepracticenew.model.FailureReason.ArchiveNotModifiable],
+     * 고른 항목만 지울 수 없으면(고르지 않은 항목이 함께 지워지면) [com.todokanai.composepracticenew.model.FailureReason.ArchiveEntriesNotIsolable]로 압축 파일을 바꾸지 않고 실패한다
+     */
+    suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 }

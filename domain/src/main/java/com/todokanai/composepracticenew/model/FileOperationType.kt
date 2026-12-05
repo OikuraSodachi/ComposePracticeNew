@@ -20,6 +20,8 @@ enum class FileOperationType(val id: Int, val isRemote: Boolean) {
     ARCHIVE_ADD(29, false),
     /** 압축 파일 내용 보기에서 고른 항목 하나의 이름을 압축 파일 안에서 바꾸기. */
     ARCHIVE_RENAME(30, false),
+    /** 압축 파일 내용 보기에서 고른 항목들을 압축 파일 안에서 지우기. */
+    ARCHIVE_DELETE(31, false),
     DOWNLOAD(25, true),
     UPLOAD(26, true);
 

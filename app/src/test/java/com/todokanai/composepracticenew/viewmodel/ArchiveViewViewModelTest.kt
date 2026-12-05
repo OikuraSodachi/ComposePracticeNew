@@ -474,6 +474,47 @@ class ArchiveViewViewModelTest {
         assertEquals(setOf(FileNameError.CONTAINS_PATH_SEPARATOR), viewModel.edit.validateRename(file, "x/y"))
     }
 
+    @Test
+    fun `고른 항목들을 삭제 대상으로 꺼내며 선택을 비운다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows[0])
+        viewModel.replaceSelection(rows.take(2))
+
+        val selection = viewModel.edit.submitDelete()
+
+        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), rows.take(2).mapTo(HashSet()) { it.key }), selection)
+        assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
+    }
+
+    @Test
+    fun `아무것도 고르지 않았거나 바꿀 수 없는 압축 파일이면 삭제 대상을 꺼내지 않고 선택을 그대로 둔다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows[0])
+        viewModel.replaceSelection(emptyList())
+        val other = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
+        other.startMultiSelect(loadedRows(other).first())
+
+        assertNull(viewModel.edit.submitDelete())
+        assertNull(other.edit.submitDelete())
+        assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+        assertTrue(other.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+    }
+
+    @Test
+    fun `꺼낸 항목들을 지우고 끝나면 목록과 로컬 목록을 다시 읽는다`() {
+        val viewModel = viewModel()
+        viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
+        val selection = checkNotNull(viewModel.edit.submitDelete())
+
+        viewModel.edit.delete(selection)
+
+        assertEquals(listOf(selection), archiveEdits.deletes)
+        assertEquals(2, archives.reads.size)
+        assertEquals(1, localNav.refreshCount)
+    }
+
     /** [name] 행 하나를 골라 이름 변경 대상으로 꺼낸다. */
     private fun renameTargetOf(viewModel: ArchiveViewViewModel, name: String): ArchiveEntryTarget {
         viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == name })

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.usecase
 
+import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
@@ -57,6 +58,18 @@ class ArchiveEditUseCase(
         if (notices.rejectsInvalidName(validateEntryName(newName), newName, NamingOperation.RENAME)) return
         orchestrator.launch(FileOperationType.ARCHIVE_RENAME, onRefresh) { onProgress ->
             repository.rename(target, newName, overwrite, onProgress)
+        }
+    }
+
+    /**
+     * [selection]으로 고른 항목을 지운다.
+     * @param selection 지울 항목. 키가 하나 이상이어야 한다
+     * @param onRefresh 작업 완료 후 목록을 갱신하는 suspend 콜백
+     * @return Unit
+     */
+    fun delete(selection: ArchiveEntrySelection, onRefresh: suspend () -> Unit) {
+        orchestrator.launch(FileOperationType.ARCHIVE_DELETE, onRefresh) { onProgress ->
+            repository.delete(selection, onProgress)
         }
     }
 }
