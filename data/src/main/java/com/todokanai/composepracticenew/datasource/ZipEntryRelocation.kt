@@ -102,7 +102,7 @@ internal fun zipRelocationPlanOf(
 }
 
 /**
- * [relocation]대로 옮긴 뒤의 맨 위 자리(고른 폴더 아래 첫 자리) 아래에 이미 있는, 고르지 않은 항목을 찾는다. 이 항목들이 같은 이름의 항목이며 [zipRelocationPlanOf]가 겹침을 처리하는 대상이다.
+ * [relocation]대로 옮긴 뒤의 맨 위 자리(옮겨 갈 폴더 바로 아래 자리 — [ZipRelocation.depth]) 자신이나 그 안쪽에 이미 있는, 고르지 않은 항목을 찾는다. 이 항목들이 같은 이름의 항목이며 [zipRelocationPlanOf]가 겹침을 처리하는 대상이다.
  * @param relocation 옮길 항목
  * @param segments 항목별 세그먼트
  * @return 기존 항목 번호(압축 파일에 담긴 순서)
