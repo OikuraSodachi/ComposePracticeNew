@@ -34,6 +34,7 @@ class ByteProgressTracker internal constructor(
         is TransferTotal.Known -> PercentCounting(total.bytes, throttle)
         is TransferTotal.Partial -> KnownSizeCounting(total, throttle)
     }
+    /** 지금까지 처리된 누적 바이트 수. */
     private var writtenBytes = 0L
     /** 현재 처리 중인 파일의 1-based 순번. */
     private var fileIndex = 0
