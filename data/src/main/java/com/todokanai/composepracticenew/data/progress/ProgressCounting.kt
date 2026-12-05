@@ -14,7 +14,6 @@ internal interface ProgressCounting {
      */
     fun startReading(): ByteAmount
 
-    /** 다음 파일 처리를 시작한다. */
     fun onFileStarted()
 
     /**

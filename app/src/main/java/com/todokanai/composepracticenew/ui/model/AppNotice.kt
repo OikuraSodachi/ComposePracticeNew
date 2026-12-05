@@ -25,7 +25,6 @@ sealed interface AppNotice {
     data class ConnectFailed(val alert: ConnectFailureAlert) : AppNotice
 }
 
-/** 알림 [notice]를 사용자에게 보일 문구로 바꾼다. */
 fun appNoticeTextOf(notice: AppNotice): UiText = when (notice) {
     is AppNotice.PreferenceFailed -> UiText.Resource(preferenceFailureMessage(notice.failure))
     is AppNotice.Operation -> notice.notice.message
@@ -33,7 +32,6 @@ fun appNoticeTextOf(notice: AppNotice): UiText = when (notice) {
     is AppNotice.ConnectFailed -> UiText.Resource(connectFailureMessage(notice.alert))
 }
 
-/** 설정 저장소의 실패 [failure]를 사용자에게 알릴 문구로 바꾼다. */
 @StringRes
 private fun preferenceFailureMessage(failure: PreferenceFailure): Int = when (failure) {
     PreferenceFailure.READ -> R.string.toast_preference_read_failed
@@ -41,7 +39,6 @@ private fun preferenceFailureMessage(failure: PreferenceFailure): Int = when (fa
     PreferenceFailure.RESET -> R.string.toast_preference_reset
 }
 
-/** 원격 연결 실패 [alert]를 사용자에게 알릴 문구로 바꾼다. */
 @StringRes
 private fun connectFailureMessage(alert: ConnectFailureAlert): Int = when (alert) {
     ConnectFailureAlert.CONNECTION_FAILED -> R.string.toast_connection_failed

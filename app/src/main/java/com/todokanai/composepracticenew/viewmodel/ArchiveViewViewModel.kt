@@ -61,7 +61,6 @@ class ArchiveViewViewModel @Inject constructor(
     /** 보고 있는 압축 파일의 경로. */
     private val archivePath: String = checkNotNull(savedStateHandle[ARG_ARCHIVE_PATH]) { "압축 파일 경로 인자가 없다" }
 
-    /** 목록 읽기 상태. */
     private val listing = MutableStateFlow<ArchiveListing>(ArchiveListing.Loading)
 
     /** 루트부터 들어간 폴더 이름들. Bundle에 담기도록 ArrayList로 저장한다. */
@@ -104,7 +103,6 @@ class ArchiveViewViewModel @Inject constructor(
         combine(listing, folderNames, sortModeUseCase.sortBy) { listing, names, sortMode -> uiStateOf(listing, names, sortMode) }
             .flowOn(defaultDispatcher) // 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 한다
 
-    /** 화면 표시 상태. */
     val uiState: StateFlow<ArchiveViewUiState> =
         combine(folderState, selection) { state, current -> state.copy(selection = selectionOf(state.content, current)) }
             .stateIn(
@@ -205,7 +203,6 @@ class ArchiveViewViewModel @Inject constructor(
         savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(names.dropLast(1))
     }
 
-    /** 폴더 행이면 그 안으로 들어간다. */
     private fun openFolder(row: ArchiveEntryRow) {
         if (row.kind != ArchiveEntryRowKind.FOLDER) return
         savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(folderNames.value + row.name)
@@ -273,16 +270,13 @@ class ArchiveViewViewModel @Inject constructor(
 
     /** 목록 읽기 상태. */
     private sealed interface ArchiveListing {
-        /** 읽는 중. */
         data object Loading : ArchiveListing
 
         /**
-         * 다 읽었다.
          * @param contents 루트 폴더와 그 목록의 식별값
          */
         data class Loaded(val contents: ArchiveContents) : ArchiveListing
 
-        /** 읽지 못했다. */
         data class Failed(val failure: IoResult.Failure) : ArchiveListing
     }
 
@@ -349,11 +343,9 @@ sealed interface ArchiveViewSelection {
 
 /** 내용 보기 화면 목록 영역의 상태. 읽기 실패는 빈 폴더가 아니라 실패로 보인다. */
 sealed interface ArchiveViewContent {
-    /** 읽는 중. */
     data object Loading : ArchiveViewContent
 
     /**
-     * 읽지 못했다.
      * @param detail 실패 원인 문구. 원인을 모르면 null
      */
     data class Failed(val detail: UiText?) : ArchiveViewContent

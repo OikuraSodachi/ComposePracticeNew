@@ -8,6 +8,5 @@ import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
  */
 class RemoteDisconnectUseCase(private val repo: RemoteConnectionRepository) {
 
-    /** 원격 서버 연결을 해제한다. */
     suspend fun disconnect() = repo.disconnect()
 }

@@ -154,7 +154,6 @@ class FileListFlowProducer @Inject constructor(
         return next.copy(stale = stale?.takeIf { it.request.path == next.request.path })
     }
 
-    /** 조회 상태를 정렬된 목록 조회 상태로 바꾼다. */
     private fun listingOf(state: FetchState, loadedOf: (FetchState.Fetched) -> DirectoryListing.Loaded): DirectoryListing =
         when (state) {
             FetchState.NoPath -> DirectoryListing.NoPath

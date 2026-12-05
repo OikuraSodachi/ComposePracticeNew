@@ -8,7 +8,6 @@ internal sealed interface UploadAction {
     /** 원격에 폴더를 만든다(이미 있으면 그대로 쓴다). */
     data object CreateDirectory : UploadAction
 
-    /** 원격에 파일을 올린다. */
     data object UploadFile : UploadAction
 
     /**

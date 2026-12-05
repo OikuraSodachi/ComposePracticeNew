@@ -44,7 +44,6 @@ class ByteProgressTracker internal constructor(
         onProgress(ProgressPhase.Bytes(counting.startReading(), writtenBytes = 0, fileIndex = 0, fileCount = totalFileCount, currentFile = null))
     }
 
-    /** 다음 파일 처리를 시작한다. */
     fun startFile() {
         fileIndex++
         counting.onFileStarted()

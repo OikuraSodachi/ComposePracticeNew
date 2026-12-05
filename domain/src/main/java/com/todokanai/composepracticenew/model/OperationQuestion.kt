@@ -7,7 +7,6 @@ sealed interface OperationQuestion {
     /** 질문 식별자. 답할 때 어느 질문인지 가리킨다. */
     val id: Long
 
-    /** 질문한 작업의 종류. */
     val operationType: FileOperationType
 }
 

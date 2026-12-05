@@ -41,7 +41,6 @@ class ConnectFailureNotice(private val reportUseCase: ConnectFailureReportUseCas
         reportUseCase.report(alert)
     }
 
-    /** 사용자가 연결 실패 다이얼로그를 닫았다. */
     fun dismissDialog() {
         _dialog.value = null
     }

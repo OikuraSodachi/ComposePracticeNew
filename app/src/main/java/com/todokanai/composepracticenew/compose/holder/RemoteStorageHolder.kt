@@ -61,7 +61,6 @@ fun RemoteStorageHolder(
     }
 }
 
-/** RemoteStorageHolder 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun RemoteStorageHolderPreview() {

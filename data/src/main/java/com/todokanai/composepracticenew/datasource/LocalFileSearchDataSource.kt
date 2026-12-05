@@ -128,12 +128,10 @@ class LocalFileSearchDataSource @Inject constructor(
         /** 마지막으로 보낸(또는 시작한) 시각. */
         private var lastReportNanos = nanoTime()
 
-        /** 찾은 항목 [entry]를 모은다. */
         fun found(entry: FileEntry) {
             found += entry
         }
 
-        /** 읽지 못한 항목 [item]을 모은다. */
         fun unreadable(item: FailedItem) {
             unreadable += item
         }

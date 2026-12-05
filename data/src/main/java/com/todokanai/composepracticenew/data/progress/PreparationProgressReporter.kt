@@ -17,7 +17,6 @@ class PreparationProgressReporter internal constructor(
     /** 진행 상태 콜백으로 보고기를 만든다. */
     internal constructor(onProgress: (ProgressPhase) -> Unit) : this(IndeterminateProgressReporter(onProgress))
 
-    /** 지금까지 찾은 항목 수. */
     private var foundEntries = 0
 
     /** 항목 하나를 찾았음을 알리고, 보고할 때가 됐으면 보고한다. */

@@ -6,7 +6,6 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface NoticeMessage {
 
-    /** 작업을 마쳤다. */
     data class Completed(val kind: OperationKind) : NoticeMessage
 
     /** 사용자가 작업을 취소했다. 이미 처리한 항목이 어떻게 남는지는 작업 종류로 정한다. */
@@ -86,31 +85,24 @@ val NoticeMessage.kind: OperationNoticeKind
 
 /** 사용자가 정한 이름을 쓰는 작업. 이름 거부 메시지의 머리말을 정한다. */
 enum class NamingOperation {
-    /** 이름 변경. */
     RENAME,
 
-    /** 새 폴더 만들기. */
     MAKE_FOLDER,
 
-    /** 압축 파일 만들기. */
     COMPRESS,
 }
 
 /** 원본을 다른 폴더에 두는 작업. 목적지 거부 메시지의 머리말을 정한다. */
 enum class RelocateOperation {
-    /** 복사. */
     COPY,
 
-    /** 이동. */
     MOVE,
 }
 
 /** 파일을 다른 앱으로 열지 못한 이유. */
 enum class OpenFailure {
-    /** 파일 형식을 알 수 없다. */
     UNKNOWN_TYPE,
 
-    /** 이 형식을 여는 앱이 없다. */
     NO_HANDLER,
 
     /** 이 형식을 여는 앱이 이 앱이 여는 것을 허용하지 않았다. */

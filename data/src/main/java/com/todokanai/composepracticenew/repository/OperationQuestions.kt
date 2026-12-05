@@ -88,7 +88,6 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
 
     /** 답을 기다리는 질문 하나. */
     private class Entry<A>(val question: OperationQuestion) {
-        /** 질문에 온 답. */
         val reply = CompletableDeferred<A>()
     }
 }

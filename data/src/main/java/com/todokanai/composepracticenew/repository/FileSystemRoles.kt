@@ -10,7 +10,6 @@ import com.todokanai.composepracticenew.model.IoResult
  */
 interface PathHandlingFileSystem {
     /**
-     * 이 파일 시스템이 path를 처리하는지 판별한다.
      * @return 처리 가능하면 true
      */
     fun handles(path: String): Boolean
@@ -42,7 +41,6 @@ interface PathRuleFileSystem : PathHandlingFileSystem {
     fun getParent(path: String): String?
 
     /**
-     * path의 표시 이름을 반환한다.
      * @return 경로 표시줄에 보여 줄 이름
      */
     fun displayName(path: String): String

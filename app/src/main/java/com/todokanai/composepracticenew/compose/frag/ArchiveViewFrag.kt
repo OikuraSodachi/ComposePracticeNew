@@ -98,7 +98,6 @@ fun ArchiveViewFrag(
     val selectedRows: () -> List<ArchiveEntryRow> = { selectedRowsOf(uiState.selection) }
     /** 지금 폴더의 행들 — 모두 선택의 대상. 다 읽지 않았으면 빈 목록. */
     val rows = (uiState.content as? ArchiveViewContent.Loaded)?.rows.orEmpty()
-    /** 다중 선택 중인지 여부. */
     val isMultiSelect = uiState.selection is ArchiveViewSelection.MultiSelect
 
     Column(modifier = modifier.fillMaxSize()) {

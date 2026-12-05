@@ -30,7 +30,6 @@ class LocalFileSystem @Inject constructor(
     override suspend fun resolveNavigationPath(path: String): String? =
         if (localFiles.canRead(path)) path else null
 
-    /** [path]가 저장소 볼륨 루트이면 true. */
     private fun isVolumeRoot(path: String): Boolean = volumes.storageList.value.any { it.path == path }
 
     private companion object {

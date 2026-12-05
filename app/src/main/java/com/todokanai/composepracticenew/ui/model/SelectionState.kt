@@ -19,7 +19,6 @@ sealed interface SelectionState<out Op : SameStorageOperation, out T : TransferM
         override val selected: List<FileHolderItem> get() = emptyList()
     }
 
-    /** 다중 선택 상태. */
     data class MultiSelect(override val selected: List<FileHolderItem>) : SelectionState<Nothing, Nothing>
 
     /**

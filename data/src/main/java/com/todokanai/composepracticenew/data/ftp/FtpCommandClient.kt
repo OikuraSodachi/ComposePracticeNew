@@ -41,7 +41,6 @@ internal interface FtpCommandClient {
      */
     fun getSystemType(): String
 
-    /** 제어 채널의 문자 인코딩을 돌려준다. */
     fun getControlEncoding(): String
 
     /** 마지막 응답의 코드를 돌려준다. */

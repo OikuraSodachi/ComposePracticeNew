@@ -10,7 +10,6 @@ import com.todokanai.composepracticenew.model.valueOr
  * @param identity 상위 목록의 항목이 알려준 그 디렉터리의 식별값. 모르거나 시작 디렉터리면 null
  */
 private class DirectoryVisit(val listed: IdentifiedListing, val identity: String?) {
-    /** 아직 수집하지 않은 항목. */
     val remaining: Iterator<ListedItem> = listed.items.iterator()
 }
 

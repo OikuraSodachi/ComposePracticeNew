@@ -67,7 +67,6 @@ sealed interface SelectionSummary {
 
 /** 단일 항목의 종류·수정 시각 표시 상태. 읽지 못한 항목이 목록 조회 때의 값으로 보이지 않도록 [Failed]로 구분한다. */
 sealed interface AttributesInfo {
-    /** 읽는 중. */
     data object Loading : AttributesInfo
 
     /**
@@ -104,7 +103,6 @@ sealed interface AttributesInfo {
 
 /** 정보 다이얼로그에 표시할 항목 종류. 표시 문구는 View가 문자열 리소스로 매핑한다. */
 sealed interface ItemKind {
-    /** 폴더. */
     data object Folder : ItemKind
 
     /**
@@ -122,7 +120,6 @@ sealed interface ItemKind {
 
 /** 크기(하위 항목 포함) 표시 상태. 일부를 읽지 못했거나 크기를 모르는 합계가 정확한 합계로 보이지 않도록 [AtLeast]·[AtLeastUnrecorded]로 구분한다. */
 sealed interface SizeInfo {
-    /** 계산 중. */
     data object Loading : SizeInfo
 
     /**
@@ -171,7 +168,6 @@ sealed interface SizeInfo {
 
 /** 폴더 바로 아래 항목 수 표시 상태. 읽지 못한 폴더가 0개로 보이지 않도록 [Failed]로 구분한다. */
 sealed interface ChildCountInfo {
-    /** 계산 중. */
     data object Loading : ChildCountInfo
 
     /** 바로 아래 항목 수. */

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.Flow
 
 /** 원격 스토리지 접속 정보의 조회·추가·수정·삭제를 담당하는 UseCase. */
 class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
-    /** 저장된 원격 스토리지 접속 정보 목록을 스트림으로 반환한다. */
     fun getAll(): Flow<List<RemoteStorageItem>> = repo.getAll()
 
     /**
@@ -31,7 +30,6 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
         repo.insert(input.item)
     }
 
-    /** 원격 스토리지 접속 정보를 삭제한다. */
     suspend fun delete(item: RemoteStorageItem) {
         repo.delete(item)
     }

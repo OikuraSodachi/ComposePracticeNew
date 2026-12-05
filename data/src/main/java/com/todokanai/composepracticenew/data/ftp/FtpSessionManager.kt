@@ -277,7 +277,6 @@ internal class FtpSessionManager(
         }
     }
 
-    /** 작업 세션을 열지 못한 실패를 결과로 만든다. */
     private fun openFailure(reason: FailureReason): IoResult<Nothing> = IoResult.ConnectionLost(reason)
 
     /**
@@ -336,7 +335,6 @@ internal class FtpSessionManager(
      */
     private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioTimeoutMillis, onLost)
 
-    /** 저장된 서버의 접속 정보를 FTP 세션의 접속 정보로 바꾼다. */
     private fun endpointOf(server: RemoteStorageItem): FtpEndpoint = when (val settings = server.settings) {
         is RemoteProtocolSettings.Ftp -> FtpEndpoint(server.address, server.port, server.userId, server.password, settings.encoding)
     }

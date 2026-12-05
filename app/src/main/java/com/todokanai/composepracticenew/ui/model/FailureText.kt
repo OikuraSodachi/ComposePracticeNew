@@ -53,7 +53,6 @@ private fun instantFailureTextOf(failure: IoResult.Failure, kind: OperationKind.
     }
 }
 
-/** 순간 작업 실패 문구의 머리말을 정한다. */
 @StringRes
 private fun instantPrefixRes(operation: InstantOperation): Int = when (operation) {
     InstantOperation.RENAME -> R.string.notice_failure_prefix_rename
@@ -69,7 +68,6 @@ private fun instantStepOf(operation: InstantOperation): RemoteStep = when (opera
     InstantOperation.MAKE_FOLDER -> RemoteStep.MAKE_FOLDER
 }
 
-/** 실패 원인의 표시 문구를 만든다. */
 private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.ProtectionRefused -> UiText.Resource(R.string.error_protection_refused)
     is FailureReason.IoFailed -> UiText.Raw(reason.detail)
@@ -136,7 +134,6 @@ private fun fileSystemRefusedTextOf(reason: FailureReason.FileSystemRefused): Ui
     return reason.target?.let { UiText.Resource(R.string.failure_at, listOf(it, kind)) } ?: kind
 }
 
-/** 폴더 안을 나열하지 못한 종류의 문구를 정한다. */
 @StringRes
 private fun listingRefusalRes(kind: ListingRefusal): Int = when (kind) {
     ListingRefusal.NOT_FOLDER -> R.string.failure_listing_not_folder
@@ -187,7 +184,6 @@ internal fun failureReasonTextOf(reason: FailureReason?): UiText = reasonOrUnkno
 private fun remoteStepTextOf(step: RemoteStep, cause: UiText): UiText =
     UiText.Resource(R.string.failure_remote_step, listOf(UiText.Resource(remoteStepRes(step)), cause))
 
-/** 원격 작업 단계의 이름을 정한다. */
 @StringRes
 private fun remoteStepRes(step: RemoteStep): Int = when (step) {
     RemoteStep.OPEN_FOLDER -> R.string.remote_step_open_folder

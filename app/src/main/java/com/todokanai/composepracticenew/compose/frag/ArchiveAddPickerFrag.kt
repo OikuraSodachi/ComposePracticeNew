@@ -60,7 +60,7 @@ fun ArchiveAddPickerFrag(
     val selectMode by remember(selection) { derivedStateOf { selection.value.pickerMode() } }
     /** 부를 때의 선택 목록을 읽는 함수. selection State를 읽어, 목록 행과 모두 선택 바의 derivedStateOf가 선택 변경을 추적한다. */
     val selectedList: () -> List<FileHolderItem> = { selection.value.selected }
-    /** 목록 스크롤 상태. 폴더마다 맨 위부터 새로 시작한다. */
+    /** 폴더마다 맨 위부터 새로 시작한다. */
     val listState = rememberListingScrollState(listing)
 
     Column(modifier = modifier.fillMaxSize()) {

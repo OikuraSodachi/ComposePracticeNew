@@ -248,7 +248,6 @@ abstract class RepositoryModule {
         fun provideRemoteScreenNameRuleFileSystems(fileSystems: Set<@JvmSuppressWildcards NameRuleFileSystem>): Set<NameRuleFileSystem> =
             fileSystems
 
-        /** 로컬 화면의 탐색. */
         @Provides @Singleton
         fun provideLocalFileNavigatorRepository(
             listingProducer: FileListFlowProducer,
@@ -283,7 +282,6 @@ abstract class RepositoryModule {
             notices = notices
         )
 
-        /** 원격 화면의 탐색. */
         @Provides @Singleton @RemoteNavigator
         fun provideRemoteFileNavigatorRepository(
             listingProducer: FileListFlowProducer,
@@ -297,22 +295,18 @@ abstract class RepositoryModule {
         @Provides @Singleton
         fun provideRemoteRootNavigator(@RemoteNavigator nav: FileNavigatorRepository): RemoteRootNavigator = FtpRootNavigator(nav)
 
-        /** 로컬 화면의 경로 규칙. */
         @Provides @Singleton
         fun provideLocalStoragePathRules(@LocalScreenFileSystems fileSystems: Set<@JvmSuppressWildcards PathRuleFileSystem>): StoragePathRules =
             FileSystemPathRules(fileSystems)
 
-        /** 원격 화면의 경로 규칙. */
         @Provides @Singleton @RemoteNavigator
         fun provideRemoteStoragePathRules(@RemoteScreenFileSystems fileSystems: Set<@JvmSuppressWildcards PathRuleFileSystem>): StoragePathRules =
             FileSystemPathRules(fileSystems)
 
-        /** 로컬 화면의 이름 제약. */
         @Provides @Singleton
         fun provideLocalStorageNameRules(@LocalScreenFileSystems fileSystems: Set<@JvmSuppressWildcards NameRuleFileSystem>): StorageNameRules =
             FileSystemNameRules(fileSystems)
 
-        /** 원격 화면의 이름 제약. */
         @Provides @Singleton @RemoteNavigator
         fun provideRemoteStorageNameRules(@RemoteScreenFileSystems fileSystems: Set<@JvmSuppressWildcards NameRuleFileSystem>): StorageNameRules =
             FileSystemNameRules(fileSystems)

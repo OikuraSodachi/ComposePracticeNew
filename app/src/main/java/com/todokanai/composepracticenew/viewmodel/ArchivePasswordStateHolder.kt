@@ -47,7 +47,6 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
         }
     }
 
-    /** 화면 닫기 요청을 처리했다고 알린다. */
     fun onCloseHandled() = pendingClose.consume(Unit)
 
     /** [id] 질문에 [password]로 답한다. 이미 끝난 질문이면 아무것도 하지 않는다. */

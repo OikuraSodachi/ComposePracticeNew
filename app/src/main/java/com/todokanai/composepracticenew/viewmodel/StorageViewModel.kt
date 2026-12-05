@@ -66,7 +66,6 @@ class StorageViewModel @Inject constructor(
     /** 보여야 할 연결 실패 다이얼로그. 없으면 null. */
     val connectFailureDialog: StateFlow<ConnectFailureDialog?> = connectFailureNotice.dialog
 
-    /** 연결 실패 다이얼로그를 닫는다. */
     fun dismissConnectFailureDialog() = connectFailureNotice.dismissDialog()
 
     /** [exitRequest]의 원본. 화면이 처리했다고 알릴 때까지 보관한다 — 연결 중 회전하거나 백그라운드로 가도 넘어가라는 요청을 잃지 않도록(#534). */

@@ -185,7 +185,6 @@ class ConflictCheckUseCase(
             ?: ListingMatchKeys(listing, listing.items.associate { it.name to nameMatching.matchKeyOf(it.name, listing.request.path) })
                 .also { lastListingKeys = it }
 
-    /** 항목들의 이름 목록을 만든다. */
     private fun namesOf(items: List<FileHolderItem>): List<String> = items.map { it.name }
 
     /**

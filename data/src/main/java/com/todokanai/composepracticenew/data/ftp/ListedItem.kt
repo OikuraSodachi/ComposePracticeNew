@@ -14,7 +14,6 @@ internal sealed interface ListedItem {
     /** 이 항목이 실패하면 지울 수 없게 되는 디렉터리를 가리는 데 쓰는 경로. 이 경로를 하위로 품은 디렉터리는 비울 수 없다. */
     val occupiedPath: String
 
-    /** 디렉터리 항목이면 true. */
     val isDirectoryEntry: Boolean get() = this is Entry && entry.isDirectory
 
     /** 진행 표시에 쓸 이름. 해석하지 못한 줄은 이름을 몰라 받은 줄([Unreadable.shownLine])을 쓴다. */

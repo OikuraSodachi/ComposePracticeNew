@@ -9,9 +9,7 @@ object NavDestinations {
     const val STORAGE = "storage"
     /** 로컬·원격 파일 목록을 묶는 그래프. 전송 조정 ViewModel이 이 그래프에 스코프된다. */
     const val FILE_BROWSER_GRAPH = "fileBrowserGraph"
-    /** 로컬 파일 목록 화면. */
     const val FILE_LIST = "fileList"
-    /** 원격 파일 목록 화면. */
     const val REMOTE_FILE_LIST = "remoteFileList"
     /** 압축 파일 내용 보기 화면. 압축 파일 경로를 인자로 받는다. */
     const val ARCHIVE_VIEW = "archiveView/{${ArchiveViewViewModel.ARG_ARCHIVE_PATH}}"
