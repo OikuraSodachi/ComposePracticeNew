@@ -20,7 +20,7 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** app 레이어 인프라 인터페이스(서비스 제어·작업 보호·메시지·작업 알림·남은 진행 알림 정리·앱 종료·파일 열기·구현 오류 기록)를 Android 구현체에 바인딩한다. */
+/** app 레이어 인프라 인터페이스를 Android 구현체에 바인딩한다. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppBindingModule {

@@ -214,7 +214,7 @@ private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolea
     canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
 
 /**
- * 고른 행들을 지울 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
+ * 고른 행들을 지울 수 있는지 판정한다.
  * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
  * @return 하나 이상 골랐으면 true
  */

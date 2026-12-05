@@ -41,7 +41,7 @@ class FtpCommandExecutor internal constructor(
     }
 
     /**
-     * [ftpPath]에 원격 디렉터리가 있게 한다. 폴더 업로드가 쓴다.
+     * [ftpPath]에 원격 디렉터리가 있게 한다.
      * 이미 있는 폴더에도 권한 없음과 같은 거부 응답이 와 응답으로는 구분할 수 없으므로, 거부되면 그 폴더로 CWD해 있는지 확인한다.
      * 확인이 성공하면 세션은 그 폴더 안에 남는다.
      * @param ftpPath 있어야 할 디렉터리의 FTP 경로

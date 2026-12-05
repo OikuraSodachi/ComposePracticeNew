@@ -41,7 +41,6 @@ fun MarqueeText(
     color: Color = Color.Unspecified
 ) {
     // 키 없음 — 텍스트 전체 폭은 매 레이아웃마다 onTextLayout이 갱신하고, 그리기 단계에서만 읽어 넘침이 바뀌어도 다시 그리기만 한다
-    // mutableIntStateOf는 이 프로젝트의 compose runtime에 없어 mutableStateOf를 쓴다
     var contentWidth by remember { mutableStateOf(0) }
     Text(
         text = text,

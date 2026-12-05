@@ -40,7 +40,7 @@ sealed interface ProgressPhase {
     }
 
     /**
-     * 바이트로 세는 진행(복사·이동·압축·압축 해제·전송).
+     * 바이트로 세는 진행.
      * @param amount 작업 전체에 대한 바이트 진행. 크기를 모르는 파일이 섞였으면 퍼센트 없이 크기를 아는 부분의 진행이다
      * @param fileIndex 지금 처리하는 파일의 1-based 순번. 시작 전이면 0, 끝났으면 [fileCount]
      * @param currentFile 지금 처리하는 파일. 시작·완료 보고처럼 처리 중인 파일이 없으면 null

@@ -31,23 +31,17 @@ class ZipArchiveEdit @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
 ) {
 
-    /**
-     * [target] 항목의 이름을 [newName]으로 바꾼다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveEditRepository.rename]과 같다.
-     * @param overwrite 같은 이름의 항목이 있을 때 덮어쓰거나 합치는지
-     */
     suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
         edit(target.archivePath, target.listing, onProgress) { entries, archiveName ->
             zipRenamePlanOf(entries, target.folderNames, target.key, newName, overwrite, archiveName)
         }
 
-    /** [selection]으로 고른 항목을 지운다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveEditRepository.delete]와 같다. */
     suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
         edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
             zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys, archiveName)
         }
 
     /**
-     * [selection]으로 고른 항목을 [destination] 폴더로 옮긴다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveEditRepository.move]와 같다.
      * @param destination 옮겨 갈 폴더의 이름들(루트부터)
      * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
      */

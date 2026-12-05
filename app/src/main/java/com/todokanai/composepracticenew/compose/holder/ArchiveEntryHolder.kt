@@ -15,7 +15,6 @@ import com.todokanai.composepracticenew.ui.model.FileType
  * 링크·위험한 경로·암호화된 파일은 이름 아래에 그 표시를 함께 보인다.
  * 압축 파일 안의 항목은 저장소 경로가 없어 파일 목록 행([FileHolder])의 모델(경로로 썸네일을 불러오는 FileHolderItem)을 쓰지 않는다.
  * @param clickEnabled 행을 누를 수 있으면 true — 기본 모드에서는 폴더 행만, 다중 선택 중에는 모든 행을 누를 수 있다
- * @param typeIcons 항목 종류별 placeholder 아이콘 — 목록 전체가 공유하는 같은 인스턴스여야 행 리컴포지션이 생략된다
  */
 @Composable
 fun ArchiveEntryHolder(

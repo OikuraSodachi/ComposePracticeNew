@@ -46,7 +46,6 @@ class FtpDownloader internal constructor(
      * 일부 항목이 실패해도 끝까지 진행한 뒤 실패를 모아 알리며, 연결이 끊기면 남은 항목을 시도하지 않는다.
      * 받다 실패한 로컬 파일은 남겨 두고, 취소된 경우에만 지운다.
      * 로컬 파일·폴더 자리는 세션 잠금 밖에서 "없을 때만 만들기"로 먼저 확보하고, 이미 있으면 [resolveConflict]에 묻는다 — 답을 기다리는 동안 세션을 붙잡지 않도록.
-     * @param resolveConflict 같은 이름의 로컬 항목을 만났을 때 처리 방법을 묻는 통로
      */
     suspend fun download(
         sources: List<DownloadSource>,

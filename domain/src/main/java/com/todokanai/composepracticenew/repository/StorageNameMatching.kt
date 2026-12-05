@@ -8,7 +8,6 @@ package com.todokanai.composepracticenew.repository
 fun interface StorageNameMatching {
     /**
      * [location]의 저장소에서 [name]이 다른 이름과 같은 항목으로 다뤄질 수 있는지 비교할 값을 구한다.
-     * 저장소의 규칙을 알 수 없으면 같은 항목이 될 수 있는 이름을 모두 같은 값으로 묶는다 — 다른 이름으로 잘못 보면 확인 없이 덮어쓰기 때문이다.
      * @param location 이름이 놓인 폴더의 경로
      * @return 비교 값. 두 이름의 값이 같으면 저장소가 같은 항목으로 다룰 수 있다
      */

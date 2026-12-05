@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 
 /**
- * 원격 연결 상태에서 연결 유지 서비스의 시작 요청과 멈출 때를 파생하는 규칙. MyApplication(시작)과 [FtpForegroundService](멈춤)가 이 규칙만 따른다.
+ * 원격 연결 상태에서 연결 유지 서비스의 시작 요청과 멈출 때를 파생하는 규칙.
  * 보호를 줄 수 없게 되면 연결도 끝낸다([endProtection]).
  */
 class ConnectionServicePolicy @Inject constructor(

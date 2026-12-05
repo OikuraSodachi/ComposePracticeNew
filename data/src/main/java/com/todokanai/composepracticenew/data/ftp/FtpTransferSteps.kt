@@ -5,8 +5,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import java.io.InputStream
 import java.io.OutputStream
 
-// 다운로드([FtpDownloader])와 업로드([FtpUploader])가 함께 쓰는 전송 단계.
-
 /** 전송 스트림을 복사할 때 쓰는 버퍼 크기(바이트). */
 internal const val TRANSFER_BUFFER_SIZE = 128 * 1024
 

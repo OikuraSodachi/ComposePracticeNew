@@ -22,10 +22,8 @@ import javax.inject.Inject
 class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRepository {
 
     /**
-     * [paths] 중 폴더마다 그 아래 모든 폴더(자신 포함)의 바로 안 항목 이름을 읽는다. 폴더가 아닌 경로는 건너뛰고, 코루틴이 취소되면 멈춘다.
      * 업로드가 건너뛰는 항목(링크, 나열하지 못한 폴더)은 이름에 넣지 않는다. 경로 자신이 링크면 읽지 않는다.
      * @param paths 항목의 절대 경로 목록
-     * @return 폴더별 항목 이름(바로 안에 항목이 있는 폴더만, 위 폴더부터)
      */
     override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> = withContext(Dispatchers.IO) {
         val job = coroutineContext.job

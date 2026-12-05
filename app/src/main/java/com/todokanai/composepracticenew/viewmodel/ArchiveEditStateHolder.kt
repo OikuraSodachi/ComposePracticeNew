@@ -16,7 +16,7 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 압축 파일 내용 보기에서 압축 파일을 바꾸는 작업(지금 폴더에 로컬 항목 추가, 항목 이름 변경·삭제·이동)의 가능 판정·대상 꺼내기·실행·끝난 뒤 다시 읽기를 맡는다.
+ * 압축 파일 내용 보기에서 압축 파일을 바꾸는 작업의 가능 판정·대상 꺼내기·실행·끝난 뒤 다시 읽기를 맡는다.
  * ViewModel이 구성으로 보유하고 화면이 멤버를 직접 쓴다. 넣거나 고칠 수 없는 압축 파일이면 대상을 꺼내지 않는다 — 바꿀 수 없는데 선택만 비우지 않도록.
  * @param localNavigator 작업이 끝난 뒤 로컬 목록(바뀐 압축 파일 크기)을 다시 조회하는 탐색 UseCase
  * @param loadedContents 다 읽은 목록을 돌려주는 함수. 다 읽지 않았으면 null
@@ -95,7 +95,7 @@ class ArchiveEditStateHolder(
     fun submitDelete(): ArchiveEntrySelection? = submitSelection()
 
     /**
-     * [selection]으로 고른 항목을 지운다. 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
+     * [selection]으로 고른 항목을 지운다.
      * @param selection 선택에서 꺼낸 삭제 대상
      */
     fun delete(selection: ArchiveEntrySelection) = archiveEditUseCase.delete(selection, ::refreshAfterWrite)

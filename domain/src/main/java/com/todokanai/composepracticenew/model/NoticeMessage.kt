@@ -19,7 +19,7 @@ sealed interface NoticeMessage {
 
     /**
      * 작업의 질문 하나에 정해진 시간 동안 답이 없어 작업을 멈췄다. 이미 처리한 항목은 그대로 둔다.
-     * @param name 질문이 가리킨 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일)
+     * @param name 질문이 가리킨 이름
      * @param waitHours 답을 기다린 시간(시간 단위)
      */
     data class UnansweredQuestion(val operationType: FileOperationType, val kind: QuestionKind, val name: String, val waitHours: Long) : NoticeMessage

@@ -30,9 +30,9 @@ class OperationQuestionViewModel @Inject constructor(
             initialValue = operationQuestionUseCase.current.value?.let(OperationQuestion::from)
         )
 
-    /** 충돌 질문 [question]에 [answer]로 답한다. 이미 답했거나 거둔 질문이면 아무것도 하지 않는다. */
+    /** 충돌 질문 [question]에 [answer]로 답한다. */
     fun answerConflict(question: ConflictQuestion, answer: ConflictAnswer) = operationQuestionUseCase.answerConflict(question.id, answer.toDomain())
 
-    /** 비밀번호 질문 [question]에 [answer]로 답한다. 이미 답했거나 거둔 질문이면 아무것도 하지 않는다. */
+    /** 비밀번호 질문 [question]에 [answer]로 답한다. */
     fun answerPassword(question: PasswordQuestion, answer: PasswordAnswer) = operationQuestionUseCase.answerPassword(question.id, answer.toDomain())
 }

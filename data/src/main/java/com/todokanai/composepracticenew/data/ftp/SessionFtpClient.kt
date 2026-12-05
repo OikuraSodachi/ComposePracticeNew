@@ -57,22 +57,18 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
     /**
      * 인자 없는 LIST를 보내 현재 디렉터리 목록의 데이터 스트림을 연다. 인자를 붙이지 않는 이유는 [FtpListingReader]의 LIST 조회에 있다.
      * @return 서버가 전송을 시작(1xx)하면 데이터 스트림, 데이터 연결을 열기 전에 거부하면 null(거부 응답은 [getReplyCode]에 남는다)
-     * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
     override fun openListStream(): InputStream? = openStream(FTPCmd.LIST, argument = null)
 
     /**
      * MLSD를 보내 [pathname] 목록의 데이터 스트림을 연다.
      * @return 서버가 전송을 시작(1xx)하면 데이터 스트림, 데이터 연결을 열기 전에 거부하면 null(거부 응답은 [getReplyCode]에 남는다)
-     * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
     override fun openMlsdStream(pathname: String): InputStream? = openStream(FTPCmd.MLSD, pathname)
 
     /**
      * [command]를 보내 데이터 연결을 열고 그 입력 스트림을 돌려준다. 스트림을 닫으면 데이터 소켓도 닫힌다.
      * @param argument 명령 인자. 없으면 null
-     * @return 데이터 스트림, 서버가 거부하면 null
-     * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
     private fun openStream(command: FTPCmd, argument: String?): InputStream? {
         val socket = _openDataConnection_(command, argument) ?: return null

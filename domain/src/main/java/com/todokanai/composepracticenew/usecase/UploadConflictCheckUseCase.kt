@@ -39,7 +39,6 @@ class UploadConflictCheckUseCase(
      * 함께 올리는 이름 중 목적지에서 같은 항목이 될 수 있는 묶음을 찾는다. 처음 선택한 항목끼리를 먼저, 폴더 안쪽을 그다음에 둔다.
      * @param names 처음 선택한 항목의 이름
      * @param paths 처음 선택한 항목의 원본 경로
-     * @param matchKeyOf 이름의 비교 값을 구하는 함수(목적지 저장소의 규칙)
      * @return 겹칠 수 있는 이름 묶음
      */
     private suspend fun collisionsAmong(names: List<String>, paths: List<String>, matchKeyOf: (String) -> String): List<NameCollision> {

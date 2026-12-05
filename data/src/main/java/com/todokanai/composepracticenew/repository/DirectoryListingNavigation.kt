@@ -48,7 +48,6 @@ internal class DirectoryListingNavigation(
     /** 현재 목록 조회 요청. 경로가 없으면 null이다. */
     val listingRequest: StateFlow<ListingRequest?> = _listingRequest.asStateFlow()
 
-    /** [listingRequest]의 목록 조회 상태. */
     val directoryListing: StateFlow<DirectoryListing> =
         listingProducer.produce(
             requests = listingRequest,
@@ -69,7 +68,6 @@ internal class DirectoryListingNavigation(
         _listingRequest.value = path?.let { newRequest(it) }
     }
 
-    /** 현재 경로의 목록을 새 요청으로 다시 조회한다. 경로가 없으면 아무것도 하지 않는다. */
     fun refresh() {
         _listingRequest.update { current -> current?.let { newRequest(it.path) } }
     }

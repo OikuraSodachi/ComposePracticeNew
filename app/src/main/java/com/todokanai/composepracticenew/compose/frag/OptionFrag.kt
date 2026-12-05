@@ -39,13 +39,13 @@ import com.todokanai.composepracticenew.ui.model.DirectoryItem
 private val TopBarHeight = 48.dp
 
 /**
- * 파일 목록 위의 옵션 영역. 상단 버튼 바, 경로 표시줄, 새 폴더·정렬 다이얼로그를 조합한다. 로컬·원격 화면이 공통으로 사용한다.
+ * 파일 목록 위의 옵션 영역. 상단 버튼 바, 경로 표시줄, 새 폴더·정렬 다이얼로그를 조합한다.
  * @param dirTree 경로 표시줄에 보여줄 현재 경로의 디렉터리 목록
  * @param newFolderTarget 새 폴더를 만들 현재 폴더. null이면 만들 곳이 없어 새 폴더 메뉴를 두지 않는다
  * @param onNewFolder 다이얼로그를 연 때의 대상 폴더와 입력한 이름으로 새 폴더를 만드는 콜백
  * @param suggestFolderName 새 폴더 다이얼로그에 미리 채울 이름을 만드는 함수
  * @param validateFolderName 대상 폴더와 새 폴더 이름을 검증해 위반한 규칙 집합을 반환하는 함수
- * @param onSearchClick 검색 버튼 클릭 콜백. null이면 검색 버튼을 두지 않는다(원격 화면, 다중 선택 중)
+ * @param onSearchClick 검색 버튼 클릭 콜백. null이면 검색 버튼을 두지 않는다
  * @param selectionBar 상단 버튼 바 자리에 대신 그릴 선택 바(다중 선택 중). null이면 상단 버튼 바를 그린다
  */
 @Composable

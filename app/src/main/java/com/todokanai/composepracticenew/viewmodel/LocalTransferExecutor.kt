@@ -6,7 +6,7 @@ import com.todokanai.composepracticenew.usecase.ArchiveCopyUseCase
 import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 
 /**
- * 로컬 화면이 받는 전송(다운로드·압축 파일 항목 복사)을 로컬 목적지에 실행한다. 전송 종류마다 맡을 UseCase를 exhaustive `when`으로 고른다.
+ * 로컬 화면이 받는 전송을 로컬 목적지에 실행한다. 전송 종류마다 맡을 UseCase를 exhaustive `when`으로 고른다.
  * 파일 전송 조율 ViewModel이 구성(composition)으로 보유한다 — 조율 ViewModel은 언제 실행할지(선택 상태)만 정하고, 무엇으로 실행할지는 여기서 정한다.
  * @param refreshLocal 작업이 끝난 뒤 로컬 목록을 새로 조회하는 함수
  */

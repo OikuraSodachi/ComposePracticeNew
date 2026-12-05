@@ -17,7 +17,7 @@ import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
 import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 
 /**
- * 원격 파일 작업(다운로드·업로드·이름변경·삭제·새폴더)을 조율하는 단일 진입점 UseCase.
+ * 원격 파일 작업을 조율하는 단일 진입점 UseCase.
  * 이름 변경·새 폴더처럼 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
  * 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금 연결된 세션([RemoteSession])에 묶는다.
  * 요청할 때 연결돼 있지 않으면 저장소를 부르지 않고 [FailureReason.NotConnected] 실패로 끝낸다.
@@ -44,7 +44,6 @@ class RemoteFileOperationUseCase(
      * 같은 이름의 로컬 항목은 받는 중에 그 항목을 쓰려 할 때 사용자에게 묻는다.
      * @param items 다운로드할 원격 파일 또는 디렉터리 항목
      * @param localDestPath 로컬 저장 대상 디렉터리의 절대 경로
-     * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      */
     fun download(items: List<FileHolderItem>, localDestPath: String, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
@@ -58,7 +57,6 @@ class RemoteFileOperationUseCase(
      * (취소·진행률이 모두 이 묶음 전체에 걸리도록, #356).
      * @param items 업로드할 로컬 파일 또는 디렉터리 항목
      * @param remoteDestPath 업로드 대상 원격 디렉터리 경로
-     * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      */
     fun upload(items: List<FileHolderItem>, remoteDestPath: String, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
@@ -68,9 +66,8 @@ class RemoteFileOperationUseCase(
     }
 
     /**
-     * [path]의 원격 파일 이름을 [newName]으로 변경한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
+     * [path]의 원격 파일 이름을 [newName]으로 변경한다.
      * @param newName 변경할 새 파일 이름 (전체 경로가 아닌 이름만)
-     * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      */
     fun renameRemote(path: String, newName: String, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(newName, path), newName, NamingOperation.RENAME)) return
@@ -90,17 +87,13 @@ class RemoteFileOperationUseCase(
      * [targets]의 원격 파일·디렉터리를 하나의 작업으로 삭제한다.
      * 일부 항목이 실패해도 나머지를 끝까지 삭제한 뒤 실패한 항목을 모아 알린다. 연결이 끊기면 즉시 중단한다.
      * 폴더는 하위 항목 수에 비례해 오래 걸릴 수 있으므로 진행 표시·보호·취소가 있는 삭제 작업으로 실행한다(#334). 취소하면 이미 지운 항목은 그대로 둔다.
-     * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      */
     fun deleteRemote(targets: List<FileHolderItem>, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
         orchestrator.launch(FileOperationType.REMOTE_DELETE, onRefresh) { onProgress -> onSession(session) { mutationRepo.delete(it, targets, onProgress) } }
     }
 
-    /**
-     * [parentPath] 아래에 [dirName] 디렉터리를 원격 서버에 생성한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
-     * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     */
+    /** [parentPath] 아래에 [dirName] 디렉터리를 원격 서버에 생성한다. */
     fun makeDirectoryRemote(parentPath: String, dirName: String, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(dirName, parentPath), dirName, NamingOperation.MAKE_FOLDER)) return
         val session = sessions.current()

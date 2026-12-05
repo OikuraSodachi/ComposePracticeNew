@@ -27,7 +27,7 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 원격 파일 목록 화면의 UI 상태, 네비게이션, 원격 파일 조작(이름변경·삭제·새폴더)을 관리하는 ViewModel.
+ * 원격 파일 목록 화면의 UI 상태, 네비게이션, 원격 파일 조작을 관리하는 ViewModel.
  * 이 화면은 연결된 원격 세션이 있을 때만 존재하며, 연결하지 않는다.
  * 다운로드·업로드 실행은 FileTransferCoordinatorViewModel이 맡는다.
  * @param folderNames 새 폴더 다이얼로그의 기본 이름 제공자
