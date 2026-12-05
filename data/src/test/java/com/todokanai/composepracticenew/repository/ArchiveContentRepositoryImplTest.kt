@@ -122,9 +122,7 @@ class ArchiveContentRepositoryImplTest {
 
     /**
      * java.util.zip으로 폴더 항목 없이 [entries]를 담은 ZIP을 만든다.
-     * @param name 파일 이름
      * @param entries 항목 경로와 내용
-     * @return 만든 파일
      */
     private fun javaZip(name: String, vararg entries: Pair<String, String>): File =
         File(dir, name).also { file ->

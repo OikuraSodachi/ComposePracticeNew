@@ -27,7 +27,6 @@ import org.junit.Test
  */
 class ConflictCheckVerificationTest {
 
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
     private val nav = FakeNavigator()
     private val navigator = FileNavigatorUseCase(nav, nav)

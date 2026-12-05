@@ -3,10 +3,7 @@ package com.todokanai.composepracticenew.usecase
 import com.todokanai.composepracticenew.model.PreferenceFailure
 import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
 
-/**
- * 앱 설정 저장소의 실패를 화면에 알리기 위해 제공하는 UseCase.
- * @param repo 설정 저장소의 실패를 알려주는 PreferenceFailureRepository
- */
+/** 앱 설정 저장소의 실패를 화면에 알리기 위해 제공하는 UseCase. */
 class PreferenceFailureUseCase(private val repo: PreferenceFailureRepository) {
     /**
      * 알리기를 기다리는 실패를 [show]로 하나씩, 앞 알림을 다 보여 준 뒤에 넘긴다. 부르는 조건(화면이 보이는 동안)과 알림을 잃지 않고 한 번만 알리는 규칙은 [com.todokanai.composepracticenew.repository.NoticeInbox]에 있다.

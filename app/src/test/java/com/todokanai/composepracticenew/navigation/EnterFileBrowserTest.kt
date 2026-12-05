@@ -91,7 +91,6 @@ class EnterFileBrowserTest {
         composeRule.waitForIdle()
     }
 
-    /** 지금 화면의 route. */
     private fun currentRoute(): String? = composeRule.runOnIdle { navController.currentDestination?.route }
 
     /** 지금 화면의 back stack entry id — 복원된 entry는 저장 전과 같은 id를 갖는다. */

@@ -9,7 +9,6 @@ import kotlinx.coroutines.flow.stateIn
 
 /**
  * 목록 화면의 정렬 기준을 노출하고 변경한다. 로컬·원격 목록 ViewModel이 보유하고 화면이 멤버를 직접 쓴다.
- * @param sortModeUseCase 정렬 기준을 조회·저장하는 UseCase
  * @param scope 정렬 기준 수집이 속할 CoroutineScope
  */
 class SortModeStateHolder(

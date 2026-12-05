@@ -26,24 +26,14 @@ internal sealed interface DataCommandOutcome {
      */
     data class Finished(val acknowledged: Boolean) : DataCommandOutcome
 
-    /**
-     * 데이터 연결(또는 그 끝의 로컬 스트림)이 실패해 데이터 연결을 중단으로 닫은 뒤 완료 응답을 읽었다. 이 명령만의 실패다.
-     * @param cause 데이터를 주고받다 난 실패
-     */
+    /** 데이터 연결(또는 그 끝의 로컬 스트림)이 실패해 데이터 연결을 중단으로 닫은 뒤 완료 응답을 읽었다. 이 명령만의 실패다. */
     data class DataFailed(val cause: IOException) : DataCommandOutcome
 
-    /**
-     * 데이터 소켓을 연결하지 못해 명령을 보내지 않았다([DataConnectionOpening.NotConnected]). 기다릴 완료 응답이 없으며, 이 명령만의 실패다.
-     * @param cause 데이터 소켓을 연결하지 못한 실패
-     */
+    /** 데이터 소켓을 연결하지 못해 명령을 보내지 않았다([DataConnectionOpening.NotConnected]). 기다릴 완료 응답이 없으며, 이 명령만의 실패다. */
     data class NotConnected(val cause: IOException) : DataCommandOutcome
 }
 
-/**
- * 데이터 소켓을 연결하지 못한 실패([DataCommandOutcome.NotConnected])를 원인으로 바꾼다.
- * @param cause 데이터 소켓을 연결하지 못한 실패
- * @return 데이터 연결 실패 원인
- */
+/** 데이터 소켓을 연결하지 못한 실패([DataCommandOutcome.NotConnected])를 원인으로 바꾼다. */
 internal fun dataConnectionFailure(cause: IOException): FailureReason =
     FailureReason.DataConnectionFailed(cause.message ?: cause.javaClass.simpleName)
 
@@ -53,10 +43,7 @@ internal sealed interface CancelCleanup {
     /** 서버가 정리 명령을 받아들였다. */
     data object Done : CancelCleanup
 
-    /**
-     * 서버가 정리 명령을 거부했다. 세션은 그대로다.
-     * @param reply 서버가 보낸 거부 응답 문자열
-     */
+    /** 서버가 정리 명령을 거부했다. 세션은 그대로다. */
     data class Refused(val reply: String) : CancelCleanup
 
     /** 세션이 이미 끝났거나 정리 명령의 응답을 읽지 못해 세션을 끝내, 정리 명령이 처리되지 않았다. */
@@ -82,7 +69,6 @@ internal class DataCommandRunner(private val session: FtpDataCommandSession) {
      * @param request 보낼 데이터 명령과 그 명령으로 데이터 스트림을 여는 동작. 데이터 연결을 열기 전의 거부가 이 명령의 거부인지 판정하는 데도 쓴다
      * @param onCancel 취소됐을 때 실행할 정리 작업
      * @param exchange 열린 데이터 스트림으로 데이터를 주고받는 동작. 스트림은 이 함수가 닫는다
-     * @return 명령의 결과
      * @throws IOException 명령이나 완료 응답을 읽지 못한 경우
      */
     suspend fun <S : Closeable> run(
@@ -131,11 +117,7 @@ internal class DataCommandRunner(private val session: FtpDataCommandSession) {
         return if (dataFailure != null) DataCommandOutcome.DataFailed(dataFailure) else DataCommandOutcome.Finished(acknowledged)
     }
 
-    /**
-     * 데이터 연결을 열기 전에 거부된 명령의 이름을 돌려준다. commons-net은 거부 응답을 읽은 직후 null을 돌려주므로 마지막으로 보낸 명령이 거부된 명령이다.
-     * @param client 거부 응답을 받은 FTP 클라이언트
-     * @return 거부된 명령 이름
-     */
+    /** 데이터 연결을 열기 전에 거부된 명령의 이름을 돌려준다. commons-net은 거부 응답을 읽은 직후 null을 돌려주므로 마지막으로 보낸 명령이 거부된 명령이다. */
     private fun refusedCommand(client: FtpCommandClient): String =
         checkNotNull(client.lastSentCommand) { "명령을 보내지 않았는데 데이터 연결이 거부됐다" }
 
@@ -146,7 +128,6 @@ internal class DataCommandRunner(private val session: FtpDataCommandSession) {
      * 취소된 코루틴에서 부르므로 끝까지 실행한다 — 세션 상태 잠금을 기다리다 취소로 멈추면 정리 명령도, 정리하지 못했다는 결과도 없이 끝난다(#433).
      * @param client 잠금을 확보한 FTP 클라이언트
      * @param cleanup 정리 명령을 보내고 서버가 받아들였는지(2xx)를 돌려주는 동작
-     * @return 정리 명령의 결과
      */
     suspend fun cleanUpAfterCancel(client: FtpCommandClient, cleanup: () -> Boolean): CancelCleanup = withContext(NonCancellable) {
         if (!session.isReady()) return@withContext CancelCleanup.SessionEnded

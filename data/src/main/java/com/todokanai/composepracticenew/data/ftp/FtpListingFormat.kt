@@ -45,7 +45,6 @@ internal object FtpListingFormat {
     /**
      * MLSD 항목 원본 줄의 사실 목록을 이름 → 값으로 읽는다. 사실 이름은 대소문자를 구분하지 않아(RFC 3659 §7.1) 소문자로 바꾸고, 값은 그대로 둔다.
      * 값에 `=`가 들어갈 수 있으므로(예: `type=OS.unix=slink:...`) 첫 `=`에서 나눈다. commons-net은 `unique` 등 일부 사실을 해석하지 않으므로 원본 줄에서 읽는다.
-     * @param file MLSD로 받은 항목
      * @return 사실 이름 → 값. 원본 줄이 없으면 빈 맵
      */
     fun mlsdFacts(file: FTPFile): Map<String, String> =
@@ -57,7 +56,6 @@ internal object FtpListingFormat {
      * 목록 데이터를 [parser]의 규칙으로 항목 줄 단위로 끝까지 읽는다.
      * 해석하지 못한 줄도 버리지 않도록 줄을 직접 받아 [parsedEntry]로 하나씩 해석한다(#255).
      * 스트림은 닫지 않는다 — 데이터 연결을 어떻게 닫을지(정상·중단)는 [DataCommandRunner]가 정한다.
-     * @param stream 목록 데이터 스트림
      * @param encoding 목록의 문자 인코딩(제어 채널과 같다)
      * @param parser 줄을 나누고 거를 해석기. LIST는 시스템 종류의 해석기, MLSD는 MLSx 해석기다
      * @return 해석할 항목 줄(`total` 줄처럼 해석기가 거르는 줄은 빠진다)
@@ -71,8 +69,6 @@ internal object FtpListingFormat {
     /**
      * 목록 줄 하나를 [parser]로 해석한다. commons-net 해석기가 값 때문에 예외를 던지는 줄(숫자가 아닌 size, 짧은 unix.mode)도 해석하지 못한 줄이다 —
      * 예외를 그대로 두면 줄 하나 때문에 목록 전체가 구현 오류로 실패한다.
-     * @param parser 목록 해석기
-     * @param line 목록 줄
      * @return 해석한 항목, 해석하지 못하면 null
      */
     fun parsedEntry(parser: FTPFileEntryParser, line: String): FTPFile? = try {
@@ -89,7 +85,6 @@ internal object FtpListingFormat {
      * 자신·상위 항목(LIST의 `.`·`..`, MLSD의 cdir·pdir)은 이 판별 전에 거른다.
      * `\`는 이름의 보통 문자로 받아들인다 — 로컬에 쓸 때도 구분자가 아니어서 고른 폴더 밖을 가리키지 않고(그 이름을 쓸 수 없는 저장소면 쓰기가 실패한다),
      * 거부하면 `\`가 든 정상 이름을 읽지 못한다.
-     * @param name 목록 줄에서 해석한 이름
      * @return 항목 이름으로 쓸 수 있으면 true
      */
     fun isEntryName(name: String): Boolean = name.isNotEmpty() && '/' !in name && name != "." && name != ".."
@@ -130,14 +125,11 @@ internal object FtpListingFormat {
      * LIST 목록을 해석할 해석기를 만든다. 연결할 때 [isReadable]이 확인한 것과 같은 해석기다.
      * commons-net은 [isReadable]이 알아낸 시스템 종류를 연결이 끝날 때까지 기억하므로 SYST를 다시 보내지 않는다.
      * @param client [isReadable] 확인을 통과한 FTP 클라이언트
-     * @return LIST 목록 해석기
      */
     fun listParser(client: FtpCommandClient): FTPFileEntryParser = parserFor(client.getSystemType())
 
     /**
      * [systemType]의 LIST 목록 해석기를 만든다. 이 앱은 해석기 팩토리를 바꾸지 않으므로 commons-net의 기본 팩토리를 쓴다.
-     * @param systemType SYST가 알려준 시스템 종류
-     * @return LIST 목록 해석기
      * @throws ParserInitializationException 해석기가 없는 시스템 종류인 경우
      */
     private fun parserFor(systemType: String): FTPFileEntryParser = DefaultFTPFileEntryParserFactory().createFileEntryParser(systemType)

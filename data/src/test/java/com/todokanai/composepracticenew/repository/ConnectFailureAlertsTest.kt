@@ -11,7 +11,6 @@ import org.junit.Test
 /** [ConnectFailureAlerts]가 꺼낼 화면이 없을 때 맡긴 연결 실패도 남겨 두었다가 [ConnectFailureAlertUseCase.deliver]로 넘기는지 검증하는 단위 테스트(#371). */
 class ConnectFailureAlertsTest {
 
-    /** 검증 대상 알림함. */
     private val alerts = ConnectFailureAlerts()
 
     @Test

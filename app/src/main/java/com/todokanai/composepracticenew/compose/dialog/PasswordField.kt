@@ -12,10 +12,6 @@ import androidx.compose.ui.tooling.preview.Preview
 
 /**
  * 압축 파일 비밀번호를 가려서 입력받는 한 줄 입력란. 압축(비밀번호 설정)과 압축 해제(비밀번호 질문)가 함께 쓴다.
- * @param value 입력란의 현재 값
- * @param onValueChange 입력이 바뀔 때 새 값을 전달받는 콜백
- * @param label 입력란의 이름
- * @param modifier 입력란에 적용할 Modifier
  * @param error 입력란 아래에 보여 줄 오류 문구. null이면 오류를 표시하지 않는다
  */
 @Composable

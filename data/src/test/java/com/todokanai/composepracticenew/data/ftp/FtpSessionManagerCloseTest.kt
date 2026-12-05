@@ -27,7 +27,6 @@ class FtpSessionManagerCloseTest {
 
     /** 검증 대상을 실제 클라이언트로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture()
-    /** 검증 대상. */
     private val manager = fixture.manager
     /** 탐색 세션이 쓰는 클라이언트. 명령을 보내기 직전에 테스트가 끼어들 수 있다. */
     private val client = InterceptingFtpClient().also { intercepting -> fixture.clientFactory = { intercepting } }
@@ -174,11 +173,7 @@ class FtpSessionManagerCloseTest {
         assertFalse(manager.isConnecting.value)
     }
 
-    /**
-     * LIST에 [onList]대로 응답하는 LIST 서버(MLSD 미지원)를 띄워 접속한다. 받은 LIST·CWD 인자는 [listArguments]·[cwdArguments]에 쌓는다.
-     * @param onList LIST를 받았을 때의 응답 동작
-     * @return 연결 결과
-     */
+    /** LIST에 [onList]대로 응답하는 LIST 서버(MLSD 미지원)를 띄워 접속한다. 받은 LIST·CWD 인자는 [listArguments]·[cwdArguments]에 쌓는다. */
     private fun connectToListServer(onList: (ScriptedFtpServer.Exchange) -> Unit): ConnectResult {
         server = fixture.server(
             mapOf(
@@ -198,18 +193,13 @@ class FtpSessionManagerCloseTest {
     /**
      * 탐색 세션으로 [path]의 화면 목록을 조회해 항목 이름을 돌려준다.
      * @param path ftp://server/path 형식의 디렉터리 경로
-     * @return 항목 이름 집합
      */
     private fun listedNamesOf(path: String): Set<String> {
         val listing = runBlocking { manager.withBrowsingSession { it.listing.listFiles(path) } }
         return (listing as IoResult.Success).value.mapTo(HashSet()) { (it as ListedItem.Entry).entry.name }
     }
 
-    /**
-     * 데이터 연결로 [names]를 유닉스 형식 목록으로 보내고 226으로 끝낸다.
-     * @param exchange 응답 중인 서버 쪽 연결
-     * @param names 보낼 항목 이름
-     */
+    /** 데이터 연결로 [names]를 유닉스 형식 목록으로 보내고 226으로 끝낸다. */
     private fun sendListing(exchange: ScriptedFtpServer.Exchange, vararg names: String) {
         exchange.data.accept().use { socket ->
             exchange.send("150 Here comes the directory listing")
@@ -220,7 +210,6 @@ class FtpSessionManagerCloseTest {
 
     /**
      * [names]를 유닉스 형식 목록 줄로 만든다. 모두 1바이트 파일이다.
-     * @param names 항목 이름
      * @return CRLF로 끝나는 목록 줄을 이은 문자열
      */
     private fun listingLines(vararg names: String): String =
@@ -228,7 +217,6 @@ class FtpSessionManagerCloseTest {
 
     /**
      * 서버가 받은 데이터 연결을 읽어, 클라이언트가 그 연결을 리셋으로 끝냈는지 판별한다.
-     * @param socket 서버 쪽 데이터 소켓
      * @return 리셋이면 true, 정상 닫기(파일 끝)거나 데이터가 왔으면 false
      */
     private fun isResetOnRead(socket: Socket): Boolean = try {

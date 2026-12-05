@@ -13,7 +13,6 @@ object NotificationProcessToken {
     /**
      * [token]이 이 프로세스에서 만든 intent의 값인지 판정한다.
      * @param token intent에 담긴 값. 없으면 null
-     * @return 이 프로세스의 값이면 true
      */
     fun isFromThisProcess(token: String?): Boolean = token == value
 }

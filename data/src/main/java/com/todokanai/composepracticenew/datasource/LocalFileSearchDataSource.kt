@@ -38,7 +38,6 @@ class LocalFileSearchDataSource @Inject constructor(
      * [roots] 각각의 아래를 차례로 모두 훑어 이름이 [query]와 맞는 항목을 찾는다. 루트 자신은 결과에 넣지 않는다.
      * 읽지 못한 항목(나열하지 못한 폴더, 풀지 못한 루트 링크 등)은 읽지 못한 항목으로 알리고 나머지를 계속 훑는다.
      * @param roots 훑을 루트의 절대 경로 목록
-     * @param query 검색어
      * @return 찾은 항목과 읽지 못한 항목을 [REPORT_INTERVAL_NANOS]마다 묶어 내보내는 Flow. 모두 훑으면 남은 것을 내보내고 완료된다
      */
     fun search(roots: List<String>, query: SearchQuery): Flow<LocalSearchBatch> = channelFlow {
@@ -51,13 +50,7 @@ class LocalFileSearchDataSource @Inject constructor(
         .buffer(Channel.UNLIMITED)
         .flowOn(Dispatchers.IO)
 
-    /**
-     * 루트 하나의 아래를 훑는다. 루트 자신의 링크를 풀지 못하면(끊긴 링크 등) 그 루트를 읽지 못한 항목으로 남긴다.
-     * @param root 훑을 루트
-     * @param query 검색어
-     * @param job 검색을 수행하는 코루틴의 Job
-     * @param reporter 찾은 항목과 읽지 못한 항목을 모아 보내는 보고자
-     */
+    /** 루트 하나의 아래를 훑는다. 루트 자신의 링크를 풀지 못하면(끊긴 링크 등) 그 루트를 읽지 못한 항목으로 남긴다. */
     private fun searchRoot(root: Path, query: SearchQuery, job: Job, reporter: SearchReporter) {
         val walked = localIo {
             val walkRoot = walkRootOf(root)
@@ -72,10 +65,7 @@ class LocalFileSearchDataSource @Inject constructor(
      * walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]·[postVisitDirectory]로만 알린다.
      * 테스트에서 검증할 수 있도록 internal로 둔다.
      * @param root 훑는 루트. 루트 자신은 결과에 넣지 않는다
-     * @param query 검색어
-     * @param job 검색을 수행하는 코루틴의 Job
      * @param entryOf 찾은 경로와 훑으며 받은 그 속성(받지 못했으면 null)으로 목록 항목을 만드는 함수
-     * @param reporter 찾은 항목과 읽지 못한 항목을 모아 보내는 보고자
      */
     internal class SearchVisitor(
         private val root: Path,
@@ -125,7 +115,6 @@ class LocalFileSearchDataSource @Inject constructor(
      * 테스트에서 검증할 수 있도록 internal로 둔다.
      * @param intervalNanos 묶음을 보내는 최소 간격(나노초)
      * @param nanoTime 지금 시각(나노초)을 읽는 함수
-     * @param report 묶음을 받는 함수
      */
     internal class SearchReporter(
         private val intervalNanos: Long,

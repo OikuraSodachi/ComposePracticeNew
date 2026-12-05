@@ -24,7 +24,6 @@ class ConnectionServicePolicyTest {
     /** 연결 상태를 테스트가 바꾸는 연결 저장소. `Connected("server")`로 시작한다. */
     private val connection = FakeConnectionRepository()
 
-    /** 검증 대상 규칙. */
     private val policy = ConnectionServicePolicy(
         RemoteConnectionStateUseCase(connection),
         RemoteConnectionDropUseCase(connection),

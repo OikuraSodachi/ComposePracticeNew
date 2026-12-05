@@ -46,7 +46,6 @@ fun AppNoticeHost(showNotices: suspend (suspend (AppNotice) -> Unit) -> Nothing)
 
 /**
  * 알림 [notice]를 보여 줄 시간을 정한다. 설정 실패와 작업 실패는 원인을 읽을 수 있게 길게, 작업 완료와 원격 끊김·연결 실패는 확인만 하면 되므로 짧게 보인다.
- * @param notice 보여 줄 알림
  * @return Snackbar를 보여 줄 시간
  */
 private fun snackbarDurationOf(notice: AppNotice): SnackbarDuration = when (notice) {

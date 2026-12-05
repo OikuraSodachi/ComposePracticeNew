@@ -25,7 +25,6 @@ class LocalTreeTransferTest {
 
     /** 원본과 대상을 둘 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("local-tree-transfer-test").toFile()
-    /** 옮길 원본 폴더. */
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("AAAA") }
     /** 옮겨 갈 대상 디렉터리. */
     private val target = File(dir, "dst").apply { mkdirs() }

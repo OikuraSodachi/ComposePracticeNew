@@ -55,7 +55,6 @@ class ConflictGate {
      * 사용자가 본 충돌 [conflictId]를 [resolution]대로 처리하고, 줄의 다음 요청을 보인다.
      * 그 충돌이 지금 확인을 기다리는 충돌이 아니면(이미 처리함) 아무것도 하지 않는다 — 연타한 두 번째 선택이 줄의 다음 충돌에 적용되지 않도록.
      * @param conflictId 선택한 충돌의 [PendingConflict.id]
-     * @param resolution 사용자가 고른 처리 방법
      * @return 작업을 실행했으면 true, 취소했거나 그 충돌이 확인을 기다리고 있지 않으면 false
      */
     fun resolve(conflictId: Long, resolution: ConflictResolution): Boolean {
@@ -82,7 +81,6 @@ class ConflictGate {
 
     /**
      * 확인을 기다리는 요청 하나.
-     * @param conflict 사용자에게 보일 충돌
      * @param onCancel 취소했을 때 부르는 함수
      * @param execute 건너뛸 항목 목록을 받아 작업을 실행하는 함수
      */

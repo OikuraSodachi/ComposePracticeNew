@@ -14,7 +14,6 @@ import androidx.core.content.ContextCompat
 /**
  * 앱 시작 때 없는 권한(알림, 전체 파일 접근)을 요청한다. 허가 여부에 따라 앱의 다른 동작을 바꾸지 않는다.
  * 런처를 등록하므로 Activity가 STARTED가 되기 전(속성 초기화나 onCreate)에 만든다.
- * @param activity 권한을 요청하고 설정 화면을 여는 Activity
  */
 internal class StartupPermissionRequester(private val activity: ComponentActivity) {
 

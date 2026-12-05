@@ -63,7 +63,6 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
 
     /**
      * MLSD를 보내 [pathname] 목록의 데이터 스트림을 연다.
-     * @param pathname 조회할 디렉터리의 FTP 경로
      * @return 서버가 전송을 시작(1xx)하면 데이터 스트림, 데이터 연결을 열기 전에 거부하면 null(거부 응답은 [getReplyCode]에 남는다)
      * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우
      */
@@ -71,7 +70,6 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
 
     /**
      * [command]를 보내 데이터 연결을 열고 그 입력 스트림을 돌려준다. 스트림을 닫으면 데이터 소켓도 닫힌다.
-     * @param command 보낼 목록 조회 명령
      * @param argument 명령 인자. 없으면 null
      * @return 데이터 스트림, 서버가 거부하면 null
      * @throws IOException 응답을 읽지 못했거나 데이터 소켓을 열지 못한 경우

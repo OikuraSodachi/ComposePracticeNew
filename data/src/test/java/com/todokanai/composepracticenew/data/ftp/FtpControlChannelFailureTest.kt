@@ -28,7 +28,6 @@ class FtpControlChannelFailureTest {
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client)
     private val commands = FtpOperationParts(session)
-    /** 검증 대상 다운로더. */
     private val downloader = commands.downloader(UnexpectedLeftoverDiscarder)
 
     @After

@@ -51,11 +51,7 @@ fun InfoDialog(
     }
 }
 
-/**
- * 속성 하나를 이름(작고 흐린 글씨) 아래 값(본문 글씨)으로 표시한다. 둘 다 한 줄이며, 값은 잘리면 가로로 흐르고 이름은 잘리면 말줄임표로 끝난다.
- * @param title 속성 이름
- * @param info 속성 값
- */
+/** 속성 하나를 이름(작고 흐린 글씨) 아래 값(본문 글씨)으로 표시한다. 둘 다 한 줄이며, 값은 잘리면 가로로 흐르고 이름은 잘리면 말줄임표로 끝난다. */
 @Composable
 private fun InfoColumn(
     modifier: Modifier,

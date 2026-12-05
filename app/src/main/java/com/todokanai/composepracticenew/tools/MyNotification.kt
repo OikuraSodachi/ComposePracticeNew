@@ -43,7 +43,6 @@ import javax.inject.Singleton
  * 파일 작업 진행/완료 알림을 발송하는 싱글톤.
  * 작업 종류별 표시 방식은 [FileOperationType]에 대한 exhaustive `when`으로 매핑해 새 작업 추가 시 누락이 컴파일 단계에서 드러난다.
  * 작업의 알림 id와 PendingIntent requestCode는 작업 인스턴스 ID가 아니라 [NotificationIds]가 붙인 알림 id다.
- * @param context 알림 생성·발송에 사용하는 애플리케이션 Context
  */
 @Singleton
 class MyNotification @Inject constructor(@ApplicationContext private val context: Context) : FileOperationNotifier, LeftoverProgressNotifications {
@@ -142,8 +141,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     /**
      * 바이트 진행의 펼친 알림 줄들을 만든다: 현재 파일명, 처리한 크기(와 퍼센트), 크기를 모르는 파일이 섞였으면 크기를 아는 부분과 모르는 부분의 진행, 처리한 파일 수.
      * 크기를 아는 부분과 모르는 부분은 진행 다이얼로그처럼 나눠 보인다 — 아는 부분의 처리 / 전체만 보이면 작업 전체의 진행으로 읽혀, 모르는 파일을 처리하는 동안 끝난 것처럼 보인다.
-     * @param type 작업 종류
-     * @param phase 바이트 진행
      * @param progressText 크기 줄에 붙일 퍼센트 문구. 없으면 null
      * @return 보일 줄 목록. 정보가 없는 줄은 빠진다
      */
@@ -163,7 +160,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
 
     /**
      * 크기를 모르는 파일이 섞인 작업에서 크기를 아는 부분의 진행 줄과 크기를 모르는 파일의 처리 줄을 만든다. 진행 다이얼로그와 같은 문구를 쓴다.
-     * @param knownSize 크기를 아는 부분과 모르는 부분의 진행
      * @param operationType 작업 종류 — 크기를 모르는 파일의 처리 문구(받음·보냄·처리)를 고른다
      * @return 아는 부분의 줄(퍼센트를 낼 수 없으면 빠진다)과 모르는 부분의 줄
      */
@@ -176,7 +172,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
      * 접힌 알림에 [summary]를, 펼친 알림에 [lines]를 줄마다 보이게 한다.
      * @param summary 접힌 알림의 한 줄 문구
      * @param lines 펼친 알림의 줄들. 비었으면 펼친 모양을 따로 두지 않는다
-     * @return 이 Builder
      */
     private fun NotificationCompat.Builder.withDetail(summary: String?, lines: List<String>): NotificationCompat.Builder {
         setContentText(summary)
@@ -310,11 +305,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     }
 }
 
-/**
- * 답을 기다리는 알림의 문구를 질문 종류로 고른다.
- * @param kind 작업이 묻는 질문의 종류
- * @return 문자열 리소스 id
- */
+/** 답을 기다리는 알림의 문구를 질문 종류로 고른다. */
 private fun awaitingAnswerTextRes(kind: QuestionKind): Int = when (kind) {
     QuestionKind.CONFLICT -> R.string.noti_write_conflict_awaiting
     QuestionKind.ARCHIVE_PASSWORD -> R.string.noti_archive_password_awaiting

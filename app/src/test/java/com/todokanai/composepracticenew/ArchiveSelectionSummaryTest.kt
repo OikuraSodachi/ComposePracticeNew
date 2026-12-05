@@ -114,7 +114,6 @@ class ArchiveSelectionSummaryTest {
     private fun file(name: String, size: Long?, lastModified: Long? = null) =
         ArchiveEntry.File(name, size, lastModified, isEncrypted = false, ArchiveEntryKey.Item(name.hashCode()))
 
-    /** 링크 항목. */
     private fun link(name: String, size: Long?) = ArchiveEntry.Link(name, size, null, ArchiveEntryKey.Item(name.hashCode()))
 
     /** 압축 해제 위치 밖을 가리키는 경로 항목. */

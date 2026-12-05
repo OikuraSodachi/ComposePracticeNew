@@ -33,7 +33,6 @@ import coil.size.Size as CoilSize
 /**
  * [Thumbnail.Video]를 플랫폼 썸네일 함수 [ThumbnailUtils.createVideoThumbnail]로 만드는 Coil Fetcher. 영상에 내장된 표지가 있으면 그것을, 없으면 영상 프레임을 쓴다.
  * 만든 썸네일은 Coil 디스크 캐시에 WebP로 저장해 앱을 다시 켜도 다시 만들지 않는다. 만들지 못하면 예외가 그대로 Coil 오류 결과가 되어 종류 아이콘이 남는다.
- * @param data 썸네일을 만들 동영상
  * @param options 요청 크기·캐시 정책·Context를 담은 Coil 요청 옵션
  * @param diskCache 썸네일을 저장할 Coil 디스크 캐시. null이면 저장하지 않는다
  * @param generation 동시 생성 수와 실패 기억을 모든 요청이 공유하는 생성 조율기
@@ -87,7 +86,6 @@ class VideoThumbnailFetcher(
     /**
      * [bitmap]을 디스크 캐시에 WebP로 저장한다. 저장에 실패하면 기록을 버리고 넘어간다 — 썸네일은 이미 만들어져 표시할 수 있으므로 캐시 실패로 표시를 막지 않는다(다음 실행에 다시 만든다).
      * @param key [videoThumbnailKey]로 만든 캐시 키
-     * @param bitmap 저장할 썸네일
      */
     private fun writeToDiskCache(key: String, bitmap: Bitmap) {
         if (!options.diskCachePolicy.writeEnabled) return
@@ -139,9 +137,7 @@ class VideoThumbnailGeneration {
 
     /**
      * [video]의 썸네일을 [size] 안에 맞춰 만든다. 요청이 취소되면 진행 중인 생성도 멈추며, 취소는 실패로 기억하지 않는다.
-     * @param video 썸네일을 만들 동영상
      * @param size 썸네일 최대 크기
-     * @return 만든 썸네일
      * @throws IOException 만들지 못했거나, 앱 실행 중 이전에 만들지 못한 파일일 때
      */
     suspend fun generate(video: Thumbnail.Video, size: Size): Bitmap {
@@ -190,7 +186,6 @@ class VideoThumbnailKeyer : Keyer<Thumbnail.Video> {
 
 /**
  * 동영상 썸네일의 캐시 키를 만든다. `video:` 접두사로 이미지 파일 키(`경로:수정시각`)와 겹치지 않게 하고, 요청 크기를 넣어 작은 썸네일이 큰 요청에 쓰이지 않게 한다.
- * @param data 동영상
  * @param size Coil 요청 크기
  * @return `video:경로:수정시각:가로x세로` 형태의 키
  */

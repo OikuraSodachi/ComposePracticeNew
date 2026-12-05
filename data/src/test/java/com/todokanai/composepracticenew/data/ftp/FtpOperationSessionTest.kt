@@ -36,7 +36,6 @@ class FtpOperationSessionTest {
 
     /** 세션 관리자로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture(keepAliveIntervalMillis = KEEPALIVE_MILLIS)
-    /** 검증 대상. */
     private val manager = fixture.manager
     /** 붙잡아 둔 STOR의 완료 응답을 보내게 한다. */
     private val release = CountDownLatch(1)
@@ -241,7 +240,6 @@ class FtpOperationSessionTest {
 
     /**
      * [server]에 탐색 세션으로 접속하고 그 세션의 표지를 돌려준다.
-     * @param server 접속할 서버
      * @return 연결된 세션의 표지
      */
     private fun connectedToken(server: ScriptedFtpServer): RemoteSession {
@@ -249,12 +247,7 @@ class FtpOperationSessionTest {
         return manager.current()!!
     }
 
-    /**
-     * [token]의 작업 세션으로 [names] 파일을 올린다.
-     * @param token 작업을 묶은 세션 표지
-     * @param names 올릴 로컬 파일 이름
-     * @return 업로드 결과
-     */
+    /** [token]의 작업 세션으로 [names] 파일을 올린다. */
     private fun upload(token: RemoteSession, vararg names: String): IoResult<Unit> {
         val sources = names.map { UploadSource(localFile(it).path, "ftp://host/$it") }
         return runBlocking { manager.withOperationSession(token) { it.uploader(OperationNotices()).upload(sources) } }
@@ -288,10 +281,7 @@ class FtpOperationSessionTest {
         exchange.send("226 Transfer complete")
     })
 
-    /**
-     * 첫 STOR의 데이터를 받은 뒤 [release]까지 완료 응답을 미루는 서버를 띄운다. 그동안 업로드는 작업 세션의 잠금을 쥐고 응답을 기다린다.
-     * @return 띄운 서버
-     */
+    /** 첫 STOR의 데이터를 받은 뒤 [release]까지 완료 응답을 미루는 서버를 띄운다. 그동안 업로드는 작업 세션의 잠금을 쥐고 응답을 기다린다. */
     private fun serverHoldingFirstStor(): ScriptedFtpServer {
         var stored = 0
         return fixture.server(mapOf("STOR" to { exchange ->
@@ -304,17 +294,10 @@ class FtpOperationSessionTest {
         }))
     }
 
-    /**
-     * [server]가 STOR를 받을 때까지 기다린다.
-     * @param server 기다릴 서버
-     */
+    /** [server]가 STOR를 받을 때까지 기다린다. */
     private fun awaitStor(server: ScriptedFtpServer) = awaitUntil("STOR를 받지") { "STOR" in server.received }
 
-    /**
-     * 내용이 있는 로컬 파일을 만든다.
-     * @param name 파일 이름
-     * @return 만든 파일
-     */
+    /** 내용이 있는 로컬 파일을 만든다. */
     private fun localFile(name: String): File = File(folder.root, name).apply { if (!exists()) writeText("data") }
 
     private companion object {

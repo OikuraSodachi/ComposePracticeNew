@@ -18,7 +18,6 @@ class FtpSessionEndTest {
 
     /** 상태 잠금 경합을 재현하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
-    /** 검증 대상 세션. */
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
 
     @Test

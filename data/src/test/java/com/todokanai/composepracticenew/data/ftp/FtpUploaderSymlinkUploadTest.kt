@@ -23,16 +23,13 @@ class FtpUploaderSymlinkUploadTest {
     /** 테스트의 로컬 파일을 두는 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-symlink-upload-test").toFile()
 
-    /** 업로드할 로컬 폴더. */
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
 
     /** 서버 응답을 정하고 보낸 명령을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
 
-    /** [client]를 쓰는 세션. */
     private val session = FtpSession(client)
 
-    /** 검증 대상. */
     private val uploader = FtpOperationParts(session).uploader(OperationNotices())
 
     @Before

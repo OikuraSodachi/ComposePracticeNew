@@ -151,7 +151,6 @@ class StorageViewModelExitTest {
 
     /** 연결을 [finish]할 때까지 기다리게 하는 연결 저장소. */
     private class GatedConnection(private val base: FakeConnectionRepository = FakeConnectionRepository()) : RemoteConnectionRepository by base {
-        /** 연결을 시도한 수. */
         var attempts = 0
         private val result = CompletableDeferred<ConnectResult>()
 

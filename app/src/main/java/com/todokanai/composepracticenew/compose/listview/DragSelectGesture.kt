@@ -61,9 +61,6 @@ internal sealed interface DragRange<out T> {
 
 /**
  * 시작한 항목과 손가락 아래 항목을 키로 지금 목록에서 찾아 그 사이를 범위로 정한다.
- * @param list 지금 목록
- * @param keyOf 항목의 목록 키
- * @param anchorKey 드래그를 시작한 항목의 키
  * @param fingerKey 손가락 아래 항목의 키
  * @return 범위, 또는 끝점을 지금 목록에서 찾지 못한 이유
  */
@@ -79,9 +76,7 @@ internal fun <T> dragRangeIn(list: List<T>, keyOf: (T) -> Any, anchorKey: Any, f
  * longPress 후 드래그로 항목 범위를 선택하고, 상·하단 경계 근접 시 자동 스크롤한다.
  * 드래그를 시작할지와 범위를 선택할지 해제할지는 화면의 선택 모드 규칙([startSelection])이 정한다([DragSelection]).
  *
- * @param T 목록 항목 타입
  * @param listState 대상 LazyColumn의 스크롤 상태. 바뀌면 입력 처리를 새로 시작한다(진행 중인 드래그는 끝난다)
- * @param items 현재 표시 중인 항목 목록
  * @param keyOf 항목의 목록 키 — LazyColumn의 항목 키와 같아야 손가락 아래 행을 찾는다
  * @param startSelection 길게 누른 항목을 받아 이번 드래그의 범위 선택 규칙을 돌려준다. 기본 모드면 이 안에서 다중 선택으로 전환한다.
  *   선택을 편집하지 않는 모드(목적지 확인 등)면 null을 돌려주며, 그때는 드래그 선택을 시작하지 않는다
@@ -226,7 +221,6 @@ private suspend fun PointerInputScope.detectOwnedDragAfterLongPress(
  * 드래그 중 손가락 위치에 따른 자동 스크롤 속도를 정한다. 가장자리 영역 안에서는 끝에 가까울수록 빨라지고, 영역 끝과 목록 밖에서는 최대 속도다(#521).
  * 드래그는 손을 뗄 때까지 입력을 독점해 손가락이 목록 밖으로 나가도 위치가 계속 오므로, 배율을 0~1로 제한해야 목록에서 멀어질수록 끝없이 빨라지지 않는다.
  * @param y 목록 위쪽 끝 기준 손가락 Y 좌표. 목록 밖이면 음수이거나 [viewportHeight]보다 크다
- * @param viewportHeight 목록 높이
  * @param edgePx 자동 스크롤이 시작되는 가장자리 영역의 높이
  * @param maxSpeedPx 프레임마다 스크롤할 최대 거리
  * @return 프레임마다 스크롤할 거리. 0이면 멈춤, 음수면 위로, 양수면 아래로
@@ -241,7 +235,6 @@ internal fun edgeScrollSpeed(y: Float, viewportHeight: Float, edgePx: Float, max
  * 드래그를 끝낸 뒤 범위 끝 행(마지막으로 보고한 손가락 아래 행)이 겹친 하단 버튼에 가려 있으면, 버튼 위로 보이도록 목록을 그만큼 스크롤한다.
  * 드래그 중의 판정은 목록 전체를 기준으로 해 버튼 뒤의 행도 범위 끝이 되므로, 보이지 않는 행이 선택된 채 남지 않게 한다(#521).
  * 손을 뗀 뒤에 하므로 드래그가 재는 기준(목록 위치·크기)을 바꾸지 않는다(#520). 시작한 항목이 사라져 범위 갱신을 멈춘 드래그는 건드리지 않는다.
- * @param listState 대상 목록의 스크롤 상태
  * @param progress 끝난 드래그의 진행 값
  */
 private suspend fun revealRangeEnd(listState: LazyListState, progress: DragSelectProgress<*>) {
@@ -257,7 +250,6 @@ private suspend fun revealRangeEnd(listState: LazyListState, progress: DragSelec
 
 /**
  * 행이 목록 아래쪽 안쪽 여백(겹친 하단 버튼 자리)에 가려진 높이를 구한다.
- * @param row 행의 배치 정보
  * @param viewportEndOffset 목록 아래쪽 끝의 배치 좌표
  * @param afterContentPadding 아래쪽 안쪽 여백
  * @return 가려진 높이(px). 가려지지 않았으면 0

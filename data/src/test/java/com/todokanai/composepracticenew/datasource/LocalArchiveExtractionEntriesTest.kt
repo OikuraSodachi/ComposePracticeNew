@@ -28,7 +28,6 @@ class LocalArchiveExtractionEntriesTest {
 
     /** 아카이브와 목적지를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("archive-entries-test").toFile()
-    /** 풀 목적지. */
     private val dest: File = File(dir, "dest").apply { mkdirs() }
     /** 검증 대상. ZIP 추출기만 둔다. */
     private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)

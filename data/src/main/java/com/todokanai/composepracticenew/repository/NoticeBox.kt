@@ -30,10 +30,7 @@ class NoticeBox<T> : NoticeInbox<T> {
 
     override val claimedIds: Flow<Set<Long>> = claimed.map { it.keys }
 
-    /**
-     * 알림 [content]를 넣는다. 호출 스레드에서 바로 반환한다.
-     * @param content 알릴 내용
-     */
+    /** 알림 [content]를 넣는다. 호출 스레드에서 바로 반환한다. */
     fun report(content: T) {
         synchronized(lock) { _pending.value += PendingNotice(nextId++, content) }
     }

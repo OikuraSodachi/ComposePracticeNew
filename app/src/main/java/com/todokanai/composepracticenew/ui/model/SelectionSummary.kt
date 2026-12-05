@@ -17,7 +17,6 @@ sealed interface SelectionSummary {
 
     /**
      * 항목 하나의 상세. 로컬 목록은 이름을 목록의 값으로, 위치를 저장소의 경로 규칙으로 정하고 그 밖의 정보는 다이얼로그를 열 때 저장소에서 다시 읽는다. 압축 파일은 모두 읽어 둔 목록으로 정한다([archiveSelectionSummaryOf]).
-     * @param name 항목 이름
      * @param location 항목이 들어 있는 폴더 경로. 경로에 상위가 없으면 null
      * @param attributes 종류·수정 시각 표시 상태
      * @param size 크기(폴더는 하위 항목 포함) 표시 상태
@@ -33,14 +32,12 @@ sealed interface SelectionSummary {
 
     /**
      * 여러 항목(또는 빈 선택)의 요약.
-     * @param count 선택 항목 수
      * @param size 크기 합(폴더는 하위 항목 포함) 표시 상태
      */
     data class Multiple(val count: Int, override val size: SizeInfo) : SelectionSummary
 
     /**
      * 크기 표시 상태만 바꾼 같은 요약을 만든다.
-     * @param size 새 크기 표시 상태
      * @return 크기만 바뀐 요약
      */
     fun withSize(size: SizeInfo): SelectionSummary = when (this) {
@@ -51,7 +48,6 @@ sealed interface SelectionSummary {
     companion object {
         /**
          * 저장소에서 읽을 정보를 아직 읽지 않은 요약을 만든다.
-         * @param items 선택 항목 목록
          * @param locationOf 항목이 들어 있는 폴더 경로를 구하는 함수. 상위가 없으면 null
          * @return 항목이 하나면 [Single], 아니면 [Multiple]. 속성·크기는 읽는 중 상태다
          */
@@ -76,7 +72,6 @@ sealed interface AttributesInfo {
 
     /**
      * 알아낸 속성.
-     * @param kind 항목 종류
      * @param lastModified 마지막 수정 시각 표시 문자열. 저장소가 알려주지 않으면(경로로 만든 압축 파일 안 폴더) null
      */
     data class Known(val kind: ItemKind, val lastModified: String?) : AttributesInfo
@@ -90,7 +85,6 @@ sealed interface AttributesInfo {
     companion object {
         /**
          * 속성 읽기 결과를 표시 상태로 바꾼다.
-         * @param result 속성 읽기 결과
          * @param name 항목 이름 — 파일이면 확장자를 나눈다
          * @return 종류·수정 시각 또는 실패 표시 상태
          */
@@ -163,7 +157,6 @@ sealed interface SizeInfo {
     companion object {
         /**
          * 크기 측정 결과를 표시 상태로 바꾼다.
-         * @param result 크기 측정 결과
          * @return 정확한 크기, 하한, 또는 실패 표시 상태
          */
         fun from(result: IoResult<SizeMeasurement>): SizeInfo = when (result) {
@@ -181,10 +174,7 @@ sealed interface ChildCountInfo {
     /** 계산 중. */
     data object Loading : ChildCountInfo
 
-    /**
-     * 바로 아래 항목 수.
-     * @param count 항목 수
-     */
+    /** 바로 아래 항목 수. */
     data class Known(val count: Int) : ChildCountInfo
 
     /**
@@ -196,7 +186,6 @@ sealed interface ChildCountInfo {
     companion object {
         /**
          * 하위 항목 수 결과를 표시 상태로 바꾼다.
-         * @param result 하위 항목 수 결과
          * @return 항목 수 또는 실패 표시 상태
          */
         fun from(result: IoResult<Int>): ChildCountInfo = when (result) {

@@ -38,8 +38,6 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 /**
  * 로컬 파일 목록 화면. 경로·옵션 바, 파일 목록, 하단 작업 버튼, 저장소 전환 탭을 조합한다.
  * @param selectedList 선택 목록을 반환하는 함수 — 값을 실제로 쓰는 하위 컴포저블에서 읽어 선택 변경 시 리컴포지션 범위를 좁힌다
- * @param info 선택 항목 정보 다이얼로그의 표시 값과 콜백 묶음
- * @param transfer 다운로드 확인·업로드 모드 진입 콜백 묶음
  * @param onStartMultiSelect 드래그로 고른 첫 항목을 선택한 채로 다중 선택 모드로 전환하는 콜백
  * @param onReplaceSelection 다중 선택 목록을 바꾸는 콜백 — 드래그 범위 선택과 모두 선택/해제에 쓴다
  * @param onSelectOperation 선택을 유지한 채 로컬 작업의 목적지 확인 단계로 전환하는 콜백

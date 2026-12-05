@@ -11,9 +11,7 @@ import com.todokanai.composepracticenew.repository.StorageNameMatching
  * 목적지 저장소의 비교 규칙으로 묶어 찾는다 — 원본에서는 다른 이름이어도 목적지에서 같은 항목이 되면 뒤에 올린 항목이 앞의 항목을 덮어쓰므로.
  * 비교 규칙은 같은 항목이 될 수 있는 이름을 묶을 뿐이며, 목적지가 실제로 두 이름을 합치는지는 판정하지 않는다(지원 범위 밖, #323).
  * 함께 올리는 항목끼리의 겹침은 건너뛰기로 뺄 수 없어 계속·취소만 고르며, 계속하면 모두 올린다.
- * @param conflictCheck 목적지의 확인된 목록으로 이미 있는 이름과의 겹침을 판정하는 ConflictCheckUseCase
  * @param sourceInfo 올릴 폴더 안의 항목 이름을 읽는, 업로드 원본 저장소의 FolderEntryNamesRepository
- * @param nameMatching 목적지 저장소가 같은 항목으로 다룰 수 있는 이름을 가려내는 StorageNameMatching
  */
 class UploadConflictCheckUseCase(
     private val conflictCheck: ConflictCheckUseCase,
@@ -24,10 +22,6 @@ class UploadConflictCheckUseCase(
     /**
      * [items]를 [destination]의 현재 폴더에 올릴 때 확인할 겹침을 모은다.
      * 폴더 안쪽 이름도 목적지 폴더의 규칙으로 비교한다 — 올린 폴더는 목적지 폴더와 같은 저장소 안에 놓인다.
-     * @param items 업로드 대상 항목
-     * @param destination 목적지 폴더를 탐색 중인 FileNavigatorUseCase
-     * @param nameOf 항목의 이름을 꺼내는 함수
-     * @param pathOf 항목의 원본 경로를 꺼내는 함수
      * @return 판정한 목적지 경로와 겹침. 목적지 목록을 확인하지 못했으면 거부를 알리고 null
      */
     suspend fun <T> findConflicts(

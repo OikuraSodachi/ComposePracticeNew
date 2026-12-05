@@ -54,28 +54,17 @@ class FtpConnectFailureReasonTest {
         assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), connectFailingWith(IOException("broken")))
     }
 
-    /**
-     * 접속할 때 [cause]를 던지는 클라이언트로 접속한다.
-     * @param cause 접속에서 던질 예외
-     * @return 연결 결과
-     */
+    /** 접속할 때 [cause]를 던지는 클라이언트로 접속한다. */
     private fun connectFailingWith(cause: IOException): ConnectResult {
         fixture.clientFactory = { FailingConnectClient(cause) }
         return connect(fixture.itemOf(fixture.server()))
     }
 
-    /**
-     * 저장된 서버 정보 [item]으로 탐색 세션에 접속한다.
-     * @param item 접속할 서버 정보
-     * @return 연결 결과
-     */
+    /** 저장된 서버 정보 [item]으로 탐색 세션에 접속한다. */
     private fun connect(item: RemoteStorageItem): ConnectResult =
         runBlocking { fixture.manager.connect(item) }
 
-    /**
-     * 서버에 접속(소켓 열기)할 때 정한 예외를 던지는 FTP 클라이언트.
-     * @param cause 접속에서 던질 예외
-     */
+    /** 서버에 접속(소켓 열기)할 때 정한 예외를 던지는 FTP 클라이언트. */
     private class FailingConnectClient(private val cause: IOException) : SessionFtpClient() {
         override fun connect(hostname: String, port: Int) {
             throw cause

@@ -17,7 +17,6 @@ class ConnectFailureNoticeTest {
 
     /** 맡긴 연결 실패를 기록하는 알림함. */
     private val reporter = RecordingConnectFailureAlerts()
-    /** 검증 대상. */
     private val notice = ConnectFailureNotice(ConnectFailureReportUseCase(reporter))
 
     @Test
@@ -63,11 +62,7 @@ class ConnectFailureNoticeTest {
         assertEquals(ConnectFailureDialog.BINARY_TYPE_REFUSED, notice.dialog.value)
     }
 
-    /**
-     * [reason]을 알리면 알림함에 맡기지 않고 [expected] 다이얼로그를 띄우며, 닫으면 사라지는지 확인한다.
-     * @param reason 알릴 연결 실패 이유
-     * @param expected 띄워야 할 다이얼로그
-     */
+    /** [reason]을 알리면 알림함에 맡기지 않고 [expected] 다이얼로그를 띄우며, 닫으면 사라지는지 확인한다. */
     private fun assertDialogUntilDismissed(reason: ConnectFailureReason, expected: ConnectFailureDialog) {
         notice.report(reason)
 

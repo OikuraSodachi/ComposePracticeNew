@@ -334,10 +334,7 @@ class TransferSelectionTransitionTest {
         assertEquals(SelectionState.Default, created.remoteSelection.value)
     }
 
-    /**
-     * 이 테스트의 가짜 저장소로 검증 대상을 만든다. 생성자 안에서 끊김 감시가 바로 실행되므로 만들 때의 [connection] 상태가 반영된다.
-     * @return 새 ViewModel
-     */
+    /** 이 테스트의 가짜 저장소로 검증 대상을 만든다. 생성자 안에서 끊김 감시가 바로 실행되므로 만들 때의 [connection] 상태가 반영된다. */
     private fun createViewModel(): FileTransferCoordinatorViewModel {
         val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
         return FileTransferCoordinatorViewModel(

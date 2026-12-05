@@ -22,7 +22,6 @@ interface NoticeInbox<out T> {
     /**
      * [id]의 알림을 [pending]에서 꺼낸다. 꺼낸 쪽만 알린다 — 여러 화면이 같은 알림을 보아도 한 번만 알리도록.
      * 꺼낸 알림은 [complete]나 [release]를 부를 때까지 꺼낸 쪽이 맡는다.
-     * @param id 꺼낼 알림의 [PendingNotice.id]
      * @return 이 호출이 꺼냈으면 true. 이미 꺼냈거나 빠진 알림이면 false
      */
     fun claim(id: Long): Boolean

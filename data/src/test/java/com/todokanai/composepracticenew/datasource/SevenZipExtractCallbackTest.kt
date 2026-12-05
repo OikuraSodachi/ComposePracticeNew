@@ -26,7 +26,6 @@ class SevenZipExtractCallbackTest {
 
     /** 추출 루트를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("rar-extract-callback-test").toFile()
-    /** 추출 루트. */
     private val root = File(dir, "out").also { it.mkdirs() }
     /** 항목을 루트 아래에 만드는 쓰기 도우미. */
     private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker(), UnexpectedLeftoverDiscarder)

@@ -26,10 +26,7 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
 
     override fun getOutputStream(): OutputStream = BoundedOutput(super.getOutputStream())
 
-    /**
-     * 쓰기마다 제한 시간을 거는 출력 스트림. 실제로 소켓에 쓰는 가장 아래 스트림이므로, 위에서 감싼 버퍼 스트림의 쓰기도 모두 여기를 거친다.
-     * @param out 소켓의 원래 출력 스트림
-     */
+    /** 쓰기마다 제한 시간을 거는 출력 스트림. 실제로 소켓에 쓰는 가장 아래 스트림이므로, 위에서 감싼 버퍼 스트림의 쓰기도 모두 여기를 거친다. */
     private inner class BoundedOutput(private val out: OutputStream) : OutputStream() {
         override fun write(b: Int) = bounded { out.write(b) }
         override fun write(b: ByteArray, off: Int, len: Int) = bounded { out.write(b, off, len) }
@@ -40,7 +37,6 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
     /**
      * [write]를 실행하는 동안 제한 시간을 건다. 시간 안에 끝나지 않으면 감시 스레드가 소켓을 닫아 [write]를 깨운다.
      * [write]가 돌아왔어도 제한 시간이 먼저 지났으면 실패다 — 소켓은 중단으로 닫혀 보낸 데이터가 버려진다.
-     * @param write 소켓에 쓰는 동작
      * @throws SocketTimeoutException 제한 시간이 지나 소켓을 닫았거나 이미 그렇게 닫힌 경우
      */
     private inline fun bounded(write: () -> Unit) {

@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew.model
 
 /**
  * 내용 보기가 읽은 압축 파일 내용.
- * @param root 루트 폴더
  * @param listing 이 트리를 만든 항목 목록의 식별값 — 이 트리의 키로 고른 항목을 풀 때, 그사이 압축 파일이 바뀌었는지 가린다
  */
 class ArchiveContents(val root: ArchiveFolder, val listing: ArchiveListingId)
@@ -31,10 +30,8 @@ data class ArchiveEntrySelection(
 
 /**
  * 내용 보기의 한 폴더 안에서 고른 압축 파일 항목 하나(이름 변경 대상). 폴더를 고르면 그 아래 항목 전체가 함께 옮겨진다.
- * @param archivePath 압축 파일 경로
  * @param listing 키를 읽은 항목 목록의 식별값
  * @param folderNames 고른 항목이 있는 폴더의 이름들(루트부터). 루트면 빈 목록
- * @param key 고른 항목의 키
  */
 data class ArchiveEntryTarget(
     val archivePath: String,

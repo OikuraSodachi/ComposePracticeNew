@@ -21,7 +21,6 @@ class ZipArchiveExtractorIntegrityTest {
 
     /** 아카이브와 압축 해제 결과를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-extractor-integrity-test").toFile()
-    /** 압축 해제 목적지. */
     private val out = File(dir, "out")
 
     @After

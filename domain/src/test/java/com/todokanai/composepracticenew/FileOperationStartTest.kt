@@ -32,7 +32,6 @@ class FileOperationStartTest {
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
     /** 진행 상태와 작업이 처음 등록된 순서를 기록하는 진행 저장소. */
     private val progressReporter = RecordingProgressReporter()
-    /** 검증 대상 오케스트레이터. */
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, RecordingOperationNotices(), GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope)
     /** 열릴 때까지 작업을 멈춰 두는 신호. */
     private val gate = CompletableDeferred<Unit>()
@@ -91,7 +90,6 @@ class FileOperationStartTest {
         }
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

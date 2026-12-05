@@ -13,13 +13,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
 
-/**
- * 모든 저장소 볼륨에서 이름으로 항목을 찾고, 찾은 항목이 들어 있는 폴더로 이동한다.
- * @param repo 루트 아래를 훑어 이름이 맞는 항목을 찾는 FileSearchRepository 구현체
- * @param storage 검색할 저장소 볼륨 목록을 제공하는 StorageVolumeRepository 구현체
- * @param nav 찾은 폴더로 이동하는 FileNavigatorRepository 구현체
- * @param paths 찾은 항목의 상위 폴더를 구하는 StoragePathRules 구현체
- */
+/** 모든 저장소 볼륨에서 이름으로 항목을 찾고, 찾은 항목이 들어 있는 폴더로 이동한다. */
 class FileSearchUseCase(
     private val repo: FileSearchRepository,
     private val storage: StorageVolumeRepository,
@@ -37,7 +31,6 @@ class FileSearchUseCase(
     /**
      * 지금 알려진 모든 저장소 볼륨 아래에서 이름이 [query]와 맞는 항목을 찾는다. 볼륨의 루트 자신은 결과에 넣지 않는다.
      * 맞는 항목이 [MAX_RESULTS]를 넘으면 상한까지만 내보내고 훑기를 멈춘다.
-     * @param query 검색어
      * @return 찾는 대로 내보내는 결과 묶음 Flow. 모두 훑으면 완료된다. 상한을 넘으면 [SearchBatch.limitReached] 묶음을 마지막으로 내보내고 완료된다.
      * 검색할 저장소 볼륨이 없으면 null — 아무것도 훑지 않은 것이 결과 없음으로 보이지 않게 한다
      */
@@ -49,14 +42,12 @@ class FileSearchUseCase(
 
     /**
      * [item]이 들어 있는 폴더의 경로를 구한다.
-     * @param item 검색으로 찾은 항목
      * @return 상위 폴더의 경로. 상위가 없으면 null
      */
     fun locationOf(item: FileHolderItem): String? = paths.getParentPath(item.path)
 
     /**
      * 검색으로 찾은 폴더 [folder]로 이동한다. 찾은 뒤 지워졌거나 처음부터 읽지 못한 폴더면 이동하지 않는다.
-     * @param folder 검색으로 찾은 폴더
      * @return 이동했는지, 거부됐는지
      */
     suspend fun openFolder(folder: FileHolderItem): NavigateResult = nav.navigate(folder.path)
@@ -65,7 +56,6 @@ class FileSearchUseCase(
      * [item]이 들어 있는 폴더로 이동한다.
      * 상위 폴더가 없는 항목([locationOf]가 null)은 열 위치가 없으므로 부르지 않는다 — 부르면 구현 오류로 실패한다.
      * 거부로 돌려주면 탐색 저장소를 거치지 않아 아무도 알리지 않는 거부가 되기 때문이다.
-     * @param item 검색으로 찾은 항목
      * @return 이동했는지, 거부됐는지
      */
     suspend fun openLocation(item: FileHolderItem): NavigateResult {

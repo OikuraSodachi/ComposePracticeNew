@@ -24,9 +24,7 @@ class FtpTransferConnectionLostTest {
     private val dir: File = Files.createTempDirectory("ftp-connection-lost-test").toFile()
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client)
-    /** 검증 대상 다운로더. */
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
-    /** 검증 대상 업로더. */
     private val uploader = FtpOperationParts(session).uploader(OperationNotices())
 
     @After

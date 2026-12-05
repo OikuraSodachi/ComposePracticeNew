@@ -11,9 +11,7 @@ import java.io.IOException
 
 /**
  * 테스트용 Preferences DataStore. 앞선 [failingReads]회의 수집은 [readError]를 던지고, 이후에는 [state]를 방출한다. [failActiveCollections]로 열린 수집도 실패시킬 수 있다.
- * @param initial 초기 저장값
  * @param failingReads 실패시킬 수집 횟수
- * @param readError 읽기 실패 시 던질 예외
  * @param writeError null이 아니면 updateData가 이 예외를 던진다
  * @param failingWrites 앞선 이 횟수만큼의 updateData는 IOException을 던진다
  * @param writeDelays 앞에서부터 하나씩 꺼내, 해당 updateData 호출이 값을 반영하기 전에 기다릴 시간(ms). 비면 기다리지 않는다 —
@@ -27,7 +25,6 @@ internal class FakePreferencesDataStore(
     private var failingWrites: Int = 0,
     private val writeDelays: MutableList<Long> = mutableListOf()
 ) : DataStore<Preferences> {
-    /** 현재 저장값. */
     val state = MutableStateFlow(initial)
     /** updateData가 호출된 횟수(실패한 호출 포함). */
     var writeCount = 0

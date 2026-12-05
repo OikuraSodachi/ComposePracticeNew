@@ -37,6 +37,5 @@ class ZipEditStepsTest {
         assertEquals(listOf("e/", "e/"), isolatedResultOf(listOf(rename("d" to "e")), folderFirst))
     }
 
-    /** 이름 바꾸기 단계. */
     private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
 }

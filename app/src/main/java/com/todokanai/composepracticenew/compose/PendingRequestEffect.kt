@@ -15,8 +15,6 @@ import kotlinx.coroutines.flow.filterNotNull
  * 처리하기 전에 취소되면 요청이 남아 있어 다음에 [minActiveState]가 되면 처리한다.
  * @param request 처리를 기다리는 요청. 없으면 null
  * @param minActiveState 요청을 처리할 최소 수명 상태. RESUMED면 화면이 입력을 받을 때까지 요청을 보관한다
- * @param onHandled 처리한 요청을 알리는 함수
- * @param handle 요청을 처리하는 함수
  */
 @Composable
 fun <T : Any> PendingRequestEffect(

@@ -71,10 +71,7 @@ class RememberSettledInputTest {
         assertEquals(1, harness.tap())
     }
 
-    /**
-     * 대상 1을 구성한 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다.
-     * @param block 검증할 내용
-     */
+    /** 대상 1을 구성한 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다. */
     private fun settleTest(block: (Harness) -> Unit) = runTest {
         val harness = Harness(this, key = 1)
         try {
@@ -90,19 +87,14 @@ class RememberSettledInputTest {
      * @param key 처음 보일 대상의 식별자
      */
     private class Harness(private val scope: TestScope, key: Int) {
-        /** 테스트가 직접 보내는 frame clock. */
         private val clock = BroadcastFrameClock()
-        /** 테스트 scope 위에서 도는 Recomposer. */
         private val recomposer = Recomposer(scope.coroutineContext + clock)
-        /** 지금 보이는 대상의 식별자. */
         val key: MutableState<Int> = mutableStateOf(key)
         /** 대상과 무관하게 다시 구성을 일으키는 값. */
         val unrelated: MutableState<Int> = mutableStateOf(0)
-        /** 마지막 구성이 돌려준 입력 문. */
         lateinit var input: SettledInput
         /** 다음에 보낼 프레임 시각(나노초). */
         private var frameNanos = 0L
-        /** 테스트용 컴포지션. */
         private val composition = Composition(UnitApplier, recomposer)
 
         init {
@@ -155,7 +147,6 @@ class RememberSettledInputTest {
             return runs
         }
 
-        /** 컴포지션과 Recomposer를 닫는다. */
         fun dispose() {
             composition.dispose()
             recomposer.cancel()

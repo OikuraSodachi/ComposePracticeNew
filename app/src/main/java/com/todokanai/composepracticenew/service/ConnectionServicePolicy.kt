@@ -13,8 +13,6 @@ import javax.inject.Inject
 /**
  * 원격 연결 상태에서 연결 유지 서비스의 시작 요청과 멈출 때를 파생하는 규칙. MyApplication(시작)과 [FtpForegroundService](멈춤)가 이 규칙만 따른다.
  * 보호를 줄 수 없게 되면 연결도 끝낸다([endProtection]).
- * @param connectionStateUseCase 서비스가 따를 원격 연결 상태를 제공하는 UseCase
- * @param connectionDropUseCase 보호를 줄 수 없게 됐을 때 연결을 끊김으로 종료하는 UseCase
  */
 class ConnectionServicePolicy @Inject constructor(
     private val connectionStateUseCase: RemoteConnectionStateUseCase,
@@ -27,10 +25,7 @@ class ConnectionServicePolicy @Inject constructor(
         .distinctUntilChanged()
         .filterNotNull()
 
-    /**
-     * 연결 상태가 연결되지 않은 상태(종료·전환·끊김)가 될 때까지 기다린다. 이미 그렇다면 바로 돌아온다.
-     * @return Unit
-     */
+    /** 연결 상태가 연결되지 않은 상태(종료·전환·끊김)가 될 때까지 기다린다. 이미 그렇다면 바로 돌아온다. */
     suspend fun awaitStop() {
         connectionStateUseCase.connectionState.first { it !is RemoteConnectionState.Connected }
     }

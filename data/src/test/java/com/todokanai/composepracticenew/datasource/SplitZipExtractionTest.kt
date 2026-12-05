@@ -22,7 +22,6 @@ class SplitZipExtractionTest {
 
     /** 아카이브를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("split-zip-test").toFile()
-    /** 압축 해제 목적지. */
     private val dest: File = File(dir, "dest").apply { mkdirs() }
     /** 압축할 내용. 볼륨 여러 개에 걸치도록 분할 최소 크기(64KB)의 세 배를 넘게 둔다. */
     private val content: ByteArray = Random(1).nextBytes(SPLIT_SIZE * 3 + 1000)
@@ -93,7 +92,6 @@ class SplitZipExtractionTest {
     /**
      * [archive]를 아카이브 폴더에 푼다.
      * @param archive 시작 파일
-     * @return 압축 해제 결과
      */
     private fun unzip(archive: File): IoResult<Unit> = runBlocking {
         extraction.unzip(setOf(archive.path), dest.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}

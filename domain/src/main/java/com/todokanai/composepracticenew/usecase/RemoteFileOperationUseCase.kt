@@ -21,12 +21,7 @@ import com.todokanai.composepracticenew.repository.RemoteSessionProvider
  * 이름 변경·새 폴더처럼 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
  * 작업은 실행을 요청할 때(보호를 기다리기 전에) 지금 연결된 세션([RemoteSession])에 묶는다.
  * 요청할 때 연결돼 있지 않으면 저장소를 부르지 않고 [FailureReason.NotConnected] 실패로 끝낸다.
- * @param orchestrator 인스턴스 ID·진행 핸들·콜백·실행 스코프를 제공하는 공통 오케스트레이터
- * @param notices 실행 전 거부 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter
- * @param transferRepo 원격↔로컬 파일 전송을 실행하는 RemoteFileTransferRepository
- * @param mutationRepo 원격 파일 이름변경·삭제·생성을 실행하는 RemoteFileMutationRepository
  * @param sessions 작업을 묶을 지금의 원격 세션을 읽는 RemoteSessionProvider
- * @param fileNameUseCase 원격 화면이 다루는 저장소의 제약을 포함한 파일 이름 규칙을 검증하는 UseCase
  */
 class RemoteFileOperationUseCase(
     private val orchestrator: FileOperationOrchestrator,
@@ -38,7 +33,6 @@ class RemoteFileOperationUseCase(
 ) {
     /**
      * 원격 새 폴더·이름 변경에 쓸 이름을 검증한다.
-     * @param name 사용자가 입력한 이름
      * @param location 이름이 놓일 경로 — 새 폴더면 만들 폴더, 이름 변경이면 그 항목 자신
      * @return 위반한 규칙의 집합. 비어 있으면 유효한 이름이다
      */
@@ -51,7 +45,6 @@ class RemoteFileOperationUseCase(
      * @param items 다운로드할 원격 파일 또는 디렉터리 항목
      * @param localDestPath 로컬 저장 대상 디렉터리의 절대 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     * @return Unit
      */
     fun download(items: List<FileHolderItem>, localDestPath: String, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
@@ -66,7 +59,6 @@ class RemoteFileOperationUseCase(
      * @param items 업로드할 로컬 파일 또는 디렉터리 항목
      * @param remoteDestPath 업로드 대상 원격 디렉터리 경로
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     * @return Unit
      */
     fun upload(items: List<FileHolderItem>, remoteDestPath: String, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
@@ -77,10 +69,8 @@ class RemoteFileOperationUseCase(
 
     /**
      * [path]의 원격 파일 이름을 [newName]으로 변경한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
-     * @param path 이름을 변경할 원격 파일의 경로
      * @param newName 변경할 새 파일 이름 (전체 경로가 아닌 이름만)
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     * @return Unit
      */
     fun renameRemote(path: String, newName: String, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(newName, path), newName, NamingOperation.RENAME)) return
@@ -93,7 +83,6 @@ class RemoteFileOperationUseCase(
     /**
      * 같은 이름의 같은 종류 항목 위로 [renameRemote]를 실행할 때 일어나는 일을 알려 준다. 확인 뒤에도 이름 변경 명령만 보내므로, 덮어쓸지와 폴더를 어떻게 다룰지는 서버 동작에 따른다.
      * @param isDirectory 이름을 바꿀 항목이 폴더인지 — 원격은 종류와 무관하게 서버가 정한다
-     * @return 덮어쓰기의 결과
      */
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.STORAGE_DEFINED
 
@@ -101,9 +90,7 @@ class RemoteFileOperationUseCase(
      * [targets]의 원격 파일·디렉터리를 하나의 작업으로 삭제한다.
      * 일부 항목이 실패해도 나머지를 끝까지 삭제한 뒤 실패한 항목을 모아 알린다. 연결이 끊기면 즉시 중단한다.
      * 폴더는 하위 항목 수에 비례해 오래 걸릴 수 있으므로 진행 표시·보호·취소가 있는 삭제 작업으로 실행한다(#334). 취소하면 이미 지운 항목은 그대로 둔다.
-     * @param targets 삭제할 원격 파일·디렉터리 항목
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     * @return Unit
      */
     fun deleteRemote(targets: List<FileHolderItem>, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
@@ -112,10 +99,7 @@ class RemoteFileOperationUseCase(
 
     /**
      * [parentPath] 아래에 [dirName] 디렉터리를 원격 서버에 생성한다. 이름이 규칙을 위반하면 실행하지 않고 그 거부를 `OperationNoticeReporter`로 알린다.
-     * @param parentPath 디렉터리를 생성할 원격 부모 경로
-     * @param dirName 생성할 디렉터리 이름
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
-     * @return Unit
      */
     fun makeDirectoryRemote(parentPath: String, dirName: String, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(dirName, parentPath), dirName, NamingOperation.MAKE_FOLDER)) return

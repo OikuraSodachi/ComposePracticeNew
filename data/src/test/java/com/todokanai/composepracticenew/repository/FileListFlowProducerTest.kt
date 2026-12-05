@@ -40,9 +40,7 @@ class FileListFlowProducerTest {
     private val requests = MutableStateFlow<ListingRequest?>(null)
     /** 경로 → 조회 동작. 등록되지 않은 경로는 빈 폴더로 본다. */
     private val responses = mutableMapOf<String, suspend () -> IoResult<ListedDirectory>>()
-    /** 경로별 조회 횟수. */
     private val fetchCounts = mutableMapOf<String, Int>()
-    /** 공유가 멈춘 횟수. */
     private var stopCount = 0
     /** 기록된 예상하지 못한 예외. */
     private val unexpectedFailures = mutableListOf<Throwable>()

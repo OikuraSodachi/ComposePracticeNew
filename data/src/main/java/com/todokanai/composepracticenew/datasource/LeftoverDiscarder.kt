@@ -40,7 +40,6 @@ class LeftoverDiscarder internal constructor(
     /**
      * 실패로 끝난 쓰기의 [file]을 지운다. 지우지 못하면 [failure]의 원인에 남은 파일을 담는다 — 실패의 종류(연결 끊김 등)는 그대로 둔다.
      * @param file 쓰다 만 파일
-     * @param failure 쓰기가 실패한 결과
      * @return 지웠으면 [failure] 그대로, 지우지 못했으면 남은 파일을 담은 같은 종류의 실패
      */
     fun discardInto(file: File, failure: IoResult.Failure): IoResult.Failure {
@@ -92,7 +91,6 @@ class LeftoverDiscarder internal constructor(
 
     /**
      * [file]을 지운다.
-     * @param file 지울 파일
      * @return 지우지 못했으면 그 입출력 실패. 지웠거나 이미 없으면 null
      */
     private fun removalErrorOf(file: File): IOException? =

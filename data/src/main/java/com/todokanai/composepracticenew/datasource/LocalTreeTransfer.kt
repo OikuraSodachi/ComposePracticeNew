@@ -43,10 +43,7 @@ class LocalTreeTransfer internal constructor(
 
     /**
      * [targetFiles]를 [targetPath] 디렉터리 아래로 복사한다.
-     * @param targetFiles 복사할 파일 경로 집합
-     * @param targetPath 복사 대상 디렉터리 경로
      * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 복사 결과. 한 항목(폴더 안쪽 항목 포함)이 입출력 실패로 멈춰도 나머지 항목은 복사하고, 실패와 건너뛴 링크를 모아 알린다
      */
     suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
@@ -66,10 +63,7 @@ class LocalTreeTransfer internal constructor(
 
     /**
      * [targetFiles]를 [targetPath] 디렉터리 아래로 이동한다. 건너뛴 항목은 원래 자리에 남는다.
-     * @param targetFiles 이동할 파일 경로 집합
-     * @param targetPath 이동 대상 디렉터리 경로
      * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 이동 결과. 한 항목(폴더 안쪽 항목 포함)이 입출력 실패로 멈춰도 나머지 항목은 옮기고, 실패와 건너뛴 링크를 모아 알린다. 실패한 항목과 그것을 품은 폴더는 원래 자리에 남는다
      */
     suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
@@ -119,9 +113,6 @@ class LocalTreeTransfer internal constructor(
      * 항목 [src] 하나를 옮기는 [step]을 실행하고, 입출력 실패면 [src]의 실패로 [failures]에 넣는다 —
      * 한 항목의 실패가 형제 항목과 다른 선택 항목을 멈추지 않도록, 실패를 항목마다 결과로 바꾼다(#502, #504).
      * 실패하면 [src]에서 아직 세지 않은 몫을 진행률에 넘긴다 — 건너뛴 항목처럼 처리한 것으로 세어, 진행이 멈춰 있다가 끝에 뛰지 않도록.
-     * @param src 옮길 항목
-     * @param progress 작업 전체의 진행률
-     * @param failures 옮기지 못한 항목을 모으는 목록
      * @param step [src]를 옮기는 작업. 입출력 실패는 IOException으로 던진다
      * @return [step]의 결과. 실패했으면 false — [src]가 원래 자리에 남으므로 그것을 품은 폴더를 지우지 않도록
      */
@@ -274,11 +265,7 @@ class LocalTreeTransfer internal constructor(
     /**
      * 파일 [src]를 확보한 빈 파일 [reservation] 자리로 rename하지 못했을 때, 이 이동이 만든 그 빈 파일을 지우고 [src]를 [failures]에 넣는다.
      * 빈 파일을 지우지 못하면 그 사실을 [src]의 실패 원인에 담는다 — 빈 파일이 옮긴 파일처럼 남지 않도록(#431). [src]는 원래 자리에 남는다.
-     * @param src 옮기지 못한 파일
      * @param reservation 이 이동이 만든 빈 파일
-     * @param error rename의 입출력 실패
-     * @param progress 작업 전체의 진행률
-     * @param failures 옮기지 못한 항목을 모으는 목록
      * @return 언제나 false — [src]를 옮기지 못했다
      */
     private fun abandonedReservation(src: File, reservation: File, error: IOException, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
@@ -291,8 +278,6 @@ class LocalTreeTransfer internal constructor(
      * 목적지 자리를 확보하지 못해 옮기지 않은 [src]를 진행률에서 처리한 것으로 넘긴다. 자리에 링크가 있었으면 [src]를 [failures]에 넣어 실패로 알린다.
      * @param src 옮기지 않은 원본(폴더면 그 안쪽 전체)
      * @param slot 확보하지 못한 결과([WriteSlot.Skipped] 또는 [WriteSlot.Link])
-     * @param progress 작업 전체의 진행률
-     * @param failures 옮기지 못한 항목을 모으는 목록
      * @return 언제나 false — [src]를 다 옮기지 못했다
      */
     private fun passedOver(src: File, slot: WriteSlot<*>, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
@@ -303,7 +288,6 @@ class LocalTreeTransfer internal constructor(
 
     /**
      * 링크라서 건너뛴 [src]의 실패를 만든다.
-     * @param src 건너뛴 항목
      * @return [src]의 링크 실패
      */
     private fun unsupportedLink(src: File) = EntryFailure(src, IoResult.ItemFailed(FailureReason.UnsupportedLink()))
@@ -318,7 +302,6 @@ class LocalTreeTransfer internal constructor(
      * [roots] 트리를 한 번 훑어 항목(파일·폴더)마다 파일 수와 바이트 합을 센다. 폴더의 몫은 그 안쪽 전체의 합이다.
      * 링크는 옮기지 않으므로, 나열하지 못한 폴더의 안쪽은 순회에 나오지 않으므로 세지 않는다.
      * @param roots 사용자가 선택한 대상
-     * @return 항목별 몫
      */
     private fun treeTotalsOf(roots: List<File>): TreeTotals {
         val byEntry = HashMap<File, TreeTotal>()
@@ -341,7 +324,6 @@ class LocalTreeTransfer internal constructor(
     /**
      * 트리 하나의 파일 수와 바이트 합.
      * @param fileCount 폴더를 뺀 파일 수
-     * @param bytes 파일 크기의 합
      */
     private class TreeTotal(val fileCount: Int, val bytes: Long) {
         /** 두 몫을 더한다. */
@@ -369,7 +351,6 @@ class LocalTreeTransfer internal constructor(
     /**
      * 작업 전체의 진행률과 작업 전에 센 항목별 몫. 바이트를 복사하지 않고 처리한 항목(rename·건너뛰기·실패)의 몫을 미리 센 값으로 넘긴다.
      * 복사한 바이트와 넘긴 몫이 같은 진행률에 쌓여야 기준점 뒤의 모자란 몫이 맞으므로, 진행 보고는 모두 이 클래스를 거친다.
-     * @param tracker 작업 전체의 진행률
      * @param totals 작업 전에 센 항목별 몫
      */
     private class TreeProgress(private val tracker: ByteProgressTracker, private val totals: TreeTotals) {
@@ -379,38 +360,23 @@ class LocalTreeTransfer internal constructor(
         /** 작업 완료를 보고한다. */
         fun reportComplete() = tracker.reportComplete()
 
-        /**
-         * 지금까지 센 몫을 기준점으로 돌려준다. 한 항목을 처리하기 전에 받아 두고 [passOverRest]에 넘긴다.
-         * @return 지금의 기준점
-         */
+        /** 지금까지 센 몫을 기준점으로 돌려준다. 한 항목을 처리하기 전에 받아 두고 [passOverRest]에 넘긴다. */
         fun mark(): ProgressMark = tracker.mark()
 
         /** 다음 파일 복사를 시작한다. */
         fun startFile() = tracker.startFile()
 
-        /**
-         * [input]을 [output]에 쓰면서 쓴 바이트를 진행률에 쌓는다.
-         * @param input 원본 파일의 스트림
-         * @param output 복사본의 스트림
-         * @param src 복사 중인 원본 파일
-         */
+        /** [input]을 [output]에 쓰면서 쓴 바이트를 진행률에 쌓는다. */
         fun pump(input: InputStream, output: OutputStream, src: File) = tracker.pump(input, output, src.name, src.length())
 
-        /**
-         * 파일 [src]의 복사를 마친 것으로 센다.
-         * @param src 복사를 마친 원본 파일
-         */
+        /** 파일 [src]의 복사를 마친 것으로 센다. */
         fun onFileCompleted(src: File) = tracker.onFileCompleted(src.name, src.length())
 
-        /**
-         * [src] 트리 전체를 복사 없이 처리한 것으로 넘긴다(rename·건너뛰기).
-         * @param src 처리한 원본 항목
-         */
+        /** [src] 트리 전체를 복사 없이 처리한 것으로 넘긴다(rename·건너뛰기). */
         fun passOver(src: File) = passOverRest(src, tracker.mark())
 
         /**
          * [mark] 뒤로 [src]에서 센 몫을 뺀 나머지를 처리한 것으로 넘긴다 — 도중에 실패한 항목의 남은 몫이 진행에서 빠지지 않도록.
-         * @param src 처리를 마친 원본 항목
          * @param mark [src]를 처리하기 전에 받은 기준점
          */
         fun passOverRest(src: File, mark: ProgressMark) {
@@ -420,9 +386,5 @@ class LocalTreeTransfer internal constructor(
     }
 }
 
-/**
- * 옮기지 못한 항목과 그 실패.
- * @param file 옮기지 못한 원본 항목
- * @param failure 그 항목의 실패
- */
+/** 옮기지 못한 항목과 그 실패. */
 private class EntryFailure(val file: File, val failure: IoResult.Failure)

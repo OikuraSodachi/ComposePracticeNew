@@ -6,29 +6,20 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface NoticeMessage {
 
-    /**
-     * 작업을 마쳤다.
-     * @param kind 마친 작업
-     */
+    /** 작업을 마쳤다. */
     data class Completed(val kind: OperationKind) : NoticeMessage
 
-    /**
-     * 사용자가 작업을 취소했다. 이미 처리한 항목이 어떻게 남는지는 작업 종류로 정한다.
-     * @param kind 취소한 작업
-     */
+    /** 사용자가 작업을 취소했다. 이미 처리한 항목이 어떻게 남는지는 작업 종류로 정한다. */
     data class Cancelled(val kind: OperationKind) : NoticeMessage
 
     /**
      * 작업이 실패 결과를 돌려줬다.
      * @param kind 실패한 작업. 실패 문구의 머리말을 정한다
-     * @param failure 작업이 돌려준 실패
      */
     data class OperationFailed(val kind: OperationKind, val failure: IoResult.Failure) : NoticeMessage
 
     /**
      * 작업의 질문 하나에 정해진 시간 동안 답이 없어 작업을 멈췄다. 이미 처리한 항목은 그대로 둔다.
-     * @param operationType 멈춘 작업의 종류
-     * @param kind 답을 받지 못한 질문의 종류
      * @param name 질문이 가리킨 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일)
      * @param waitHours 답을 기다린 시간(시간 단위)
      */
@@ -36,35 +27,23 @@ sealed interface NoticeMessage {
 
     /**
      * 사용자가 정한 이름이 규칙에 맞지 않아 작업을 실행하지 않았다.
-     * @param operation 이름을 쓰려던 작업
      * @param name 거부한 이름(압축이면 확장자 포함)
      */
     data class InvalidName(val operation: NamingOperation, val name: String) : NoticeMessage
 
     /**
      * 목적지가 원본 폴더 자신이거나 그 안이라 복사·이동을 실행하지 않았다.
-     * @param operation 실행하지 않은 작업
      * @param sourceName 목적지를 품은 원본 폴더의 표시 이름
      */
     data class DestinationInsideSource(val operation: RelocateOperation, val sourceName: String) : NoticeMessage
 
-    /**
-     * 목적지가 원본이 있는 폴더라 복사·이동을 실행하지 않았다.
-     * @param operation 실행하지 않은 작업
-     */
+    /** 목적지가 원본이 있는 폴더라 복사·이동을 실행하지 않았다. */
     data class SameDestination(val operation: RelocateOperation) : NoticeMessage
 
-    /**
-     * 저장소가 만들 수 없는 압축 형식이라 압축을 실행하지 않았다.
-     * @param extension 요청한 형식의 확장자
-     */
+    /** 저장소가 만들 수 없는 압축 형식이라 압축을 실행하지 않았다. */
     data class UnsupportedArchiveFormat(val extension: String) : NoticeMessage
 
-    /**
-     * 파일을 다른 앱으로 열지 못했다.
-     * @param reason 열지 못한 이유
-     * @param name 열려던 파일의 이름
-     */
+    /** 파일을 다른 앱으로 열지 못했다. */
     data class OpenFailed(val reason: OpenFailure, val name: String) : NoticeMessage
 
     /** 목적지 폴더의 목록을 확인하지 못해 이름 충돌을 판정할 수 없어 작업(업로드·이름 변경)을 실행하지 않았다. */
@@ -82,7 +61,6 @@ sealed interface NoticeMessage {
     /**
      * 결과로 돌려줄 수 없게 멈춘(취소 등) 쓰기의 쓰다 만 파일을 지우지 못해 남았을 수 있다(#431).
      * @param path 쓰다 만 파일의 경로(로컬 파일 경로 또는 원격 경로)
-     * @param cause 지우지 못한 이유
      */
     data class Leftover(val path: String, val cause: LeftoverCause) : NoticeMessage
 }

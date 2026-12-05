@@ -21,19 +21,12 @@ class StoreScopeRule : TestRule {
     /** 소비자 코루틴에서 잡히지 않은 예외. */
     private val uncaught = mutableListOf<Throwable>()
 
-    /**
-     * [test]의 스케줄러를 공유하고 잡히지 않은 예외를 기록하는 스코프를 만든다.
-     * @param test 진행을 함께할 runTest의 스코프
-     * @return PreferencesStore에 넘길 스코프
-     */
+    /** [test]의 스케줄러를 공유하고 잡히지 않은 예외를 기록하는 스코프를 만든다. */
     fun scopeFor(test: TestScope): CoroutineScope =
         CoroutineScope(SupervisorJob() + StandardTestDispatcher(test.testScheduler) + CoroutineExceptionHandler { _, e -> uncaught += e })
             .also { scopes += it }
 
-    /**
-     * 지금까지 기록된 잡히지 않은 예외를 돌려주고 비운다. 예외가 스코프로 전파되는 것이 기대 동작인 테스트가 확인한 뒤, 테스트 종료 시 실패로 보지 않게 한다.
-     * @return 기록된 예외 목록
-     */
+    /** 지금까지 기록된 잡히지 않은 예외를 돌려주고 비운다. 예외가 스코프로 전파되는 것이 기대 동작인 테스트가 확인한 뒤, 테스트 종료 시 실패로 보지 않게 한다. */
     fun takeUncaught(): List<Throwable> = uncaught.toList().also { uncaught.clear() }
 
     override fun apply(base: Statement, description: Description): Statement = object : Statement() {

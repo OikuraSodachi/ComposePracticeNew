@@ -12,10 +12,7 @@ import com.todokanai.composepracticenew.ui.model.PasswordQuestion
 import com.todokanai.composepracticenew.viewmodel.OperationQuestionViewModel
 import com.todokanai.inputpolicy.compose.rememberSettledInput
 
-/**
- * 진행 중인 작업의 질문(쓰기 충돌·압축 파일 비밀번호)을 어느 화면에 있든 하나씩 묻는 섹션. 질문 수집의 리컴포즈 범위를 이 composable로 한정한다.
- * @param viewModel 답을 기다리는 작업 질문을 보고 답하는 ViewModel
- */
+/** 진행 중인 작업의 질문(쓰기 충돌·압축 파일 비밀번호)을 어느 화면에 있든 하나씩 묻는 섹션. 질문 수집의 리컴포즈 범위를 이 composable로 한정한다. */
 @Composable
 internal fun OperationQuestionSection(viewModel: OperationQuestionViewModel) {
     val question by viewModel.question.collectAsStateWithLifecycle()

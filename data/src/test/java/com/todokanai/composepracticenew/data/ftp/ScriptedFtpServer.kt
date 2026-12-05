@@ -24,7 +24,6 @@ internal class ScriptedFtpServer(
      * 명령 하나에 응답하는 데 쓰는 서버 쪽 연결.
      * @param data PASV로 알린 데이터 연결을 받을 소켓
      * @param connectionIndex 이 제어 연결이 서버가 받은 몇 번째 연결인지(0부터)
-     * @param writer 제어 연결에 응답을 쓰는 Writer
      */
     class Exchange(val data: ServerSocket, val connectionIndex: Int, private val writer: Writer) {
         /** 응답 중인 명령의 인자(명령 이름 뒤의 문자열). 인자가 없으면 빈 문자열이다. */
@@ -53,14 +52,11 @@ internal class ScriptedFtpServer(
     /** 기본 응답에 [script]를 덮어쓴 명령별 응답 동작. */
     private val handlers: Map<String, (Exchange) -> Unit> = defaultHandlers() + script
     private val _received = CopyOnWriteArrayList<String>()
-    /** 받은 제어 연결 수. */
     @Volatile var connectionCount = 0
         private set
     /** 받은 명령 이름(대문자). 받은 순서대로 쌓는다. */
     val received: List<String> get() = _received
-    /** 접속할 호스트 주소. */
     val host: String get() = control.inetAddress.hostAddress
-    /** 제어 연결 포트. */
     val port: Int get() = control.localPort
     /** 제어 연결을 처리하는 스레드. */
     private val worker = thread(isDaemon = true) { runCatching { serve() } }
@@ -79,7 +75,6 @@ internal class ScriptedFtpServer(
 
     /**
      * 제어 연결 하나에서 명령마다 응답한다. 클라이언트가 끊거나 QUIT을 보내거나 응답 동작이 [Exchange.hangUp]하면 끝난다.
-     * @param socket 받은 제어 연결
      * @param connectionIndex 이 연결이 몇 번째 연결인지(0부터)
      */
     private fun serveConnection(socket: Socket, connectionIndex: Int) {

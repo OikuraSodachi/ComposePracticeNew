@@ -5,7 +5,6 @@ package com.todokanai.composepracticenew.ui.model
  * 항목은 화면의 선택 표시와 같이 목록 키로 판단한다. 시작 때의 선택은 항목이 아니라 키로만 들고, 보고할 때마다 지금 목록에서 항목을 찾는다 —
  * 드래그 중 목록이 다시 조회돼 항목이 사라지거나 바뀌어도 시작 때의 항목을 선택에 되돌려 넣지 않도록(#524).
  *
- * @param T 목록 항목 타입
  * @param baseKeys 드래그를 시작할 때 선택돼 있던 항목의 키
  * @param select true면 범위를 선택에 더하고, false면 범위를 선택에서 뺀다
  * @param keyOf 항목의 목록 키 — 목록 안에서 항목마다 하나다
@@ -28,17 +27,12 @@ class DragSelection<T> private constructor(
     }
 
     companion object {
-        /**
-         * 선택이 없는 상태(기본 모드)에서 시작한 드래그 — 범위를 선택한다.
-         * @param keyOf 항목의 목록 키
-         */
+        /** 선택이 없는 상태(기본 모드)에서 시작한 드래그 — 범위를 선택한다. */
         fun <T> fresh(keyOf: (T) -> Any): DragSelection<T> = DragSelection(emptySet(), select = true, keyOf)
 
         /**
          * 다중 선택 중 [anchor]에서 시작한 드래그. [anchor]가 선택돼 있었으면 범위를 해제하고, 아니면 범위를 선택한다.
-         * @param anchor 드래그를 시작한 항목
          * @param selected 드래그를 시작할 때의 선택 목록
-         * @param keyOf 항목의 목록 키
          */
         fun <T> startingAt(anchor: T, selected: List<T>, keyOf: (T) -> Any): DragSelection<T> {
             val keys = selected.mapTo(HashSet(), keyOf)

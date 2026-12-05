@@ -7,7 +7,6 @@ import com.todokanai.composepracticenew.model.valueOr
 
 /**
  * 트리 수집이 들어가 있는 디렉터리 하나.
- * @param listed 그 디렉터리의 목록
  * @param identity 상위 목록의 항목이 알려준 그 디렉터리의 식별값. 모르거나 시작 디렉터리면 null
  */
 private class DirectoryVisit(val listed: IdentifiedListing, val identity: String?) {
@@ -32,7 +31,6 @@ private class TreeMemoryBudget(private val limitBytes: Long) {
 
     /**
      * 받은 목록의 추정 메모리를 더한다.
-     * @param items 받은 목록의 항목과 해석하지 못한 줄
      * @return 더한 뒤에도 상한 안이면 true
      */
     fun admit(items: List<ListedItem>): Boolean {
@@ -44,7 +42,6 @@ private class TreeMemoryBudget(private val limitBytes: Long) {
      * 항목 하나가 차지하는 메모리의 상한 추정치. 고정 부분([ENTRY_OVERHEAD_BYTES])에 경로·이름(해석하지 못한 줄은 그 줄)을 문자당 2바이트(UTF-16)로 더한다 —
      * ASCII만인 문자열은 실제로 그 절반이므로, 어느 문자로 된 경로든 항목 자체의 실제 메모리가 추정치를 넘지 않는다(식별값은 세지 않는다 — [TreeMemoryBudget]).
      * 해석하지 못한 줄의 디렉터리 경로는 그 디렉터리 항목과 같은 문자열을 가리키므로 세지 않는다.
-     * @param item 받은 항목
      * @return 추정 메모리(바이트)
      */
     private fun estimatedBytes(item: ListedItem): Long = ENTRY_OVERHEAD_BYTES + 2L * when (item) {
@@ -64,7 +61,6 @@ private class TreeMemoryBudget(private val limitBytes: Long) {
 /**
  * 원격 디렉터리 아래의 트리를 모두 모은다. 폴더 다운로드([FtpDownloader])와 재귀 삭제([FtpRemoteDeletion])가 쓴다.
  * 수집이 끝나는지를 목록의 정확성에 맡기지 않고 받은 목록의 메모리 상한으로 보장하며, 서버가 식별값을 알려주면 순환을 더 일찍 알린다.
- * @param listing 각 디렉터리의 목록을 받는 FtpListingReader
  * @param treeMemoryLimitBytes 트리 수집 하나가 받은 목록에 쓸 수 있는 메모리의 추정 상한(바이트, [collectRemoteTree]). 0보다 커야 한다
  */
 class FtpTreeCollector internal constructor(
@@ -155,7 +151,6 @@ class FtpTreeCollector internal constructor(
     /**
      * 트리 수집이 [path]에서 거쳐 온 디렉터리로 돌아왔다는 실패를 만든다.
      * @param path 거쳐 온 디렉터리와 같은 디렉터리의 경로 (ftp://server/path 형식)
-     * @return 순환을 알리는 실패
      */
     private fun cycleRefusal(path: String): IoResult.ItemFailed =
         IoResult.ItemFailed(FailureReason.FolderCycle(extractFtpPath(path)))

@@ -13,7 +13,6 @@ import com.todokanai.composepracticenew.ui.model.PendingRename
 
 /**
  * 이름 변경 시 같은 이름의 항목이 있을 때 덮어쓸지(폴더는 합칠지) 묻는 다이얼로그.
- * @param pending 확인을 기다리는 이름 변경
  * @param onConfirm 덮어쓰기(합치기)를 확인했을 때의 콜백
  * @param onDismiss 취소·닫기 콜백
  */
@@ -45,11 +44,7 @@ private fun confirmTextRes(overwrite: RenameOverwrite): Int = when (overwrite) {
     RenameOverwrite.REPLACE_FILE, RenameOverwrite.STORAGE_DEFINED -> R.string.btn_overwrite
 }
 
-/**
- * 덮어쓰기 결과에 맞는 안내 문구를 만든다.
- * @param pending 확인을 기다리는 이름 변경
- * @return 다이얼로그 본문 문구
- */
+/** 덮어쓰기 결과에 맞는 안내 문구를 만든다. */
 @Composable
 private fun renameConflictMessage(pending: PendingRename): String = when (pending.overwrite) {
     RenameOverwrite.STORAGE_DEFINED -> stringResource(R.string.dialog_rename_conflict_remote, pending.newName)

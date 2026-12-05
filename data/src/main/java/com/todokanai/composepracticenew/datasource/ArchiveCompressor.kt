@@ -41,7 +41,6 @@ sealed interface ArchiveSource {
     /**
      * 파일 항목.
      * @param name 아카이브 안의 '/' 구분 경로
-     * @param file 내용을 읽을 원본 파일
      * @param bytes 항목을 모을 때 잰 파일 크기. 진행 합계에 넣은 값과 같다
      */
     data class Regular(override val name: String, val file: File, val bytes: Long) : ArchiveSource

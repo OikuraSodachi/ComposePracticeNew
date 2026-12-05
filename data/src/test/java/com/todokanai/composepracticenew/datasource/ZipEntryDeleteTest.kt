@@ -64,7 +64,6 @@ class ZipEntryDeleteTest {
     /** [paths]의 목록 정보들. '/'로 끝나면 폴더다. */
     private fun infos(vararg paths: String) = paths.map(::entryInfo)
 
-    /** 계획을 정한다. */
     private fun planOf(infos: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>) = zipDeletePlanOf(infos, folderNames, keys, ARCHIVE)
 
     /** 계획을 정하고, 성공했으면 그 계획을 돌려준다. */

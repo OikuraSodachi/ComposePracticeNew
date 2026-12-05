@@ -19,9 +19,7 @@ import org.junit.Test
  */
 class ItemClickActionTest {
 
-    /** 누를 폴더. */
     private val folder = item("/storage/0/music", isDirectory = true)
-    /** 누를 파일. */
     private val file = item("/storage/0/song.mp3", isDirectory = false)
 
     @Test
@@ -61,7 +59,6 @@ class ItemClickActionTest {
     /** 원격 [mode]에서 폴더와 파일을 각각 눌렀을 때 할 일. */
     private fun remoteActions(mode: RemoteSelectMode): List<ItemClickAction> = listOf(mode.clickActionOf(folder), mode.clickActionOf(file))
 
-    /** [path]의 항목. */
     private fun item(path: String, isDirectory: Boolean) = FileHolderItem(
         path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "",
         sizeBytes = null, lastModifiedMillis = 0L, isLocal = true

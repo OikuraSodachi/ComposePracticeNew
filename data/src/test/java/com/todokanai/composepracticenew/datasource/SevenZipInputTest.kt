@@ -113,19 +113,13 @@ class SevenZipInputTest {
      */
     private fun volumes(vararg names: String): File = names.map { File(dir, it).apply { writeText("x") } }.first()
 
-    /**
-     * [file]을 열 수 없게 한다. POSIX 권한으로 막지 못하면(Windows) 소유자의 읽기를 거부하는 ACL 항목을 더하고, 어느 쪽으로도 막지 못하면 테스트를 건너뛴다.
-     * @param file 열 수 없게 할 파일
-     */
+    /** [file]을 열 수 없게 한다. POSIX 권한으로 막지 못하면(Windows) 소유자의 읽기를 거부하는 ACL 항목을 더하고, 어느 쪽으로도 막지 못하면 테스트를 건너뛴다. */
     private fun assumeUnreadable(file: File) {
         if (!(file.setReadable(false) && !canOpen(file))) aclViewOf(file)?.let { view -> view.acl = listOf(readDenialOf(view)) + view.acl }
         assumeTrue(!canOpen(file))
     }
 
-    /**
-     * [assumeUnreadable]이 막은 [file]의 읽기를 다시 허용한다.
-     * @param file 되돌릴 파일
-     */
+    /** [assumeUnreadable]이 막은 [file]의 읽기를 다시 허용한다. */
     private fun restoreReadable(file: File) {
         file.setReadable(true)
         val view = aclViewOf(file) ?: return

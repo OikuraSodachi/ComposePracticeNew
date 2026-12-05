@@ -22,7 +22,6 @@ class FtpCommandExecutor internal constructor(
      * 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing]).
      * @param fromPath 원본 경로 (ftp://server/path 형식)
      * @param toPath 변경할 경로 (ftp://server/path 형식)
-     * @return 명령 결과
      */
     suspend fun rename(fromPath: String, toPath: String): IoResult<Unit> {
         val fromFtpPath = extractFtpPath(fromPath)
@@ -35,7 +34,6 @@ class FtpCommandExecutor internal constructor(
     /**
      * path에 새 원격 디렉터리를 생성한다.
      * @param path 생성할 디렉터리의 절대 경로 (ftp://server/path 형식)
-     * @return 명령 결과
      */
     suspend fun makeDirectory(path: String): IoResult<Unit> {
         val ftpPath = extractFtpPath(path)

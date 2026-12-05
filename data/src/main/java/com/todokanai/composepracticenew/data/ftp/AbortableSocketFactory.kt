@@ -66,9 +66,7 @@ internal class AbortableSocketFactory(private val writeTimeoutMillis: Long) : So
     /**
      * 새 소켓을 만들어 [remote]에 연결한다. 연결하는 생성자(`Socket(host, port)` 등)와 같은 일을 [createSocket]으로 만든 소켓으로 한다.
      * 연결하지 못하면 소켓을 닫고 예외를 전파한다.
-     * @param remote 연결할 주소
      * @param local 묶을 로컬 주소. null이면 묶지 않는다
-     * @return 연결된 소켓
      * @throws java.io.IOException 묶거나 연결하지 못한 경우
      */
     private fun connected(remote: InetSocketAddress, local: InetSocketAddress? = null): Socket {

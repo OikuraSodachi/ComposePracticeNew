@@ -14,9 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 interface OperationQuestionAsker {
     /**
      * [request]를 묻고 답을 기다린다.
-     * @param operationType 질문하는 작업의 종류
      * @param request 묻는 내용. 받을 답의 타입을 정한다
-     * @return 사용자의 답
      */
     suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A
 }
@@ -26,17 +24,9 @@ interface OperationQuestionRepository {
     /** 지금 물을 질문(가장 먼저 맡긴 것). 없으면 null. */
     val current: StateFlow<OperationQuestion?>
 
-    /**
-     * [id] 충돌 질문에 [answer]로 답한다. 이미 답했거나 거둔 질문, 충돌 질문이 아닌 질문이면 아무것도 하지 않는다.
-     * @param id 답할 질문의 [OperationQuestion.id]
-     * @param answer 사용자의 답
-     */
+    /** [id] 충돌 질문에 [answer]로 답한다. 이미 답했거나 거둔 질문, 충돌 질문이 아닌 질문이면 아무것도 하지 않는다. */
     fun answerConflict(id: Long, answer: ConflictAnswer)
 
-    /**
-     * [id] 비밀번호 질문에 [answer]로 답한다. 이미 답했거나 거둔 질문, 비밀번호 질문이 아닌 질문이면 아무것도 하지 않는다.
-     * @param id 답할 질문의 [OperationQuestion.id]
-     * @param answer 사용자의 답
-     */
+    /** [id] 비밀번호 질문에 [answer]로 답한다. 이미 답했거나 거둔 질문, 비밀번호 질문이 아닌 질문이면 아무것도 하지 않는다. */
     fun answerPassword(id: Long, answer: PasswordAnswer)
 }

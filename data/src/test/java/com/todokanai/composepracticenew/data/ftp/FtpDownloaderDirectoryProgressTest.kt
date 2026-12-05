@@ -26,11 +26,8 @@ class FtpDownloaderDirectoryProgressTest {
         streamContent = "data".toByteArray()
         features = setOf("MLST")
     }
-    /** 검증 대상 세션. */
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-    /** 검증 대상 다운로더. */
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
-    /** 보고된 진행 상태. */
     private val reports = mutableListOf<ProgressPhase>()
 
     @After

@@ -103,7 +103,6 @@ class UploadConfirmation(
     /**
      * 사용자가 본 업로드 충돌을 그 선택대로 처리한다. 이미 처리한 충돌이면 아무것도 하지 않는다([ConflictGate.resolve]).
      * @param conflictId 선택한 충돌의 [PendingConflict.id]
-     * @param resolution 사용자가 고른 처리 방법
      */
     fun resolve(conflictId: Long, resolution: ConflictResolution) { gate.resolve(conflictId, resolution) }
 
@@ -118,7 +117,6 @@ class UploadConfirmation(
      * 진행 중인 업로드 전 겹침 확인 하나. 같은 대기 목록을 두 번 확인하지 않으므로 인스턴스로 구분한다.
      * @param id 화면이 멈출 확인을 가리키는 식별자
      * @param waiting 이 확인이 원격 화면에서 꺼내 들고 간 업로드 대기
-     * @param job 확인을 실행하는 Job
      */
     private class RunningCheck(val id: Long, val waiting: SelectionState.Receiving<SelectMode.Upload>, val job: Job)
 

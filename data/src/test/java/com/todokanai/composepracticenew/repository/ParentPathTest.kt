@@ -38,7 +38,6 @@ class ParentPathTest {
     /**
      * [path]에서 [fileSystem]의 부모 규칙을 따라 null이 나올 때까지 올라간 경로들을 반환한다.
      * @param fileSystem 부모 규칙을 가진 파일 시스템
-     * @param path 시작 경로
      * @return [path]부터 루트까지의 경로
      */
     private fun ancestorChain(fileSystem: PathRuleFileSystem, path: String): List<String> =

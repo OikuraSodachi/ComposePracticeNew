@@ -10,11 +10,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 
-/**
- * app 모듈에서 사용하는 Progress UI 상태. ProgressState를 app 레이어에서 매핑해 사용한다.
- * @param operationType 작업 종류
- * @param phase 지금 단계의 UI 상태
- */
+/** app 모듈에서 사용하는 Progress UI 상태. ProgressState를 app 레이어에서 매핑해 사용한다. */
 @Immutable
 data class ProgressStateModel(
     val operationType: FileOperationType,
@@ -30,9 +26,6 @@ sealed interface ProgressPhaseModel {
     /**
      * 항목 수로 세는 진행의 UI 상태.
      * @param percent 처리한 항목 수의 비율(0~100 퍼센트)
-     * @param processed 처리한 항목 수
-     * @param total 전체 항목 수
-     * @param currentName 지금 처리하는 항목의 이름
      */
     data class Counted(
         val percent: Int,
@@ -71,10 +64,7 @@ sealed interface IndeterminatePhaseModel : ProgressPhaseModel {
         val currentName: String
     ) : IndeterminatePhaseModel
 
-    /**
-     * 압축 해제 전에 비밀번호를 내용으로 확인하는 단계의 UI 상태.
-     * @param archiveName 비밀번호를 확인하는 압축 파일의 표시 이름
-     */
+    /** 압축 해제 전에 비밀번호를 내용으로 확인하는 단계의 UI 상태. */
     data class CheckingPassword(
         val archiveName: String
     ) : IndeterminatePhaseModel
@@ -104,7 +94,6 @@ sealed interface ByteAmountModel {
 
 /**
  * 지금 처리하는 파일의 UI 상태.
- * @param name 파일 이름
  * @param size 파일의 전체 크기(사람이 읽을 수 있는 문자열). 모르면 null
  */
 data class CurrentFileModel(

@@ -12,7 +12,6 @@ import org.junit.Test
 /** [ConnectionLossNotices]의 끊김을 보여 주는 도중 새 연결을 시작하면 [ConnectionLossNoticeUseCase.deliver]가 보여 주기를 멈추는지 검증하는 단위 테스트. */
 class ConnectionLossNoticesTest {
 
-    /** 검증 대상 알림함. */
     private val notices = ConnectionLossNotices()
 
     @Test

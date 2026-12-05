@@ -21,7 +21,6 @@ import javax.inject.Singleton
 /**
  * 원격 스토리지 역할 인터페이스(연결·세션·전송·변경)의 FTP 구현체.
  * 진행 표시가 있는 작업(다운로드·업로드·삭제)은 작업마다 자기 세션을 열어 실행하고, 이름 변경·폴더 생성은 탐색 세션에서 실행한다(#436).
- * @param sessions 탐색 세션·작업 세션을 열고 닫으며 연결 상태를 정하는 관리자
  * @param notices 취소한 업로드의 정리 실패를 받을 알림함
  * @param leftovers 다운로드가 받지 못한 로컬 파일을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
  */

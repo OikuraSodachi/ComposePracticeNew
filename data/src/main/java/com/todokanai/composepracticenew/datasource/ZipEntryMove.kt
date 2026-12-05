@@ -16,7 +16,6 @@ import com.todokanai.composepracticenew.model.WriteConflictKind
  * @param keys 고른 항목의 키. 비어 있지 않아야 하고, 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
  * @param destination 옮겨 갈 폴더의 이름들(루트부터). [folderNames]와 다르고 고른 폴더의 안쪽이 아니어야 한다
  * @param archiveName 질문과 실패 원인에 담을 압축 파일 이름
- * @param ask 겹침의 처리 방법을 묻는 함수
  * @return 고치기 계획, 또는 압축 파일을 바꾸지 않는 실패. 모두 건너뛰면 빈 계획
  */
 internal fun zipMovePlanOf(
@@ -51,7 +50,6 @@ internal fun zipMovePlanOf(
 /**
  * 겹친 자리를 사용자에게 묻는 이동의 처리.
  * @param archiveName 질문에 보일 압축 파일 이름
- * @param ask 겹침의 처리 방법을 묻는 함수
  */
 private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {
 
@@ -71,7 +69,6 @@ private class AskingResolver(private val archiveName: String, private val ask: (
  * @param raw 원래 이름. [extractionSegmentsOf]가 [depth]보다 많은 세그먼트를 내는 이름이어야 한다
  * @param depth 바꿀 앞부분의 세그먼트 수
  * @param destination 옮겨 갈 폴더의 이름들(루트부터)
- * @return 옮긴 이름
  */
 private fun movedPathOf(raw: String, depth: Int, destination: List<String>): String {
     val tokens = raw.split('/')

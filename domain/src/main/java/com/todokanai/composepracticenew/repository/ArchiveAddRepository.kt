@@ -14,11 +14,7 @@ interface ArchiveAddRepository {
      * 폴더는 이미 있는 폴더에 묻지 않고 합치고, 그 밖의 겹침은 [resolveConflict]에 묻는다.
      * 압축 파일에 암호화된 항목이 있으면 비밀번호를 묻고 그 항목으로 확인한 뒤, 새 파일 항목도 같은 비밀번호로 암호화한다.
      * @param sources 넣을 로컬 파일·폴더 경로. 비어 있지 않아야 한다
-     * @param archivePath 항목을 넣을 압축 파일 경로
      * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들. 비었으면 루트
-     * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     * @param askPassword 암호화된 압축 파일의 비밀번호를 묻는 통로
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @return 결과. 추가할 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나 [sources]에 그 압축 파일 자신이 들어 있으면 압축 파일을 바꾸지 않고 실패한다.
      * 넣지 못한 항목(링크, 안을 읽지 못한 폴더)이 있으면 나머지를 넣고 그 항목들을 담은 [IoResult.PartiallyFailed]
      */

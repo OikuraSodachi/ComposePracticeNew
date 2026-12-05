@@ -28,13 +28,8 @@ import java.util.concurrent.ConcurrentHashMap
  * 파일 작업의 공통 인프라(인스턴스 ID, 진행 핸들, 콜백, 실행 스코프)를 제공하는 오케스트레이터.
  * 작업 인스턴스 ID는 이 클래스만 발급한다. 진행 핸들·완료 콜백·실행 엔진을 이 클래스 안에 private으로 두어,
  * 작업은 이 클래스의 진입점([launch]·[launchInstant]·[launchAsking])으로만 띄우고, 발급하지 않은 ID로 작업을 띄울 수 없다(같은 모듈 안에서도).
- * @param notifier 파일 작업 시스템 알림을 전송하는 인터페이스
- * @param progressReporter 작업 진행 상태를 쓰는 ProgressReporter
- * @param notices 작업의 완료·실패 메시지를 화면에 알리도록 맡기는 OperationNoticeReporter
  * @param protection 진행 표시가 있는 작업이 시작 전에 받는 프로세스 보호
- * @param questions 실행 중인 작업의 질문(쓰기 충돌·압축 파일 비밀번호)을 사용자에게 묻고 답을 기다리는 통로
  * @param failureRecorder 작업이 던진 예외(구현 오류)를 실패로 바꿀 때 그 예외를 기록하는 곳
- * @param appScope 파일 작업 코루틴을 실행할 애플리케이션 수명 CoroutineScope
  */
 class FileOperationOrchestrator(
     private val notifier: FileOperationNotifier,
@@ -57,8 +52,6 @@ class FileOperationOrchestrator(
     /**
      * [instanceId] 작업을 취소한다. 이미 끝났거나 없는 작업이면 아무것도 하지 않는다.
      * 작업은 다음 진행 보고나 일시 중단 지점에서 멈추고, 취소를 알린다([OperationCallback.onCancelled]).
-     * @param instanceId 취소할 작업 인스턴스 ID
-     * @return Unit
      */
     fun cancel(instanceId: Int) {
         runningJobs[instanceId]?.cancel()
@@ -85,10 +78,8 @@ class FileOperationOrchestrator(
      * 보호가 거부되면 [block]을 실행하지 않고(파일을 건드리지 않고) 실패로 끝낸다.
      * 취소([cancel])는 onProgress 안에서 확인한다 — 취소된 뒤의 진행 보고는 CancellationException을 던지므로, 진행을 보고하는 작업은 따로 확인하지 않아도 다음 보고에서 멈춘다.
      * 완료·취소 메시지는 [operationType]으로 정한다.
-     * @param operationType 작업 종류
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      * @param block 실제 IO 작업 코드. onProgress 콜백으로 진행 상태를 보고하고, 실패는 결과로 돌려준다. onProgress가 던진 취소는 잡지 않고 전파한다
-     * @return Unit
      */
     fun launch(
         operationType: FileOperationType,
@@ -107,10 +98,8 @@ class FileOperationOrchestrator(
     /**
      * 진행 표시·보호 없이 바로 끝나는 작업(이름 변경·새 폴더)을 실행한다. 진행 상태에 등록하지 않고 보호를 요청하지 않으며, 완료하면 완료 알림을 띄운다.
      * 완료·취소·실패 메시지는 [kind]로 정한다.
-     * @param kind 실행할 순간 작업
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      * @param block 실제 IO 작업 코드. 실패는 작업 맥락을 붙이지 않은 원인으로 돌려준다
-     * @return Unit
      */
     fun launchInstant(kind: OperationKind.Instant, onRefresh: suspend () -> Unit, block: suspend () -> IoResult<Unit>) {
         val handle = startHandle(kind)
@@ -125,7 +114,6 @@ class FileOperationOrchestrator(
      * @param operationType 작업 종류. 묻는 작업은 진행 표시가 있는 작업이다
      * @param onRefresh 작업 완료 후 디렉터리 목록을 갱신하는 suspend 콜백
      * @param block 실제 IO 작업 코드. 진행 보고 콜백과 사용자에게 묻는 통로를 받고, 실패는 결과로 돌려준다
-     * @return Unit
      */
     fun launchAsking(
         operationType: FileOperationType,
@@ -154,7 +142,6 @@ class FileOperationOrchestrator(
     /**
      * [handle] 작업의 진행 보고 콜백을 만든다. 보고마다 취소를 확인하고, 진행 상태와 진행 알림을 갱신한다.
      * 진행 보고는 작업이 고른 스레드에서 일시 중단 없이 부르므로, 이 작업의 Job을 잡아 두고 그것으로 취소를 확인한다.
-     * @param handle 작업 인스턴스의 진행 상태 핸들
      * @param operationType 작업 종류. 보고한 단계에 붙여 진행 상태를 만든다
      * @return 진행 보고 콜백. 취소된 뒤에 부르면 CancellationException을 던진다
      */
@@ -175,9 +162,7 @@ class FileOperationOrchestrator(
      * 결과 보고([callback])는 그 경계 밖에서 한 번만 한다 — 보고 중 예외를 작업 실패로 바꾸면 이미 완료를 알린 작업을 실패로 또 알리게 되므로(#365).
      * 보고 중 예외는 구현 오류로 [appScope]에 전파한다.
      * Job은 [runningJobs]에 넣은 뒤에 시작한다 — 시작하자마자 취소를 요청해도 찾을 수 있도록.
-     * @param progressHandle 작업 인스턴스의 진행 상태 핸들
      * @param callback 완료·실패·취소 시 알림·이벤트·갱신을 처리하는 콜백
-     * @param work 실제 IO 작업 코드
      */
     private fun launchOperation(
         progressHandle: ProgressHandle,
@@ -214,10 +199,7 @@ class FileOperationOrchestrator(
      * [work]를 실행해 결과를 돌려준다. 작업이 던진 예외(구현 오류)는 [failureRecorder]에 기록하고 일반 실패 결과로 바꾼다 —
      * 내부 예외 메시지는 사용자에게 의미가 없으므로 실패 원인에 싣지 않는다(목록 조회의 경계 `FileListFlowProducer.load`와 같은 정책).
      * 취소되면 취소를 알린 뒤 전파한다.
-     * @param instanceId 작업 인스턴스 ID
      * @param callback 취소를 알릴 콜백
-     * @param work 실제 IO 작업 코드
-     * @return 작업 결과
      */
     private suspend fun runWork(instanceId: Int, callback: OperationCallback, work: suspend () -> OperationOutcome): OperationOutcome =
         try {
@@ -233,26 +215,14 @@ class FileOperationOrchestrator(
 
     /** 작업 실행의 결과. 작업이 돌려준 결과와, 작업 질문에 답이 없어 멈춘 경우를 나눈다. */
     private sealed interface OperationOutcome {
-        /**
-         * 작업이 끝까지 실행돼 결과를 돌려줬다(보호를 받지 못한 실패 포함).
-         * @param result 작업 결과
-         */
+        /** 작업이 끝까지 실행돼 결과를 돌려줬다(보호를 받지 못한 실패 포함). */
         data class Finished(val result: IoResult<Unit>) : OperationOutcome
 
-        /**
-         * 작업 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 멈췄다.
-         * @param operationType 멈춘 작업의 종류
-         * @param kind 답을 받지 못한 질문의 종류
-         * @param name 질문이 가리킨 이름
-         */
+        /** 작업 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 멈췄다. */
         data class Unanswered(val operationType: FileOperationType, val kind: QuestionKind, val name: String) : OperationOutcome
     }
 
-    /**
-     * 단일 작업 인스턴스의 진행 상태를 관리하는 핸들. [startHandle]만 만든다.
-     * @param instanceId 작업 인스턴스 식별자
-     * @param progressReporter 진행 상태를 쓰고 지우는 ProgressReporter
-     */
+    /** 단일 작업 인스턴스의 진행 상태를 관리하는 핸들. [startHandle]만 만든다. */
     private class ProgressHandle(
         val instanceId: Int,
         private val progressReporter: ProgressReporter
@@ -275,7 +245,6 @@ class FileOperationOrchestrator(
     /**
      * 작업 완료·실패·취소 시 알림·메시지 보관·갱신을 일괄 처리하는 콜백.
      * 순간 작업(진행 알림 없음)도 완료하면 완료 알림을 띄운다. 완료·취소·실패 메시지는 작업으로 정한다.
-     * @param kind 실행한 작업
      * @param onRefresh 작업 완료·실패·취소 후 디렉터리 목록을 갱신하는 콜백
      */
     private inner class OperationCallback(
@@ -289,11 +258,7 @@ class FileOperationOrchestrator(
             onRefresh()
         }
 
-        /**
-         * 작업이 실패 결과를 돌려줬을 때 그 실패를 작업과 함께 알린다. 실패 문구의 머리말은 작업으로 정해지므로 함께 담는다.
-         * @param failure 작업이 돌려준 실패
-         * @param instanceId 작업 인스턴스 ID
-         */
+        /** 작업이 실패 결과를 돌려줬을 때 그 실패를 작업과 함께 알린다. 실패 문구의 머리말은 작업으로 정해지므로 함께 담는다. */
         suspend fun onOperationFailed(failure: IoResult.Failure, instanceId: Int) =
             onFailure(NoticeMessage.OperationFailed(kind, failure), instanceId)
 

@@ -17,7 +17,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PreferenceFailureNoticesTest {
 
-    /** 검증 대상인 알림 목록. */
     private val notices = PreferenceFailureNotices()
 
     @Test

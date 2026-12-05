@@ -24,9 +24,6 @@ sealed interface OperationQuestion {
 
 /**
  * 압축 해제 중 암호화된 압축 파일의 비밀번호를 기다리는 질문(표시용).
- * @param id 질문 식별자
- * @param operationType 질문한 작업의 종류
- * @param archiveName 비밀번호를 묻는 압축 파일의 이름
  * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
  */
 @Immutable

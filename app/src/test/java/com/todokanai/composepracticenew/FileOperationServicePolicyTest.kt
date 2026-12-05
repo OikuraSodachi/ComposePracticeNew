@@ -22,7 +22,6 @@ class FileOperationServicePolicyTest {
     /** 진행 상태를 테스트가 직접 넣고 빼는 진행 저장소. 빈 상태로 시작한다. */
     private val progressRepo = MutableProgressRepository()
 
-    /** 검증 대상 규칙. */
     private val policy = FileOperationServicePolicy(ProgressUseCase(progressRepo))
 
     @Test

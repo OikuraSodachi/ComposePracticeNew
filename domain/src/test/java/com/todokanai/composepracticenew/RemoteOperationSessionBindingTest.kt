@@ -39,7 +39,6 @@ import org.junit.Test
 class RemoteOperationSessionBindingTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
     /** 테스트가 바꿀 수 있는 지금의 세션. */
     private val sessions = SwitchableSessions()
@@ -102,10 +101,7 @@ class RemoteOperationSessionBindingTest {
         override fun current(): RemoteSession? = current
     }
 
-    /**
-     * [gate]가 열릴 때까지 기다린 뒤 보호를 주는 작업 보호.
-     * @param gate 보호를 줄 때를 정하는 문
-     */
+    /** [gate]가 열릴 때까지 기다린 뒤 보호를 주는 작업 보호. */
     private class GatedProtection(private val gate: CompletableDeferred<Unit>) : OperationProtection {
         override suspend fun acquire(): IoResult<Unit> {
             gate.await()
@@ -138,7 +134,6 @@ class RemoteOperationSessionBindingTest {
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

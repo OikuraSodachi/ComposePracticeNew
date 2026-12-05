@@ -6,5 +6,4 @@ internal fun entryInfo(path: String) = entryInfo(path, if (path.endsWith('/')) A
 /** 종류가 [kind]인 [path]의 목록 정보. */
 internal fun entryInfo(path: String, kind: ArchiveEntryKind) = ArchiveEntryInfo(path, kind, size = 1, lastModifiedMillis = 0, isEncrypted = false)
 
-/** 지우기 단계. */
 internal fun removeStep(vararg names: String) = ZipEditStep.Remove(names.toList())

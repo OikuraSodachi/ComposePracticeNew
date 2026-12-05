@@ -30,7 +30,6 @@ class LocalCompressFormatSupportTest {
 
     private val scope = CoroutineScope(Job())
 
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
     /** 시작된 진행 상태를 기록하는 진행 저장소. */
     private val progressReporter = RecordingProgressReporter()
@@ -61,10 +60,7 @@ class LocalCompressFormatSupportTest {
     private fun useCaseWith(repo: FileActionRepository) =
         LocalFileOperationUseCase(FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope), notices, repo, FileNameUseCase(NoStorageNameRules), LocalPathRules())
 
-    /**
-     * [supported] 형식만 만들 수 있다고 답하고 호출된 작업 이름을 기록하는 테스트용 저장소.
-     * @param supported 지원한다고 답할 아카이브 형식
-     */
+    /** [supported] 형식만 만들 수 있다고 답하고 호출된 작업 이름을 기록하는 테스트용 저장소. */
     private class SupportingRepository(private val supported: Set<ArchiveFormat>) : FileActionRepository {
         /** 호출된 작업 이름. */
         val calls = mutableListOf<String>()
@@ -87,7 +83,6 @@ class LocalCompressFormatSupportTest {
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

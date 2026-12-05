@@ -17,7 +17,6 @@ import org.junit.Test
 /** [failureTextOf]가 실패 종류·원인·작업 종류로 표시 문구를 조합하는지 검증하는 단위 테스트. */
 class FailureTextTest {
 
-    /** 권한 없음 원인. */
     private val denied = FailureReason.IoFailed("권한 없음")
 
     /** "b.txt"로 바꾸는 이름 변경. */

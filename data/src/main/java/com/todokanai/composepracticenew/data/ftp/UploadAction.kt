@@ -18,11 +18,7 @@ internal sealed interface UploadAction {
     data class Skip(val reason: FailureReason) : UploadAction
 }
 
-/**
- * [kind] 항목에 폴더 업로드가 할 일을 정한다. 링크는 지원 범위 밖이라, 나열하지 못한 폴더는 빈 폴더로 만들면 내용이 빠진 채 성공하므로(#422) 건너뛴다.
- * @param kind 로컬 트리 순회가 정한 항목의 종류
- * @return 업로드가 할 일
- */
+/** [kind] 항목에 폴더 업로드가 할 일을 정한다. 링크는 지원 범위 밖이라, 나열하지 못한 폴더는 빈 폴더로 만들면 내용이 빠진 채 성공하므로(#422) 건너뛴다. */
 internal fun uploadActionOf(kind: LocalTreeEntryKind): UploadAction = when (kind) {
     LocalTreeEntryKind.DIRECTORY -> UploadAction.CreateDirectory
     LocalTreeEntryKind.FILE -> UploadAction.UploadFile

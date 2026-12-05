@@ -70,7 +70,6 @@ class LocalFileInfoDataSource @Inject constructor() {
 
     /**
      * 디렉터리를 나열하지 못한 원인을 정한다. NIO 예외의 메시지는 경로뿐인 경우가 많아 예외 종류로 원인을 정한다.
-     * @param e 나열 중 난 입출력 실패
      * @return 실패 원인. 나열 거부가 아닌 실패는 [ioFailureReasonOf]로 정한다
      */
     private fun listFailureReason(e: IOException): FailureReason? = when (e) {
@@ -80,11 +79,7 @@ class LocalFileInfoDataSource @Inject constructor() {
         else -> ioFailureReasonOf(e)
     }
 
-    /**
-     * 측정 대상 하나를 [visitor]로 훑는다. 대상 자신의 링크를 풀지 못하면(끊긴 링크 등) 그 대상을 읽지 못한 항목으로 남긴다.
-     * @param root 측정 대상 경로
-     * @param visitor 크기와 실패를 모으는 방문자
-     */
+    /** 측정 대상 하나를 [visitor]로 훑는다. 대상 자신의 링크를 풀지 못하면(끊긴 링크 등) 그 대상을 읽지 못한 항목으로 남긴다. */
     private fun measureRoot(root: Path, visitor: SizeVisitor) {
         val walked = localIo {
             Files.walkFileTree(walkRootOf(root), visitor)
@@ -97,7 +92,6 @@ class LocalFileInfoDataSource @Inject constructor() {
      * 일반 파일의 크기를 더하고, 읽지 못한 항목을 모으는 방문자. 방문할 때마다 [job]의 취소를 확인한다.
      * walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]로만 알린다.
      * 취소 확인을 테스트에서 검증할 수 있도록 internal로 둔다.
-     * @param job 측정을 수행하는 코루틴의 Job
      */
     internal class SizeVisitor(private val job: Job) : SimpleFileVisitor<Path>() {
         /** 지금까지 더한 일반 파일 크기 합. */
@@ -127,10 +121,7 @@ class LocalFileInfoDataSource @Inject constructor() {
             return FileVisitResult.CONTINUE
         }
 
-        /**
-         * 읽지 못한 항목을 남긴다.
-         * @param item 읽지 못한 항목과 그 원인
-         */
+        /** 읽지 못한 항목을 남긴다. */
         fun addUnreadable(item: FailedItem) {
             unreadable += item
         }

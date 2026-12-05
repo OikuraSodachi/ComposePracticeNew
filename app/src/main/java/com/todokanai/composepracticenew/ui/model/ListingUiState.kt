@@ -46,11 +46,7 @@ class ListingUiStateMapper(private val isLocalFile: Boolean) {
     /** [lastLoaded]를 변환한 화면용 항목. */
     private var lastItems: List<FileHolderItem> = emptyList()
 
-    /**
-     * domain 목록 조회 상태를 화면용 상태로 바꾼다. 같은 경로를 다시 조회하는 중이면 직전 목록을 다시 조회 중 표시와 함께 보여준다.
-     * @param listing 변환할 domain 목록 조회 상태
-     * @return 화면용 목록 상태
-     */
+    /** domain 목록 조회 상태를 화면용 상태로 바꾼다. 같은 경로를 다시 조회하는 중이면 직전 목록을 다시 조회 중 표시와 함께 보여준다. */
     fun map(listing: DirectoryListing): ListingUiState = when (listing) {
         DirectoryListing.NoPath -> ListingUiState.NoPath
         is DirectoryListing.Loading -> listing.stale?.let { ListingUiState.Loaded(itemsOf(it), ListingKey.from(it.request), it.unreadableCount, isRefreshing = true) } ?: ListingUiState.Loading
@@ -58,11 +54,7 @@ class ListingUiStateMapper(private val isLocalFile: Boolean) {
         is DirectoryListing.Failed -> ListingUiState.Failed(listing.reason, listing.failure?.let { failureTextOf(it, kind = null) })
     }
 
-    /**
-     * domain 조회 완료 상태의 항목을 화면용 항목으로 바꾼다. 직전에 변환한 것과 같은 인스턴스면 그 결과를 재사용한다.
-     * @param loaded 변환할 조회 완료 상태
-     * @return 화면용 항목
-     */
+    /** domain 조회 완료 상태의 항목을 화면용 항목으로 바꾼다. 직전에 변환한 것과 같은 인스턴스면 그 결과를 재사용한다. */
     private fun itemsOf(loaded: DirectoryListing.Loaded): List<FileHolderItem> {
         if (loaded !== lastLoaded) {
             lastItems = FileHolderItem.fromList(loaded.items, isLocalFile)

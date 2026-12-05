@@ -14,7 +14,6 @@ import javax.inject.Inject
 /**
  * ftp:// 스킴으로 시작하는 원격 경로를 처리하는 파일 시스템 — 탐색·경로 규칙·이름 제약·이름 비교 역할을 모두 구현한다.
  * 목록은 탐색 세션에서 조회한다(#436).
- * @param sessions 목록을 조회할 탐색 세션을 가진 관리자
  */
 class FtpFileSystem @Inject internal constructor(
     private val sessions: FtpSessionManager

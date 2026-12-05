@@ -88,10 +88,7 @@ class ConcatenatedInStreamTest {
         }
     }
 
-    /**
-     * [contents]를 내용으로 하는 파일들을 순서대로 만든다.
-     * @return 만든 파일들
-     */
+    /** [contents]를 내용으로 하는 파일들을 순서대로 만든다. */
     private fun files(vararg contents: String): List<File> =
         contents.mapIndexed { i, content -> File(dir, "a.7z.%03d".format(i + 1)).apply { writeText(content) } }
 

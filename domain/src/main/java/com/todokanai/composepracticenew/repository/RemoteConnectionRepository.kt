@@ -16,7 +16,6 @@ interface RemoteConnectionRepository {
 
     /**
      * [item]의 접속 정보로 서버에 연결하고 로그인한다.
-     * @param item 연결할 원격 스토리지 접속 정보
      * @return 연결 결과. 로그인했어도 서버를 탐색할 수 없으면 연결을 종료하고 실패를 돌려준다
      */
     suspend fun connect(item: RemoteStorageItem): ConnectResult

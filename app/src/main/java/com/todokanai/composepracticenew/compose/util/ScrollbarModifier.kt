@@ -56,9 +56,6 @@ private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): S
  * 주의: 모든 아이템 높이가 균일하다고 가정함. 가변 높이 아이템 사용 시
  * thumb 위치·크기 및 드래그 변환 비율이 부정확해질 수 있음.
  *
- * @param state 연결할 [LazyListState]
- * @param thumbColor thumb 색상
- * @param thumbWidth thumb 시각적 너비
  * @param minThumbHeightFraction 전체 높이 대비 thumb 최소 비율
  * @return 스크롤바 thumb가 오른쪽에 overlay로 그려진 Modifier
  */

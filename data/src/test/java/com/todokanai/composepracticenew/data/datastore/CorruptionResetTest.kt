@@ -19,7 +19,6 @@ import org.junit.rules.TemporaryFolder
 /** 손상된 설정 파일을 [CorruptionReset]의 핸들러가 빈 설정으로 바꾸고, 교체 뒤 읽기가 성공하면 초기화를 알리는지 실제 DataStore와 파일로 검증하는 단위 테스트. */
 class CorruptionResetTest {
 
-    /** 손상된 설정 파일을 둘 임시 폴더. */
     @get:Rule
     val folder = TemporaryFolder()
 

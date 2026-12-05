@@ -14,7 +14,6 @@ class RemoteConnectionPortCheckTest {
 
     /** 연결 요청을 기록하는 가짜 연결 저장소. */
     private val connection = FakeRemoteConnection()
-    /** 검증 대상. */
     private val useCase = RemoteConnectionUseCase(connection, FakeRootNavigator(), RecordingConnectFailureAlerts())
 
     @Test
@@ -34,11 +33,7 @@ class RemoteConnectionPortCheckTest {
         assertEquals(listOf(1, 21, 65535), connectedPorts())
     }
 
-    /**
-     * [port]만 다른 접속 정보를 만든다.
-     * @param port 접속 정보의 포트
-     * @return 접속 정보
-     */
+    /** [port]만 다른 접속 정보를 만든다. */
     private fun itemWithPort(port: Int) = RemoteStorageItem(name = "nas", address = "192.168.0.1", port = port, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
     /** 연결을 요청받은 포트. 받은 순서대로다. */

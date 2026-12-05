@@ -62,11 +62,7 @@ class FtpListingRealClientTest {
         assertEquals(listOf("ftp://host/r/a.txt"), (result as IoResult.Success).value.map { (it as ListedItem.Entry).entry.path })
     }
 
-    /**
-     * [onList]대로 LIST에 응답하는 서버에 실제 클라이언트로 접속해 화면 목록을 조회한다.
-     * @param onList LIST를 받았을 때의 응답 동작
-     * @return 조회 결과
-     */
+    /** [onList]대로 LIST에 응답하는 서버에 실제 클라이언트로 접속해 화면 목록을 조회한다. */
     private fun listWith(onList: (ScriptedFtpServer.Exchange) -> Unit): IoResult<List<ListedItem>> {
         val scripted = ScriptedFtpServer(mapOf("LIST" to onList)).also { server = it }
         client.connect(scripted.host, scripted.port)

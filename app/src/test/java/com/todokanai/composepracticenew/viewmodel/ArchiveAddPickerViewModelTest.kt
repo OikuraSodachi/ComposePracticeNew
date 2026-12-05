@@ -231,7 +231,6 @@ private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
     /** 있으면 이동이 이것이 끝날 때까지 기다린다 — 이동을 기다리는 동안의 입력을 흉내 낸다. */
     var gate: CompletableDeferred<Unit>? = null
 
-    /** 조회 요청 세대. */
     private var generation = 0L
 
     override suspend fun navigate(path: String): NavigateResult {
@@ -242,11 +241,7 @@ private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
         return NavigateResult.Navigated
     }
 
-    /**
-     * [path]를 새 요청으로 조회해 [listed]가 나온 것처럼 한다.
-     * @param path 조회한 경로
-     * @param listed 조회 결과 항목
-     */
+    /** [path]를 새 요청으로 조회해 [listed]가 나온 것처럼 한다. */
     fun relist(path: String, listed: List<DomainItem>) {
         currentPath.value = path
         val request = ListingRequest(path, ++generation)

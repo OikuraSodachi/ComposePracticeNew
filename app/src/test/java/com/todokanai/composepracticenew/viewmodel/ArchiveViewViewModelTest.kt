@@ -70,7 +70,6 @@ class ArchiveViewViewModelTest {
 
     /** 압축 파일 저장소. 읽을 때마다 경로를 남긴다. */
     private val archives = ViewableArchives()
-    /** 정렬 설정. */
     private val sortPreference = InMemorySortPreference()
     /** 압축 파일에 추가 저장소. */
     private val archiveAdds = RecordingArchiveAddRepository()
@@ -84,7 +83,6 @@ class ArchiveViewViewModelTest {
     private val localNav = FakeNavigator()
     /** 실행 전 거부 알림. */
     private val notices = RecordingOperationNotices()
-    /** 작업 실행기. */
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
 
     /** 루트에 파일 둘(b, a)과 폴더 하나(dir — 안에 in.txt)를 둔 트리. */

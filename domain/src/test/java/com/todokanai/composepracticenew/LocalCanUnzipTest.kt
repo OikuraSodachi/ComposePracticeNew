@@ -30,7 +30,6 @@ class LocalCanUnzipTest {
 
     private val scope = CoroutineScope(Job())
 
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
     private val local = LocalFileOperationUseCase(FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope), notices, ZipOnlyRepository, FileNameUseCase(NoStorageNameRules), LocalPathRules())
 
@@ -85,13 +84,11 @@ class LocalCanUnzipTest {
         override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done
     }
 
-    /** 진행 상태를 기록하지 않는 테스트용 진행 저장소. */
     private object NoOpProgressReporter : ProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) {}
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** 알림을 표시하지 않는 테스트용 알림기. */
     private object NoOpNotifier : FileOperationNotifier {
         override fun progressNotification(state: ProgressState, instanceId: Int) {}
         override fun completedNotification(kind: OperationKind, instanceId: Int) {}

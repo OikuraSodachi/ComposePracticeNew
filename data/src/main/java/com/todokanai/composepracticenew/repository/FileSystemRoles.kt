@@ -11,7 +11,6 @@ import com.todokanai.composepracticenew.model.IoResult
 interface PathHandlingFileSystem {
     /**
      * 이 파일 시스템이 path를 처리하는지 판별한다.
-     * @param path 판별할 경로
      * @return 처리 가능하면 true
      */
     fun handles(path: String): Boolean
@@ -21,7 +20,6 @@ interface PathHandlingFileSystem {
 interface NavigableFileSystem : PathHandlingFileSystem {
     /**
      * path 디렉터리의 파일 목록을 조회한다. 조회 실패는 빈 목록이 아니라 실패 결과로 돌려준다.
-     * @param path 조회할 디렉터리 경로
      * @return 읽은 항목과 모두 읽었는지를 담은 결과. 항목이 비어 있으면 저장소가 드러내는 항목이 없는 디렉터리다([com.todokanai.composepracticenew.model.DirectoryListing.Loaded]의 알려진 한계 참고)
      */
     suspend fun listFiles(path: String): IoResult<ListedDirectory>
@@ -30,7 +28,6 @@ interface NavigableFileSystem : PathHandlingFileSystem {
      * path로 이동할 때 실제로 navigateTo에 전달할 정규화 경로를 반환한다.
      * 이동 불가능한 경우 null을 반환한다.
      * 원격 파일 시스템은 접근 권한을 이유로 null을 반환하지 않고 권한 문제를 [listFiles] 결과로 알린다.
-     * @param path 이동할 경로
      * @return 정규화된 경로 또는 null
      */
     suspend fun resolveNavigationPath(path: String): String?
@@ -40,14 +37,12 @@ interface NavigableFileSystem : PathHandlingFileSystem {
 interface PathRuleFileSystem : PathHandlingFileSystem {
     /**
      * path의 부모 경로를 반환한다. 루트이면 null을 반환한다.
-     * @param path 부모를 조회할 경로
      * @return 부모 경로 또는 null
      */
     fun getParent(path: String): String?
 
     /**
      * path의 표시 이름을 반환한다.
-     * @param path 이름을 구할 경로
      * @return 경로 표시줄에 보여 줄 이름
      */
     fun displayName(path: String): String
@@ -68,7 +63,6 @@ interface NameRuleFileSystem : PathHandlingFileSystem {
 interface NameMatchFileSystem : PathHandlingFileSystem {
     /**
      * [location]에 놓인 [name]을 이 파일 시스템이 다른 이름과 같은 항목으로 다룰 수 있는지 비교할 값을 구한다.
-     * @param name 비교할 항목 이름
      * @param location 이름이 놓인 폴더의 경로 — 같은 종류 안에서도 볼륨마다 규칙이 다를 때 고르는 데 쓴다
      * @return 비교 값. 두 이름의 값이 같으면 같은 항목으로 다뤄질 수 있다
      */

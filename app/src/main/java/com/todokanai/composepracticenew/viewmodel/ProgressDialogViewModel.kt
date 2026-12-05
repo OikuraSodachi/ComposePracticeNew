@@ -31,8 +31,6 @@ import javax.inject.Inject
 
 /**
  * Activity 스코프에서 진행률 다이얼로그에 띄울 작업을 정하고, 진행 알림 클릭으로 그 작업을 보여 달라는 요청을 받는 ViewModel(#448).
- * @param progressUseCase 진행 중인 작업 상태를 제공하는 UseCase
- * @param cancelOperationUseCase 진행 중인 작업을 취소하는 UseCase
  * @param remoteSessionCheckUseCase 원격 작업 알림 클릭으로 원격 화면에 가기 전에 연결된 원격 세션이 있는지 확인하는 UseCase
  * @param defaultDispatcher 크기 문자열 포맷을 메인 스레드 밖에서 할 디스패처
  */

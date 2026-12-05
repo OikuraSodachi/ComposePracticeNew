@@ -27,11 +27,7 @@ import javax.inject.Inject
 
 /**
  * 로컬 파일 목록 화면의 탐색·목록 상태와 로컬 파일 작업을 담당하는 ViewModel.
- * @param fileNavigatorUseCase 로컬 디렉터리 탐색 상태를 제공하는 UseCase
  * @param itemOpener 항목 열기 — 내용을 볼 수 있는 압축 파일은 내용 보기 화면으로 가라는 요청([LocalItemOpener.archiveViewRequest])을 낸다
- * @param sortModeUseCase 정렬 기준을 조회·저장하는 UseCase
- * @param localFileOperationUseCase 로컬 파일 작업을 실행하는 UseCase
- * @param conflictCheckUseCase 목적지 이름 충돌을 판별하는 UseCase
  * @param folderNames 새 폴더 다이얼로그의 기본 이름 제공자
  * @param ioDispatcher 목록 변환(항목마다 URI 문자열화)을 메인 스레드 밖에서 할 디스패처
  */
@@ -95,7 +91,6 @@ class FileListViewModel @Inject constructor(
     /**
      * [target] 폴더에 [name] 이름의 새 폴더를 생성한다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
      * @param target 다이얼로그를 연 때 정한 대상 폴더 — [EntryNamingStateHolder.validateNewFolderName]이 판정한 것과 같은 폴더
-     * @param name 새 폴더 이름
      */
     fun newFolder(target: String, name: String) {
         localFileOperationUseCase.makeDirectory(
@@ -124,7 +119,6 @@ class FileListViewModel @Inject constructor(
      * 확인한 [mode] 작업을 현재 경로에 실행한다. 같은 이름의 항목은 작업이 그 항목을 쓰려 할 때 묻는다(전역 충돌 질문).
      * 현재 경로가 없으면 실행할 곳이 없으므로 아무것도 하지 않는다.
      * @param selection 로컬 화면의 선택에서 꺼낸 작업 대상
-     * @param mode 실행할 로컬 작업 모드
      */
     fun requestConfirm(selection: SubmittedSelection, mode: SelectMode.LocalOperation) {
         val destPath = fileNavigatorUseCase.currentPath.value ?: return
@@ -161,7 +155,6 @@ class FileListViewModel @Inject constructor(
      * selection의 항목 하나의 이름을 [name]으로 변경한다. 겹침 판정과 덮어쓰기 확인 요청은 [entryNaming]이 한다.
      * 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
      * @param selection 로컬 화면의 선택에서 꺼낸 한 항목
-     * @param name 새 이름
      */
     fun rename(selection: SubmittedItem, name: String) {
         val item = selection.item

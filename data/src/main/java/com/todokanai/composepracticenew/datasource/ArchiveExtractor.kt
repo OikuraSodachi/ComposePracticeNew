@@ -14,7 +14,6 @@ interface ArchiveExtractor {
     /**
      * 이 추출기의 형식에서 [fileName]이 맡는 역할(단일 아카이브·시작 볼륨, 또는 다른 볼륨)을 파일 이름으로만 정한다.
      * 파일을 읽지 않으므로 이름과 내용이 다른 파일도 역할을 받을 수 있으며, 그런 파일은 [measure]·[entries]·[extract]에서 실패로 끝난다.
-     * @param fileName 파일 이름
      * @return 역할. 이 형식의 이름이 아니면 null
      */
     fun nameRoleOf(fileName: String): ArchiveNameRole?
@@ -23,7 +22,6 @@ interface ArchiveExtractor {
      * 추출 전 진행률 계산에 필요한 총 바이트·파일 수를 산정한다. 아카이브가 크기를 알려주지 않는 항목은 따로 센다.
      * 항목 종류와 크기만 읽는다 — 내용 보기가 표시하려고 읽는 값([entries])과 따로 둔다.
      * 항목 목록까지 암호화한 아카이브는 목록을 읽으려고 [passwords]로 비밀번호를 받는다.
-     * @param path 아카이브 파일 경로
      * @param passwords 이 아카이브의 비밀번호를 묻고 확인한 것을 기억하는 세션([extract]와 같은 것을 넘긴다)
      * @param scope 셀 항목([extract]와 같은 것을 넘긴다)
      * @return [scope] 안에서 크기를 아는 항목의 바이트 합, 파일 개수(폴더 제외, 링크 포함), 크기를 모르는 파일 개수
@@ -33,8 +31,6 @@ interface ArchiveExtractor {
     /**
      * 내용 보기에 쓸 항목을 내용을 풀지 않고 담긴 순서대로 읽는다. 항목 종류와 크기는 [measure]와 같은 규칙으로 정한다.
      * 항목 목록까지 암호화한 아카이브는 목록을 읽으려고 [passwords]로 비밀번호를 받는다. 내용만 암호화한 항목은 비밀번호를 묻지 않는다.
-     * @param path 아카이브 파일 경로
-     * @param passwords 이 아카이브의 비밀번호를 묻고 확인한 것을 기억하는 세션
      * @return 아카이브에 담긴 순서의 항목 목록
      */
     fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo>
@@ -45,11 +41,7 @@ interface ArchiveExtractor {
      * 암호화된 항목은 그 출력을 만들기 전에 [passwords]로 확인한 비밀번호를 받는다([ArchivePasswordSession.verifiedPassword]). 확인에 풀어 볼 항목은 [scope] 안에서 고른다 —
      * [scope] 밖의 항목은 풀지 않으므로, 그 안에 암호화된 항목이 없으면 비밀번호를 묻지 않는다.
      * 쓰기 실패와 풀 수 없는 항목(CRC·데이터 오류 등)은 그 항목에서 멈추고 IOException으로 알린다(작업 전체 실패). 이미 만든 항목은 남는다.
-     * @param path 아카이브 파일 경로
      * @param writer 항목을 추출 루트 아래에 만드는 쓰기 도우미
-     * @param passwords 이 아카이브의 비밀번호를 묻고 확인한 것을 기억하는 세션
-     * @param tracker 누적 진행률 보고기
-     * @param scope 풀 항목과 그 경로
      */
     fun extract(path: String, writer: ArchiveEntryWriter, passwords: ArchivePasswordSession, tracker: ByteProgressTracker, scope: ExtractionScope)
 }
@@ -57,7 +49,6 @@ interface ArchiveExtractor {
 /**
  * 아카이브 항목 하나의 목록 정보.
  * @param path 아카이브 안의 '/' 구분 경로(라이브러리가 알린 그대로 — 루트 밖을 가리키는 경로일 수 있다)
- * @param kind 추출이 이 항목을 다루는 방식
  * @param size 압축 해제 후 크기(bytes). 아카이브가 알려주지 않으면 null
  * @param lastModifiedMillis 수정 시각(epoch 밀리초). 아카이브가 알려주지 않으면 null
  * @param isEncrypted 내용이 암호화된 항목이면 true
@@ -90,7 +81,6 @@ data class ArchiveSize(val knownBytes: Long, val fileCount: Int, val unknownSize
 
 /**
  * [fileName]에 역할을 주는 추출기를 찾는다. 압축 해제와 내용 조회가 같은 규칙으로 형식을 고르도록 한 곳에 둔다.
- * @param fileName 파일 이름
  * @return 역할을 준 추출기와 그 역할. 지원하지 않는 형식이면 null
  */
 internal fun Collection<ArchiveExtractor>.matchOf(fileName: String): ArchiveMatch? {
@@ -98,9 +88,5 @@ internal fun Collection<ArchiveExtractor>.matchOf(fileName: String): ArchiveMatc
     return null
 }
 
-/**
- * 파일 이름에 역할을 준 추출기.
- * @param extractor 역할을 준 추출기
- * @param role 파일 이름의 역할
- */
+/** 파일 이름에 역할을 준 추출기. */
 internal data class ArchiveMatch(val extractor: ArchiveExtractor, val role: ArchiveNameRole)

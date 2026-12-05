@@ -39,7 +39,6 @@ class ZipArchiveRewrite internal constructor(
     /**
      * [archivePath]가 바꿀 수 있는 ZIP 이름인지 판정한다: 단일 `.zip`(대소문자 무관). 번호 분할(`.zip.001`)·PKWARE 분할의 다른 볼륨(`.z01`)은 아니다.
      * PKWARE 분할의 내용 목록 파일은 이름이 단일 ZIP과 같아 여기서 가리지 못하고 [openOriginal]이 열 때 거부한다.
-     * @param archivePath 압축 파일 경로
      * @return 바꿀 수 있는 이름이면 true
      */
     fun canModify(archivePath: String): Boolean =
@@ -48,7 +47,6 @@ class ZipArchiveRewrite internal constructor(
     /**
      * [archive]를 바꾸는 쓰기를 잠금을 쥔 채 실행한다. 원본을 읽는 데서부터 교체까지를 [block] 안에서 한다 — 겹치면 뒤에 교체한 사본이 앞의 쓰기를 지운다.
      * 기다리는 동안 취소하면 기다림을 끝낸다.
-     * @param archive 바꿀 압축 파일
      * @param block 잠금을 쥔 채 실행할 쓰기
      * @return [block]의 결과
      */
@@ -56,7 +54,6 @@ class ZipArchiveRewrite internal constructor(
 
     /**
      * 원본 ZIP을 읽기용으로 연다. zip4j는 없는 파일과 0바이트 파일을 새로 만들 빈 아카이브로 여므로 먼저 확인한다. 분할 ZIP은 거부한다.
-     * @param archive 원본 ZIP
      * @return 이름을 UTF-8로 읽도록 연 ZipFile
      * @throws NoSuchFileException [archive]가 없을 때
      * @throws LocalFailureException 파일이 아니거나 0바이트일 때([FailureReason.UnreadableArchive]), 분할 ZIP일 때([FailureReason.ArchiveNotModifiable])
@@ -87,7 +84,6 @@ class ZipArchiveRewrite internal constructor(
      * @param addedBytes [edit]가 사본에 더 넣을 바이트 수
      * @param addedFiles [edit]가 진행을 보고하며 넣을 파일 수
      * @param password 사본을 열 비밀번호. 새 항목을 암호화할 때만 넘긴다
-     * @param onProgress 진행 상태를 수신하는 콜백
      * @param edit 연 사본을 고치는 함수. 넣는 파일의 진행은 받은 보고기에 보고한다
      * @return 결과. 공간이 부족하면 아무것도 쓰지 않고 실패한다
      */
@@ -119,9 +115,7 @@ class ZipArchiveRewrite internal constructor(
 
     /**
      * [archive]를 [copy]에 진행을 보고하며 복사한다.
-     * @param archive 원본
      * @param copy 이 작업이 만든 빈 임시 파일
-     * @param tracker 누적 진행률 보고기
      */
     private fun copyWithProgress(archive: File, copy: File, tracker: ByteProgressTracker) {
         val size = archive.length()

@@ -42,7 +42,6 @@ class ZipArchiveAppendTest {
     private val dir: File = Files.createTempDirectory("zip-append-test").toFile()
     /** 넣을 로컬 항목을 둘 폴더 — 압축 파일과 다른 폴더라 압축 파일 자신이 넣을 항목에 섞이지 않는다. */
     private val local: File = File(dir, "local").apply { mkdirs() }
-    /** 압축 파일을 둘 폴더. */
     private val archives: File = File(dir, "archives").apply { mkdirs() }
 
     @After

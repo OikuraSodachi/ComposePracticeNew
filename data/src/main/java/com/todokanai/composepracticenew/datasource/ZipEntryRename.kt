@@ -18,7 +18,6 @@ internal data class ZipRenameEntry(val info: ArchiveEntryInfo, val isUtf8Name: B
  * @param entries 압축 파일에 담긴 순서의 항목
  * @param folderNames 고른 항목이 있는 폴더의 이름들(루트부터)
  * @param key 고른 항목의 키. 압축 해제 위치 밖을 가리키는 경로 항목이 아니어야 한다
- * @param newName 새 이름
  * @param overwrite 같은 이름의 항목이 있을 때 덮어쓰거나 합치는지
  * @param archiveName 실패 원인에 담을 압축 파일 이름
  * @return 고치기 계획, 또는 압축 파일을 바꾸지 않는 실패
@@ -64,8 +63,6 @@ private object OverwritingResolver : ZipOverlapResolver {
  * 세그먼트는 [extractionSegmentsOf]와 같은 규칙으로 센다.
  * @param raw 원래 이름. [extractionSegmentsOf]가 [depth]보다 많은 세그먼트를 내는 이름이어야 한다
  * @param depth 바꿀 세그먼트 자리
- * @param newName 새 이름
- * @return 바꾼 이름
  */
 private fun renamedPathOf(raw: String, depth: Int, newName: String): String {
     val tokens = raw.split('/').toMutableList()

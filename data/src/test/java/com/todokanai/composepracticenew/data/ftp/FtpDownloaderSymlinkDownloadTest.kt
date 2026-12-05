@@ -33,10 +33,8 @@ class FtpDownloaderSymlinkDownloadTest {
     /** 서버 응답을 정하고 보낸 명령을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
 
-    /** [client]를 쓰는 세션. */
     private val session = FtpSession(client)
 
-    /** 검증 대상. */
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
 
     @Before

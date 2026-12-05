@@ -30,7 +30,6 @@ class CancelledLocalWriteTest {
     private val a = File(dir, "a.txt").apply { writeText("AAAA") }
     /** 쓰는 도중에 취소되는 파일. */
     private val b = File(dir, "b.txt").apply { writeText("BBBB") }
-    /** 결과를 둘 디렉터리. */
     private val out = File(dir, "out").apply { mkdirs() }
 
     /** b.txt를 쓰는 도중의 보고에서 취소를 던지는 진행 보고 콜백. */

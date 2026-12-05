@@ -52,7 +52,6 @@ abstract class SelfStoppingForegroundService : Service() {
 
     /**
      * [enterForeground]를 호출한다. 시스템이 startForeground를 거부하면 false를 돌려준다(거부가 아닌 예외는 그대로 던진다).
-     * @param intent 시작 요청의 Intent
      * @return 포그라운드가 됐으면 true, 시스템이 거부했으면 false
      */
     private fun enterForegroundUnlessRefused(intent: Intent?): Boolean =
@@ -81,10 +80,7 @@ abstract class SelfStoppingForegroundService : Service() {
      */
     protected abstract fun enterForeground(intent: Intent?)
 
-    /**
-     * 서비스를 멈춰야 할 때까지 기다린다. 이미 멈춰야 하면 바로 돌아온다.
-     * @return Unit
-     */
+    /** 서비스를 멈춰야 할 때까지 기다린다. 이미 멈춰야 하면 바로 돌아온다. */
     protected abstract suspend fun awaitStop()
 
     /** 실행 시간 한도로 멈춘 뒤의 처리. 기본은 아무것도 하지 않는다. */

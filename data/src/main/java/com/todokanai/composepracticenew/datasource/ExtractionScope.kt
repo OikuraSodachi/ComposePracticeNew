@@ -15,7 +15,6 @@ sealed interface ExtractionScope {
 
     /**
      * [index] 항목을 풀 경로를 정한다.
-     * @param index 항목 번호
      * @param entryPath 아카이브 안의 '/' 구분 항목 경로
      * @return 추출 루트 기준의 '/' 구분 경로. 풀지 않는 항목이면 null
      */
@@ -26,10 +25,7 @@ sealed interface ExtractionScope {
         override fun pathOf(index: Int, entryPath: String): String = entryPath
     }
 
-    /**
-     * 고른 항목만 정해 둔 경로로 푼다.
-     * @param paths 항목 번호별 풀 경로
-     */
+    /** 고른 항목만 정해 둔 경로로 푼다. */
     class Selected(private val paths: Map<Int, String>) : ExtractionScope {
 
         /** 풀 항목 번호(오름차순). 항목 번호로 골라 푸는 라이브러리에 넘긴다. */
@@ -46,7 +42,6 @@ sealed interface ExtractionScope {
  * 루트의 풀 수 없는 경로 항목을 고르면 원래 경로를 그대로 돌려준다 — 쓰기 도우미가 압축 해제와 같이 풀 수 없는 경로로 실패에 넣도록.
  * @param entries [ArchiveExtractor.entries]가 읽은 항목 목록
  * @param folderNames 고른 폴더의 이름들(루트부터)
- * @param keys 그 폴더에서 고른 항목의 키
  * @return 항목 번호별 풀 경로(고른 폴더 기준)
  */
 internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): Map<Int, String> {
@@ -75,10 +70,7 @@ private fun relativeSegmentsOf(segments: List<String>, folderNames: List<String>
 /**
  * 폴더 기준 위치가 [relative]인 항목이 [keys]로 고른 것인지 판별한다. 내용 보기 트리의 키 규칙을 따른다 —
  * 폴더 바로 아래의 폴더가 아닌 항목은 순번 키, 폴더 항목과 하위 폴더 안쪽 항목은 맨 위 폴더의 이름 키를 갖는다.
- * @param index 항목 번호
- * @param kind 항목 종류
  * @param relative 폴더 기준 세그먼트
- * @param keys 고른 항목의 키
  * @return 고른 항목이면 true
  */
 private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String>, keys: Set<ArchiveEntryKey>): Boolean =
@@ -88,7 +80,6 @@ private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String
 /**
  * 항목 목록의 식별값을 계산한다. 항목의 순서나 경로·종류·크기·수정 시각·암호화 여부가 하나라도 다르면 다른 값이 된다.
  * @param entries [ArchiveExtractor.entries]가 읽은 항목 목록
- * @return 목록 식별값
  */
 internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
     val digest = MessageDigest.getInstance("SHA-256")

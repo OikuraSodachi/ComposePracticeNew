@@ -106,7 +106,6 @@ class FtpDataConnectFailureTest {
 
     /**
      * [scripted]에 실제 클라이언트로 접속해 수동 모드로 로그인된 세션을 만든다.
-     * @param scripted 접속할 서버
      * @return 로그인된 세션
      */
     private fun connectedSession(scripted: ScriptedFtpServer): FtpSession {
@@ -122,10 +121,7 @@ class FtpDataConnectFailureTest {
      */
     private fun unusedPort(): Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
 
-    /**
-     * 잠금 밖 종료로 끝난 세션. 데이터 소켓을 연결하지 못한 것으로 답한다.
-     * @param cause 데이터 소켓을 연결하지 못한 실패
-     */
+    /** 잠금 밖 종료로 끝난 세션. 데이터 소켓을 연결하지 못한 것으로 답한다. */
     private class EndedSession(private val cause: IOException) : FtpDataCommandSession {
         override fun <S : java.io.Closeable> openDataConnection(open: () -> S?): DataConnectionOpening<S> = DataConnectionOpening.NotConnected(cause)
         override suspend fun endUnusableSession() {}

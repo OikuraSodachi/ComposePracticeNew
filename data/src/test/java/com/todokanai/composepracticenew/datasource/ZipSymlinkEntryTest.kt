@@ -25,7 +25,6 @@ class ZipSymlinkEntryTest {
 
     /** 아카이브와 목적지를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-symlink-test").toFile()
-    /** 압축 해제 목적지. */
     private val dest: File = File(dir, "dest").apply { mkdirs() }
     /** 검증 대상. ZIP 추출기만 둔다. */
     private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
@@ -79,19 +78,13 @@ class ZipSymlinkEntryTest {
         return file
     }
 
-    /**
-     * 중앙 디렉터리 항목 머리의 시작 위치를 담긴 순서대로 찾는다.
-     * @param bytes ZIP 파일 내용
-     */
+    /** 중앙 디렉터리 항목 머리의 시작 위치를 담긴 순서대로 찾는다. */
     private fun centralHeaderOffsetsOf(bytes: ByteArray): List<Int> {
         val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
         return (0..bytes.size - 4).filter { buffer.getInt(it) == CENTRAL_HEADER_SIGNATURE }
     }
 
-    /**
-     * Unix 모드를 위쪽 16비트에 담은 외부 속성 바이트(리틀 엔디언)를 만든다.
-     * @param mode Unix 파일 모드
-     */
+    /** Unix 모드를 위쪽 16비트에 담은 외부 속성 바이트(리틀 엔디언)를 만든다. */
     private fun attributesOf(mode: Int): ByteArray =
         ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(mode shl 16).array()
 

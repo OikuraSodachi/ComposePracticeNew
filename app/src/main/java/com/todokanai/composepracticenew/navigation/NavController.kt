@@ -174,7 +174,6 @@ private fun rememberGraphCoordinator(navController: NavHostController): FileTran
 /**
  * 저장소 화면에서 파일 탐색 그래프의 [route] 목록 화면으로 들어간다.
  * 들어가기 전에 두 목록 화면의 저장된 상태를 지운다 — 지난 그래프 방문에서 탭 전환으로 저장된 화면(이전 연결의 원격 화면 등)이 이번 방문에 복원되지 않도록.
- * @param route 들어갈 목록 화면의 route
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal fun NavHostController.enterFileBrowser(route: String) {
@@ -198,7 +197,6 @@ private fun NavHostController.clearSavedListState(route: String) {
  * 파일 탐색 그래프 안의 [route] destination id를 찾는다.
  * 루트 그래프의 `findNode`는 중첩 그래프 안을 찾지 않으므로 파일 탐색 그래프에서 찾는다. 찾지 못하면 그래프 정의의 오류이므로 예외를 던진다.
  * @param route 파일 탐색 그래프 안의 destination route
- * @return [route] destination의 id
  */
 private fun NavHostController.fileBrowserDestinationId(route: String): Int {
     val fileBrowserGraph = checkNotNull(graph.findNode(NavDestinations.FILE_BROWSER_GRAPH) as? NavGraph) {
@@ -212,7 +210,6 @@ private fun NavHostController.fileBrowserDestinationId(route: String): Int {
 /**
  * 하단 탭으로 [route] 목록 화면으로 바꾼다. 지금 목록 화면을 꺼내 상태를 저장하고, [route] 화면의 저장된 상태가 있으면 복원한다(없으면 새로 만든다).
  * 그래프 항목은 남겨, 업로드/다운로드 모드·대기 목록이 이어진다.
- * @param route 바꿀 목록 화면의 route
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal fun NavHostController.switchListTab(route: String) = navigate(route) {
@@ -239,7 +236,6 @@ private fun NavHostController.returnToLocalList() {
 /**
  * 원격 진행 알림을 눌렀을 때 [route] 화면에서 원격 화면으로 이동하는지 판정한다.
  * 이미 원격 화면이면 이동하지 않는다. 내용 보기 화면에서도 이동하지 않는다 — 내용 보기 위에 원격 화면을 쌓지 않도록(알림의 진행 다이얼로그는 그대로 뜬다).
- * @param route 지금 화면의 route
  * @return 원격 화면으로 이동하면 true
  */
 private fun canNavigateToRemoteFrom(route: String?): Boolean =

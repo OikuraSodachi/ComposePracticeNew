@@ -38,7 +38,6 @@ class DirectoryListingNavigationTest {
     private val listingProducer = FileListFlowProducer(DataConverter(), sortPreference)
     /** 다음 조회가 연결 끊김으로 실패해야 하면 true. */
     private var disconnected = false
-    /** 조회 횟수. */
     private var fetchCount = 0
     /** 테스트가 만든 공유 스코프. 테스트가 끝나면 취소한다. */
     private val sharingScopes = mutableListOf<CoroutineScope>()

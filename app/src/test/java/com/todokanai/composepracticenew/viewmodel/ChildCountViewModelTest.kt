@@ -33,7 +33,6 @@ class ChildCountViewModelTest {
 
     /** 테스트가 경로별로 세기 결과를 내주는 저장소. */
     private val repo = GatedFileInfoRepository()
-    /** 검증 대상 ViewModel. */
     private val viewModel = ChildCountViewModel(FileInfoUseCase(repo, NoParentPaths))
 
     /** viewModelScope가 쓰는 Main 디스패처를 테스트 디스패처로 바꾼다 — 세기가 즉시 실행되도록. */

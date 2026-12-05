@@ -23,8 +23,6 @@ import com.todokanai.composepracticenew.R
  * [initialText]로 미리 채워 열면 처음부터 표시해, 미리 채운 값이 규칙을 어길 때 확인 버튼이 이유 없이 비활성으로 보이지 않게 한다.
  * 열면 입력란에 포커스를 주고 [initialSelection]을 선택해 두어, 바로 타이핑하면 선택한 부분이 바뀐다.
  * 입력란 아래에 [extraContent]를 두며, [extraValid]가 false면 입력이 규칙을 지켜도 확인할 수 없다.
- *
- * @param E 검증 오류 사유의 타입
  */
 @Composable
 fun <E> EditTextDialog(

@@ -8,7 +8,6 @@ interface ArchiveContentRepository {
 
     /**
      * [path]가 내용을 볼 수 있는 압축 파일인지 이름으로만 판정한다(파일을 읽지 않는다).
-     * @param path 파일 경로
      * @return 지원하는 형식의 단일 아카이브이거나 분할 압축의 시작 볼륨이면 true. 분할 압축의 다른 볼륨은 false
      */
     fun canView(path: String): Boolean

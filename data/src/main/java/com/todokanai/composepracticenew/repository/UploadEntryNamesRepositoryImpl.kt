@@ -34,7 +34,6 @@ class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRep
 
     /**
      * [root] 아래 폴더마다 바로 안 항목 이름을 모은다.
-     * @param root 읽기 시작할 폴더
      * @param job 취소를 확인할 작업
      * @return 폴더별 항목 이름(처음 나온 순서)
      */
@@ -49,7 +48,6 @@ class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRep
 
     /**
      * [folder]의 표시용 경로를 [root]의 이름부터 '/'로 이어 만든다.
-     * @param root 읽기 시작한 폴더
      * @param folder [root] 자신 또는 그 아래 폴더
      * @return 표시용 경로
      */
