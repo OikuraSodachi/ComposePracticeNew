@@ -114,7 +114,7 @@ class RemoteFileListViewModel @Inject constructor(
 
     /**
      * selection의 항목 하나를 newName으로 이름 변경한다. 겹침 판정과 덮어쓰기 확인 요청은 [entryNaming]이 한다.
-     * 확인 후 덮어쓰는지는 [RemoteFileOperationUseCase.renameOverwriteOf]에 따른다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
+     * 확인 후 덮어쓰는지는 [RemoteFileOperationUseCase.renameOverwriteOf]에 따른다.
      * @param selection 원격 화면의 선택에서 꺼낸 한 항목
      */
     fun onRename(selection: SubmittedItem, newName: String) {
@@ -142,7 +142,7 @@ class RemoteFileListViewModel @Inject constructor(
     }
 
     /**
-     * [target] 원격 폴더 아래에 dirName 이름의 새 디렉터리를 생성한다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
+     * [target] 원격 폴더 아래에 dirName 이름의 새 디렉터리를 생성한다.
      * @param target 다이얼로그를 연 때 정한 대상 폴더 — [EntryNamingStateHolder.validateNewFolderName]이 판정한 것과 같은 폴더
      */
     fun onMakeDirectory(target: String, dirName: String) {

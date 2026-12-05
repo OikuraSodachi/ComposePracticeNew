@@ -35,7 +35,7 @@ class OpenDialogRegistry {
     }
 }
 
-/** 진행률 다이얼로그와 같은 화면 트리의 다이얼로그가 등록하는 [OpenDialogRegistry]. 제공되지 않은 곳에서는 null이라 등록하지 않는다. */
+/** 진행률 다이얼로그와 같은 화면 트리의 다이얼로그가 등록하는 [OpenDialogRegistry]. 제공되지 않은 곳(Preview 등)에서는 null이라 등록하지 않는다. */
 val LocalOpenDialogRegistry = staticCompositionLocalOf<OpenDialogRegistry?> { null }
 
 /**
@@ -46,7 +46,7 @@ val LocalOpenDialogRegistry = staticCompositionLocalOf<OpenDialogRegistry?> { nu
  * @param dismissButton 취소 버튼 영역. null이면 두지 않는다
  * @param title 제목 영역. null이면 두지 않는다
  * @param text 본문 영역. null이면 두지 않는다
- * @param textScrollsItself 본문이 스스로 세로 스크롤하면 true — 세로 스크롤 안에 세로 스크롤을 넣으면 측정에 실패하므로 감싸지 않는다
+ * @param textScrollsItself 본문이 스스로 세로 스크롤하면(LazyColumn 등) true — 세로 스크롤 안에 세로 스크롤을 넣으면 측정에 실패하므로 감싸지 않는다
  */
 @Composable
 fun AppAlertDialog(
