@@ -37,6 +37,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.BottomButtonAction
 import com.todokanai.composepracticenew.compose.BottomButtons
+import com.todokanai.composepracticenew.compose.ConfirmButtons
 import com.todokanai.composepracticenew.compose.dialog.ArchivePasswordDialog
 import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
 import com.todokanai.composepracticenew.compose.dialog.InfoDialog
@@ -75,6 +76,7 @@ internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.k
  * 목록 아래에는 메뉴 줄(압축 파일에 파일 추가)을 늘 겹쳐 그린다 — 넣을 수 없는 압축 파일이거나 목록을 다 읽지 않았으면 항목을 비활성으로 보인다.
  * 길게 눌러 끌면 다중 선택으로 들어가며, 다중 선택 중에는 위쪽 이름 자리에 모두 선택 바를, 메뉴 줄 자리에 같은 높이의 작업 버튼(복사, 더보기의 이름 변경)을 겹쳐 그린다.
  * 이름 변경은 하나만 골랐고 고칠 수 있는 압축 파일일 때만 보이며, 압축 해제 위치 밖을 가리키는 경로 항목에는 보이지 않는다.
+ * 이동은 고른 항목을 꺼내 이동 모드로 들어가고, 이동 모드에서는 메뉴 줄 자리에 취소·여기로 이동 버튼을 겹쳐 그린다.
  * 비밀번호 질문은 이 화면이 아니라 [ArchivePasswordHost]가 띄운다 — 고르는 화면이 이 화면 대신 보이는 동안에도 묻도록.
  * @param modifier 화면의 배치를 정하는 Modifier
  * @param viewModel 목록 읽기·폴더 탐색·선택을 맡는 ViewModel
@@ -134,11 +136,15 @@ fun ArchiveViewFrag(
                         modifier = Modifier,
                         canRename = canRename(selectedRowsOf(uiState.selection), uiState.canEdit),
                         canDelete = canDelete(selectedRowsOf(uiState.selection), uiState.canEdit),
+                        canMove = canMove(selectedRowsOf(uiState.selection), uiState.canEdit),
                         onCopy = onCopy,
                         onShowInfo = viewModel.info::show,
                         onRename = dialogState.entryActions::openRename,
-                        onDelete = dialogState.entryActions::openDelete
+                        onDelete = dialogState.entryActions::openDelete,
+                        onMove = viewModel::startMove
                     )
+                } else if (uiState.selection == ArchiveViewSelection.Moving) {
+                    ConfirmButtons(modifier = Modifier, confirm = viewModel::confirmMove, cancel = viewModel::cancelMove, confirmLabelRes = R.string.btn_move_here)
                 } else {
                     ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canAdd, onAddFiles = onAddFiles)
                 }
@@ -224,6 +230,15 @@ private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolea
 private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean = canEdit && selected.isNotEmpty()
 
 /**
+ * 고른 행들을 옮길 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목은 위치가 정해지지 않아 옮기지 않는다.
+ * @param selected 고른 행들
+ * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
+ * @return 하나 이상 골랐고 모두 옮길 수 있는 항목이면 true
+ */
+private fun canMove(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
+    canEdit && selected.isNotEmpty() && selected.none { it.kind == ArchiveEntryRowKind.UNSAFE_PATH }
+
+/**
  * 목록 읽기가 묻는 비밀번호 질문을 띄운다. 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다.
  * @param viewModel 비밀번호 질문을 보관하는 내용 보기 ViewModel
  */
@@ -294,27 +309,32 @@ private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -
  * @param modifier 배치를 정하는 Modifier
  * @param canRename 더보기에 이름 변경을 넣는지
  * @param canDelete 더보기에 삭제를 넣는지
+ * @param canMove 더보기에 이동을 넣는지
  * @param onCopy 복사 버튼이 부르는 콜백
  * @param onShowInfo 고른 항목의 정보 다이얼로그를 여는 콜백
  * @param onRename 이름 변경 다이얼로그를 여는 콜백
  * @param onDelete 삭제 확인 다이얼로그를 여는 콜백
+ * @param onMove 고른 항목을 꺼내 이동 모드로 들어가는 콜백
  */
 @Composable
 private fun ArchiveSelectionButtons(
     modifier: Modifier,
     canRename: Boolean,
     canDelete: Boolean,
+    canMove: Boolean,
     onCopy: () -> Unit,
     onShowInfo: () -> Unit,
     onRename: () -> Unit,
     onDelete: () -> Unit,
+    onMove: () -> Unit,
 ) {
-    // 콜백과 canRename·canDelete를 키로 — 선택이 바뀌어 이름 변경·삭제를 넣을지가 달라질 때만 항목 목록을 다시 만든다
+    // 콜백과 canRename·canDelete·canMove를 키로 — 선택이 바뀌어 이름 변경·삭제·이동을 넣을지가 달라질 때만 항목 목록을 다시 만든다
     val primaryActions = remember(onCopy) { listOf(BottomButtonAction(R.string.btn_copy, onCopy)) }
-    val moreActions = remember(canRename, canDelete, onShowInfo, onRename, onDelete) {
+    val moreActions = remember(canRename, canDelete, canMove, onShowInfo, onRename, onDelete, onMove) {
         buildList {
             add(BottomButtonAction(R.string.btn_info, onShowInfo))
             if (canRename) add(BottomButtonAction(R.string.btn_rename, onRename))
+            if (canMove) add(BottomButtonAction(R.string.btn_move, onMove))
             if (canDelete) add(BottomButtonAction(R.string.btn_delete, onDelete))
         }
     }
@@ -441,7 +461,7 @@ private fun ArchiveEntryList(
  * @return 다중 선택이면 선택된 행들, 아니면 빈 목록
  */
 private fun selectedRowsOf(selection: ArchiveViewSelection): List<ArchiveEntryRow> = when (selection) {
-    ArchiveViewSelection.None -> emptyList()
+    ArchiveViewSelection.None, ArchiveViewSelection.Moving -> emptyList()
     is ArchiveViewSelection.MultiSelect -> selection.selected
 }
 
@@ -451,23 +471,25 @@ private fun selectedRowsOf(selection: ArchiveViewSelection): List<ArchiveEntryRo
  * @return 다중 선택이면 선택된 행의 키, 아니면 빈 집합
  */
 private fun selectedKeysOf(selection: ArchiveViewSelection): Set<ArchiveEntryKey> = when (selection) {
-    ArchiveViewSelection.None -> emptySet()
+    ArchiveViewSelection.None, ArchiveViewSelection.Moving -> emptySet()
     is ArchiveViewSelection.MultiSelect -> selection.keys
 }
 
 /**
  * 선택 상태에 맞춰 드래그 선택을 시작하고 이번 드래그의 범위 선택 규칙을 정한다.
  * 기본 모드에서 시작하면 다중 선택으로 들어가 범위를 선택하고, 다중 선택 중에 시작하면 시작 행의 선택 여부에 따라 범위를 선택하거나 해제한다.
+ * 이동 목적지를 찾는 중에는 시작하지 않는다 — 옮길 항목은 이미 꺼냈다.
  * @param selection 드래그를 시작할 때의 선택 상태
  * @param anchor 드래그를 시작한 행
  * @param onStartMultiSelect anchor를 선택한 채로 다중 선택으로 들어가는 콜백 — 기본 모드에서만 부른다
- * @return 범위 선택 규칙
+ * @return 범위 선택 규칙. 시작하지 않으면 null
  */
 private fun startDragSelection(
     selection: ArchiveViewSelection,
     anchor: ArchiveEntryRow,
     onStartMultiSelect: (ArchiveEntryRow) -> Unit
-): DragSelection<ArchiveEntryRow> = when (selection) {
+): DragSelection<ArchiveEntryRow>? = when (selection) {
+    ArchiveViewSelection.Moving -> null
     ArchiveViewSelection.None -> DragSelection.fresh(::archiveListKeyOf).also { onStartMultiSelect(anchor) }
     is ArchiveViewSelection.MultiSelect -> DragSelection.startingAt(anchor, selection.selected, ::archiveListKeyOf)
 }

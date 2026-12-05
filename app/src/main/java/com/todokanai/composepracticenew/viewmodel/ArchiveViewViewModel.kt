@@ -74,7 +74,7 @@ class ArchiveViewViewModel @Inject constructor(
     /** 선택 상태. 목록을 새로 읽으면 기본 모드로 돌아간다. */
     private val selection = MutableStateFlow<ArchiveSelection>(ArchiveSelection.None)
 
-    /** 압축 파일을 바꾸는 작업(추가·이름 변경)의 가능 판정·대상 꺼내기·실행·끝난 뒤 다시 읽기. */
+    /** 압축 파일을 바꾸는 작업(추가·이름 변경·삭제·이동)의 가능 판정·대상 꺼내기·실행·끝난 뒤 다시 읽기. */
     val edit = ArchiveEditStateHolder(
         archivePath = archivePath,
         archiveAddUseCase = archiveAddUseCase,
@@ -128,13 +128,13 @@ class ArchiveViewViewModel @Inject constructor(
     fun retry() = load()
 
     /**
-     * 누른 행을 처리한다. 다중 선택 중이면 그 행의 선택을 토글하고, 기본 모드면 폴더 안으로 들어간다(폴더가 아니면 아무것도 하지 않는다 — 항목 열기는 지원하지 않는다).
+     * 누른 행을 처리한다. 다중 선택 중이면 그 행의 선택을 토글하고, 기본 모드와 이동 목적지를 찾는 중에는 폴더 안으로 들어간다(폴더가 아니면 아무것도 하지 않는다 — 항목 열기는 지원하지 않는다).
      * 다중 선택 중에는 폴더를 옮기지 않는다(#519).
      * @param row 누른 행
      */
     fun onRowClick(row: ArchiveEntryRow) {
         when (val current = selection.value) {
-            ArchiveSelection.None -> openFolder(row)
+            ArchiveSelection.None, is ArchiveSelection.Moving -> openFolder(row)
             is ArchiveSelection.MultiSelect -> selection.value = current.toggled(row.key)
         }
     }
@@ -167,22 +167,42 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     /**
+     * 다중 선택을 이동 대상으로 꺼내고, 목적지를 찾는 이동 모드로 들어간다. 이동 모드에서는 폴더를 찾아 들어간 뒤 [confirmMove]로 지금 폴더에 옮긴다.
+     * 꺼낼 수 없으면([ArchiveEditStateHolder.submitMove]) 상태를 바꾸지 않는다.
+     */
+    fun startMove() {
+        edit.submitMove()?.let { selection.value = ArchiveSelection.Moving(it) }
+    }
+
+    /** 이동 모드에서 꺼낸 항목을 지금 폴더로 옮기고 기본 모드로 돌아간다. 이동 모드가 아니면 아무것도 하지 않는다 — 한 번 누르면 이동 모드를 끝내 다시 받지 않는다. */
+    fun confirmMove() {
+        val moving = selection.value as? ArchiveSelection.Moving ?: return
+        selection.value = ArchiveSelection.None
+        edit.move(moving.selection, folderNames.value.toList())
+    }
+
+    /** 이동 모드를 끝내고 기본 모드로 돌아간다. 이동 모드가 아니면 아무것도 하지 않는다. */
+    fun cancelMove() {
+        if (selection.value is ArchiveSelection.Moving) selection.value = ArchiveSelection.None
+    }
+
+    /**
      * 지금 폴더(루트부터의 이름들)를 반환한다. 고르는 화면을 열 때 고른 항목을 넣을 폴더로 넘긴다.
      * @return 지금 폴더
      */
     fun currentFolder(): List<String> = folderNames.value.toList()
 
     /**
-     * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고 기본 모드로 돌아가며, 안쪽 폴더면 바깥 폴더로 가고, 루트면 [close]로 화면을 닫는다.
+     * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고 기본 모드로 돌아간다. 안쪽 폴더면 바깥 폴더로 가고, 루트면 기본 모드에서는 [close]로 화면을 닫으며 이동 모드에서는 이동 모드를 끝낸다.
      * @param close 화면을 닫는 함수
      */
     fun onBackPressed(close: () -> Unit) {
-        if (selection.value is ArchiveSelection.MultiSelect) {
-            selection.value = ArchiveSelection.None
-            return
-        }
         val names = folderNames.value
-        if (names.isEmpty()) close() else savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(names.dropLast(1))
+        when (selection.value) {
+            is ArchiveSelection.MultiSelect -> selection.value = ArchiveSelection.None
+            is ArchiveSelection.Moving -> if (names.isEmpty()) selection.value = ArchiveSelection.None else openParentFolder(names)
+            ArchiveSelection.None -> if (names.isEmpty()) close() else openParentFolder(names)
+        }
     }
 
     /** 다 읽은 목록. 다 읽지 않았으면 null. */
@@ -195,6 +215,14 @@ class ArchiveViewViewModel @Inject constructor(
     private fun selectedKeys(): Set<ArchiveEntryKey>? = (selection.value as? ArchiveSelection.MultiSelect)?.keys
 
     /**
+     * 바깥 폴더로 간다.
+     * @param names 지금 폴더 이름들. 비어 있지 않아야 한다
+     */
+    private fun openParentFolder(names: List<String>) {
+        savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(names.dropLast(1))
+    }
+
+    /**
      * 폴더 행이면 그 안으로 들어간다.
      * @param row 누른 행
      */
@@ -205,7 +233,7 @@ class ArchiveViewViewModel @Inject constructor(
 
     /**
      * 목록을 읽는다. 진행 중인 읽기가 있으면 끝내고 새로 읽는다. 비밀번호는 읽기가 물을 때([ArchiveViewUseCase]) [password]로 묻는다.
-     * 다중 선택을 끝낸다 — 선택은 읽은 목록의 키로 들고 있어, 새로 읽은 목록에서는 같은 키가 다른 항목을 가리킬 수 있다.
+     * 다중 선택과 이동 모드를 끝낸다 — 선택은 읽은 목록의 키로 들고 있어, 새로 읽은 목록에서는 같은 키가 다른 항목을 가리킬 수 있다.
      */
     private fun load() {
         selection.value = ArchiveSelection.None
@@ -251,6 +279,7 @@ class ArchiveViewViewModel @Inject constructor(
      */
     private fun selectionOf(content: ArchiveViewContent, selection: ArchiveSelection): ArchiveViewSelection = when (selection) {
         ArchiveSelection.None -> ArchiveViewSelection.None
+        is ArchiveSelection.Moving -> ArchiveViewSelection.Moving
         is ArchiveSelection.MultiSelect -> {
             val selected = (content as? ArchiveViewContent.Loaded)?.rows.orEmpty().filter { it.key in selection.keys }
             ArchiveViewSelection.MultiSelect(selected, selected.mapTo(HashSet()) { it.key })
@@ -303,6 +332,12 @@ class ArchiveViewViewModel @Inject constructor(
             /** [key]의 선택을 뒤집은 선택. */
             fun toggled(key: ArchiveEntryKey): MultiSelect = MultiSelect(if (key in keys) keys - key else keys + key)
         }
+
+        /**
+         * 이동 목적지를 찾는 중. 폴더를 옮겨 다니며 목적지를 고른다.
+         * @param selection 다중 선택에서 꺼낸 옮길 항목
+         */
+        data class Moving(val selection: ArchiveEntrySelection) : ArchiveSelection
     }
 
     companion object {
@@ -343,6 +378,9 @@ sealed interface ArchiveViewSelection {
      * @param keys 선택된 행의 키 — 화면이 행마다 선택 여부를 찾는 데 쓴다
      */
     data class MultiSelect(val selected: List<ArchiveEntryRow>, val keys: Set<ArchiveEntryKey>) : ArchiveViewSelection
+
+    /** 이동 목적지를 찾는 중 — 폴더 행을 누르면 들어가고, 확인하면 지금 폴더로 옮긴다. */
+    data object Moving : ArchiveViewSelection
 }
 
 /** 내용 보기 화면 목록 영역의 상태. 읽기 실패는 빈 폴더가 아니라 실패로 보인다. */

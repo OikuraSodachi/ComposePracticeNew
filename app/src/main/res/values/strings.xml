@@ -23,6 +23,7 @@
     <string name="btn_move">Move</string>
     <string name="btn_copy">Copy</string>
     <string name="btn_copy_here">여기에 복사</string>
+    <string name="btn_move_here">여기로 이동</string>
     <string name="btn_add_to_archive">압축 파일에 파일 추가</string>
     <string name="btn_add_picked">추가 (%1$d)</string>
     <string name="archive_add_picker_title">%1$s에 추가할 항목 선택</string>
@@ -132,6 +133,7 @@
     <string name="progress_adding_to_archive">압축 파일에 추가 중</string>
     <string name="progress_renaming_in_archive">압축 파일 안에서 이름 바꾸는 중</string>
     <string name="progress_deleting_in_archive">압축 파일 안에서 지우는 중</string>
+    <string name="progress_moving_in_archive">압축 파일 안에서 옮기는 중</string>
     <string name="progress_unzipping">압축 해제 중</string>
     <string name="progress_downloading">다운로드 중</string>
     <string name="progress_uploading">업로드 중</string>
@@ -205,6 +207,7 @@
     <string name="op_name_add_to_archive">압축 파일에 추가</string>
     <string name="op_name_rename_in_archive">압축 파일 안 이름 변경</string>
     <string name="op_name_delete_in_archive">압축 파일 안 삭제</string>
+    <string name="op_name_move_in_archive">압축 파일 안 이동</string>
     <string name="op_name_unzip">압축 해제</string>
     <string name="op_name_download">다운로드</string>
     <string name="op_name_upload">업로드</string>
@@ -233,6 +236,7 @@
     <string name="failure_partial_heading_add_to_archive">압축 파일에 넣지 못함</string>
     <string name="failure_partial_heading_rename_in_archive">압축 파일 안에서 이름을 바꾸지 못함</string>
     <string name="failure_partial_heading_delete_in_archive">압축 파일 안에서 지우지 못함</string>
+    <string name="failure_partial_heading_move_in_archive">압축 파일 안에서 옮기지 못함</string>
     <string name="failure_partial_heading_unzip">압축을 풀지 못함</string>
     <string name="failure_partial_heading_download">다운로드 실패</string>
     <string name="failure_partial_heading_upload">업로드 실패</string>
