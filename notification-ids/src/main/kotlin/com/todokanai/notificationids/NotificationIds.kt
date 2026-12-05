@@ -1,7 +1,7 @@
 package com.todokanai.notificationids
 
 /**
- * 프로세스마다 다시 정해지는 키(작업 인스턴스 ID 등)에 프로세스를 넘어서도 겹치지 않는 알림 id를 붙인다.
+ * 프로세스마다 다시 정해지는 키에 프로세스를 넘어서도 겹치지 않는 알림 id를 붙인다.
  * 지켜야 할 조건은 README의 지원 범위 절에 있다.
  * @param K 알림을 띄우는 주체의 키. 같은 주체는 늘 같은 값(equals·hashCode가 같은 값)으로 나타낸다(README의 지원 범위 절)
  * @param activeIds 이 객체가 붙일 id와 겹치면 안 되는 값을 돌려주는 함수(호출 시점·돌려줄 값은 README의 지원 범위 절)

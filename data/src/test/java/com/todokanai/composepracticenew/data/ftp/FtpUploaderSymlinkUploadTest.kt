@@ -25,7 +25,6 @@ class FtpUploaderSymlinkUploadTest {
 
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
 
-    /** 서버 응답을 정하고 보낸 명령을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
 
     private val session = FtpSession(client)

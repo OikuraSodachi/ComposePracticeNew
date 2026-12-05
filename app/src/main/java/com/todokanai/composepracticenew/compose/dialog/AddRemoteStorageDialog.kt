@@ -36,7 +36,7 @@ import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 
 /**
- * 원격 스토리지 연결 정보(이름, 주소, 포트, 아이디, 비밀번호, 인코딩)를 입력받아 추가하거나 수정하는 다이얼로그.
+ * 원격 스토리지 연결 정보를 입력받아 추가하거나 수정하는 다이얼로그.
  *
  * 입력 검증 규칙은 [violations]로 주입받고, 이 다이얼로그는 결과에 따라 확인 버튼 활성 여부와 필드 오류 표시만 담당한다.
  * 확인을 누른 순간에도 최신 입력을 다시 검증해, 위반이면 닫지 않고 입력을 유지한다. 위반이 없으면 그 입력을 [onConfirm]으로 넘긴다.

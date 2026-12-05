@@ -66,7 +66,6 @@ class ZipArchiveAppend @Inject constructor(
 
     /**
      * [archive]의 잠금을 쥔 채 [sources]를 [folderNames] 폴더에 넣는다.
-     * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들
      * @param job 비밀번호 답을 기다리는 동안 부모로 삼을 작업의 Job
      */
     private fun addLocked(

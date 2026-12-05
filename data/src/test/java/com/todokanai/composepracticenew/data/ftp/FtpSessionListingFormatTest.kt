@@ -18,7 +18,6 @@ import org.junit.Test
  */
 class FtpSessionListingFormatTest {
 
-    /** 세션 관리자로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture()
     /** 마지막으로 띄운 서버. */
     private lateinit var server: ScriptedFtpServer

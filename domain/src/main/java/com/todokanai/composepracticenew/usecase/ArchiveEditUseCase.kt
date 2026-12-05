@@ -35,7 +35,6 @@ class ArchiveEditUseCase(
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     /**
-     * 이름이 규칙을 위반하면 실행하지 않고 그 거부를 알린다.
      * @param overwrite 사용자가 덮어쓰기를 확인했으면 true
      */
     fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {

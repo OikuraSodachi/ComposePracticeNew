@@ -71,7 +71,7 @@ sealed interface AttributesInfo {
 
     /**
      * 알아낸 속성.
-     * @param lastModified 마지막 수정 시각 표시 문자열. 저장소가 알려주지 않으면(경로로 만든 압축 파일 안 폴더) null
+     * @param lastModified 마지막 수정 시각 표시 문자열. 저장소가 알려주지 않으면 null
      */
     data class Known(val kind: ItemKind, val lastModified: String?) : AttributesInfo
 

@@ -174,7 +174,6 @@ class FtpListingReader internal constructor(
      * MLSD로 목록을 조회한다.
      * @param client 잠금을 확보한 FTP 클라이언트
      * @param path 항목 경로를 만들 ftp://server/path 형식의 디렉터리 경로
-     * @param withIdentities 서버가 알려준 항목 식별값(MLSD `unique`)도 읽으면 true — 트리 수집이 순환 판별에 쓴다
      * @param limit 목록을 받는 동안의 메모리 상한. null이면 두지 않는다
      * @return 디렉터리의 항목 목록 (자신·상위 디렉터리 항목 제외)과 서버가 알려준 식별값([receivedMlsdEntry]), 또는 조회 실패
      */

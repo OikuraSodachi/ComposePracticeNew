@@ -7,7 +7,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.RemoteSession
 
 /**
- * 원격 스토리지의 파일·디렉터리 변경(이름변경·삭제·생성) 계약.
+ * 원격 스토리지의 파일·디렉터리 변경 계약.
  * 새 이름은 이름으로 받고, 그 이름의 경로는 구현이 저장소의 경로 규칙으로 만든다.
  * 작업은 실행을 요청할 때 묶은 세션([RemoteSession])에서만 한다(#436). 진행 표시가 있는 삭제는 그 서버에 자기 연결을 열어 쓰고,
  * 이름 변경·폴더 생성은 화면의 연결이 그 세션일 때만 그 연결로 한다 — 그 사이 다른 서버에 접속했거나 끊겼으면 실행하지 않고 [IoResult.ConnectionLost]를 돌려준다.

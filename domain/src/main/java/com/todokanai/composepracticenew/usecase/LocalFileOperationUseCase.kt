@@ -19,7 +19,7 @@ import com.todokanai.composepracticenew.repository.StoragePathRules
 
 /**
  * 로컬 파일 작업을 조율하는 UseCase.
- * 새 폴더·이름 변경·압축처럼 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
+ * 사용자가 정한 이름을 쓰는 작업은 실행 전에 [fileNameUseCase] 규칙을 강제한다.
  * @param paths 출발지와 목적지의 위치 관계를 판별할 로컬 저장소의 경로 규칙(StoragePathRules 구현체)
  */
 class LocalFileOperationUseCase(

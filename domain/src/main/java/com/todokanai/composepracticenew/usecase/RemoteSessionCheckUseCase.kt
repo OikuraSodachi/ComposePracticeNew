@@ -23,7 +23,7 @@ class RemoteSessionCheckUseCase(
      */
     fun hasSession(): Boolean = isSession(connection.connectionState.value)
 
-    /** 연결된 원격 세션이 있는지를 연결 상태가 바뀔 때마다 내보낸다. 원격 화면으로 가는 버튼을 세션이 있을 때만 누를 수 있게 하는 데 쓴다. 구독하면 현재 값을 바로 내보낸다. */
+    /** 연결된 원격 세션이 있는지를 연결 상태가 바뀔 때마다 내보낸다. 구독하면 현재 값을 바로 내보낸다. */
     val sessionPresence: Flow<Boolean> = connection.connectionState
         .map(::isSession)
         .distinctUntilChanged()
@@ -38,6 +38,6 @@ class RemoteSessionCheckUseCase(
         return false
     }
 
-    /** [state]가 연결된 원격 세션인지 판별한다. 연결한 적 없음·종료됨·끊김은 세션이 아니다. */
+    /** [state]가 연결된 원격 세션인지 판별한다. */
     private fun isSession(state: RemoteConnectionState): Boolean = state is RemoteConnectionState.Connected
 }

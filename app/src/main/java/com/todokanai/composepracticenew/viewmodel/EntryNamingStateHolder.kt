@@ -27,10 +27,8 @@ class EntryNamingStateHolder(
     private val folderNames: NewFolderNameDefaults,
 ) {
 
-    /** 이름 변경의 "충돌 판정 → 즉시 실행 / 덮어쓰기 확인 대기" 흐름을 관리한다. */
     private val renameGate = RenameConfirmGate()
 
-    /** 같은 이름의 항목이 있어 확인을 기다리는 이름 변경. */
     val pendingRename: StateFlow<PendingRename?> = renameGate.pending
 
     /**

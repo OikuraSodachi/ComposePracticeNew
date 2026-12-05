@@ -10,7 +10,7 @@ sealed interface OperationQuestion {
     val operationType: FileOperationType
 }
 
-/** 작업이 묻는 질문의 종류. 답을 기다리는 알림과 답이 없어 멈춘 작업의 알림 문구를 고르는 데 쓴다. 요청마다 [QuestionRequest]가 정한다. */
+/** 작업이 묻는 질문의 종류. 요청마다 [QuestionRequest]가 정한다. */
 enum class QuestionKind {
     /** 쓰려는 자리에 같은 이름의 항목이 있다([ConflictQuestion]). */
     CONFLICT,

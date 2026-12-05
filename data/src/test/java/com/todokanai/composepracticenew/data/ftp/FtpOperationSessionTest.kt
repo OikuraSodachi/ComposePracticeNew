@@ -34,7 +34,6 @@ class FtpOperationSessionTest {
 
     @get:Rule val folder = TemporaryFolder()
 
-    /** 세션 관리자로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture(keepAliveIntervalMillis = KEEPALIVE_MILLIS)
     private val manager = fixture.manager
     /** 붙잡아 둔 STOR의 완료 응답을 보내게 한다. */

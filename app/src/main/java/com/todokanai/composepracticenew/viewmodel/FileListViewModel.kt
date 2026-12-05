@@ -89,7 +89,7 @@ class FileListViewModel @Inject constructor(
     )
 
     /**
-     * [target] 폴더에 [name] 이름의 새 폴더를 생성한다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
+     * [target] 폴더에 [name] 이름의 새 폴더를 생성한다.
      * @param target 다이얼로그를 연 때 정한 대상 폴더 — [EntryNamingStateHolder.validateNewFolderName]이 판정한 것과 같은 폴더
      */
     fun newFolder(target: String, name: String) {
@@ -133,7 +133,7 @@ class FileListViewModel @Inject constructor(
     }
 
     /**
-     * selection의 파일들을 [folder]에 [name]+[ArchiveNaming.format]의 확장자 이름의 아카이브로 압축한다. 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
+     * selection의 파일들을 [folder]에 [name]+[ArchiveNaming.format]의 확장자 이름의 아카이브로 압축한다.
      * @param selection 로컬 화면의 선택에서 꺼낸 압축할 항목
      * @param folder 다이얼로그를 연 때 [ArchiveNaming.folderOf]로 정한 폴더 — [ArchiveNaming.validateName]이 판정한 것과 같은 폴더
      * @param name 압축 파일 이름(확장자 제외)
@@ -153,7 +153,6 @@ class FileListViewModel @Inject constructor(
 
     /**
      * selection의 항목 하나의 이름을 [name]으로 변경한다. 겹침 판정과 덮어쓰기 확인 요청은 [entryNaming]이 한다.
-     * 규칙을 위반한 이름이면 UseCase가 거부하고 오류를 알린다.
      * @param selection 로컬 화면의 선택에서 꺼낸 한 항목
      */
     fun rename(selection: SubmittedItem, name: String) {

@@ -29,25 +29,16 @@ internal object CommonNameRules {
     private fun hasLeadingOrTrailingWhitespace(name: String): Boolean =
         name.first().isWhitespace() || name.last().isWhitespace()
 
-    /**
-     * 경로 구분자인지 판별한다.
-     * @return '/' 또는 '\'이면 true
-     */
+    /** 경로 구분자인지 판별한다. */
     private fun isPathSeparator(c: Char): Boolean = c == '/' || c == '\\'
 
-    /**
-     * 화면에 보이지 않으면서 이름을 보이는 모습과 다르게 만들거나 줄을 바꾸는 제어 문자인지 판별한다.
-     * @return 제어 문자(C0·DEL·C1), 글자 방향 제어 문자([Chars.BIDI_CONTROLS]), 줄·문단 구분자([Chars.LINE_SEPARATORS])이면 true
-     */
+    /** 화면에 보이지 않으면서 이름을 보이는 모습과 다르게 만들거나 줄을 바꾸는 제어 문자인지 판별한다. */
     private fun isControlChar(c: Char): Boolean {
         // 폭 없는 문자(ZWJ U+200D, ZWNJ U+200C 등)는 이모지·일부 문자 체계의 정상 이름에 쓰이므로 거부하지 않는다 — Unicode Cf 범주 전체를 거부하지 않는 이유다.
         return c.isISOControl() || c in Chars.BIDI_CONTROLS || c in Chars.LINE_SEPARATORS
     }
 
-    /**
-     * 이름 전체가 '.' 또는 '..'인지 판별한다.
-     * @return 현재·상위 디렉터리를 뜻하는 예약 이름이면 true
-     */
+    /** 이름 전체가 '.' 또는 '..'인지 판별한다. */
     private fun isReservedName(name: String): Boolean = name == "." || name == ".."
 
     /** 공통 규칙이 거부하는 문자 묶음. */

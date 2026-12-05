@@ -32,7 +32,6 @@ class WriteBoundedSocketTest {
         server.close()
     }
 
-    // 제한이 동작하지 않으면 쓰기가 끝나지 않으므로 테스트 시간을 제한한다
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun `받는 쪽이 읽지 않아 쓰기가 막히면 제한 시간에 끝내고 소켓을 닫는다`() {
         val peer = connect()
@@ -44,7 +43,6 @@ class WriteBoundedSocketTest {
         assertTrue(socket.isClosed)
     }
 
-    // 제한이 동작하지 않으면 쓰기가 끝나지 않으므로 테스트 시간을 제한한다
     @Test(timeout = TEST_TIMEOUT_MILLIS)
     fun `제한 시간에 닫으면 받는 쪽은 파일 끝이 아니라 연결 리셋을 받는다`() {
         val peer = connect()

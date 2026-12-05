@@ -24,7 +24,7 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * 아카이브 하나(단일 아카이브 또는 분할 압축 한 세트)의 항목을 푸는 일(전체 압축 해제, 내용 보기에서 고른 항목만 풀기)을 조율한다. 형식별 처리는 주입된 [ArchiveExtractor] 집합에 위임한다.
+ * 아카이브 하나(단일 아카이브 또는 분할 압축 한 세트)의 항목을 푸는 일을 조율한다. 형식별 처리는 주입된 [ArchiveExtractor] 집합에 위임한다.
  * 지원 형식: ZIP·RAR(RAR4·RAR5)·7z·ISO(ISO9660·UDF). 그 밖은 범위 밖이다(예: TAR·GZIP).
  * 저장소 계약은 아카이브 하나만 받는다 — 여러 아카이브를 한 번에 푸는 것은 지원 범위 밖이다(#429).
  * @param extractors 형식별 아카이브 추출기 집합 — 각 nameRoleOf()가 역할을 주는 이름은 서로 배타적이다

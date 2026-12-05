@@ -18,7 +18,6 @@ import java.net.UnknownHostException
  */
 class FtpConnectFailureReasonTest {
 
-    /** 세션 관리자로 테스트 서버에 접속시키는 도구. */
     private val fixture = SessionManagerFixture()
 
     @After

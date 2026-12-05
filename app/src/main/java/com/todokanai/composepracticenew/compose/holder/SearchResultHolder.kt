@@ -22,7 +22,7 @@ import com.todokanai.composepracticenew.ui.model.SearchResult
 /**
  * 검색 결과 항목 하나를 표시하는 컴포저블. 목록 행과 같은 아이콘·썸네일과 이름([FileIconAndName])을 보이고, 이름 아래에 항목이 들어 있는 폴더의 경로를,
  * 오른쪽에 그 폴더로 이동하는 위치 열기 버튼을 둔다.
- * @param typeIcons 항목 종류별 placeholder 아이콘 — 결과 목록 전체가 공유하는 같은 인스턴스여야 행 리컴포지션이 생략된다
+ * @param typeIcons 항목 종류별 placeholder 아이콘
  */
 @Composable
 fun SearchResultHolder(

@@ -33,7 +33,6 @@ private fun multiSelectPrimaryActions(
  * 압축 해제는 선택 전체를 한 번에 해제할 수 있을 때(아카이브 하나, 또는 시작 볼륨과 같은 분할 압축의 다른 볼륨)만 넣는다.
  * @param canUnzip 선택 목록을 압축 해제 한 번에 풀 수 있는지 판별하는 함수
  * @param archiveFolderOf 선택 목록으로 압축 파일을 만들 폴더를 정하는 함수. 정할 수 없으면 null
- * @param onSelectOperation 선택을 유지한 채 로컬 작업의 목적지 확인 단계로 전환하는 콜백
  * @return 표시 순서대로 나열한 메뉴 항목
  */
 internal fun multiSelectMoreActions(
@@ -63,7 +62,7 @@ internal fun multiSelectMoreActions(
  * @param onConfirmOperation 로컬 작업 실행을 요청하는 콜백 — 같은 이름의 항목은 작업이 쓰는 중에 묻는다
  * @param onSelectOperation 선택을 유지한 채 로컬 작업의 목적지 확인 단계로 전환하는 콜백
  * @param onResetSelection 선택 모드·선택 목록을 초기화하는 콜백 — 확인 단계의 취소도 선택을 비운다
- * @param transfer 전송(다운로드·압축 파일 항목 복사) 확인과 업로드 모드 진입 콜백 묶음
+ * @param transfer 전송 확인과 업로드 모드 진입 콜백 묶음
  */
 @Composable
 fun ModeAwareButtons(
