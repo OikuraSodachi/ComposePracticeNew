@@ -16,7 +16,6 @@ internal sealed interface MergeAction {
     /** 자리가 비어 있어 그대로 옮긴다. */
     data object Move : MergeAction
 
-    /** 기존 파일을 교체한다. */
     data object Replace : MergeAction
 
     /** 두 폴더를 합친다 — 안의 항목마다 다시 정한다. */

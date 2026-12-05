@@ -11,7 +11,6 @@ import androidx.compose.runtime.setValue
 class EntryActionDialogs(private val beginOpening: () -> Unit) {
     /** 이름 변경 다이얼로그 열림 여부. 대상은 선택 목록의 단일 항목이다. */
     var renameDialog by mutableStateOf(false); private set
-    /** 삭제 다이얼로그 열림 여부. */
     var deleteDialog by mutableStateOf(false); private set
 
     fun openRename()    { beginOpening(); renameDialog = true }

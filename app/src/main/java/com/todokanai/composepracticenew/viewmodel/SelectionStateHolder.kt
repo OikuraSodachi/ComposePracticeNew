@@ -20,7 +20,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
     /** [state]의 변경 가능한 원본. */
     private val _state = MutableStateFlow<SelectionState<Op, T>>(SelectionState.Default)
-    /** 현재 선택 상태. */
     val state: StateFlow<SelectionState<Op, T>> = _state.asStateFlow()
 
     /** first 하나를 선택한 채로 다중 선택을 시작한다. */

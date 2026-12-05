@@ -17,7 +17,6 @@ sealed interface UiText {
     /** 번역하지 않는 문구 그대로. */
     data class Raw(val text: String) : UiText
 
-    /** 문구를 만든다. */
     fun resolve(context: Context): String = when (this) {
         is Raw -> text
         is Resource -> context.getString(resId, *args.map { if (it is UiText) it.resolve(context) else it }.toTypedArray())

@@ -44,7 +44,6 @@ private fun confirmTextRes(overwrite: RenameOverwrite): Int = when (overwrite) {
     RenameOverwrite.REPLACE_FILE, RenameOverwrite.STORAGE_DEFINED -> R.string.btn_overwrite
 }
 
-/** 덮어쓰기 결과에 맞는 안내 문구를 만든다. */
 @Composable
 private fun renameConflictMessage(pending: PendingRename): String = when (pending.overwrite) {
     RenameOverwrite.STORAGE_DEFINED -> stringResource(R.string.dialog_rename_conflict_remote, pending.newName)

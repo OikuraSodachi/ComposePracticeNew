@@ -83,7 +83,6 @@ internal class SevenZipPasswordCheckCallback(
     private val reportChecking: () -> Unit,
 ) : IArchiveExtractCallback, ICryptoGetTextPassword, FailureRecordingCallback {
 
-    /** 콜백에서 던진 예외를 보관하는 기록기. */
     private val recorder = FailureRecorder()
 
     override val failure: Throwable? get() = recorder.failure

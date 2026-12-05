@@ -53,7 +53,6 @@ private fun cancelledTextOf(kind: OperationKind): UiText = when (kind) {
     is OperationKind.Instant -> UiText.Resource(R.string.notice_cancelled_instant)
 }
 
-/** 메시지에 쓸 작업 이름을 정한다. */
 @StringRes
 private fun operationNameRes(operationType: FileOperationType): Int = when (operationType) {
     FileOperationType.COPY, FileOperationType.ARCHIVE_COPY -> R.string.op_name_copy
@@ -85,7 +84,6 @@ private fun cancelRemainderRes(operationType: FileOperationType): Int = when (op
     FileOperationType.UPLOAD -> R.string.notice_cancel_remainder_upload
 }
 
-/** 이름 거부 메시지의 머리말을 정한다. */
 @StringRes
 private fun namingPrefixRes(operation: NamingOperation): Int = when (operation) {
     NamingOperation.RENAME -> R.string.notice_failure_prefix_rename
@@ -93,14 +91,12 @@ private fun namingPrefixRes(operation: NamingOperation): Int = when (operation) 
     NamingOperation.COMPRESS -> R.string.notice_failure_prefix_compress
 }
 
-/** 목적지 거부 메시지의 머리말을 정한다. */
 @StringRes
 private fun relocatePrefixRes(operation: RelocateOperation): Int = when (operation) {
     RelocateOperation.COPY -> R.string.notice_failure_prefix_copy
     RelocateOperation.MOVE -> R.string.notice_failure_prefix_move
 }
 
-/** 파일을 열지 못한 이유의 문구를 정한다. */
 @StringRes
 private fun openFailureRes(reason: OpenFailure): Int = when (reason) {
     OpenFailure.UNKNOWN_TYPE -> R.string.notice_open_unknown_type

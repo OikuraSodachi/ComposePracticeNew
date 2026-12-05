@@ -26,7 +26,6 @@ class MainViewModel @Inject constructor(
     /** 앱을 종료하라는 요청이 있으면 Unit. 없으면 null. 화면 호스트가 받아 Activity를 종료한다. */
     val exitRequest: StateFlow<Unit?> = exitHandler.exitRequest
 
-    /** 앱 종료 요청을 처리했다고 알린다. */
     fun onExitHandled() = exitHandler.onExitHandled()
 
     init {

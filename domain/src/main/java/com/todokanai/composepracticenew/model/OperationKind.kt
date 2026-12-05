@@ -18,9 +18,7 @@ sealed interface OperationKind {
 
 /** 진행 표시·보호 없이 바로 끝나는 작업의 종류. */
 enum class InstantOperation {
-    /** 이름 변경. */
     RENAME,
 
-    /** 새 폴더 만들기. */
     MAKE_FOLDER,
 }

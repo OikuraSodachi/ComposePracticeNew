@@ -6,6 +6,5 @@ package com.todokanai.composepracticenew.model
  * @param extension 이 형식의 압축 파일 이름 뒤에 붙는 확장자('.' 포함)
  */
 enum class ArchiveFormat(val extension: String) {
-    /** ZIP 아카이브. */
     ZIP(".zip")
 }

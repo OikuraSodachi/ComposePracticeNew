@@ -8,7 +8,6 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface IoResult<out T> {
 
-    /** 작업이 성공했다. */
     data class Success<out T>(val value: T) : IoResult<T>
 
     /** 작업이 실패했다. 표시 문구는 app 레이어가 실패 종류와 원인([FailureReason])으로 정한다(#218). */

@@ -21,10 +21,8 @@ class LocalItemOpener @Inject constructor(
     /** 내용 보기 화면으로 열 압축 파일 경로. 없으면 null. 화면 호스트가 받아 이동한다. */
     val archiveViewRequest: StateFlow<String?> = pendingArchiveView.request
 
-    /** [path] 내용 보기 요청을 처리했다고 알린다. */
     fun onArchiveViewHandled(path: String) = pendingArchiveView.consume(path)
 
-    /** [item]을 연다. */
     suspend fun open(item: FileHolderItem) {
         val domain = item.toDomain()
         if (archiveViewUseCase.canView(domain)) pendingArchiveView.post(item.path)

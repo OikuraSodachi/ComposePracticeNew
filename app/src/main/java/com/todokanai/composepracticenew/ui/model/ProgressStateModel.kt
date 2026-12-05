@@ -121,7 +121,6 @@ data class KnownSizeProgressModel(
 /** ProgressState → ProgressStateModel 변환. bytes 값을 사람이 읽을 수 있는 문자열로 변환한다. */
 fun ProgressState.toModel(): ProgressStateModel = ProgressStateModel(operationType, phase.toModel())
 
-/** ProgressPhase → ProgressPhaseModel 변환. */
 private fun ProgressPhase.toModel(): ProgressPhaseModel = when (this) {
     ProgressPhase.Starting -> ProgressPhaseModel.Starting
     is IndeterminatePhase -> toIndeterminateModel()
@@ -135,22 +134,18 @@ private fun ProgressPhase.toModel(): ProgressPhaseModel = when (this) {
     )
 }
 
-/** IndeterminatePhase → IndeterminatePhaseModel 변환. */
 private fun IndeterminatePhase.toIndeterminateModel(): IndeterminatePhaseModel = when (this) {
     is IndeterminatePhase.Preparing -> IndeterminatePhaseModel.Preparing(foundEntries, currentName)
     is IndeterminatePhase.CheckingPassword -> IndeterminatePhaseModel.CheckingPassword(archiveName)
 }
 
-/** ByteAmount → ByteAmountModel 변환. */
 private fun ByteAmount.toModel(): ByteAmountModel = when (this) {
     is ByteAmount.Known -> ByteAmountModel.Known(percent, readableFileSize_td(totalBytes))
     is ByteAmount.PartlyUnknown -> ByteAmountModel.PartlyUnknown(knownSize.toModel())
 }
 
-/** CurrentFile → CurrentFileModel 변환. */
 private fun CurrentFile.toModel(): CurrentFileModel = CurrentFileModel(name, bytes?.let { readableFileSize_td(it) })
 
-/** KnownSizeProgress → KnownSizeProgressModel 변환. */
 private fun KnownSizeProgress.toModel(): KnownSizeProgressModel = KnownSizeProgressModel(
     progress = knownPercentOf(knownWrittenBytes, knownCompletedBytes, knownTotalBytes),
     writtenSize = readableFileSize_td(knownWrittenBytes),

@@ -326,7 +326,6 @@ class LocalTreeTransfer internal constructor(
      * @param fileCount 폴더를 뺀 파일 수
      */
     private class TreeTotal(val fileCount: Int, val bytes: Long) {
-        /** 두 몫을 더한다. */
         operator fun plus(other: TreeTotal) = TreeTotal(fileCount + other.fileCount, bytes + other.bytes)
 
         companion object {
@@ -354,16 +353,13 @@ class LocalTreeTransfer internal constructor(
      * @param totals 작업 전에 센 항목별 몫
      */
     private class TreeProgress(private val tracker: ByteProgressTracker, private val totals: TreeTotals) {
-        /** 작업 시작 상태를 보고한다. */
         fun reportStart() = tracker.reportStart()
 
-        /** 작업 완료를 보고한다. */
         fun reportComplete() = tracker.reportComplete()
 
         /** 지금까지 센 몫을 기준점으로 돌려준다. 한 항목을 처리하기 전에 받아 두고 [passOverRest]에 넘긴다. */
         fun mark(): ProgressMark = tracker.mark()
 
-        /** 다음 파일 복사를 시작한다. */
         fun startFile() = tracker.startFile()
 
         /** [input]을 [output]에 쓰면서 쓴 바이트를 진행률에 쌓는다. */

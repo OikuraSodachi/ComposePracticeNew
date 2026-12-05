@@ -153,7 +153,6 @@ private fun kindText(attributes: AttributesInfo): String = when (attributes) {
     is AttributesInfo.Failed -> failedText(attributes.message)
 }
 
-/** 항목 종류의 표시 문구. */
 @Composable
 private fun kindText(kind: ItemKind): String = when (kind) {
     ItemKind.Folder -> stringResource(R.string.dialog_info_type_folder)
@@ -182,7 +181,6 @@ private fun sizeText(size: SizeInfo): String = when (size) {
     is SizeInfo.Failed -> failedText(size.message)
 }
 
-/** 하위 항목 수 표시 상태의 표시 문구. */
 @Composable
 private fun childCountText(childCount: ChildCountInfo): String = when (childCount) {
     ChildCountInfo.Loading -> stringResource(R.string.dialog_info_loading)
@@ -195,7 +193,6 @@ private fun childCountText(childCount: ChildCountInfo): String = when (childCoun
 private fun failedText(message: UiText?): String =
     message?.let { stringResource(R.string.dialog_info_failed_reason, it.asString()) } ?: stringResource(R.string.read_failed)
 
-/** InfoDialog 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun InfoDialogPreview(){

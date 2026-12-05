@@ -39,7 +39,6 @@ private fun RemoteStorageInfo.toItem() = RemoteStorageItem(
     settings = settings()
 )
 
-/** 저장된 프로토콜 값을 설정으로 바꾼다. */
 private fun RemoteStorageInfo.settings(): RemoteProtocolSettings = when (protocol) {
     StoredProtocol.FTP -> RemoteProtocolSettings.Ftp(encoding)
 }

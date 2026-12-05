@@ -17,7 +17,6 @@ class OpenFileUseCase(
     private val launcher: FileLauncher,
     private val notices: OperationNoticeReporter
 ) {
-    /** item을 연다. */
     suspend fun open(item: FileHolderItem) {
         if (item.isDirectory) nav.navigate(item.path)
         else failureOf(launcher.launch(item.path))?.let { notices.report(NoticeMessage.OpenFailed(it, item.name)) }

@@ -67,7 +67,6 @@ class ProgressDialogViewModel @Inject constructor(
     /** 원격 작업 알림 클릭으로 원격 파일 목록 화면으로 이동해야 하면(연결된 원격 세션이 있을 때만) Unit. 없으면 null. */
     val remoteProgressNavigation: StateFlow<Unit?> = pendingRemoteNavigation.request
 
-    /** 원격 파일 목록 화면 이동 요청을 처리했다고 알린다. */
     fun onRemoteProgressNavigationHandled() = pendingRemoteNavigation.consume(Unit)
 
     init {

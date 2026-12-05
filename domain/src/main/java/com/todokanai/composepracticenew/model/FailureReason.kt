@@ -21,7 +21,6 @@ sealed interface FailureReason {
      */
     data class FileSystemRefused(val target: String?, val kind: FileSystemRefusal) : FailureReason
 
-    /** 폴더 안을 나열하지 못했다. */
     data class FolderNotListed(val kind: ListingRefusal) : FailureReason
 
     /**
@@ -102,10 +101,8 @@ sealed interface FailureReason {
      */
     data class UnreadableArchiveEntry(val entryName: String?, val result: String) : FailureReason
 
-    /** 압축에 넣을 항목이 없다. */
     data object NothingToCompress : FailureReason
 
-    /** 같은 이름의 항목이 이미 있다. */
     data class NameTaken(val name: String) : FailureReason
 
     /** 종류(파일·폴더)가 다른 항목이 같은 이름으로 있다. */
@@ -152,10 +149,8 @@ sealed interface FailureReason {
      */
     data class DataConnectionFailed(val detail: String) : FailureReason
 
-    /** 원격 서버에 연결되어 있지 않다. */
     data object NotConnected : FailureReason
 
-    /** 원격 서버와의 연결이 끊겼다. */
     data object ConnectionClosed : FailureReason
 
     /**
@@ -196,19 +191,14 @@ sealed interface FailureReason {
 /** 파일 시스템이 항목에 대한 요청을 거부한 종류. */
 sealed interface FileSystemRefusal {
 
-    /** 같은 이름의 항목이 이미 있다. */
     data object AlreadyExists : FileSystemRefusal
 
-    /** 권한이 없다. */
     data object AccessDenied : FileSystemRefusal
 
-    /** 항목을 찾을 수 없다. */
     data object NotFound : FileSystemRefusal
 
-    /** 비어 있지 않은 폴더다. */
     data object NotEmpty : FileSystemRefusal
 
-    /** 폴더가 아니다. */
     data object NotFolder : FileSystemRefusal
 
     /**
@@ -220,40 +210,30 @@ sealed interface FileSystemRefusal {
 
 /** 폴더 안을 나열하지 못한 종류. */
 enum class ListingRefusal {
-    /** 폴더가 아니다. */
     NOT_FOLDER,
 
     /** 읽을 권한이 없다. */
     ACCESS_DENIED,
 
-    /** 항목이 없다. */
     NOT_FOUND,
 }
 
 /** 원격 작업의 단계. 프로토콜의 명령이 아니라 무엇을 하던 중이었는지로 나눈다. */
 enum class RemoteStep {
-    /** 폴더로 들어가기. */
     OPEN_FOLDER,
 
-    /** 폴더 목록 읽기. */
     LIST_FOLDER,
 
-    /** 이름 바꾸기. */
     RENAME,
 
-    /** 파일 지우기. */
     DELETE_FILE,
 
-    /** 폴더 만들기. */
     MAKE_FOLDER,
 
-    /** 폴더 지우기. */
     REMOVE_FOLDER,
 
-    /** 내려받기. */
     DOWNLOAD,
 
-    /** 올리기. */
     UPLOAD,
 
     /** 데이터 연결 준비. */

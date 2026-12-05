@@ -102,7 +102,6 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
      */
     class Numbered(volumes: List<File>) : SevenZipInput() {
 
-        /** 이어 붙인 볼륨. */
         private val joined = ConcatenatedInStream(volumes, failures)
 
         override val currentVolumeName: String = volumes.first().path
@@ -153,10 +152,8 @@ internal class ConcatenatedInStream(files: List<File>, private val failures: Str
         parts.forEachIndexed { i, part -> starts[i + 1] = starts[i] + part.length() }
     }
 
-    /** 이어 붙인 스트림의 전체 길이. */
     private val length: Long get() = starts.last()
 
-    /** 다음에 읽을 위치. */
     private var position = 0L
 
     // 알 수 없는 기준·스트림 앞을 가리키는 이동은 라이브러리의 계약 위반(로직 오류)이다
@@ -207,7 +204,6 @@ internal class StreamFailureLog {
     var first: Throwable? = null
         private set
 
-    /** 보관한 예외를 비운다. */
     fun clear() {
         first = null
     }

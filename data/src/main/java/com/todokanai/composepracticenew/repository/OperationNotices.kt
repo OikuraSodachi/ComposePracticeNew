@@ -12,7 +12,6 @@ import javax.inject.Singleton
 @Singleton
 class OperationNotices @Inject constructor() : OperationNoticeRepository, OperationNoticeReporter {
 
-    /** 메시지를 보관하고 꺼내 주는 알림함. */
     private val box = NoticeBox<OperationNotice>()
 
     override val pending: StateFlow<List<PendingNotice<OperationNotice>>> get() = box.pending

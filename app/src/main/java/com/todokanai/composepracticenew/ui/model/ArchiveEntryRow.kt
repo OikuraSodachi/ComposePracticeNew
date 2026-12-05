@@ -45,7 +45,6 @@ data class ArchiveEntryRow(
             }
         }
 
-        /** domain 항목의 행 종류를 정한다. */
         private fun kindOf(entry: ArchiveEntry): ArchiveEntryRowKind = when (entry) {
             is ArchiveEntry.Folder -> ArchiveEntryRowKind.FOLDER
             is ArchiveEntry.File -> if (entry.isEncrypted) ArchiveEntryRowKind.ENCRYPTED_FILE else ArchiveEntryRowKind.FILE
@@ -59,7 +58,6 @@ data class ArchiveEntryRow(
 enum class ArchiveEntryRowKind {
     /** 들어갈 수 있는 폴더. */
     FOLDER,
-    /** 파일. */
     FILE,
     /** 내용이 암호화된 파일. */
     ENCRYPTED_FILE,

@@ -66,7 +66,6 @@ fun WriteConflictDialog(
     )
 }
 
-/** 겹침 종류별 안내 문구. */
 private fun messageRes(kind: WriteConflictKind): Int = when (kind) {
     WriteConflictKind.FILE -> R.string.dialog_write_conflict_file
     WriteConflictKind.FOLDER -> R.string.dialog_write_conflict_folder

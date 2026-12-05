@@ -243,5 +243,4 @@ private val ArchiveEntryInfo.mergeKind: MergeEntryKind
         ArchiveEntryKind.LINK -> MergeEntryKind.LINK
     }
 
-/** 모든 글자가 ASCII면 true. */
 private fun String.isAscii(): Boolean = all { it.code < 0x80 }

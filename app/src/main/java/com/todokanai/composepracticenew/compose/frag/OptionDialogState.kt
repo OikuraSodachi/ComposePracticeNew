@@ -13,7 +13,6 @@ import com.todokanai.composepracticenew.viewmodel.OptionDialogViewModel
 class OptionDialogState : ScreenDialogState() {
     /** 열린 새 폴더 다이얼로그가 폴더를 만들 대상 폴더. null이면 닫혀 있다. 열 때 정해, 검증과 실행이 같은 폴더를 쓴다. */
     var newFolderTarget by mutableStateOf<String?>(null); private set
-    /** 정렬 다이얼로그 열림 여부. */
     var sortDialog by mutableStateOf(false); private set
 
     /** [target] 폴더에 새 폴더를 만드는 다이얼로그를 연다. */

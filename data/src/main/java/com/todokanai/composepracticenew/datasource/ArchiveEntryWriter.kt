@@ -33,7 +33,6 @@ class ArchiveEntryWriter(
     val failures: List<FailedItem>
         get() = failureList
 
-    /** [failures]를 모으는 목록. */
     private val failureList = mutableListOf<FailedItem>()
 
     /** 폴더 자리에 파일이 있어 건너뛰기로 했거나 링크가 있는 자리. 그 아래 항목은 다시 묻지 않고 건너뛴다. */

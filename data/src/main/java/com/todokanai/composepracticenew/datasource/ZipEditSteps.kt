@@ -21,7 +21,6 @@ internal sealed interface ZipEditStep {
  * @param steps 실행할 순서의 고치기
  */
 internal class ZipEditPlan(val steps: List<ZipEditStep>) {
-    /** 바꿀 것이 없으면 true. */
     val isEmpty: Boolean get() = steps.isEmpty()
 }
 
@@ -68,5 +67,4 @@ internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntry
 private fun zip4jHeaderOf(key: String, names: List<String?>): Int? =
     sequenceOf(key, key.replace('\\', '/'), key.replace('/', '\\')).firstNotNullOfOrNull { candidate -> names.indexOf(candidate).takeIf { it >= 0 } }
 
-/** 폴더 항목이면 true. */
 internal val ArchiveEntryInfo.isFolder: Boolean get() = kind == ArchiveEntryKind.FOLDER

@@ -96,7 +96,6 @@ class LocalFileInfoDataSource @Inject constructor() {
     internal class SizeVisitor(private val job: Job) : SimpleFileVisitor<Path>() {
         /** 지금까지 더한 일반 파일 크기 합. */
         private var bytes = 0L
-        /** 읽지 못한 항목 목록. */
         private val unreadable = mutableListOf<FailedItem>()
 
         override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
@@ -121,7 +120,6 @@ class LocalFileInfoDataSource @Inject constructor() {
             return FileVisitResult.CONTINUE
         }
 
-        /** 읽지 못한 항목을 남긴다. */
         fun addUnreadable(item: FailedItem) {
             unreadable += item
         }

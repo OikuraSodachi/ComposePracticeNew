@@ -201,7 +201,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      */
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 
-    /** [parentPath] 아래에 [name] 디렉터리를 생성한다. */
     suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo {
             Files.createDirectory(File(parentPath, name).toPath())
@@ -221,7 +220,6 @@ private class LocalDeletionProgress(total: Int, private val onProgress: (Progres
     /** 삭제를 시도한 항목 수. */
     private var processed = 0
 
-    /** [name]의 삭제를 시도한 뒤 진행을 보고한다. */
     fun afterDeleting(name: String) {
         processed++
         onProgress(ProgressPhase.Counted(processed, total, name))

@@ -74,7 +74,6 @@ class FtpUploader internal constructor(
 
     /** 올리기 전에 종류를 정해 둔 업로드 항목 하나. */
     private sealed interface UploadPlan {
-        /** 고른 로컬 항목. */
         val localFile: File
 
         /** 올릴 로컬 파일. 묶음 전체의 진행률 합계에 쓴다. */

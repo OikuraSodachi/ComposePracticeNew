@@ -14,6 +14,5 @@ enum class OperationNoticeKind {
     /** 작업이 실패했거나, 실행 전에 거부됐다. */
     FAILURE,
 
-    /** 작업이 끝났다. */
     COMPLETION
 }
