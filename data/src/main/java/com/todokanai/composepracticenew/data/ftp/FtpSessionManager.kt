@@ -215,7 +215,7 @@ internal class FtpSessionManager(
     }
 
     /**
-     * 탐색 세션의 명령 부품으로 [block]을 실행한다. 이전 목록 요청의 결과는 목록 요청 세대가 버리므로 세션 표지를 확인하지 않는다.
+     * 탐색 세션의 명령 부품으로 [block]을 실행한다. 목록 조회가 쓴다 — 이전 목록 요청의 결과는 목록 요청 세대가 버리므로 세션 표지를 확인하지 않는다.
      * @param block 탐색 세션의 부품으로 실행할 명령
      * @return block의 결과. 탐색 세션이 없으면 [FailureReason.NotConnected]
      */

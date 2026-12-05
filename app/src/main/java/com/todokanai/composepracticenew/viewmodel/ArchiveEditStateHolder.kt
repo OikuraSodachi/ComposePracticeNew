@@ -95,7 +95,7 @@ class ArchiveEditStateHolder(
     fun submitDelete(): ArchiveEntrySelection? = submitSelection()
 
     /**
-     * [selection]으로 고른 항목을 지운다.
+     * [selection]으로 고른 항목을 지운다. 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
      * @param selection 선택에서 꺼낸 삭제 대상
      */
     fun delete(selection: ArchiveEntrySelection) = archiveEditUseCase.delete(selection, ::refreshAfterWrite)
