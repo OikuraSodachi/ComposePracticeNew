@@ -83,8 +83,7 @@ internal fun zipRelocationPlanOf(
     resolver: ZipOverlapResolver,
 ): IoResult<ZipEditPlan> {
     val selected = relocation.selected
-    val tops = selected.mapTo(HashSet()) { relocation.newSegments.getValue(it).subList(0, relocation.depth + 1) }
-    val existing = infos.indices.filter { it !in selected && segments[it]?.let { s -> s.size > relocation.depth && s.subList(0, relocation.depth + 1) in tops } == true }
+    val existing = existingUnderTopsOf(relocation, segments)
     val resolved = resolvedOverlapsOf(relocation, existing, segments, infos, resolver).valueOr { return it }
     val moving = movingOf(selected, resolved.skippedPlaces, relocation.newSegments, infos)
     val mergedFolders = moving.filterTo(HashSet()) { i ->
@@ -100,6 +99,17 @@ internal fun zipRelocationPlanOf(
     }
     if (isolatedResultOf(steps, infos) != expected) return IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(archiveName))
     return IoResult.Success(ZipEditPlan(steps))
+}
+
+/**
+ * [relocation]대로 옮긴 뒤의 맨 위 자리(고른 폴더 아래 첫 자리) 아래에 이미 있는, 고르지 않은 항목을 찾는다. 이 항목들이 같은 이름의 항목이며 [zipRelocationPlanOf]가 겹침을 처리하는 대상이다.
+ * @param relocation 옮길 항목
+ * @param segments 항목별 세그먼트
+ * @return 기존 항목 번호(압축 파일에 담긴 순서)
+ */
+internal fun existingUnderTopsOf(relocation: ZipRelocation, segments: List<List<String>?>): List<Int> {
+    val tops = relocation.selected.mapTo(HashSet()) { relocation.newSegments.getValue(it).subList(0, relocation.depth + 1) }
+    return segments.indices.filter { it !in relocation.selected && segments[it]?.let { s -> s.size > relocation.depth && s.subList(0, relocation.depth + 1) in tops } == true }
 }
 
 /**
@@ -246,7 +256,7 @@ private fun MutableList<ZipEditStep>.addRename(names: Map<String, String>) {
 private fun properPrefixesOf(segments: List<String>): List<List<String>> = (1 until segments.size).map { segments.subList(0, it) }
 
 /** 이 세그먼트가 [prefix]로 시작하면 true(같으면 true). */
-private fun List<String>.startsWith(prefix: List<String>): Boolean = size >= prefix.size && subList(0, prefix.size) == prefix
+internal fun List<String>.startsWith(prefix: List<String>): Boolean = size >= prefix.size && subList(0, prefix.size) == prefix
 
 /** 이 항목의 합치기 규칙([mergeActionOf])상의 종류. */
 private val ArchiveEntryInfo.mergeKind: MergeEntryKind

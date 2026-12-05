@@ -48,8 +48,7 @@ internal fun zipRenamePlanOf(
         addedText = newName,
     )
     zipRelocationFailureOf(relocation, entries, archiveName)?.let { return it }
-    val newPrefix = folderNames + newName
-    val nameTaken = entries.indices.any { it !in selected && segments[it]?.let { s -> s.size > depth && s.subList(0, depth + 1) == newPrefix } == true }
+    val nameTaken = existingUnderTopsOf(relocation, segments).isNotEmpty()
     if (nameTaken && !overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
     return zipRelocationPlanOf(relocation, segments, infos, archiveName, OverwritingResolver)
 }

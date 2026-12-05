@@ -90,6 +90,14 @@ class ZipEntryMoveTest {
     }
 
     @Test
+    fun `합치는 폴더 안의 항목을 건너뛰면 옮기는 쪽 폴더 항목을 지우지 않는다`() {
+        val plan = planned(entries("x/", "x/a.txt", "x/b.txt", "dir/x/", "dir/x/a.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir")) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("a.txt", "$ARCHIVE/dir/x", WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(rename("x/b.txt" to "dir/x/b.txt")), plan.steps)
+    }
+
+    @Test
     fun `합치는 폴더에 링크가 끼면 실패한다`() {
         val result = planOf(listOf(file("x/"), link("x/l"), file("dir/x/")), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir"))
 

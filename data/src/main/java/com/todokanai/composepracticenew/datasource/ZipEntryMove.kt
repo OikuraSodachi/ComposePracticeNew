@@ -35,7 +35,7 @@ internal fun zipMovePlanOf(
     require(selected.isNotEmpty()) { "목록에 없는 키로 항목을 옮길 수 없다" }
     require(selected.all { segments[it] != null }) { "압축 해제 위치 밖을 가리키는 항목은 옮길 수 없다" }
     require(destination != folderNames) { "고른 항목이 있는 폴더로 옮길 수 없다" }
-    require(keys.none { it is ArchiveEntryKey.Folder && isInside(destination, folderNames + it.name) }) { "고른 폴더 안으로 옮길 수 없다" }
+    require(keys.none { it is ArchiveEntryKey.Folder && destination.startsWith(folderNames + it.name) }) { "고른 폴더 안으로 옮길 수 없다" }
 
     val relocation = ZipRelocation(
         selected = selected,
@@ -64,9 +64,6 @@ private class AskingResolver(private val archiveName: String, private val ask: (
         return true
     }
 }
-
-/** [path]가 [folder] 자신이거나 그 안쪽이면 true. */
-private fun isInside(path: List<String>, folder: List<String>): Boolean = path.size >= folder.size && path.subList(0, folder.size) == folder
 
 /**
  * 원래 이름 [raw]에서 정규화한 세그먼트의 앞 [depth]개 자리를 [destination] 폴더로 바꾼다. 그 뒤의 글자(빈 자리, `.`, `..`, 끝의 '/')는 그대로 둔다.
