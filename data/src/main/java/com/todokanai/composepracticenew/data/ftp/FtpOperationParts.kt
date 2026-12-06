@@ -11,7 +11,6 @@ import com.todokanai.composepracticenew.repository.OperationNoticeReporter
  */
 internal class FtpOperationParts<S>(private val session: S, treeMemoryLimitBytes: Long? = null) where S : FtpCommandSession, S : FtpDataCommandSession {
 
-    /** 목록을 받아 해석하는 부품. */
     val listing = FtpListingReader(session, DataCommandRunner(session))
 
     /** 성공 여부를 반환하는 명령과 대상 밖 이동을 실행하는 부품. */
@@ -20,7 +19,6 @@ internal class FtpOperationParts<S>(private val session: S, treeMemoryLimitBytes
     /** 이름 변경·폴더 생성·폴더 확인을 실행하는 부품. */
     val executor = FtpCommandExecutor(session, runner)
 
-    /** 원격 트리를 모으는 부품. */
     val trees = treeMemoryLimitBytes?.let { FtpTreeCollector(listing, it) } ?: FtpTreeCollector(listing)
 
     /** 고른 원격 항목을 지우는 부품. */

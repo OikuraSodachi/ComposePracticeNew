@@ -5,15 +5,11 @@ enum class ConnectFailureAlert {
     /** 아래로 나눌 수 없는 연결 실패. */
     CONNECTION_FAILED,
 
-    /** 서버가 제한 시간 안에 응답하지 않았다. */
     TIMED_OUT,
 
-    /** 서버 주소의 호스트를 찾지 못했다. */
     HOST_NOT_FOUND,
 
-    /** 서버에 접속할 수 없다. */
     UNREACHABLE,
 
-    /** 서버가 로그인을 거부했다. */
     LOGIN_REFUSED,
 }

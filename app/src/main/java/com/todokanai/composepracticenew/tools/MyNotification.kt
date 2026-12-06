@@ -252,7 +252,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         ids.release(instanceId)
     }
 
-    /** 작업 [instanceId]의 진행 알림을 취소한다. */
     override fun cancelNotification(instanceId: Int) {
         cancelProgress(instanceId)
         ids.release(instanceId)

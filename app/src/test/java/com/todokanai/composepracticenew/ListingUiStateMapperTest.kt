@@ -54,7 +54,6 @@ class ListingUiStateMapperTest {
         assertEquals(ListingUiState.Loading, mapper.map(DirectoryListing.Loading(ListingRequest("ftp://h/b", 3L))))
     }
 
-    /** [path]의 domain 파일 항목을 만든다. */
     private fun domainItem(path: String) =
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 }

@@ -25,11 +25,9 @@ class MyApplication : Application(), ImageLoaderFactory {
 
     /** 연결 유지 서비스를 언제 시작할지 원격 연결 상태에서 정하는 규칙. */
     @Inject lateinit var connectionServicePolicy: ConnectionServicePolicy
-    /** 연결 유지 서비스를 시작하는 컨트롤러. */
     @Inject lateinit var connectionServiceController: FtpServiceController
     /** 연결 상태 관찰처럼 프로세스 수명 동안 이어지는 작업을 실행하는 앱 수명 스코프. */
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
-    /** 이전 프로세스가 남긴 진행 알림을 정리한다. */
     @Inject lateinit var leftoverProgressNotifications: LeftoverProgressNotifications
 
     override fun onCreate() {

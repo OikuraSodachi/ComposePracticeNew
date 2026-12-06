@@ -26,7 +26,6 @@ sealed interface RemoteProtocolSettings {
     }
 
     companion object {
-        /** domain 모듈의 RemoteProtocolSettings를 앱 레이어 모델로 변환한다. */
         fun from(domain: DomainRemoteProtocolSettings): RemoteProtocolSettings = when (domain) {
             is DomainRemoteProtocolSettings.Ftp -> Ftp(domain.encoding)
         }

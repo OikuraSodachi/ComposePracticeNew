@@ -113,6 +113,5 @@ class FtpTransferConnectionLostTest {
         assertTrue(runBlocking { session.isReady() })
     }
 
-    /** 세션을 로그인 완료 상태로 만든다. */
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 }

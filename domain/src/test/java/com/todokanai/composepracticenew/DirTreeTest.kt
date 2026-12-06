@@ -84,7 +84,6 @@ class DirTreeTest {
         assertEquals(listOf(PathSegment("사진", "doc:1"), PathSegment("여행", "doc:2")), currentDirTree())
     }
 
-    /** 지금 [FileNavigatorUseCase.dirTree]가 내는 경로 단계. */
     private fun currentDirTree(): List<PathSegment> = runBlocking { useCase.dirTree.first() }
 
     /** 현재 경로와 부모 경로 규칙을 테스트가 정하는 테스트용 탐색 저장소. */

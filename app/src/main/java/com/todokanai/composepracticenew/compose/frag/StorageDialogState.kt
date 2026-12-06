@@ -32,11 +32,9 @@ class StorageDialogState(
     fun openAdd()    { showAddDialog = true }
     fun dismissAdd() { showAddDialog = false }
 
-    /** 편집할 항목을 설정하고 편집 다이얼로그를 표시한다. */
     fun openEdit(item: RemoteStorageItem) { editingId = item.id }
     fun dismissEdit() { editingId = null }
 
-    /** 삭제할 항목을 설정하고 삭제 확인 다이얼로그를 표시한다. */
     fun openDelete(item: RemoteStorageItem) { deletingId = item.id }
     fun dismissDelete() { deletingId = null }
 

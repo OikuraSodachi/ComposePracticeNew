@@ -55,7 +55,6 @@ class TransferDestinationGuardTest {
     private val remoteNav = FakeNavigator()
     private val progressReporter = RecordingProgressReporter()
 
-    /** 넣은 실패·완료 메시지를 기록하는 메시지 저장소. */
     private val notices = RecordingOperationNotices()
 
     /** 업로드 전 겹침 확인이 읽을 폴더 안 항목 이름. */
@@ -65,7 +64,6 @@ class TransferDestinationGuardTest {
     private val connection = FakeConnectionRepository()
     private val transferRepo = RecordingTransferRepository()
 
-    /** 압축 파일 항목 복사 요청을 기록하는 저장소. */
     private val archiveCopyRepo = RecordingArchiveCopyRepository()
     private lateinit var viewModel: FileTransferCoordinatorViewModel
     private lateinit var localRequest: ListingRequest
@@ -354,11 +352,9 @@ class TransferDestinationGuardTest {
         viewModel.enterUploadMode()
     }
 
-    /** [path]의 앱 레이어 파일 항목을 만든다. */
     private fun appItem(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** [path]의 domain 파일 항목을 만든다. */
     private fun domainItem(path: String) =
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 }

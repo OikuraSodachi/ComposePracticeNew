@@ -181,7 +181,6 @@ class FileListFlowProducer @Inject constructor(
     /** 정렬을 적용하기 전의 조회 상태. 조회한 항목을 그대로 보관해 정렬 기준이 바뀌어도 다시 조회하지 않게 한다. */
     private sealed interface FetchState {
 
-        /** 탐색할 경로가 없는 상태. */
         data object NoPath : FetchState
 
         /**

@@ -33,7 +33,6 @@ class ArchiveInfoStateHolder(
     private val selectedKeys: () -> Set<ArchiveEntryKey>?,
 ) {
 
-    /** [summary]의 변경 가능한 원본. */
     private val _summary = MutableStateFlow<SelectionSummary?>(null)
 
     /** 정보 다이얼로그에 표시할 고른 항목의 요약. null이면 다이얼로그를 표시하지 않는다. 열 때의 목록으로 만든 값이라, 그 뒤 목록을 다시 읽어도 바뀌지 않는다. */

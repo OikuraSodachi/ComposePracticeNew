@@ -15,7 +15,6 @@ import org.junit.Test
  */
 class ConnectFailureNoticeTest {
 
-    /** 맡긴 연결 실패를 기록하는 알림함. */
     private val reporter = RecordingConnectFailureAlerts()
     private val notice = ConnectFailureNotice(ConnectFailureReportUseCase(reporter))
 

@@ -420,7 +420,6 @@ class FtpTreeCollectorListingTest {
         assertEquals(emptyList<String>(), client.removeDirectoryRequests)
     }
 
-    /** 세션을 로그인 완료 상태로 만든다. */
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
     private companion object {
@@ -433,7 +432,6 @@ class FtpTreeCollectorListingTest {
         const val TEST_TIMEOUT_MILLIS = 10_000L
         /** 경로가 긴 폴더의 이름(500자). 항목 경로의 앞부분이 길어 받는 동안의 메모리 추정치에서 앞부분의 몫이 받은 데이터의 몫보다 크다. */
         val DEEP_NAME = "p".repeat(500)
-        /** [DEEP_NAME] 폴더의 경로. */
         val DEEP_PATH = "ftp://host/$DEEP_NAME"
     }
 }

@@ -11,7 +11,6 @@ import com.todokanai.composepracticenew.model.OperationNotice as DomainOperation
 @Immutable
 data class OperationNotice(val kind: OperationNoticeKind, val message: UiText) {
     companion object {
-        /** domain [DomainOperationNotice]를 표시용 메시지로 바꾼다. */
         fun from(notice: DomainOperationNotice) = OperationNotice(notice.kind, noticeTextOf(notice.message))
     }
 }

@@ -32,7 +32,6 @@ class FileInfoViewModel @Inject constructor(
     private val fileInfoUseCase: FileInfoUseCase
 ) : ViewModel() {
 
-    /** [summary]의 변경 가능한 원본. */
     private val _summary = MutableStateFlow<SelectionSummary?>(null)
     /** 정보 다이얼로그에 표시할 선택 요약. null이면 다이얼로그를 표시하지 않는다. */
     val summary: StateFlow<SelectionSummary?> = _summary.asStateFlow()

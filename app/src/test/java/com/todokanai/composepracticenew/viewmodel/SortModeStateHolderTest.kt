@@ -14,7 +14,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class SortModeStateHolderTest {
 
-    /** 정렬 기준을 메모리에 저장하는 설정 저장소. */
     private val preference = InMemorySortPreference()
     /** 기본값과 구별되는 정렬 기준. */
     private val otherMode = SortMode.entries.first { it != SortMode.BY_DEFAULT }

@@ -12,7 +12,6 @@ import org.junit.Test
  */
 class FileSystemNameMatchingTest {
 
-    /** 로컬 경로를 처리하는 파일 시스템. */
     private val local = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
     /** ftp:// 경로를 처리하는 파일 시스템. */
     private val ftp = FtpFileSystem(unconnectedManager())
@@ -55,7 +54,6 @@ class FileSystemNameMatchingTest {
         assertEquals(local.nameMatchKeyOf("A.txt", "/dir"), matching.matchKeyOf("A.txt", "/dir"))
     }
 
-    /** [fileSystem]이 [location]에서 [a]와 [b]를 같은 항목으로 묶는지 확인한다. */
     private fun assertSameEntry(fileSystem: NameMatchFileSystem, location: String, a: String, b: String) {
         assertEquals("$a / $b", fileSystem.nameMatchKeyOf(a, location), fileSystem.nameMatchKeyOf(b, location))
     }

@@ -89,7 +89,6 @@ class ZipSymlinkEntryTest {
         ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(mode shl 16).array()
 
     private companion object {
-        /** 중앙 디렉터리 항목 머리의 서명. */
         const val CENTRAL_HEADER_SIGNATURE = 0x02014b50
         /** 중앙 디렉터리 항목 머리 안에서 외부 속성의 위치. */
         const val EXTERNAL_ATTRIBUTES_OFFSET = 38

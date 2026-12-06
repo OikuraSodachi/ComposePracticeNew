@@ -19,7 +19,6 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirTreeStateHolderTest {
 
-    /** 이동 요청을 기록하는 탐색 저장소. */
     private val nav = RecordingNavigator()
 
     @Test

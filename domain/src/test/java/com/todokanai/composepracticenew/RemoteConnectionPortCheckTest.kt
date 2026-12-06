@@ -12,7 +12,6 @@ import org.junit.Test
 /** [RemoteConnectionUseCase.connectAndNavigate]가 포트가 범위를 벗어난 접속 정보로는 연결을 시도하지 않는지 검증하는 단위 테스트. */
 class RemoteConnectionPortCheckTest {
 
-    /** 연결 요청을 기록하는 가짜 연결 저장소. */
     private val connection = FakeRemoteConnection()
     private val useCase = RemoteConnectionUseCase(connection, FakeRootNavigator(), RecordingConnectFailureAlerts())
 

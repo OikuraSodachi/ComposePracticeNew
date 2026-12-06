@@ -10,6 +10,5 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class ArchiveViewDialogViewModel @Inject constructor() : ViewModel() {
-    /** 이 화면의 다이얼로그 열림 상태. */
     val state = ArchiveViewDialogState()
 }

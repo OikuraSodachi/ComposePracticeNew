@@ -47,14 +47,10 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
     /**
      * [port]가 [RemoteStorageItem.PORT_RANGE] 안의 정수인지 판별한다.
      * @param port 사용자가 입력한 포트 문자열
-     * @return 정수이고 범위 안이면 true
      */
     private fun isValidPort(port: String): Boolean = port.toIntOrNull()?.let { it in RemoteStorageItem.PORT_RANGE } ?: false
 
-    /**
-     * 규칙을 통과한 입력값을 저장할 항목으로 바꾼다.
-     * @param input 규칙을 통과한 입력값
-     */
+    /** 규칙을 통과한 입력값을 저장할 항목으로 바꾼다. */
     private fun itemOf(input: RemoteStorageInput) = RemoteStorageItem(
         id = input.id,
         name = input.name,

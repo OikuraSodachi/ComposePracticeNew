@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.asStateFlow
  * 화면은 [request]를 받아 처리한 직후, 그 사이에 멈추지 않고(suspend 없이) [consume]을 부른다 — 처리와 알림 사이에 취소되어 같은 요청을 두 번 처리하지 않도록.
  */
 class PendingRequest<T : Any> {
-    /** [request]의 변경 가능한 원본. */
     private val _request = MutableStateFlow<T?>(null)
 
     /** 처리를 기다리는 요청. 없으면 null. */

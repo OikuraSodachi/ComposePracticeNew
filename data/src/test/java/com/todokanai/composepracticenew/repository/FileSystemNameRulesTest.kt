@@ -13,7 +13,6 @@ import org.junit.Test
  */
 class FileSystemNameRulesTest {
 
-    /** 로컬 경로를 처리하는 파일 시스템. */
     private val local = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
     /** ftp:// 경로를 처리하는 파일 시스템. */
     private val ftp = FtpFileSystem(unconnectedManager())

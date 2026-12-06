@@ -126,7 +126,6 @@ class SevenZipInputTest {
         view.acl = view.acl.filterNot { it.type() == AclEntryType.DENY && AclEntryPermission.READ_DATA in it.permissions() }
     }
 
-    /** [file]을 읽기로 열 수 있는지. */
     private fun canOpen(file: File): Boolean = try {
         RandomAccessFile(file, "r").close()
         true

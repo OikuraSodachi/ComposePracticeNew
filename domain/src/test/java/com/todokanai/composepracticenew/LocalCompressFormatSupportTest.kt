@@ -56,7 +56,6 @@ class LocalCompressFormatSupportTest {
         assertTrue(notices.failures.toString(), notices.failures.isEmpty())
     }
 
-    /** [repo]로 압축하는 검증 대상 UseCase를 만든다. */
     private fun useCaseWith(repo: FileActionRepository) =
         LocalFileOperationUseCase(FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope), notices, repo, FileNameUseCase(NoStorageNameRules), LocalPathRules())
 

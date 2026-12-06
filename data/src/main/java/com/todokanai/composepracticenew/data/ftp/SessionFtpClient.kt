@@ -51,7 +51,6 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
     final override fun changeDirectory(pathname: String): Boolean =
         changeWorkingDirectory(pathname).also { changed -> if (changed) workingDirectory = pathname }
 
-    /** MLST를 보내고 응답을 끝까지 읽는다. */
     override fun sendMlst(pathname: String): Int = sendCommand(FTPCmd.MLST, pathname)
 
     /**

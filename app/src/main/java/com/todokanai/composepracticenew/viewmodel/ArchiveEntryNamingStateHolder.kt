@@ -46,6 +46,5 @@ class ArchiveEntryNamingStateHolder(
     /** 확인을 기다리는 이름 변경을 [request]에 넘긴 실행 함수에 덮어쓰기(true)로 넘겨 실행한다. */
     fun confirm() = renameGate.confirm()
 
-    /** 확인을 기다리는 이름 변경을 취소한다. */
     fun cancel() = renameGate.cancel()
 }

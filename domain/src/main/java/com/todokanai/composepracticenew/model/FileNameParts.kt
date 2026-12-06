@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.model
 /** 파일 이름을 기본 이름과 확장자로 나누고, 같은 이름이 있을 때 번호를 붙이는 규칙. */
 object FileNameParts {
 
-    /** 기본 이름과 확장자를 나누는 글자. */
     private const val EXTENSION_SEPARATOR = '.'
 
     /** 이름 첫 글자에 오면 숨김 항목을 뜻하는 글자. */

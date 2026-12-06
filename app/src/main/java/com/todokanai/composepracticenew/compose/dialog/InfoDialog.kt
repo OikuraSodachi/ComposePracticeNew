@@ -145,7 +145,6 @@ private fun MultipleInfoChart(
     }
 }
 
-/** 속성 표시 상태 중 항목 종류의 표시 문구. */
 @Composable
 private fun kindText(attributes: AttributesInfo): String = when (attributes) {
     AttributesInfo.Loading -> stringResource(R.string.dialog_info_loading)
@@ -162,7 +161,6 @@ private fun kindText(kind: ItemKind): String = when (kind) {
     ItemKind.UnsafePath -> stringResource(R.string.dialog_info_type_unsafe_path)
 }
 
-/** 속성 표시 상태 중 수정 시각의 표시 문구. */
 @Composable
 private fun modifiedText(attributes: AttributesInfo): String = when (attributes) {
     AttributesInfo.Loading -> stringResource(R.string.dialog_info_loading)
