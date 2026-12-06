@@ -89,7 +89,6 @@ fun RemoteFileListFrag(
     val pendingRename by viewModel.entryNaming.pendingRename.collectAsStateWithLifecycle()
     /** 목록 스크롤 상태. 목록(FileListView)을 화면에서 빼는 분기보다 위에서 만든다 — 위치가 남는 기간을 목록의 컴포지션 여부가 아니라 경로로 정한다 */
     val listState = rememberListingScrollState(uiState.value.listing)
-    /** 이름 변경 다이얼로그의 콜백 묶음. */
     // viewModel·onSubmitItem을 키로 — 리컴포지션마다 새 묶음을 만들어 하단 버튼 영역의 건너뛰기가 깨지지 않도록 같은 ViewModel 동안 유지하고,
     // 꺼내는 콜백이 바뀌면 이전 콜백을 붙잡지 않도록 다시 만든다
     val renameActions = remember(viewModel, onSubmitItem) {
