@@ -89,12 +89,7 @@ internal object FtpListingFormat {
      */
     fun isEntryName(name: String): Boolean = name.isNotEmpty() && '/' !in name && name != "." && name != ".."
 
-    /**
-     * 이름을 연결에 설정한 문자 인코딩으로 끝까지 읽었는지 판별한다. [readLines]는 읽지 못한 바이트를 U+FFFD로 바꾸므로,
-     * 그 문자가 든 이름은 서버가 다른 인코딩으로 보낸 이름이다 — 받아들이면 서로 다른 이름이 같은 이름이 된다.
-     * 알려진 한계: 서버의 실제 이름에 U+FFFD가 있어도 읽지 못한 이름으로 판정한다.
-     * @return 읽지 못한 문자가 없으면 true
-     */
+    /** 알려진 한계: 서버의 실제 이름에 U+FFFD가 있어도 읽지 못한 이름으로 판정한다. */
     fun isDecodedName(name: String): Boolean = UNDECODABLE_MARK !in name
 
     /**

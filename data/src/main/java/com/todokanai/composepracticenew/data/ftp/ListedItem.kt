@@ -37,10 +37,10 @@ internal sealed interface ListedItem {
     }
 
     /**
-     * 해석하지 못한 목록 줄. 무엇인지 모르므로 그 줄이 나온 디렉터리 안을 차지한 것으로 본다.
+     * 항목으로 받아들이지 못한 목록 줄. 무엇인지 모르므로 그 줄이 나온 디렉터리 안을 차지한 것으로 본다.
      * MLSD의 심볼릭 링크 줄(`type=OS.unix=symlink`, `type=OS.unix=slink:<대상>`)도 여기에 든다 — 링크는 지원 범위 밖이다.
      * @param dirPath 그 줄을 받은 디렉터리의 경로 (ftp://server/path 형식)
-     * @param cause 읽지 못한 까닭
+     * @param cause 받아들이지 못한 까닭
      */
     data class Unreadable(val dirPath: String, val line: String, val cause: Cause) : ListedItem {
         /**
@@ -60,12 +60,9 @@ internal sealed interface ListedItem {
         override fun failureName(rootPath: String): String =
             relativeRemotePath(dirPath, rootPath).let { dir -> if (dir.isEmpty()) shownLine else "$dir/$shownLine" }
 
-        /** 줄을 읽지 못한 까닭. */
         enum class Cause {
             /** 해석하지 못했거나, 해석한 이름이 항목 이름이 아니거나, 다른 항목과 경로가 겹쳐 어느 항목인지 정할 수 없다. */
             UNINTERPRETABLE,
-
-            /** 연결에 설정한 문자 인코딩으로 줄을 읽지 못했다. */
             UNDECODABLE
         }
 

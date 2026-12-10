@@ -169,8 +169,8 @@ sealed interface FailureReason {
     data class UnreadableListingEntry(val line: String) : FailureReason
 
     /**
-     * 원격 목록의 한 줄을 연결에 설정한 문자 인코딩으로 읽지 못했다 — 서버가 다른 인코딩으로 이름을 보낸다.
-     * @param line 읽지 못한 줄(표시용, 읽지 못한 문자는 U+FFFD로 바뀌어 있다)
+     * 원격 목록 항목의 이름을 연결에 설정한 문자 인코딩으로 읽지 못했다.
+     * @param line 그 이름이 나온 줄(표시용)
      */
     data class UndecodableListingEntry(val line: String) : FailureReason
 
