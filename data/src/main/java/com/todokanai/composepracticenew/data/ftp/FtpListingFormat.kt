@@ -90,6 +90,14 @@ internal object FtpListingFormat {
     fun isEntryName(name: String): Boolean = name.isNotEmpty() && '/' !in name && name != "." && name != ".."
 
     /**
+     * 이름을 연결에 설정한 문자 인코딩으로 끝까지 읽었는지 판별한다. [readLines]는 읽지 못한 바이트를 U+FFFD로 바꾸므로,
+     * 그 문자가 든 이름은 서버가 다른 인코딩으로 보낸 이름이다 — 받아들이면 서로 다른 이름이 같은 이름이 된다.
+     * 알려진 한계: 서버의 실제 이름에 U+FFFD가 있어도 읽지 못한 이름으로 판정한다.
+     * @return 읽지 못한 문자가 없으면 true
+     */
+    fun isDecodedName(name: String): Boolean = UNDECODABLE_MARK !in name
+
+    /**
      * MLSD 항목이 나열한 디렉터리 자신(type=cdir)이나 상위 디렉터리(type=pdir)인지 판별한다. 종류 값은 대소문자를 구분하지 않는다(RFC 3659 §7.5.1).
      * 서버에 따라 이름이 "."이 아닌 전체 경로로 오므로 원본 줄의 type 사실로 판별한다.
      * @param facts [mlsdFacts]로 읽은 사실
@@ -140,4 +148,6 @@ internal object FtpListingFormat {
     private const val FACT_UNIQUE = "unique"
     /** 나열한 디렉터리 자신(cdir)이나 상위 디렉터리(pdir)를 뜻하는 MLSD 항목 종류. */
     private val SELF_OR_PARENT_TYPES = setOf("cdir", "pdir")
+    /** 디코더가 읽지 못한 바이트 대신 넣는 문자(U+FFFD). */
+    private const val UNDECODABLE_MARK = '�'
 }
