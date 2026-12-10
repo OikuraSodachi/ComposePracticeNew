@@ -89,6 +89,9 @@ internal object FtpListingFormat {
      */
     fun isEntryName(name: String): Boolean = name.isNotEmpty() && '/' !in name && name != "." && name != ".."
 
+    /** 알려진 한계: 서버의 실제 이름에 U+FFFD가 있어도 읽지 못한 이름으로 판정한다. */
+    fun isDecodedName(name: String): Boolean = UNDECODABLE_MARK !in name
+
     /**
      * MLSD 항목이 나열한 디렉터리 자신(type=cdir)이나 상위 디렉터리(type=pdir)인지 판별한다. 종류 값은 대소문자를 구분하지 않는다(RFC 3659 §7.5.1).
      * 서버에 따라 이름이 "."이 아닌 전체 경로로 오므로 원본 줄의 type 사실로 판별한다.
@@ -140,4 +143,6 @@ internal object FtpListingFormat {
     private const val FACT_UNIQUE = "unique"
     /** 나열한 디렉터리 자신(cdir)이나 상위 디렉터리(pdir)를 뜻하는 MLSD 항목 종류. */
     private val SELF_OR_PARENT_TYPES = setOf("cdir", "pdir")
+    /** 디코더가 읽지 못한 바이트 대신 넣는 문자(U+FFFD). */
+    private const val UNDECODABLE_MARK = '�'
 }

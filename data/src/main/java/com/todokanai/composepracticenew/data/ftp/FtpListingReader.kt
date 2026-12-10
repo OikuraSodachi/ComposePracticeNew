@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.map
 import com.todokanai.composepracticenew.data.FileEntry
+import com.todokanai.composepracticenew.data.ftp.ListedItem.Unreadable.Cause
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.net.ftp.FTPFile
@@ -228,6 +229,8 @@ class FtpListingReader internal constructor(
      * 해석하지 못한 줄은 버리지 않고 [ListedItem.Unreadable]로 남긴다 — 버리면 목록에서 항목이 말없이 빠진다(#255).
      * 이름이 항목 이름이 아닌 줄([FtpListingFormat.isEntryName] — `/`·`..` 등이 든 이름)도 해석하지 못한 줄이다 — 표준을 따르지 않는 서버의 이름을 받아들이면
      * 다운로드가 고른 폴더 밖에 쓰고 삭제가 엉뚱한 경로에 명령을 보낸다(#423).
+     * 이름을 설정한 인코딩으로 읽지 못한 줄([FtpListingFormat.isDecodedName])과 다른 항목과 경로가 겹치는 줄도 해석하지 못한 줄로 남긴다 —
+     * 목록 안의 항목 경로는 하나씩만 있다(화면 목록의 행 키, 작업 대상이 이 경로로 항목을 가린다, #605).
      *
      * 알려진 한계: 목록은 서버가 드러내는 항목뿐이라(RFC 3659 §7.1, 유닉스 계열 LIST의 `.` 항목 등)
      * 서버가 숨긴 항목이 빠져도 폴더의 목록으로 보고한다. 표준 명령으로는 항목이 없음을 증명할 수 없어(MLST·SIZE의 550은 없음과 거부를 구분하지 않는다) 없앨 수 없다.
@@ -241,16 +244,29 @@ class FtpListingReader internal constructor(
         path: String
     ): IdentifiedListing {
         val identities = HashMap<String, String>()
-        val items = lines.mapNotNull { line ->
-            val file = FtpListingFormat.parsedEntry(parser, line) ?: return@mapNotNull ListedItem.Unreadable(path, line)
+        val itemsByLine = lines.mapNotNull { line ->
+            val file = FtpListingFormat.parsedEntry(parser, line) ?: return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNINTERPRETABLE)
             val entry = received(file) ?: return@mapNotNull null
-            if (!FtpListingFormat.isEntryName(entry.file.name)) return@mapNotNull ListedItem.Unreadable(path, line)
+            if (!FtpListingFormat.isDecodedName(entry.file.name)) return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNDECODABLE)
+            if (!FtpListingFormat.isEntryName(entry.file.name)) return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNINTERPRETABLE)
             val converted = toFileEntry(entry.file, path)
             entry.identity?.let { identities[converted.path] = it }
-            ListedItem.Entry(converted)
+            line to ListedItem.Entry(converted)
+        }
+        val duplicatedPaths = duplicatedEntryPaths(itemsByLine.map { it.second })
+        identities.keys.removeAll(duplicatedPaths)
+        val items = itemsByLine.map { (line, item) ->
+            if (item is ListedItem.Entry && item.entry.path in duplicatedPaths) ListedItem.Unreadable(path, line, Cause.UNINTERPRETABLE) else item
         }
         return IdentifiedListing(items, identities)
     }
+
+    /**
+     * 목록에서 두 번 이상 나온 항목 경로를 찾는다. 겹친 항목은 어느 것이 그 경로의 항목인지 정할 수 없다.
+     * @return 겹친 경로
+     */
+    private fun duplicatedEntryPaths(items: List<ListedItem>): Set<String> =
+        items.mapNotNull { (it as? ListedItem.Entry)?.entry?.path }.groupingBy { it }.eachCount().filterValues { it > 1 }.keys
 
     /**
      * MLSD로 받은 항목의 사실을 한 번 읽어, 나열한 디렉터리 자신·상위 항목(type=cdir/pdir)을 걸러낸다.

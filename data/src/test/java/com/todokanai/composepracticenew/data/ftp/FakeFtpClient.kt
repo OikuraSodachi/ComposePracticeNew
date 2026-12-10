@@ -43,6 +43,8 @@ internal class FakeFtpClient : SessionFtpClient() {
     var mlsdListings: Map<String, List<String>> = emptyMap()
     /** 디렉터리 FTP 경로 → MLSD 응답 줄. null이면 550으로 거부한다. 기본은 [mlsdListings]를 찾고, 경로마다 다른 목록을 끝없이 만들려면 바꾼다. */
     var mlsdListingOf: (String) -> List<String>? = { mlsdListings[it] }
+    /** 서버가 목록을 보내는 문자 인코딩. null이면 제어 채널 인코딩과 같다. */
+    var listingEncoding: String? = null
     /** 목록 조회에 쓴 명령과 경로(예: "MLSD /r", LIST 전 디렉터리 이동은 "CWD /r", 경로 없는 LIST는 "LIST"). */
     val listRequests = mutableListOf<String>()
     /** 데이터 스트림으로 내려줄 내용. null이면 스트림 요청을 [streamRefusal] 응답으로 거부한다. */
@@ -255,7 +257,7 @@ internal class FakeFtpClient : SessionFtpClient() {
         pendingListingReply = finalReply
         val readFailure = listingReadFailure
         val stream = if (readFailure == null) {
-            ByteArrayInputStream(lines.joinToString("") { "$it$listingLineEnd" }.toByteArray(charset(controlEncoding)))
+            ByteArrayInputStream(lines.joinToString("") { "$it$listingLineEnd" }.toByteArray(charset(listingEncoding ?: controlEncoding)))
         } else {
             object : InputStream() {
                 override fun read(): Int = throw readFailure

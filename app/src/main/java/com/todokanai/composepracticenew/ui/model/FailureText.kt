@@ -110,6 +110,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     is FailureReason.NoResponse -> UiText.Resource(R.string.failure_no_response, listOf(reason.detail))
     FailureReason.ListingFormatUnknown -> UiText.Resource(R.string.failure_listing_format_unknown)
     is FailureReason.UnreadableListingEntry -> UiText.Resource(R.string.failure_unreadable_listing_entry, listOf(reason.line))
+    is FailureReason.UndecodableListingEntry -> UiText.Resource(R.string.failure_undecodable_listing_entry, listOf(reason.line))
     is FailureReason.TooManyEntries ->
         withCycleNote(UiText.Resource(R.string.failure_too_many_entries, listOf(reason.path)), reason.cycleUndecidable)
     is FailureReason.FolderCycle -> UiText.Resource(R.string.failure_folder_cycle, listOf(reason.path))

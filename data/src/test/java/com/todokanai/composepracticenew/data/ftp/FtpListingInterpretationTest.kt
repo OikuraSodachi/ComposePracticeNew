@@ -126,6 +126,49 @@ class FtpListingInterpretationTest {
     }
 
     @Test
+    fun `설정한 인코딩으로 읽지 못한 이름은 같은 이름이 되지 않고 읽지 못한 줄로 남는다`() {
+        // EUC-KR로 이름을 보내는 서버를 UTF-8로 연결 — 서로 다른 한글 이름이 둘 다 U+FFFD로 바뀐다
+        client.controlEncoding = "UTF-8"
+        client.listingEncoding = "EUC-KR"
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; 가.txt", "type=file;size=3; 나.txt", "type=file;size=3; a.txt"))
+
+        val items = (runBlocking { commands.listing.listFiles("ftp://host/r") } as IoResult.Success).value
+
+        assertEquals(
+            listOf(ListedItem.Unreadable.Cause.UNDECODABLE, ListedItem.Unreadable.Cause.UNDECODABLE),
+            items.filterIsInstance<ListedItem.Unreadable>().map { it.cause }
+        )
+        assertEquals(listOf("a.txt"), items.filterIsInstance<ListedItem.Entry>().map { it.entry.name })
+    }
+
+    @Test
+    fun `폴더 다운로드는 설정한 인코딩으로 읽지 못한 이름을 인코딩 실패로 알린다`() {
+        client.controlEncoding = "UTF-8"
+        client.listingEncoding = "EUC-KR"
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; 가.txt", "type=file;size=3; a.txt"))
+        client.streamContent = "abc".toByteArray()
+        val received = String("type=file;size=3; 가.txt".toByteArray(charset("EUC-KR")), Charsets.UTF_8)
+
+        val result = runBlocking {
+            commands.downloader(UnexpectedLeftoverDiscarder)
+                .download(listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), UnexpectedConflictResolver)
+        }
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r/$received", FailureReason.UndecodableListingEntry(received)))), result)
+        assertEquals(listOf("/r/a.txt"), client.retrieveRequests)
+    }
+
+    @Test
+    fun `경로가 겹치는 항목은 어느 쪽도 항목으로 돌려주지 않고 읽지 못한 줄로 남긴다`() {
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; a.txt", "type=dir; a.txt", "type=file;size=3; b.txt"))
+
+        val result = runBlocking { FtpFileSystem(managerConnectedWith(client)).listFiles("ftp://host/r") }
+
+        assertEquals(listOf("b.txt"), (result as IoResult.Success).value.entries.map { it.name })
+        assertEquals(2, result.value.unreadableCount)
+    }
+
+    @Test
     fun `해석하지 못한 줄이 없으면 화면 목록의 뺀 줄 수는 0이다`() {
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; a.txt"))
 
