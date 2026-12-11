@@ -48,8 +48,7 @@ fun Modifier.verticalScrollbar(
             // Initial pass 사용 — LazyColumn의 scrollable이 Initial pass에서 수직 드래그를 선점하므로
             // 같은 pass에서 먼저 소비해야 scrollbar drag가 LazyColumn scroll보다 우선됨
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
-            // TODO(보류): 탭 시 down.position.y 기준 절대 위치 점프 미구현 — 현재는 relative drag만 지원.
-            //  일반 스크롤바 UX(탭 → 해당 비율 위치로 즉시 이동) 추가 여부 미결정.
+            // 지원: thumb의 상대 드래그. 탭한 위치로 점프하는 것은 범위 밖이다(#613)
 
             // thumb가 그려지지 않는 상태(스크롤 불필요)면 소비하지 않고 흘려보냄 —
             // drawWithContent의 thumbHeightFraction >= 1f 가드와 입력 조건을 일치시킴
