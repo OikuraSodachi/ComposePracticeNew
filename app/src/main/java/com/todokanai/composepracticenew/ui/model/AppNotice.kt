@@ -14,10 +14,8 @@ sealed interface AppNotice {
 
     data class PreferenceFailed(val failure: PreferenceFailure) : AppNotice
 
-    /** 파일 작업의 실패·거부·완료 메시지. */
     data class Operation(val notice: OperationNotice) : AppNotice
 
-    /** 원격 세션의 예기치 않은 끊김. */
     data object ConnectionLost : AppNotice
 
     /** 다시 시도하면 될 수 있는 원격 연결 실패. */

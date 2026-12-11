@@ -24,9 +24,7 @@ class StorageDialogState(
     deletingId: Long? = null
 ) {
     var showAddDialog by mutableStateOf(showAddDialog); private set
-    /** 편집 다이얼로그의 대상 id. null이면 닫혀 있다. */
     var editingId     by mutableStateOf(editingId); private set
-    /** 삭제 확인 다이얼로그의 대상 id. null이면 닫혀 있다. */
     var deletingId    by mutableStateOf(deletingId); private set
 
     fun openAdd()    { showAddDialog = true }
@@ -39,7 +37,6 @@ class StorageDialogState(
     fun dismissDelete() { deletingId = null }
 
     companion object {
-        /** 세 다이얼로그의 표시 상태를 저장한다 — 구성 변경 시 열려 있던 다이얼로그를 유지하기 위함. */
         val Saver: Saver<StorageDialogState, Any> = listSaver(
             save = { listOf(it.showAddDialog, it.editingId, it.deletingId) },
             restore = {

@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.repository
 
-/** 원격 세션의 끊김을 화면이 알릴 때까지 맡긴다. 맡긴 끊김을 꺼내는 쪽 계약은 [ConnectionLossNoticeRepository]다. */
 interface ConnectionLossNoticeReporter {
     /** 연결된 세션이 끊겼을 때 부른다. 호출 스레드에서 바로 반환한다. */
     fun report()

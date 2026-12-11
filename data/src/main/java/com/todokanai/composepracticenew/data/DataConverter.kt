@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.SortMode
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Converts raw FileEntry lists into domain FileHolderItem models (raw values only, no display formatting) and sorts them by SortMode. */
 @Singleton
 class DataConverter @Inject constructor() {
 

@@ -9,6 +9,5 @@ import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
  */
 class RemoteConnectionDropUseCase(private val repo: RemoteConnectionRepository) {
 
-    /** 연결된 원격 세션을 끊김으로 종료한다. */
     suspend fun drop(): Boolean = repo.drop()
 }

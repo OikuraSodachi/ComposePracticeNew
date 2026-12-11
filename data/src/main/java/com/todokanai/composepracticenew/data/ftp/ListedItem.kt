@@ -16,7 +16,6 @@ internal sealed interface ListedItem {
 
     val isDirectoryEntry: Boolean get() = this is Entry && entry.isDirectory
 
-    /** 진행 표시에 쓸 이름. 해석하지 못한 줄은 이름을 몰라 받은 줄([Unreadable.shownLine])을 쓴다. */
     val progressName: String get() = when (this) {
         is Entry -> entry.name
         is Unreadable -> shownLine
@@ -29,7 +28,6 @@ internal sealed interface ListedItem {
      */
     fun failureName(rootPath: String): String
 
-    /** 해석한 항목. */
     data class Entry(val entry: FileEntry) : ListedItem {
         override val locationPath: String get() = entry.path
         override val occupiedPath: String get() = entry.path
@@ -49,7 +47,6 @@ internal sealed interface ListedItem {
          */
         val shownLine: String get() = line.trim().ifEmpty { BLANK_LINE_LABEL }
 
-        /** 이 줄을 읽지 못했음을 알리는 실패 원인. */
         val failureReason: FailureReason get() = when (cause) {
             Cause.UNINTERPRETABLE -> FailureReason.UnreadableListingEntry(shownLine)
             Cause.UNDECODABLE -> FailureReason.UndecodableListingEntry(shownLine)
@@ -67,7 +64,6 @@ internal sealed interface ListedItem {
         }
 
         companion object {
-            /** 빈 줄·공백뿐인 줄 대신 보여 줄 문구. */
             const val BLANK_LINE_LABEL = "(빈 줄)"
         }
     }

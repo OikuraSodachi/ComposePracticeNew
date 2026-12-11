@@ -22,7 +22,6 @@ class ArchiveEditUseCase(
     private val modifiability: ArchiveModifiability,
 ) {
 
-    /** [archivePath]의 압축 파일이 항목을 고칠 수 있는 형식인지 판정한다. */
     fun canEdit(archivePath: String): Boolean = modifiability.canModify(archivePath)
 
     /**
@@ -31,12 +30,8 @@ class ArchiveEditUseCase(
      */
     fun validateEntryName(name: String): Set<FileNameError> = CommonNameRules.violationsOf(name)
 
-    /** 같은 이름의 같은 종류 항목 위로 [rename]을 덮어쓰기로 실행할 때 일어나는 일을 알려 준다. */
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
-    /**
-     * @param overwrite 사용자가 덮어쓰기를 확인했으면 true
-     */
     fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(newName), newName, NamingOperation.RENAME)) return
         orchestrator.launch(FileOperationType.ARCHIVE_RENAME, onRefresh) { onProgress ->
@@ -85,10 +80,5 @@ class ArchiveEditUseCase(
         return false
     }
 
-    /**
-     * [path] 폴더가 [folder] 자신이거나 그 안쪽인지 판별한다.
-     * @param path 판별할 폴더의 이름들(루트부터)
-     * @param folder 기준 폴더의 이름들(루트부터)
-     */
     private fun isInside(path: List<String>, folder: List<String>): Boolean = path.size >= folder.size && path.subList(0, folder.size) == folder
 }

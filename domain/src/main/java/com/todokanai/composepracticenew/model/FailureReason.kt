@@ -9,10 +9,6 @@ sealed interface FailureReason {
     /** 시스템이 프로세스 보호를 거부해 작업을 시작하지 않았다. */
     data object ProtectionRefused : FailureReason
 
-    /**
-     * 입출력이 실패했다. 원인은 시스템이 알린 메시지 그대로다.
-     * @param detail 시스템이 알린 메시지
-     */
     data class IoFailed(val detail: String) : FailureReason
 
     /**
@@ -29,10 +25,8 @@ sealed interface FailureReason {
      */
     data class FolderUnreadable(val location: String? = null) : FailureReason
 
-    /** 쓸 자리의 여유 공간이 모자란다. */
     data class NotEnoughSpace(val neededBytes: Long, val freeBytes: Long) : FailureReason
 
-    /** 쓸 자리에 여유 공간이 전혀 없다. */
     data object NoFreeSpace : FailureReason
 
     /**
@@ -41,7 +35,6 @@ sealed interface FailureReason {
      */
     data class UnsupportedLink(val location: String? = null) : FailureReason
 
-    /** 압축 파일 항목의 경로가 압축을 풀 폴더 밖을 가리켜 풀지 않았다. */
     data object UnsafeArchiveEntryPath : FailureReason
 
     /**
@@ -57,10 +50,8 @@ sealed interface FailureReason {
      */
     data class MissingArchiveVolume(val archiveName: String, val volumeName: String) : FailureReason
 
-    /** 압축 파일이 아니거나 손상되어 열지 못했다. */
     data class UnreadableArchive(val name: String) : FailureReason
 
-    /** 압축 파일을 읽는 동안 파일이 바뀌어(줄어들어) 끝까지 읽지 못했다. */
     data class ArchiveChangedWhileReading(val name: String) : FailureReason
 
     /** 내용 보기에서 항목을 고른 뒤 압축 파일의 항목 목록이 바뀌어, 고른 항목을 찾을 수 없어 아무것도 풀지 않았다. */
@@ -105,13 +96,8 @@ sealed interface FailureReason {
 
     data class NameTaken(val name: String) : FailureReason
 
-    /** 종류(파일·폴더)가 다른 항목이 같은 이름으로 있다. */
     data class KindConflict(val location: String) : FailureReason
 
-    /**
-     * 안쪽 항목을 합친 뒤 원래 폴더를 지우지 못했다.
-     * @param name 원래 폴더 이름
-     */
     data class MergedSourceNotRemoved(val name: String) : FailureReason
 
     /**
@@ -128,7 +114,6 @@ sealed interface FailureReason {
      */
     data class ServerRefused(val step: RemoteStep, val reply: String, val mayHaveHiddenEntries: Boolean = false) : FailureReason
 
-    /** 원격 단계가 도중에 실패했다. */
     data class RemoteStepFailed(val step: RemoteStep, val cause: FailureReason) : FailureReason
 
     /**
@@ -137,10 +122,6 @@ sealed interface FailureReason {
      */
     data class TransferUnconfirmed(val reply: String) : FailureReason
 
-    /**
-     * 전송이 실패했다.
-     * @param detail 시스템이 알린 메시지. 없으면 null
-     */
     data class TransferFailed(val detail: String?) : FailureReason
 
     /**
@@ -162,10 +143,6 @@ sealed interface FailureReason {
     /** 원격 서버의 목록 형식을 알 수 없어(시스템 종류를 알려주지 않거나 해석할 수 없는 형식) 그 서버의 목록을 읽을 수 없다. */
     data object ListingFormatUnknown : FailureReason
 
-    /**
-     * 원격 목록의 한 줄을 해석하지 못했다.
-     * @param line 해석하지 못한 줄(표시용)
-     */
     data class UnreadableListingEntry(val line: String) : FailureReason
 
     /**
@@ -174,27 +151,16 @@ sealed interface FailureReason {
      */
     data class UndecodableListingEntry(val line: String) : FailureReason
 
-    /**
-     * 폴더 안의 항목이 너무 많아 처리하지 않았다.
-     * @param cycleUndecidable 서버의 목록으로 폴더 순환을 판별할 수 없는지
-     */
     data class TooManyEntries(val path: String, val cycleUndecidable: Boolean) : FailureReason
 
-    /** 폴더가 자기 상위 폴더와 같은 폴더다(순환). */
     data class FolderCycle(val path: String) : FailureReason
 
-    /**
-     * 경로가 한도보다 길어 처리하지 않았다.
-     * @param limitBytes 경로 길이 한도(바이트)
-     * @param cycleUndecidable 서버의 목록으로 폴더 순환을 판별할 수 없는지
-     */
     data class PathTooLong(val path: String, val limitBytes: Int, val cycleUndecidable: Boolean) : FailureReason
 
     /** 예상하지 못한 오류(구현 오류)로 작업이 끝났다. 내부 예외 메시지는 사용자에게 의미가 없으므로 담지 않는다. */
     data object Unexpected : FailureReason
 }
 
-/** 파일 시스템이 항목에 대한 요청을 거부한 종류. */
 sealed interface FileSystemRefusal {
 
     data object AlreadyExists : FileSystemRefusal
@@ -207,18 +173,12 @@ sealed interface FileSystemRefusal {
 
     data object NotFolder : FileSystemRefusal
 
-    /**
-     * 그 밖의 파일 시스템 오류.
-     * @param exceptionName 시스템이 알린 오류 종류 이름
-     */
     data class Other(val exceptionName: String) : FileSystemRefusal
 }
 
-/** 폴더 안을 나열하지 못한 종류. */
 enum class ListingRefusal {
     NOT_FOLDER,
 
-    /** 읽을 권한이 없다. */
     ACCESS_DENIED,
 
     NOT_FOUND,
@@ -242,7 +202,6 @@ enum class RemoteStep {
 
     UPLOAD,
 
-    /** 데이터 연결 준비. */
     PREPARE_TRANSFER,
 
     /** 작업용 연결 열기 — 진행 표시가 있는 원격 작업이 자기 연결을 열어 로그인하는 단계(#436). */

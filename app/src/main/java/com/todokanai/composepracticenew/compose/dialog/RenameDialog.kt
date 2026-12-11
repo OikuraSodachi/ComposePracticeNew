@@ -31,7 +31,6 @@ fun RenameDialog(
     )
 }
 
-/** RenameDialog의 현재 이름을 채운 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun RenameDialogPreview(){

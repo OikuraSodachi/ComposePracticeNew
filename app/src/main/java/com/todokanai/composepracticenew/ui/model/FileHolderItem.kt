@@ -35,7 +35,6 @@ data class FileHolderItem(
     @IgnoredOnParcel
     val fileType: FileType = FileType.of(name, isDirectory)
 
-    /** 이름이 점으로 시작하는 숨김 항목인지 여부. name에서 생성 시 한 번 정한다. */
     @IgnoredOnParcel
     val isHidden: Boolean = FileNameParts.isHidden(name)
 
@@ -51,10 +50,6 @@ data class FileHolderItem(
     }
 
     companion object {
-        /**
-         * domain 모델 목록을 앱 레이어 모델 목록으로 변환한다. 날짜 포맷터는 목록당 1개만 만들어 재사용한다.
-         * @param isLocalFile 로컬 파일이면 true — 항목을 로컬로 표시해 썸네일을 불러온다
-         */
         fun fromList(domains: List<DomainFileHolderItem>, isLocalFile: Boolean): List<FileHolderItem> {
             // DateFormat은 스레드 안전하지 않으므로 공유하지 않고 변환 1회 범위에서만 재사용
             val dateFormat = DateFormat.getDateTimeInstance()
@@ -78,7 +73,6 @@ data class FileHolderItem(
         )
     }
 
-    /** UseCase 호출 시 domain 모델로 역변환한다. */
     fun toDomain() = DomainFileHolderItem(
         path = path,
         isDirectory = isDirectory,

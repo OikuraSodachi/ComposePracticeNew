@@ -49,12 +49,10 @@ private class BoundedListingStream(
     private val peakBytes: Long,
     entryPathPrefixLength: Int
 ) : FilterInputStream(stream) {
-    /** 줄 하나를 받고 해석·변환하는 동안 받은 데이터와 별도로 드는 메모리(바이트): 고정 부분과 항목 경로의 앞부분. */
     // 변환한 항목의 경로는 조회한 디렉터리의 경로를 앞부분으로 가지지만 받은 데이터에는 그 앞부분이 없으므로, 줄마다 앞부분의 길이를 문자당
     // 2바이트로 더한다 — 세지 않으면 깊은 폴더(앞부분 수천 자)의 큰 목록은 받는 동안의 추정치보다 수십 배의 메모리를 받은 뒤의 추정 전에 쓴다
     private val lineOverheadBytes = LINE_OVERHEAD_BYTES + 2L * entryPathPrefixLength
     private var receivedBytes = 0L
-    /** 지금까지 받은 줄 끝 수 — 해석기가 들고 있는 줄 수다. */
     // 줄 끝은 해석기(BufferedReader.readLine)와 같은 규칙으로 센다. LF만 세면 줄을 CR로만 끝내는 목록(LIST는 binary로 받아 서버 시스템의 줄 끝이 온다)에서
     // 줄마다의 메모리가 빠지고, CR·LF를 따로 세면 CRLF 목록(MLSD, RFC 3659 data-response)의 추정치가 두 배 가까이 부풀어 상한 안의 트리를 실패시킨다
     private var receivedLines = 0L
@@ -85,12 +83,6 @@ private class BoundedListingStream(
         return ends
     }
 
-    /**
-     * 받은 양을 더하고, 추정 메모리가 상한을 넘었으면 받기를 멈춘다.
-     * @param bytes 새로 받은 바이트 수
-     * @param lines 새로 받은 줄 끝 수
-     * @throws ListingTooLargeException 추정 메모리가 상한을 넘은 경우
-     */
     private fun count(bytes: Long, lines: Long) {
         receivedBytes += bytes
         receivedLines += lines

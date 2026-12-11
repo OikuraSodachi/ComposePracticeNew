@@ -40,13 +40,6 @@ fun RowScope.FileIconAndName(item: FileHolderItem, typeIcons: Map<FileType, Pain
     )
 }
 
-/**
- * 파일 행의 왼쪽 부분을 표시 값으로 그린다.
- * @param icon 썸네일이 없거나 불러오기 전에 보이는 placeholder 아이콘
- * @param thumbnail 불러올 썸네일의 요청 모델. 없으면 null
- * @param isHidden 숨김 항목이면 true — 아이콘을 흐리게 한다
- * @param subtitle 이름 아래 줄을 그리는 컴포저블
- */
 @Composable
 fun RowScope.FileIconAndName(name: String, icon: Painter, thumbnail: Thumbnail?, isHidden: Boolean, subtitle: @Composable () -> Unit) {
     ImageHolder(

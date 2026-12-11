@@ -5,13 +5,11 @@ import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import kotlinx.coroutines.flow.StateFlow
 
-/** Contract for reading and updating the active directory navigation state. */
 interface FileNavigatorRepository {
     /** 현재 탐색 중인 디렉터리 경로. 경로가 없으면(저장소 선택 화면) null이다. */
     val currentPath: StateFlow<String?>
     /** 현재 목록 조회 요청. 경로가 없으면 null이다. */
     val listingRequest: StateFlow<ListingRequest?>
-    /** [listingRequest]의 목록 조회 상태. 조회 실패·조회 중을 빈 목록으로 바꾸지 않고 그대로 나타낸다. */
     val directoryListing: StateFlow<DirectoryListing>
     /**
      * 경로 이동의 단일 진입점. 경로 종류 판단과 접근성 검증은 구현체가 수행한다.

@@ -143,7 +143,6 @@ private fun resolvedOverlapsOf(
     return IoResult.Success(ResolvedOverlaps(replacedFiles, skippedPlaces))
 }
 
-/** 규칙이 막은 [place]의 실패를 맨 위 자리([depth])부터의 경로로 만든다. */
 private fun failureAt(action: MergeAction.Blocked, place: List<String>, depth: Int): IoResult.Failure =
     IoResult.ItemFailed(action.reasonAt(place.drop(depth).joinToString("/")))
 
@@ -216,26 +215,20 @@ internal fun segmentTokenIndicesOf(tokens: List<String>): List<Int> {
     return kept
 }
 
-/** [ancestor]가 [descendant]와 다르고 zip4j 이름 기준으로 그 앞부분이면 true. */
 private fun isRawAncestor(ancestor: String, descendant: String): Boolean = ancestor != descendant && descendant.startsWith(ancestor)
 
-/** [names]가 비어 있지 않으면 지우기를 더한다. */
 private fun MutableList<ZipEditStep>.addRemove(names: List<String>) {
     if (names.isNotEmpty()) add(ZipEditStep.Remove(names.distinct()))
 }
 
-/** [names]가 비어 있지 않으면 이름 바꾸기를 더한다. */
 private fun MutableList<ZipEditStep>.addRename(names: Map<String, String>) {
     if (names.isNotEmpty()) add(ZipEditStep.Rename(names))
 }
 
-/** [segments]의 진짜 앞부분들(길이 1부터 마지막 하나를 뺀 길이까지). */
 private fun properPrefixesOf(segments: List<String>): List<List<String>> = (1 until segments.size).map { segments.subList(0, it) }
 
-/** 이 세그먼트가 [prefix]로 시작하면 true(같으면 true). */
 internal fun List<String>.startsWith(prefix: List<String>): Boolean = size >= prefix.size && subList(0, prefix.size) == prefix
 
-/** 이 항목의 합치기 규칙([mergeActionOf])상의 종류. */
 private val ArchiveEntryInfo.mergeKind: MergeEntryKind
     get() = when (kind) {
         ArchiveEntryKind.FOLDER -> MergeEntryKind.FOLDER

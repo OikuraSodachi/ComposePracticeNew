@@ -40,11 +40,6 @@ class ZipArchiveAppend @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
 ) {
 
-    /**
-     * [sources]를 [archivePath] 안의 [folderNames] 폴더에 넣는다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveAddRepository.addFiles]와 같다.
-     * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들
-     * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     */
     suspend fun addFiles(
         sources: Set<String>,
         archivePath: String,
@@ -63,10 +58,6 @@ class ZipArchiveAppend @Inject constructor(
         }
     }
 
-    /**
-     * [archive]의 잠금을 쥔 채 [sources]를 [folderNames] 폴더에 넣는다.
-     * @param job 비밀번호 답을 기다리는 동안 부모로 삼을 작업의 Job
-     */
     private fun addLocked(
         archive: File,
         sources: Set<String>,
@@ -141,11 +132,6 @@ class ZipArchiveAppend @Inject constructor(
         }
     }
 
-    /**
-     * 파일 항목의 쓰기 설정을 만든다. 압축([ZipArchiveCompressor])과 같은 암호화를 쓴다.
-     * @param name 압축 파일 안의 '/' 구분 경로
-     * @param encrypt AES-256으로 암호화하는지
-     */
     private fun fileParameters(name: String, encrypt: Boolean): ZipParameters = ZipParameters().apply {
         fileNameInZip = name
         if (encrypt) {

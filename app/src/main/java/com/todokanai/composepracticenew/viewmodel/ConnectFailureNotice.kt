@@ -18,10 +18,8 @@ import kotlinx.coroutines.flow.asStateFlow
 class ConnectFailureNotice(private val reportUseCase: ConnectFailureReportUseCase) {
 
     private val _dialog = MutableStateFlow<ConnectFailureDialog?>(null)
-    /** 보여야 할 연결 실패 다이얼로그. 없으면 null. */
     val dialog: StateFlow<ConnectFailureDialog?> = _dialog.asStateFlow()
 
-    /** 연결 실패를 [reason]에 맞는 알림으로 알린다. */
     fun report(reason: ConnectFailureReason) {
         when (reason) {
             ConnectFailureReason.CONNECTION_FAILED -> notifyRetryable(ConnectFailureAlert.CONNECTION_FAILED)
@@ -35,7 +33,6 @@ class ConnectFailureNotice(private val reportUseCase: ConnectFailureReportUseCas
         }
     }
 
-    /** 접속 정보·네트워크를 확인하고 다시 시도할 연결 실패를 알림함에 넣는다. */
     private fun notifyRetryable(alert: ConnectFailureAlert) {
         reportUseCase.report(alert)
     }

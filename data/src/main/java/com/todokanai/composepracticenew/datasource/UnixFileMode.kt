@@ -7,8 +7,6 @@ package com.todokanai.composepracticenew.datasource
  */
 internal fun isSymlinkMode(mode: Int): Boolean = (mode and S_IFMT) == S_IFLNK
 
-/** Unix 파일 모드에서 파일 종류를 고르는 마스크. */
 private const val S_IFMT = 0xF000
 
-/** Unix 파일 모드의 심볼릭 링크 종류 값. */
 private const val S_IFLNK = 0xA000

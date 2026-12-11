@@ -8,10 +8,6 @@ import java.io.File
 /** 파일 목록 행에 표시할 썸네일의 Coil 요청 모델. 종류는 이 타입으로 닫혀 있고, 각 종류의 처리기는 [addThumbnailComponents]가 함께 등록한다. */
 sealed interface Thumbnail {
 
-    /**
-     * 로컬 이미지 파일의 썸네일. [ImageThumbnailMapper]가 파일로 바꿔 Coil 기본 파일 처리로 불러온다.
-     * @param path 이미지 파일 절대 경로
-     */
     data class Image(val path: String) : Thumbnail
 
     /**

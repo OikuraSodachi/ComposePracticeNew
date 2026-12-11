@@ -137,11 +137,8 @@ internal object FtpListingFormat {
      */
     private fun parserFor(systemType: String): FTPFileEntryParser = DefaultFTPFileEntryParserFactory().createFileEntryParser(systemType)
 
-    /** MLSD 항목 종류 사실의 이름. */
     private const val FACT_TYPE = "type"
-    /** MLSD 항목 식별값 사실의 이름. */
     private const val FACT_UNIQUE = "unique"
-    /** 나열한 디렉터리 자신(cdir)이나 상위 디렉터리(pdir)를 뜻하는 MLSD 항목 종류. */
     private val SELF_OR_PARENT_TYPES = setOf("cdir", "pdir")
     /** 디코더가 읽지 못한 바이트 대신 넣는 문자(U+FFFD). */
     private const val UNDECODABLE_MARK = '�'

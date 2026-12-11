@@ -88,7 +88,6 @@ private fun PartiallyUnreadableNotice(count: Int) {
     )
 }
 
-/** 목록 조회 실패 안내. 실패 종류에 맞는 문구와 서버 응답 등 상세 내용, 다시 시도 버튼을 보여준다. */
 @Composable
 private fun ListingFailureNotice(modifier: Modifier, failure: ListingUiState.Failed, onRetry: () -> Unit) {
     Column(
@@ -109,10 +108,6 @@ private fun ListingFailureNotice(modifier: Modifier, failure: ListingUiState.Fai
     }
 }
 
-/**
- * 목록 조회 실패 종류에 맞는 안내 문구 리소스를 반환한다.
- * @return 안내 문구 문자열 리소스 ID
- */
 @StringRes
 private fun failureMessageRes(reason: ListingFailureReason): Int = when (reason) {
     ListingFailureReason.UNREADABLE -> R.string.listing_failed_unreadable

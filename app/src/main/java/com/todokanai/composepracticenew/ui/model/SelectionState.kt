@@ -11,20 +11,14 @@ package com.todokanai.composepracticenew.ui.model
  */
 sealed interface SelectionState<out Op : SameStorageOperation, out T : TransferMode> {
 
-    /** 행 강조와 하단 버튼이 다루는 이 화면의 선택 목록. 선택이 의미 없는 상태에서는 비어 있다. */
     val selected: List<FileHolderItem>
 
-    /** 일반 탐색 상태. 선택도 전송 대기 목록도 없다. */
     data object Default : SelectionState<Nothing, Nothing> {
         override val selected: List<FileHolderItem> get() = emptyList()
     }
 
     data class MultiSelect(override val selected: List<FileHolderItem>) : SelectionState<Nothing, Nothing>
 
-    /**
-     * 선택을 유지한 채 같은 저장소 작업의 목적지를 고르는 상태.
-     * @param operation 확인 시 실행할 작업
-     */
     data class Operation<out O : SameStorageOperation>(
         val operation: O,
         override val selected: List<FileHolderItem>
@@ -40,7 +34,6 @@ sealed interface SelectionState<out Op : SameStorageOperation, out T : TransferM
     }
 }
 
-/** 로컬 화면의 선택 상태를 화면이 분기에 쓰는 모드로 바꾼다. */
 fun SelectionState<SelectMode.LocalOperation, LocalTransferMode>.localMode(): LocalSelectMode = when (this) {
     SelectionState.Default -> SelectMode.Default
     is SelectionState.MultiSelect -> SelectMode.MultiSelect
@@ -48,7 +41,6 @@ fun SelectionState<SelectMode.LocalOperation, LocalTransferMode>.localMode(): Lo
     is SelectionState.Receiving -> transfer
 }
 
-/** 압축 파일에 넣을 항목을 고르는 화면의 선택 상태를 화면이 분기에 쓰는 모드로 바꾼다. 고르는 화면에는 작업·전송 상태가 없다. */
 fun SelectionState<Nothing, Nothing>.pickerMode(): SelectMode = when (this) {
     SelectionState.Default -> SelectMode.Default
     is SelectionState.MultiSelect -> SelectMode.MultiSelect
@@ -56,7 +48,6 @@ fun SelectionState<Nothing, Nothing>.pickerMode(): SelectMode = when (this) {
     is SelectionState.Receiving -> transfer
 }
 
-/** 원격 화면의 선택 상태를 화면이 분기에 쓰는 모드로 바꾼다. */
 fun SelectionState<Nothing, SelectMode.Upload>.remoteMode(): RemoteSelectMode = when (this) {
     SelectionState.Default -> SelectMode.Default
     is SelectionState.MultiSelect -> SelectMode.MultiSelect

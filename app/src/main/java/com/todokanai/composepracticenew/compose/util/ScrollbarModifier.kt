@@ -25,11 +25,6 @@ private data class ScrollMetrics(
     val thumbHeightFraction: Float
 )
 
-/**
- * 현재 [LazyListState]에서 스크롤바 계산에 필요한 지표를 추출한다.
- *
- * @return 계산 가능한 상태이면 [ScrollMetrics], 아이템이 없거나 높이가 0이면 null
- */
 private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): ScrollMetrics? {
     val info = layoutInfo
     val visibleItems = info.visibleItemsInfo
@@ -93,7 +88,6 @@ fun Modifier.verticalScrollbar(
                 if (metrics.thumbHeightFraction >= 1f) break
                 val thumbTrackHeight = (size.height * (1f - metrics.thumbHeightFraction)).coerceAtLeast(1f)
 
-                // thumb 이동 거리를 콘텐츠 스크롤 픽셀로 변환 — 두 공간의 비율 적용
                 state.dispatchRawDelta(dragDeltaY * metrics.scrollableHeight / thumbTrackHeight)
             }
         }

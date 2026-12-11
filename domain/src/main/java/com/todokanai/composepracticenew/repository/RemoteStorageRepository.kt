@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.repository
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import kotlinx.coroutines.flow.Flow
 
-/** 원격 스토리지 접속 정보의 저장·조회 계약. */
 interface RemoteStorageRepository {
     fun getAll(): Flow<List<RemoteStorageItem>>
 
@@ -12,6 +11,5 @@ interface RemoteStorageRepository {
 
     suspend fun delete(item: RemoteStorageItem)
 
-    /** [id]에 해당하는 접속 정보를 반환한다. 없으면 null. */
     suspend fun getById(id: Long): RemoteStorageItem?
 }

@@ -67,11 +67,6 @@ class VideoThumbnailFetcher(
      */
     private fun isBounded(): Boolean = options.size.width is Dimension.Pixels || options.size.height is Dimension.Pixels
 
-    /**
-     * 디스크 캐시에 저장된 썸네일을 읽는다.
-     * @param key [videoThumbnailKey]로 만든 캐시 키
-     * @return 저장된 썸네일. 읽기가 꺼져 있거나 저장된 것이 없으면 null
-     */
     private fun readFromDiskCache(key: String): SourceResult? {
         if (!options.diskCachePolicy.readEnabled) return null
         val cache = diskCache.value ?: return null
@@ -107,7 +102,6 @@ class VideoThumbnailFetcher(
      */
     class Factory : Fetcher.Factory<Thumbnail.Video> {
 
-        /** 모든 동영상 썸네일 요청이 공유하는 생성 조율기. */
         private val generation = VideoThumbnailGeneration()
 
         override fun create(data: Thumbnail.Video, options: Options, imageLoader: ImageLoader): Fetcher =
@@ -115,10 +109,8 @@ class VideoThumbnailFetcher(
     }
 
     private companion object {
-        /** 디스크 캐시에 저장하는 썸네일 형식. */
         const val STORED_MIME_TYPE = "image/webp"
 
-        /** 디스크 캐시에 저장할 때의 WebP 품질(0~100). */
         const val WEBP_QUALITY = 80
     }
 }
@@ -155,7 +147,6 @@ class VideoThumbnailGeneration {
         }
     }
 
-    /** 코루틴이 취소되면 플랫폼 함수에 넘긴 [CancellationSignal]도 취소해 진행 중인 생성을 멈추게 한다. */
     private suspend fun createCancellable(file: File, size: Size): Bitmap = coroutineScope {
         val signal = CancellationSignal()
         // UNDISPATCHED — 생성을 시작하기 전에 감시를 걸어, 감시 코루틴이 시작되기 전에 온 취소도 놓치지 않는다

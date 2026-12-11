@@ -139,11 +139,6 @@ class FileListFlowProducer @Inject constructor(
         }
     }
 
-    /**
-     * 새 조회 중 상태에 [previous]가 가진 같은 경로의 직전 목록을 붙인다. 조회 중이 아닌 상태는 그대로 둔다.
-     * @param previous 직전에 방출한 조회 상태
-     * @return 같은 경로의 직전 목록을 붙인 [next]
-     */
     private fun withStale(previous: FetchState, next: FetchState): FetchState {
         if (next !is FetchState.Fetching) return next
         val stale = when (previous) {
@@ -162,14 +157,9 @@ class FileListFlowProducer @Inject constructor(
             is FetchState.FetchFailed -> DirectoryListing.Failed(state.request, state.reason, state.failure)
         }
 
-    /** 조회한 항목을 [sortMode]로 정렬해 조회 완료 상태로 바꾼다. */
     private fun loadedOf(fetched: FetchState.Fetched, sortMode: SortMode): DirectoryListing.Loaded =
         DirectoryListing.Loaded(fetched.request, converter.fileHolderItemList(fetched.entries, sortMode), fetched.unreadableCount)
 
-    /**
-     * 목록 조회 실패의 종류를 화면 상태의 실패 사유로 바꾼다.
-     * @return 연결이 없거나 끊긴 경우 [ListingFailureReason.CONNECTION_LOST], 그 밖에는 [ListingFailureReason.UNREADABLE]
-     */
     private fun failureReasonOf(failure: IoResult.Failure): ListingFailureReason = when (failure) {
         is IoResult.ConnectionLost -> ListingFailureReason.CONNECTION_LOST
         is IoResult.ItemFailed, is IoResult.PartiallyFailed -> ListingFailureReason.UNREADABLE

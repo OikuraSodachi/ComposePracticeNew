@@ -8,7 +8,6 @@ package com.todokanai.notificationids
  */
 class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
 
-    /** 키별로 붙인 알림 id. 그 키의 알림이 끝나면([release]) 지운다. */
     private val assigned = HashMap<K, Int>()
 
     /** 마지막으로 붙인 알림 id. null이면 아직 기준을 정하지 않았다. */

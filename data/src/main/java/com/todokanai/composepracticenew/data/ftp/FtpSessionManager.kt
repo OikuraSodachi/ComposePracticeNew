@@ -54,21 +54,14 @@ internal class FtpSessionManager(
     private val keepAliveIntervalMillis: Long = KEEPALIVE_INTERVAL_MS
 ) {
 
-    /** 앱의 실제 FTP 클라이언트로 세션을 여는 관리자를 만든다. Hilt가 사용하는 생성자다. */
     @Inject constructor(lossNotices: ConnectionLossNoticeReporter, @ApplicationScope scope: CoroutineScope) :
         this(lossNotices, scope, ::SessionFtpClient)
 
-    /**
-     * 탐색 세션과 그 표지·부품·Keep-Alive.
-     * @param token 이 세션의 표지. 연결에 성공하면 [current]로 내보낸다
-     */
     private class Browsing(val token: RemoteSession, val session: FtpSession) {
-        /** 이 세션에만 명령을 보내는 명령 부품. */
         val parts = FtpBrowsingParts(session)
         /** 연결에 성공한 뒤 도는 Keep-Alive. 연결 전이면 null. stateMutex로 보호한다. */
         var keepAlive: Job? = null
 
-        /** Keep-Alive를 멈추고 세션을 닫는다. 진행 중 I/O를 기다리지 않는다([FtpSession.close]). */
         suspend fun close() {
             keepAlive?.cancel()
             session.close()
@@ -77,7 +70,6 @@ internal class FtpSessionManager(
 
     /** 접속을 접속끼리만 차례로 하게 한다. 종료·끊김 종료는 이 잠금을 기다리지 않는다 — 진행 중인 접속도 끝낼 수 있어야 한다. */
     private val connectMutex = Mutex()
-    /** [browsing]·[connected]·연결 상태·[busyCount] 갱신을 직렬화한다. */
     private val stateMutex = Mutex()
     /** 연결 중이거나 연결된(끊긴 것 포함) 탐색 세션. 없으면 null. stateMutex 안에서 바꾸고, 명령을 보내는 쪽은 잠금 없이 읽는다. */
     @Volatile private var browsing: Browsing? = null
@@ -94,10 +86,8 @@ internal class FtpSessionManager(
     val connectionState: StateFlow<RemoteConnectionState> = _connectionState.asStateFlow()
 
     private val _isConnecting = MutableStateFlow(false)
-    /** 접속·종료 작업이 하나라도 진행 중이면 true를 방출한다. */
     val isConnecting: StateFlow<Boolean> = _isConnecting.asStateFlow()
 
-    /** 연결된 탐색 세션의 표지를 돌려준다. 잠금 없이 읽는다. */
     fun current(): RemoteSession? = connected
 
     /**
@@ -258,10 +248,6 @@ internal class FtpSessionManager(
         }
     }
 
-    /**
-     * 연 작업 세션에서 Keep-Alive를 돌리며 [block]을 실행한다. Keep-Alive는 [block]이 끝나면 멈춘다.
-     * @param block 작업 세션의 부품으로 실행할 작업
-     */
     private suspend fun <T> runKeepingAlive(session: FtpSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> = coroutineScope {
         val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
         try {
@@ -322,11 +308,6 @@ internal class FtpSessionManager(
         _isConnecting.value = busyCount > 0
     }
 
-    /**
-     * 새 FTP 클라이언트를 소유하는 세션을 만든다.
-     * @param onLost 로그인된 세션이 예기치 않게 끊겼을 때 부를 동작
-     * @return 아직 열지 않은 세션
-     */
     private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioTimeoutMillis, onLost)
 
     private fun endpointOf(server: RemoteStorageItem): FtpEndpoint = when (val settings = server.settings) {

@@ -19,11 +19,6 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.ui.model.FileType
 import com.todokanai.composepracticenew.ui.model.SearchResult
 
-/**
- * 검색 결과 항목 하나를 표시하는 컴포저블. 목록 행과 같은 아이콘·썸네일과 이름([FileIconAndName])을 보이고, 이름 아래에 항목이 들어 있는 폴더의 경로를,
- * 오른쪽에 그 폴더로 이동하는 위치 열기 버튼을 둔다.
- * @param typeIcons 항목 종류별 placeholder 아이콘
- */
 @Composable
 fun SearchResultHolder(
     modifier: Modifier,
@@ -49,7 +44,6 @@ fun SearchResultHolder(
             )
         }
 
-        // 상위 폴더가 없으면 열 위치가 없으므로 버튼을 두지 않는다
         if (result.location != null) {
             TextButton(onClick = onOpenLocation) {
                 Text(text = stringResource(R.string.btn_open_location))

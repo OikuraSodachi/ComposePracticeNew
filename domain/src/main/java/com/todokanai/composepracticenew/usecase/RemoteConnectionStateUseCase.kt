@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
  */
 class RemoteConnectionStateUseCase(repo: RemoteConnectionRepository) {
 
-    /** 연결 또는 연결 해제 진행 중 여부를 방출한다. */
     val isConnecting: StateFlow<Boolean> = repo.isConnecting
 
     val connectionState: StateFlow<RemoteConnectionState> = repo.connectionState

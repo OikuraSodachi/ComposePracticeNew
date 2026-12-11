@@ -9,6 +9,5 @@ internal class FtpBrowsingParts<S>(session: S) where S : FtpCommandSession, S : 
 
     val listing = FtpListingReader(session, DataCommandRunner(session))
 
-    /** 이름 변경·폴더 생성·폴더 확인을 실행하는 부품. */
     val executor = FtpCommandExecutor(session, FtpCommandRunner(session))
 }

@@ -54,7 +54,6 @@ fun FileSearchFrag(
     selectMode: LocalSelectMode,
     viewModel: FileSearchViewModel
 ) {
-    /** 검색 결과 표시 상태. 검색이 닫혔으면(null) 그릴 것이 없다. */
     val state = viewModel.state.collectAsStateWithLifecycle().value ?: return
 
     // 이 화면이 그려지는 동안(검색이 열린 동안)만 등록 — 목록 destination의 상위 폴더 이동보다 나중에 등록돼 먼저 받는다
@@ -87,14 +86,11 @@ fun FileSearchFrag(
     }
 }
 
-/** 뒤로 버튼, 검색어 입력칸, 지우기 버튼으로 된 검색창. 처음 그려질 때 입력칸에 포커스를 준다. */
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose: () -> Unit) {
     // 키 없음 — 입력칸과 같은 수명으로 1회 생성해 포커스 요청 대상을 유지한다
     val focusRequester = remember { FocusRequester() }
-    // Unit 키 — 검색을 열 때(이 입력칸이 처음 그려질 때) 한 번만 포커스를 준다. 화면 회전으로 다시 그려지면 다시 준다
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
-    /** 검색 키를 누르면 입력칸의 포커스를 거둬 키보드를 내리는 데 쓰는 포커스 관리자. */
     val focusManager = LocalFocusManager.current
 
     TextField(
@@ -165,7 +161,6 @@ private fun SearchResultList(
     }
 }
 
-/** 결과 영역 가운데에 안내 문구를 보여준다. */
 @Composable
 private fun CenteredNotice(text: String) {
     Text(

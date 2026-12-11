@@ -100,7 +100,6 @@ class PreferencesStore @Inject constructor(
             try {
                 for (transform in pendingEdits) applyEdit(transform)
             } catch (e: Throwable) {
-                // 소비자를 끝낸 예외(구현 오류, 또는 appScope 취소)로 대기열을 닫고, 다시 던져 appScope로 전파한다
                 pendingEdits.close(e)
                 throw e
             }
@@ -128,22 +127,15 @@ class PreferencesStore @Inject constructor(
         }
     }
 
-    /** 편집이 성공했을 때의 처리. 재시도를 기다리는 [data]의 수집을 깨우고, 손상 파일을 교체한 뒤의 첫 성공이면 초기화를 알린다. */
     private fun onAccessSucceeded() {
         accessSuccesses.update { it + 1 }
         corruptionReset.confirmIfReplaced()
     }
 
-    /**
-     * [delayMillis]가 지나거나, [seen] 이후 편집이 성공할 때까지 기다린다.
-     * @param delayMillis 성공이 없을 때 기다릴 최대 시간
-     * @param seen 기다리기 전에 확인한 [accessSuccesses]
-     */
     private suspend fun awaitRetry(delayMillis: Long, seen: Long) {
         withTimeoutOrNull(delayMillis) { accessSuccesses.first { it != seen } }
     }
 
-    /** [attempt]번째 재시도 전 대기 시간. 1초부터 두 배씩 늘리되 최대 30초로 제한한다. */
     private fun retryDelayMillis(attempt: Long): Long =
         minOf(INITIAL_RETRY_DELAY_MS shl attempt.coerceAtMost(MAX_BACKOFF_SHIFT.toLong()).toInt(), MAX_RETRY_DELAY_MS)
 }

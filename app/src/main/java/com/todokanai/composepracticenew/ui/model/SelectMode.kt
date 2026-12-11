@@ -11,10 +11,8 @@ import com.todokanai.composepracticenew.model.ArchiveEntrySelection
  */
 sealed interface SelectMode {
 
-    /** 일반 탐색 모드. 두 화면 공통. */
     data object Default : LocalSelectMode, RemoteSelectMode
 
-    /** 체크박스 다중 선택 모드. 두 화면 공통. */
     data object MultiSelect : LocalSelectMode, RemoteSelectMode
 
     /**
@@ -22,45 +20,27 @@ sealed interface SelectMode {
      * @param labelRes 확인 버튼과, 다중 선택에서 이 모드로 들어가는 버튼에 함께 표시할 문자열 리소스. 두 버튼의 문구를 다르게 하려면 진입 버튼에 별도 리소스를 둔다
      */
     sealed class LocalOperation(@StringRes override val labelRes: Int) : LocalSelectMode, SameStorageOperation {
-        /** 복사 목적지 탐색 후 확인하는 모드. */
         data object Copy : LocalOperation(R.string.btn_copy)
-        /** 이동 목적지 탐색 후 확인하는 모드. */
         data object Move : LocalOperation(R.string.btn_move)
-        /** 압축 해제 목적지 탐색 후 확인하는 모드. */
         data object Unzip : LocalOperation(R.string.btn_unzip)
-        /** 현재 위치에 압축 해제 후 확인하는 모드. */
         data object UnzipHere : LocalOperation(R.string.btn_unzip_here)
     }
 
-    /**
-     * 로컬 화면에서 다운로드 목적지를 탐색한 뒤 확인하는 모드.
-     * @param pending 원격 화면에서 고른 다운로드 대기 항목
-     */
     data class Download(val pending: List<FileHolderItem>) : LocalTransferMode {
         @StringRes override val labelRes: Int = R.string.btn_download
     }
 
-    /**
-     * 로컬 화면에서 압축 파일 내용 보기에서 고른 항목을 풀 목적지를 탐색한 뒤 확인하는 모드.
-     * @param selection 내용 보기에서 고른 압축 파일 항목
-     */
     data class ArchiveCopy(val selection: ArchiveEntrySelection) : LocalTransferMode {
         @StringRes override val labelRes: Int = R.string.btn_copy_here
     }
 
-    /**
-     * 원격 화면에서 업로드 목적지를 탐색한 뒤 확인하는 모드.
-     * @param pending 로컬 화면에서 고른 업로드 대기 항목
-     */
     data class Upload(val pending: List<FileHolderItem>) : RemoteSelectMode, TransferMode {
         @StringRes override val labelRes: Int = R.string.btn_upload_confirm
     }
 }
 
-/** 로컬 파일 목록 화면에서 가능한 선택 모드. */
 sealed interface LocalSelectMode : SelectMode
 
-/** 로컬 화면이 목적지가 되는 전송 모드. */
 sealed interface LocalTransferMode : LocalSelectMode, TransferMode
 
 /**
@@ -73,7 +53,6 @@ fun LocalSelectMode.clickActionOf(item: FileHolderItem): ItemClickAction = when 
     is SelectMode.LocalOperation, is SelectMode.Download, is SelectMode.ArchiveCopy -> opensFolderOnly(item)
 }
 
-/** 원격 파일 목록 화면에서 가능한 선택 모드. */
 sealed interface RemoteSelectMode : SelectMode
 
 /**
@@ -95,22 +74,14 @@ val SelectMode.allowsPathBarNavigation: Boolean
         SelectMode.Default, is SelectMode.LocalOperation, is SelectMode.Download, is SelectMode.ArchiveCopy, is SelectMode.Upload -> true
     }
 
-/**
- * 폴더만 여는 모드에서 [item]에 할 일을 정한다.
- * @return 폴더면 열기, 파일이면 무시
- */
 private fun opensFolderOnly(item: FileHolderItem): ItemClickAction =
     if (item.isDirectory) ItemClickAction.OPEN else ItemClickAction.IGNORE
 
-/** 확인 버튼을 표시하는 선택 모드. */
 sealed interface ConfirmMode : SelectMode {
-    /** 확인 버튼에 표시할 문자열 리소스. */
     @get:StringRes
     val labelRes: Int
 }
 
-/** 선택한 항목과 같은 저장소에서 목적지를 고르는 작업 모드. 화면의 선택 목록이 작업 대상이다. */
 sealed interface SameStorageOperation : ConfirmMode
 
-/** 다른 화면에서 고른 항목을 받을 목적지를 고르는 전송 모드. 작업 대상은 이 화면의 선택이 아닌 전송 대기 목록이다. */
 sealed interface TransferMode : ConfirmMode

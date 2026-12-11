@@ -89,14 +89,9 @@ private fun PasswordSettingFields(
     }
 }
 
-/**
- * 비밀번호 설정을 켠 상태에서 확인할 수 있는 입력인지 판정한다.
- * @return 비밀번호가 비어 있지 않고 확인과 같으면 true
- */
 private fun isPasswordReady(password: String, confirmation: String): Boolean =
     password.isNotEmpty() && password == confirmation
 
-/** CompressDialog의 기본 이름을 채운 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun CompressDialogPreview(){

@@ -13,7 +13,6 @@ class RemoteBottomButtonDialogState : ScreenDialogState() {
     override fun dismissAll() = entryActions.dismissAll()
 }
 
-/** 현재 화면의 [RemoteBottomButtonDialogState]를 반환한다. 유지·닫힘 규칙은 [rememberScreenDialogState]를 따른다. */
 @Composable
 fun rememberRemoteBottomButtonDialogState(): RemoteBottomButtonDialogState =
     rememberScreenDialogState(hiltViewModel<RemoteBottomButtonDialogViewModel>().state)

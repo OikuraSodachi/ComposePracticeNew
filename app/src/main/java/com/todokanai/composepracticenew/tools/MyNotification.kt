@@ -39,11 +39,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 파일 작업 진행/완료 알림을 발송하는 싱글톤.
- * 작업 종류별 표시 방식은 [FileOperationType]에 대한 exhaustive `when`으로 매핑해 새 작업 추가 시 누락이 컴파일 단계에서 드러난다.
- * 작업의 알림 id와 PendingIntent requestCode는 작업 인스턴스 ID가 아니라 [NotificationIds]가 붙인 알림 id다.
- */
 @Singleton
 class MyNotification @Inject constructor(@ApplicationContext private val context: Context) : FileOperationNotifier, LeftoverProgressNotifications {
     private val channelId = CHANNEL_ID
@@ -102,7 +97,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    /** 처리한 항목 수 / 전체 항목 수로 진행 알림을 표시한다. */
     private fun showCountProgress(type: FileOperationType, phase: ProgressPhaseModel.Counted, instanceId: Int) {
         val notificationId = ids.idFor(instanceId)
         val builder = progressBuilder(type)
@@ -116,7 +110,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    /** 퍼센트 진행률로 진행 알림을 표시한다. 전체 크기를 몰라 진행률이 없으면 불확정 막대로 진행 중임만 표시한다. */
     private fun showPercentProgress(type: FileOperationType, phase: ProgressPhaseModel.Bytes, instanceId: Int) {
         val progress = phase.percent()
         val notificationId = ids.idFor(instanceId)
@@ -129,12 +122,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    /**
-     * 접힌 알림의 한 줄 문구를 만든다 — 현재 파일명과 진행(퍼센트 또는 처리 수)을 잇는다.
-     * @param fileName 현재 처리 중인 파일명. 모르면 null
-     * @param progressText 진행 문구. 없으면 null
-     * @return 한 줄 문구. 둘 다 없으면 null
-     */
     private fun summaryText(fileName: String?, progressText: String?): String? =
         listOfNotNull(fileName, progressText).joinToString(" · ").ifEmpty { null }
 
@@ -155,24 +142,13 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         ) + knownSizeLines + fileCountText(phase.fileIndex, phase.fileCount)
     }
 
-    /** 처리한 파일 수 줄. 진행 다이얼로그와 같은 문구를 쓴다. */
     private fun fileCountText(index: Int, total: Int): String = context.getString(R.string.progress_file_count, index, total)
 
-    /**
-     * 크기를 모르는 파일이 섞인 작업에서 크기를 아는 부분의 진행 줄과 크기를 모르는 파일의 처리 줄을 만든다. 진행 다이얼로그와 같은 문구를 쓴다.
-     * @param operationType 작업 종류 — 크기를 모르는 파일의 처리 문구(받음·보냄·처리)를 고른다
-     * @return 아는 부분의 줄(퍼센트를 낼 수 없으면 빠진다)과 모르는 부분의 줄
-     */
     private fun knownSizeLines(knownSize: KnownSizeProgressModel, operationType: FileOperationType): List<String> = listOfNotNull(
         knownSize.progress?.let { "${knownPartTextOf(it).resolve(context)} · ${knownSize.writtenSize} / ${knownSize.totalSize}" },
         unknownFilesTextOf(knownSize, operationType).resolve(context)
     )
 
-    /**
-     * 접힌 알림에 [summary]를, 펼친 알림에 [lines]를 줄마다 보이게 한다.
-     * @param summary 접힌 알림의 한 줄 문구
-     * @param lines 펼친 알림의 줄들. 비었으면 펼친 모양을 따로 두지 않는다
-     */
     private fun NotificationCompat.Builder.withDetail(summary: String?, lines: List<String>): NotificationCompat.Builder {
         setContentText(summary)
         if (lines.isNotEmpty()) setStyle(NotificationCompat.BigTextStyle().bigText(lines.joinToString("\n")))
@@ -190,7 +166,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .addExtras(bundleOf(EXTRA_ACTION_KEY to (type?.id ?: 0)))
 
-    /** 작업 종류별 진행 알림 제목을 반환한다. 진행 다이얼로그와 같은 문구를 쓴다. */
     private fun titleFor(type: FileOperationType?): String = context.getString(operationLabelRes(type))
 
     /**
@@ -214,13 +189,11 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     private fun buildAppOnlyClickIntent(notificationId: Int): PendingIntent? =
         launchIntent()?.let { activityPendingIntent(notificationId, it) }
 
-    /** 앱의 시작 Activity를 여는 intent. 앱이 이미 열려 있으면 새로 쌓지 않고 그 Activity로 돌아간다. */
     private fun launchIntent(): Intent? =
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
 
-    /** [intent]로 Activity를 여는 PendingIntent를 알림 id [notificationId]를 requestCode로 만든다. 같은 requestCode의 이전 intent는 덮어쓴다. */
     private fun activityPendingIntent(notificationId: Int, intent: Intent): PendingIntent =
         PendingIntent.getActivity(
             context, notificationId, intent,
@@ -236,7 +209,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         NotificationManagerCompat.from(context).notify(tag, notificationId, builder.build())
     }
 
-    /** 알림함에 남아 있는 이 앱의 파일 작업 알림(진행·완료)의 id들. 이전 프로세스가 남긴 알림도 포함한다. */
     private fun activeOperationNotificationIds(): List<Int> =
         notificationManager.activeNotifications
             .filter { it.tag == PROGRESS_TAG || it.tag == COMPLETED_TAG }
@@ -273,7 +245,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             }
     }
 
-    /** 끝난 작업(완료·중단)의 알림에 공통인 설정을 담은 Builder를 만든다. 밀어서 지울 수 있고, 누르면 앱을 열고 알림을 지운다. */
     private fun finishedBuilder(notificationId: Int): NotificationCompat.Builder =
         NotificationCompat.Builder(context, channelId)
             .setSmallIcon(icon)
@@ -304,7 +275,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     }
 }
 
-/** 답을 기다리는 알림의 문구를 질문 종류로 고른다. */
 private fun awaitingAnswerTextRes(kind: QuestionKind): Int = when (kind) {
     QuestionKind.CONFLICT -> R.string.noti_write_conflict_awaiting
     QuestionKind.ARCHIVE_PASSWORD -> R.string.noti_archive_password_awaiting

@@ -27,7 +27,6 @@ fun <T : Any> PendingRequestEffect(
     // 최신 람다로 처리 — 아래 효과를 다시 시작하지 않고도 리컴포지션이 넘긴 새 람다(새로 캡처한 값)를 쓰도록
     val currentHandle by rememberUpdatedState(handle)
     val currentOnHandled by rememberUpdatedState(onHandled)
-    // 요청 원본·수명 소유자·최소 상태를 키로 — 하나라도 바뀌면 이전 수집을 끝내고 새 값으로 다시 기다린다
     LaunchedEffect(request, lifecycleOwner, minActiveState) {
         lifecycleOwner.repeatOnLifecycle(minActiveState) {
             request.filterNotNull().collect { pending ->

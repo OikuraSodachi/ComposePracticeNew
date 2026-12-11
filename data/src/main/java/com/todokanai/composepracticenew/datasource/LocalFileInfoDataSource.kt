@@ -56,11 +56,6 @@ class LocalFileInfoDataSource @Inject constructor() {
         IoResult.Success(visitor.result())
     }
 
-    /**
-     * 디렉터리 [path] 바로 아래의 항목 수를 센다. 이름만 나열하고 항목마다 속성을 읽지 않는다.
-     * @param path 디렉터리의 절대 경로
-     * @return 바로 아래 항목 수, 또는 디렉터리를 읽지 못한 실패(디렉터리가 아님, 권한 없음 등)
-     */
     suspend fun countChildren(path: String): IoResult<Int> = withContext(Dispatchers.IO) {
         localIo(describe = ::listFailureReason) {
             IoResult.Success(Files.newDirectoryStream(Paths.get(path)).use { entries -> entries.count() })
@@ -93,7 +88,6 @@ class LocalFileInfoDataSource @Inject constructor() {
      * 취소 확인을 테스트에서 검증할 수 있도록 internal로 둔다.
      */
     internal class SizeVisitor(private val job: Job) : SimpleFileVisitor<Path>() {
-        /** 지금까지 더한 일반 파일 크기 합. */
         private var bytes = 0L
         private val unreadable = mutableListOf<FailedItem>()
 
@@ -123,7 +117,6 @@ class LocalFileInfoDataSource @Inject constructor() {
             unreadable += item
         }
 
-        /** 모은 크기와 실패로 측정 결과를 만든다. */
         fun result(): SizeMeasurement =
             if (unreadable.isEmpty()) SizeMeasurement.Complete(bytes)
             else SizeMeasurement.LowerBound(bytes, unreadable.toList())

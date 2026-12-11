@@ -21,7 +21,6 @@ abstract class SelfStoppingForegroundService : Service() {
     /** 멈춤 관찰을 실행하는 스코프. 메인 스레드에서 실행해 멈춤이 언제나 같은 스레드의 startForeground 뒤에 오게 한다. */
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /** 가장 최근 시작 요청에 대한 멈춤 관찰. 시작 요청마다 새로 시작한다. */
     private var stopWatch: Job? = null
 
     /**
@@ -50,10 +49,6 @@ abstract class SelfStoppingForegroundService : Service() {
         return START_NOT_STICKY
     }
 
-    /**
-     * [enterForeground]를 호출한다. 시스템이 startForeground를 거부하면 false를 돌려준다(거부가 아닌 예외는 그대로 던진다).
-     * @return 포그라운드가 됐으면 true, 시스템이 거부했으면 false
-     */
     private fun enterForegroundUnlessRefused(intent: Intent?): Boolean =
         try {
             enterForeground(intent)
@@ -83,13 +78,8 @@ abstract class SelfStoppingForegroundService : Service() {
     /** 서비스를 멈춰야 할 때까지 기다린다. 이미 멈춰야 하면 바로 돌아온다. */
     protected abstract suspend fun awaitStop()
 
-    /** 실행 시간 한도로 멈춘 뒤의 처리. 기본은 아무것도 하지 않는다. */
     protected open fun onTimeLimitReached() {}
 
-    /**
-     * 시스템이 startForeground를 거부해 멈춘 뒤의 처리.
-     * @param intent 거부된 시작 요청의 Intent
-     */
     protected abstract fun onStartRefused(intent: Intent?)
 
     override fun onBind(intent: Intent): IBinder? = null

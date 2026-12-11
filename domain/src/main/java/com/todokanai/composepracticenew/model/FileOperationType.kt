@@ -18,20 +18,13 @@ enum class FileOperationType(val id: Int, val isRemote: Boolean) {
     ARCHIVE_COPY(28, false),
     /** 로컬 파일·폴더를 기존 ZIP 압축 파일 안의 폴더에 넣는 추가. */
     ARCHIVE_ADD(29, false),
-    /** 압축 파일 내용 보기에서 고른 항목 하나의 이름을 압축 파일 안에서 바꾸기. */
     ARCHIVE_RENAME(30, false),
-    /** 압축 파일 내용 보기에서 고른 항목들을 압축 파일 안에서 지우기. */
     ARCHIVE_DELETE(31, false),
-    /** 압축 파일 내용 보기에서 고른 항목들을 압축 파일 안의 다른 폴더로 옮기기. */
     ARCHIVE_MOVE(32, false),
     DOWNLOAD(25, true),
     UPLOAD(26, true);
 
     companion object {
-        /**
-         * 직렬화된 [id]로부터 작업 종류를 복원한다.
-         * @return 일치하는 작업 종류, 없으면 null
-         */
         fun fromId(id: Int): FileOperationType? = entries.firstOrNull { it.id == id }
     }
 }

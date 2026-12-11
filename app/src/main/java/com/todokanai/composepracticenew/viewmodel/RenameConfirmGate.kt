@@ -14,7 +14,6 @@ import kotlinx.coroutines.flow.asStateFlow
 class RenameConfirmGate {
 
     private val _pending = MutableStateFlow<PendingRename?>(null)
-    /** 덮어쓰기 확인을 기다리는 이름 변경. null이면 대기 중인 확인 없음. */
     val pending: StateFlow<PendingRename?> = _pending.asStateFlow()
 
     /** 확인 후 실행할 작업. [pending]이 null이 아닐 때만 non-null이다. */
@@ -39,17 +38,14 @@ class RenameConfirmGate {
         }
     }
 
-    /** 대기 중인 이름 변경을 덮어쓰기로 실행하고 대기 상태를 해제한다. */
     fun confirm() {
         val execute = pendingExecution
         clear()
         execute?.invoke(true)
     }
 
-    /** 대기 중인 이름 변경을 실행하지 않고 대기 상태를 해제한다. */
     fun cancel() = clear()
 
-    /** 대기 상태와 실행 작업을 비운다. */
     private fun clear() {
         _pending.value = null
         pendingExecution = null

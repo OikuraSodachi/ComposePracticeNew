@@ -38,17 +38,12 @@ fun ArchiveEntryHolder(
     }
 }
 
-/** 이름 아래 줄. 종류 표시가 있으면 수정 시각 앞에 붙인다. */
 @Composable
 private fun subtitleOf(row: ArchiveEntryRow): String {
     val mark = markRes(row.kind)?.let { stringResource(it) } ?: return row.lastModified
     return if (row.lastModified.isEmpty()) mark else "$mark · ${row.lastModified}"
 }
 
-/**
- * 행 종류의 표시 문구를 정한다.
- * @return 표시 문구의 문자열 리소스 id. 표시할 것이 없는 종류면 null
- */
 @StringRes
 private fun markRes(kind: ArchiveEntryRowKind): Int? = when (kind) {
     ArchiveEntryRowKind.FOLDER, ArchiveEntryRowKind.FILE -> null

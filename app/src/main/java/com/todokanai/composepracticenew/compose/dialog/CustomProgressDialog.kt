@@ -71,7 +71,6 @@ fun CustomProgressDialog(
     )
 }
 
-/** 작업 하나의 종류와 진행 단계(퍼센트·현재 항목·개수, 또는 단계 문구)를 보여 주는 항목. */
 @Composable
 private fun ProgressItem(state: ProgressStateModel) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -184,16 +183,11 @@ private fun IndeterminatePart(phase: IndeterminatePhaseModel) {
     )
 }
 
-/**
- * 퍼센트 없이 보이는 단계에서 지금 다루는 대상의 이름을 고른다.
- * @return 준비 단계면 마지막으로 찾은 항목, 비밀번호 확인이면 압축 파일의 이름
- */
 private fun phaseTargetName(phase: IndeterminatePhaseModel): String = when (phase) {
     is IndeterminatePhaseModel.Preparing -> phase.currentName
     is IndeterminatePhaseModel.CheckingPassword -> phase.archiveName
 }
 
-/** 진행률을 모를 때 작업이 진행 중임을 보여주는 계속 움직이는 막대. */
 @Composable
 private fun IndeterminateIndicator() {
     LinearProgressIndicator(
@@ -203,12 +197,6 @@ private fun IndeterminateIndicator() {
     )
 }
 
-/**
- * 크기를 모르는 파일이 섞인 작업에서 크기를 아는 파일들의 진행과, 크기를 모르는 파일들에서 처리한 크기를 나눠 보여준다.
- * 크기를 모르는 파일을 처리하는 동안에는 아는 부분의 막대는 서 있고 모르는 파일의 처리한 크기가 늘어난다.
- * @param knownSize 크기를 아는 부분과 모르는 부분의 진행
- * @param operationType 작업 종류 — 크기를 모르는 파일의 처리 문구(받음·보냄·처리)를 고른다
- */
 @Composable
 private fun KnownSizePart(knownSize: KnownSizeProgressModel, operationType: FileOperationType) {
     knownSize.progress?.let { progress ->
@@ -233,12 +221,10 @@ private fun KnownSizePart(knownSize: KnownSizeProgressModel, operationType: File
     )
 }
 
-/** 진행률의 표시 문구. 모르면 퍼센트 대신 알 수 없음을 보여준다. */
 @Composable
 private fun progressText(progress: Int?): String =
     progress?.let { "$it%" } ?: stringResource(R.string.progress_unknown)
 
-/** 둥근 모서리의 커스텀 LinearProgressIndicator. */
 @Composable
 private fun ProgressLinearIndicator(
     modifier: Modifier = Modifier,
@@ -254,7 +240,6 @@ private fun ProgressLinearIndicator(
             .background(backgroundColor)
             .drawBehind {
                 val filledWidth = size.width * progress.coerceIn(0f, 1f)
-                // 레이아웃 방향의 시작점부터 채운다 — RTL에서는 오른쪽에서 왼쪽으로
                 val startX = if (layoutDirection == LayoutDirection.Rtl) size.width - filledWidth else 0f
                 drawRect(
                     color = progressColor,
@@ -265,7 +250,6 @@ private fun ProgressLinearIndicator(
     )
 }
 
-/** CustomProgressDialog의 전체 크기를 아는 바이트 진행 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun CustomProgressDialogPreview() {
@@ -285,7 +269,6 @@ private fun CustomProgressDialogPreview() {
     }
 }
 
-/** CustomProgressDialog의 준비 단계(찾은 항목 수) 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun CustomProgressDialogPreparingPreview() {
@@ -299,7 +282,6 @@ private fun CustomProgressDialogPreparingPreview() {
     }
 }
 
-/** CustomProgressDialog의 비밀번호 확인 단계 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun CustomProgressDialogCheckingPasswordPreview() {
@@ -313,7 +295,6 @@ private fun CustomProgressDialogCheckingPasswordPreview() {
     }
 }
 
-/** CustomProgressDialog의 크기를 모르는 파일이 섞인 바이트 진행 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun CustomProgressDialogKnownSizePreview() {

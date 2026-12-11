@@ -17,11 +17,9 @@ internal class KnownSizeCounting(
     private val throttle: ProgressThrottle
 ) : ProgressCounting {
 
-    /** 처리 완료를 받은 크기를 아는 파일들의 알려진 크기 합. */
     private var completedKnownBytes = 0L
     /** 받는 중인 크기를 아는 파일의 몫(알려진 크기까지). 확정 전이므로 완료 응답이 없으면 다음 파일에서 버린다. */
     private var currentFileKnownBytes = 0L
-    /** 크기를 모르는 파일들에서 처리한 바이트 수. */
     private var unknownWrittenBytes = 0L
 
     override fun startReading(): ByteAmount = reading()
@@ -55,10 +53,8 @@ internal class KnownSizeCounting(
     /** 합계를 몰랐으므로 실제로 처리한 누적 바이트가 전체다. */
     override fun completedBytes(writtenBytes: Long): Long = writtenBytes
 
-    /** 퍼센트 없이 크기를 아는 부분의 진행만 담은 진행 값을 만든다. */
     private fun reading() = ByteAmount.PartlyUnknown(snapshot())
 
-    /** 지금까지 센 몫으로 크기를 아는 부분의 진행을 만든다. */
     private fun snapshot() = KnownSizeProgress(
         knownTotalBytes = total.knownBytes,
         knownWrittenBytes = completedKnownBytes + currentFileKnownBytes,

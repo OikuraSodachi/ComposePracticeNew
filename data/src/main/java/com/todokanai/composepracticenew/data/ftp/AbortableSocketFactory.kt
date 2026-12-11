@@ -20,7 +20,6 @@ internal class AbortableSocketFactory(private val writeTimeoutMillis: Long) : So
     private val sockets: MutableSet<WriteBoundedSocket> = ConcurrentHashMap.newKeySet()
     /** [capturing] 중인 스레드에서 만든 소켓을 모으는 목록. 스레드마다 따로 두어 다른 스레드가 만든 소켓은 섞이지 않는다. */
     private val captured = ThreadLocal<MutableList<WriteBoundedSocket>>()
-    /** [closeAll]을 불렀는지 여부. 참이면 그 뒤에 만드는 소켓도 바로 닫는다. */
     @Volatile private var isClosed = false
 
     override fun createSocket(): Socket = track(WriteBoundedSocket(writeTimeoutMillis))
@@ -63,12 +62,6 @@ internal class AbortableSocketFactory(private val writeTimeoutMillis: Long) : So
         }
     }
 
-    /**
-     * 새 소켓을 만들어 [remote]에 연결한다. 연결하는 생성자(`Socket(host, port)` 등)와 같은 일을 [createSocket]으로 만든 소켓으로 한다.
-     * 연결하지 못하면 소켓을 닫고 예외를 전파한다.
-     * @param local 묶을 로컬 주소. null이면 묶지 않는다
-     * @throws java.io.IOException 묶거나 연결하지 못한 경우
-     */
     private fun connected(remote: InetSocketAddress, local: InetSocketAddress? = null): Socket {
         val socket = createSocket()
         try {

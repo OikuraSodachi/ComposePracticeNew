@@ -12,18 +12,12 @@ import kotlinx.coroutines.flow.asStateFlow
 class PendingRequest<T : Any> {
     private val _request = MutableStateFlow<T?>(null)
 
-    /** 처리를 기다리는 요청. 없으면 null. */
     val request: StateFlow<T?> = _request.asStateFlow()
 
-    /** [request]를 보관한다. 처리를 기다리는 요청이 있으면 이것으로 바꾼다. */
     fun post(request: T) {
         _request.value = request
     }
 
-    /**
-     * [request]를 처리했다고 알린다. 그 사이에 다른 요청이 들어왔으면 그 요청은 남긴다.
-     * @param request 처리한 요청
-     */
     fun consume(request: T) {
         _request.compareAndSet(request, null)
     }

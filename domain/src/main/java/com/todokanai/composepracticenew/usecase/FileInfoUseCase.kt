@@ -17,16 +17,8 @@ class FileInfoUseCase(
     private val paths: StoragePathRules
 ) {
 
-    /**
-     * [item]이 들어 있는 폴더의 경로를 저장소의 경로 규칙으로 구한다. 저장소를 읽지 않는다.
-     * @return 상위 폴더 경로. 경로에 상위가 없으면 null
-     */
     fun locationOf(item: FileHolderItem): String? = paths.getParentPath(item.path)
 
-    /**
-     * [item]의 속성(종류, 수정 시각)을 저장소에서 읽는다.
-     * @return 지금 읽은 항목 속성, 또는 항목을 읽지 못한 실패
-     */
     suspend fun readAttributes(item: FileHolderItem): IoResult<ItemAttributes> = repo.readAttributes(item.path)
 
     /**
@@ -36,9 +28,5 @@ class FileInfoUseCase(
      */
     suspend fun measureSize(items: List<FileHolderItem>): IoResult<SizeMeasurement> = repo.measureSize(items.map { it.path })
 
-    /**
-     * 폴더 [directory] 바로 아래의 항목 수를 센다.
-     * @return 바로 아래 항목 수, 또는 폴더를 읽지 못한 실패
-     */
     suspend fun countChildren(directory: FileHolderItem): IoResult<Int> = repo.countChildren(directory.path)
 }

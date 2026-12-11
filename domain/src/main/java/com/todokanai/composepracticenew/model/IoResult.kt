@@ -10,7 +10,6 @@ sealed interface IoResult<out T> {
 
     data class Success<out T>(val value: T) : IoResult<T>
 
-    /** 작업이 실패했다. 표시 문구는 app 레이어가 실패 종류와 원인([FailureReason])으로 정한다(#218). */
     sealed interface Failure : IoResult<Nothing>
 
     /**
@@ -37,26 +36,15 @@ sealed interface IoResult<out T> {
     data class ConnectionLost(val reason: FailureReason) : Failure
 
     companion object {
-        /** 결과값 없이 성공한 작업의 결과. */
         val Done: IoResult<Unit> = Success(Unit)
     }
 }
 
-/**
- * 성공이면 [next]를 이어 실행하고, 실패면 그 실패를 그대로 돌려준다.
- * @param next 성공 결과값으로 이어서 실행할 작업
- * @return [next]의 결과, 또는 이 실패
- */
 inline fun <T, R> IoResult<T>.andThen(next: (T) -> IoResult<R>): IoResult<R> = when (this) {
     is IoResult.Success -> next(value)
     is IoResult.Failure -> this
 }
 
-/**
- * 성공이면 결과값을 [transform]으로 바꾸고, 실패면 그 실패를 그대로 돌려준다.
- * @param transform 성공 결과값을 바꾸는 함수
- * @return 바뀐 결과값을 담은 성공, 또는 이 실패
- */
 inline fun <T, R> IoResult<T>.map(transform: (T) -> R): IoResult<R> = when (this) {
     is IoResult.Success -> IoResult.Success(transform(value))
     is IoResult.Failure -> this
@@ -73,19 +61,9 @@ fun IoResult.Failure.failedItemsAt(path: String): List<FailedItem> = when (this)
     is IoResult.PartiallyFailed -> failures.map { it.under(path) }
 }
 
-/**
- * 성공 결과값을 꺼낸다. 실패면 [onFailure]가 흐름을 끝낸다 — 보통 `valueOr { return it }`처럼 그 실패를 그대로 돌려주는 데 쓴다.
- * @param onFailure 실패를 받아 호출부의 흐름을 끝내는 함수
- * @return 성공 결과값
- */
 inline fun <T> IoResult<T>.valueOr(onFailure: (IoResult.Failure) -> Nothing): T = when (this) {
     is IoResult.Success -> value
     is IoResult.Failure -> onFailure(this)
 }
 
-/**
- * 성공이면 [action]을 실행한다.
- * @param action 성공 결과값으로 실행할 작업
- * @return 이 결과 그대로
- */
 inline fun <T> IoResult<T>.onSuccess(action: (T) -> Unit): IoResult<T> = also { if (it is IoResult.Success) action(it.value) }

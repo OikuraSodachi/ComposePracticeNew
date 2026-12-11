@@ -32,7 +32,6 @@ fun noticeTextOf(message: NoticeMessage): UiText = when (message) {
     is NoticeMessage.Leftover -> leftoverTextOf(message.path, message.cause)
 }
 
-/** 작업 완료 문구를 정한다. 화면 알림과 시스템 완료 알림이 함께 쓴다. */
 @StringRes
 fun completionTextRes(kind: OperationKind): Int = when (kind) {
     is OperationKind.Tracked -> when (kind.type) {
@@ -68,10 +67,6 @@ private fun operationNameRes(operationType: FileOperationType): Int = when (oper
     FileOperationType.UPLOAD -> R.string.op_name_upload
 }
 
-/**
- * 작업을 취소했을 때 이미 처리한 항목이 어떻게 남는지 알리는 문구를 정한다.
- * @return 남는 항목에 대한 문구의 문자열 리소스 id
- */
 @StringRes
 private fun cancelRemainderRes(operationType: FileOperationType): Int = when (operationType) {
     FileOperationType.COPY, FileOperationType.ARCHIVE_COPY -> R.string.notice_cancel_remainder_copy

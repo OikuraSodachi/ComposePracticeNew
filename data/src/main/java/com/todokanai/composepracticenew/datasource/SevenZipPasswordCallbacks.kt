@@ -14,7 +14,6 @@ import net.sf.sevenzipjbinding.SevenZipException
 
 /** 라이브러리에 넘긴 콜백이 처음 던진 예외를 보관하는 콜백. 라이브러리는 콜백의 예외를 자기 예외로 감싸므로, 호출부가 원래 예외로 알리도록 꺼낸다. */
 internal interface FailureRecordingCallback {
-    /** 콜백에서 처음 던진 예외. 없으면 null. */
     val failure: Throwable?
 }
 
@@ -24,14 +23,9 @@ internal interface FailureRecordingCallback {
  */
 internal class FailureRecorder {
 
-    /** 처음 던진 예외. 없으면 null. */
     var failure: Throwable? = null
         private set
 
-    /**
-     * 이미 실패했으면 그 예외로 다시 멈추고, 아니면 [block]을 실행하며 던진 예외를 [failure]에 보관한다.
-     * @return [block]의 결과
-     */
     fun <T> record(block: () -> T): T {
         failure?.let { throw it }
         return try {
@@ -58,7 +52,6 @@ internal class SevenZipOpenCallback(
 
     override fun getStream(filename: String): IInStream? = volumes.open(filename)
 
-    /** 여는 중에 라이브러리가 비밀번호를 물었는지. */
     var passwordRequested = false
         private set
 

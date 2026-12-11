@@ -19,14 +19,11 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** 앱 프로세스의 시작점. 알림 채널을 만들고, 이전 프로세스의 진행 알림을 정리하며, 원격 연결 상태에 맞춰 연결 유지 서비스를 시작한다. */
 @HiltAndroidApp
 class MyApplication : Application(), ImageLoaderFactory {
 
-    /** 연결 유지 서비스를 언제 시작할지 원격 연결 상태에서 정하는 규칙. */
     @Inject lateinit var connectionServicePolicy: ConnectionServicePolicy
     @Inject lateinit var connectionServiceController: FtpServiceController
-    /** 연결 상태 관찰처럼 프로세스 수명 동안 이어지는 작업을 실행하는 앱 수명 스코프. */
     @Inject @ApplicationScope lateinit var appScope: CoroutineScope
     @Inject lateinit var leftoverProgressNotifications: LeftoverProgressNotifications
 
@@ -38,7 +35,6 @@ class MyApplication : Application(), ImageLoaderFactory {
         observeRemoteConnection()
     }
 
-    // 앱 전체가 쓰는 Coil ImageLoader — 파일 목록 썸네일 요청 모델(Thumbnail)의 처리기를 등록한다
     override fun newImageLoader(): ImageLoader =
         ImageLoader.Builder(this)
             .components { addThumbnailComponents() }

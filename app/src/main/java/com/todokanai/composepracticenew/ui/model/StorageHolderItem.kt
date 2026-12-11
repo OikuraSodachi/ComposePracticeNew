@@ -28,7 +28,6 @@ data class StorageHolderItem(
             )
         }
 
-        /** 전체 용량 대비 사용 용량 비율을 반환한다. 전체 용량이 0이면 0을 반환한다. */
         private fun usageRatio(usedBytes: Long, totalSpace: Long): Float =
             if (totalSpace == 0L) 0f else (usedBytes.toDouble() / totalSpace.toDouble()).toFloat()
     }

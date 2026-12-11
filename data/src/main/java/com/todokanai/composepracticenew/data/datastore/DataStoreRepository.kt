@@ -9,11 +9,6 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * Preferences DataStore 기반으로 정렬 기준을 저장하는 구현체. 키·값 매핑만 담당하고 실행 위치·실패 정책은 [PreferencesStore]에 위임한다.
- * 소비자는 [SortPreferenceRepository] 인터페이스로만 의존한다.
- * @param store 재시도·실패 정책이 적용된 Preferences DataStore 접근 래퍼
- */
 @Singleton
 class DataStoreRepository @Inject constructor(
     private val store: PreferencesStore

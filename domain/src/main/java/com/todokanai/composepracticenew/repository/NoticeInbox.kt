@@ -26,10 +26,6 @@ interface NoticeInbox<out T> {
      */
     fun claim(id: Long): Boolean
 
-    /**
-     * 꺼낸 [id]의 알림을 다 알렸다. 알림을 지운다.
-     * @param id [claim]으로 꺼낸 알림의 [PendingNotice.id]
-     */
     fun complete(id: Long)
 
     /**

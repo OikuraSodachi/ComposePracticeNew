@@ -56,11 +56,6 @@ fun SortDialog(
     }
 }
 
-/**
- * 라디오 버튼과 라벨로 이루어진 선택지 한 줄.
- *
- * 선택 여부와 클릭 처리는 호출부가 정해서 넘긴다.
- */
 @Composable
 private fun SortOptionRow(
     label: String,

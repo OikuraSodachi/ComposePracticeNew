@@ -12,10 +12,6 @@ class SearchQuery private constructor(val text: String) {
     /** NFC로 맞춘 [text]. 이름마다 다시 맞추지 않도록 한 번만 만든다. */
     private val normalizedText: String = normalized(text)
 
-    /**
-     * 이름 [name]이 이 검색어와 맞는지 판별한다.
-     * @return 이름에 검색어가 들어 있으면 true
-     */
     fun matches(name: String): Boolean = normalized(name).contains(normalizedText, ignoreCase = true)
 
     companion object {

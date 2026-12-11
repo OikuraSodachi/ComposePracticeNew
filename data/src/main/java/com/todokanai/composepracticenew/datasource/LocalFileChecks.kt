@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.FailureReason
 import java.io.File
 import java.io.IOException
 
-/** 로컬 파일 작업들이 공유하는 사전 검증(디스크 공간·파티션) 함수 모음. 아카이브 항목의 위치 검증(Zip Slip)은 [ExtractionRoot]가 맡는다. */
 internal object LocalFileChecks {
 
     /**
@@ -22,7 +21,6 @@ internal object LocalFileChecks {
             false
         }
 
-    /** 대상 파티션의 여유 공간 [free]가 [needed] 바이트 미만이면 공간 부족 원인을 반환하고, 충분하면 null을 반환한다. */
     fun checkDiskSpace(needed: Long, free: Long): FailureReason? =
         if (free < needed) FailureReason.NotEnoughSpace(needed, free) else null
 }

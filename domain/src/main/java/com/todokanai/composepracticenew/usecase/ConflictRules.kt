@@ -70,10 +70,6 @@ internal object ConflictRules {
         return FileNameParts.numbered(baseName, "", index)
     }
 
-    /**
-     * 바꿀 항목과 기존 항목의 종류로 처리 방식을 정한다.
-     * @return 둘 다 파일이면 [RenameConflict.FILE], 둘 다 폴더면 [RenameConflict.FOLDER], 종류가 다르면 [RenameConflict.TYPE_MISMATCH]
-     */
     private fun conflictBetween(sourceIsDirectory: Boolean, existingIsDirectory: Boolean): RenameConflict = when {
         sourceIsDirectory != existingIsDirectory -> RenameConflict.TYPE_MISMATCH
         sourceIsDirectory -> RenameConflict.FOLDER

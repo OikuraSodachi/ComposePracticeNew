@@ -13,7 +13,6 @@ interface AppExitHandler {
     /** 앱을 종료하라는 요청이 있으면 Unit. 없으면 null. 화면 호스트가 받아 Activity를 종료한다. */
     val exitRequest: StateFlow<Unit?>
 
-    /** 원격 연결을 종료하고 앱 종료를 요청한다. */
     fun execute()
 
     /** 앱 종료 요청을 처리했다고 알린다 — 프로세스가 남아 Activity가 다시 열려도 같은 요청으로 다시 종료하지 않도록. */

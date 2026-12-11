@@ -41,10 +41,6 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
 
     override fun answerPassword(id: Long, answer: PasswordAnswer) = answer<PasswordQuestion, PasswordAnswer>(id, answer)
 
-    /**
-     * [request]를 발급한 [id]의 질문으로 만든다.
-     * @return 화면이 보고 답할 질문
-     */
     private fun questionOf(id: Long, operationType: FileOperationType, request: QuestionRequest<*>): OperationQuestion = when (request) {
         is QuestionRequest.Conflict -> ConflictQuestion(id, operationType, request.conflict)
         is QuestionRequest.ArchivePassword -> PasswordQuestion(id, operationType, request.archiveName, request.prompt)
@@ -86,7 +82,6 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
         _current.value = entries.firstOrNull()?.question
     }
 
-    /** 답을 기다리는 질문 하나. */
     private class Entry<A>(val question: OperationQuestion) {
         val reply = CompletableDeferred<A>()
     }

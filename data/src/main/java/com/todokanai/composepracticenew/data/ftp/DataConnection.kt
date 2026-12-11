@@ -9,7 +9,6 @@ import java.io.IOException
  */
 internal sealed interface DataConnectionOpening<out S : Closeable> {
 
-    /** 서버가 전송을 시작해 데이터 연결이 열렸다. */
     data class Opened<S : Closeable>(val connection: DataConnection<S>) : DataConnectionOpening<S>
 
     /** 서버가 데이터 연결을 열기 전에 명령을 거부했다(PASV·REST 실패, 명령의 1xx 아닌 응답). 거부 응답은 FTPClient에 남아 있다. */

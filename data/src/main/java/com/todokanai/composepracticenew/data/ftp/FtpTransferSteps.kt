@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import java.io.InputStream
 import java.io.OutputStream
 
-/** 전송 스트림을 복사할 때 쓰는 버퍼 크기(바이트). */
 internal const val TRANSFER_BUFFER_SIZE = 128 * 1024
 
 /**
@@ -29,7 +28,6 @@ internal suspend fun transferResult(
         }
 }
 
-/** [input]을 버퍼 단위로 [output]에 복사하며 청크마다 [onChunk]에 읽은 바이트 수를 전달한다. */
 internal inline fun pump(input: InputStream, output: OutputStream, onChunk: (Int) -> Unit) {
     val buffer = ByteArray(TRANSFER_BUFFER_SIZE)
     var bytesRead: Int

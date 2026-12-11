@@ -6,10 +6,8 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface SizeMeasurement {
 
-    /** 측정한 크기 합(bytes). [LowerBound]면 읽지 못한 항목을 뺀 하한이다. */
     val bytes: Long
 
-    /** 모든 하위 항목을 읽어 정확한 합계를 구했다. */
     data class Complete(override val bytes: Long) : SizeMeasurement
 
     /**

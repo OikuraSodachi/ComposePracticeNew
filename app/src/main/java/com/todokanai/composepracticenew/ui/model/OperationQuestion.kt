@@ -8,9 +8,7 @@ import com.todokanai.composepracticenew.model.OperationQuestion as DomainOperati
 import com.todokanai.composepracticenew.model.PasswordAnswer as DomainPasswordAnswer
 import com.todokanai.composepracticenew.model.PasswordQuestion as DomainPasswordQuestion
 
-/** 진행 중인 작업이 멈추고 답을 기다리는 질문(표시용). 화면 호스트가 종류별 다이얼로그로 하나씩 묻는다. */
 sealed interface OperationQuestion {
-    /** 질문 식별자. 답할 때 어느 질문인지 가리킨다. */
     val id: Long
 
     companion object {
@@ -21,10 +19,6 @@ sealed interface OperationQuestion {
     }
 }
 
-/**
- * 압축 해제 중 암호화된 압축 파일의 비밀번호를 기다리는 질문(표시용).
- * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
- */
 @Immutable
 data class PasswordQuestion(
     override val id: Long,
@@ -42,9 +36,7 @@ data class PasswordQuestion(
     }
 }
 
-/** 사용자가 비밀번호 질문에 준 답. */
 sealed interface PasswordAnswer {
-    /** UseCase 호출 시 domain 답으로 바꾼다. */
     fun toDomain(): DomainPasswordAnswer
 
     /**

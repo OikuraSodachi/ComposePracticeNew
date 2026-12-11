@@ -17,14 +17,8 @@ data class ProgressState(
  */
 sealed interface ProgressPhase {
 
-    /** 작업을 시작했지만 아직 진행을 셀 수 없는 상태(진행 보고 전, 대상을 훑기 전). */
     data object Starting : ProgressPhase
 
-    /**
-     * 항목 수로 세는 진행. 진행도는 처리한 항목 수의 비율이다.
-     * @param processed 처리한 항목 수(0 이상 [total] 이하)
-     * @param total 전체 항목 수(1 이상)
-     */
     data class Counted(
         val processed: Int,
         val total: Int,
@@ -35,7 +29,6 @@ sealed interface ProgressPhase {
             require(total >= 1 && processed in 0..total) { "Counted 계약 위반: processed=$processed, total=$total" }
         }
 
-        /** 처리한 항목 수의 비율(0~100 퍼센트). */
         val percent: Int get() = processed * 100 / total
     }
 
@@ -54,7 +47,6 @@ sealed interface ProgressPhase {
     ) : ProgressPhase
 }
 
-/** 작업 전체에 대한 바이트 진행. 전체 크기를 아는지에 따라 담는 값이 다르다. */
 sealed interface ByteAmount {
 
     /**
@@ -76,10 +68,6 @@ sealed interface ByteAmount {
     ) : ByteAmount
 }
 
-/**
- * 바이트 진행에서 지금 처리하는 파일.
- * @param bytes 파일의 전체 크기(bytes). 크기를 모르는 파일이면 null
- */
 data class CurrentFile(
     val name: String,
     val bytes: Long?

@@ -65,7 +65,6 @@ fun AddRemoteStorageDialog(
     var addressEdited by rememberSaveable { mutableStateOf(false) }
     var portEdited by rememberSaveable { mutableStateOf(false) }
 
-    /** 지금 입력된 값을 하나의 입력값으로 묶는다. 수정이면 대상의 id를 유지한다. */
     fun currentInput() = RemoteStorageInput(
         id = initialValue?.id ?: 0,
         name = name,
@@ -182,22 +181,18 @@ fun AddRemoteStorageDialog(
     }
 }
 
-/** 인코딩 선택의 초기값을 정한다. 수정할 항목의 설정이 없으면(새 항목) 기본 인코딩이다. */
 private fun initialEncodingOf(settings: RemoteProtocolSettings?): String = when (settings) {
     is RemoteProtocolSettings.Ftp -> settings.encoding
     null -> RemoteProtocolSettings.Ftp.DEFAULT_ENCODING
 }
 
-/** 편집 대상 [initialValue]가 있으면 수정 제목을, 없으면 추가 제목을 고른다. */
 @StringRes
 private fun titleResOf(initialValue: RemoteStorageItem?): Int =
     if (initialValue != null) R.string.dialog_edit_remote_storage_title else R.string.dialog_add_remote_storage_title
 
-/** 오류일 때만 사유 문구를 보여주는 TextField supportingText 슬롯을 만든다. 오류가 아니면 슬롯을 두지 않는다. */
 private fun errorSupportingText(isError: Boolean, @StringRes messageRes: Int): (@Composable () -> Unit)? =
     if (isError) ({ Text(stringResource(messageRes)) }) else null
 
-/** AddRemoteStorageDialog의 빈 추가 폼 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun AddRemoteStorageDialogPreview() {

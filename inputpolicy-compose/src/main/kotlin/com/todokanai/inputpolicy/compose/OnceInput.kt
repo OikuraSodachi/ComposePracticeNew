@@ -28,6 +28,5 @@ class OnceInput internal constructor() {
     }
 }
 
-/** 컴포지션에 묶인 [OnceInput]을 만든다. 이 컴포저블이 컴포지션에 있는 동안 입력을 한 번만 처리한다. */
 @Composable
 fun rememberOnceInput(): OnceInput = remember { OnceInput() }

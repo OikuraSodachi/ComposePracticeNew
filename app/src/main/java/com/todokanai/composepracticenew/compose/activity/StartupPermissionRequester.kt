@@ -21,13 +21,11 @@ internal class StartupPermissionRequester(private val activity: ComponentActivit
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
-    /** 허가되지 않은 권한마다 요청 창이나 설정 화면을 연다. */
     fun requestMissing() {
         if (needsNotificationPermission()) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         if (!Environment.isExternalStorageManager()) openAllFilesAccessSettings()
     }
 
-    /** 알림 권한이 런타임 권한인 버전(Android 13+)에서 아직 허가되지 않았으면 true. */
     private fun needsNotificationPermission(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED

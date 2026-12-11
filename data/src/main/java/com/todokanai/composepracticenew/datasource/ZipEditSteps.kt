@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.datasource
 
-/** 사본에 차례로 실행할 zip4j의 이름 기준 고치기 하나. */
 internal sealed interface ZipEditStep {
 
     /**
@@ -16,10 +15,6 @@ internal sealed interface ZipEditStep {
     data class Rename(val names: Map<String, String>) : ZipEditStep
 }
 
-/**
- * 사본에 차례로 실행할 zip4j 고치기들.
- * @param steps 실행할 순서의 고치기
- */
 internal class ZipEditPlan(val steps: List<ZipEditStep>) {
     val isEmpty: Boolean get() = steps.isEmpty()
 }

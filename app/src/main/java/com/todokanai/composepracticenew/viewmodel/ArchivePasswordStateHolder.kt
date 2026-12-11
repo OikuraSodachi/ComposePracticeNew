@@ -20,20 +20,16 @@ import java.util.concurrent.atomic.AtomicLong
  */
 class ArchivePasswordStateHolder(scope: CoroutineScope) {
 
-    /** 답을 기다리는 비밀번호 질문과 그 답을 받을 자리. */
     private val pending = MutableStateFlow<PendingPassword?>(null)
 
-    /** 화면이 띄울 비밀번호 질문. 없으면 null. */
     val request: StateFlow<ArchivePasswordRequest?> =
         pending.map { it?.request }.stateIn(scope, SharingStarted.Eagerly, null)
 
     /** 질문 id 발급기. 다시 물을 때 다이얼로그를 새로 그려 앞서 입력한 값이 남지 않도록 질문마다 새 id를 준다. */
     private val questionIds = AtomicLong()
 
-    /** [closeRequest]의 원본. 화면이 처리했다고 알릴 때까지 하나만 보관한다(#534). 연속 요청은 한 번의 닫기로 합쳐진다. */
     private val pendingClose = PendingRequest<Unit>()
 
-    /** 화면을 닫으라는 요청(비밀번호 질문에서 취소)이 있으면 Unit. 없으면 null. */
     val closeRequest: StateFlow<Unit?> = pendingClose.request
 
     /** 목록 읽기가 비밀번호를 묻는 통로. 답을 받을 때까지 기다리고, 취소하면 읽기를 끝낸다. */
@@ -68,8 +64,4 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
     private class PendingPassword(val request: ArchivePasswordRequest, val answer: CompletableDeferred<String?>)
 }
 
-/**
- * 내용 보기 화면이 띄우는 비밀번호 질문.
- * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
- */
 data class ArchivePasswordRequest(val id: Long, val archiveName: String, val prompt: ArchivePasswordPrompt)

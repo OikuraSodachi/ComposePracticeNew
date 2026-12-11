@@ -79,9 +79,6 @@ class FtpDownloader internal constructor(
             session.withConnectedClient { client -> IoResult.Success(DownloadPlan.SingleFile(ftpPath, File(source.localPath), remoteFileSize(client, ftpPath))) }
         }
 
-    /**
-     * 원격 파일 하나를 [plan]의 로컬 파일로 다운로드한다. 진행률은 묶음 전체의 [progress]에 보고한다.
-     */
     private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val localFile = plan.localFile
         localFile.parentFile?.mkdirs()
@@ -206,13 +203,8 @@ class FtpDownloader internal constructor(
         }
     }
 
-    /**
-     * 다운로드가 받기로 확보한 로컬 파일 자리.
-     * @param createdHere 빈 파일을 이 다운로드가 만들었으면 true. 덮어쓰기로 한 기존 파일이면 false
-     */
     private class ClaimedFile(val file: File, val createdHere: Boolean)
 
-    /** 받기 전에 크기를 구해 둔 다운로드 항목 하나. */
     private sealed interface DownloadPlan {
         /** 받을 파일마다의 크기(모르면 null). 묶음 전체의 진행률 합계에 쓴다. */
         val fileSizes: List<Long?>
@@ -233,7 +225,6 @@ class FtpDownloader internal constructor(
         class Tree(val remotePath: String, val localRoot: File, val items: List<ListedItem>) : DownloadPlan {
             override val fileSizes: List<Long?> get() = fileEntries.map { it.size }
 
-            /** 트리 아래의 파일. */
             val fileEntries: List<FileEntry> get() = items.mapNotNull { (it as? ListedItem.Entry)?.entry?.takeUnless { entry -> entry.isDirectory } }
         }
     }

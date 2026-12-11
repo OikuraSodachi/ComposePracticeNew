@@ -19,7 +19,6 @@ fun GuardedConfirmButton(
     canConfirm: () -> Boolean,
     onConfirm: () -> Unit,
 ) {
-    // 키 없음 — 버튼이 살아 있는 동안 확인을 한 번만 처리한다
     val once = rememberOnceInput()
     Button(
         onClick = { if (canConfirm()) once.run(onConfirm) },

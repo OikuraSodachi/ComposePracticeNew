@@ -72,17 +72,12 @@ fun ArchivePasswordDialog(
     )
 }
 
-/**
- * 다시 묻는 이유를 입력란 아래 문구로 고른다.
- * @return 문자열 리소스 id. 처음 묻는 것이면 null
- */
 private fun retryReasonRes(prompt: ArchivePasswordPrompt): Int? = when (prompt) {
     ArchivePasswordPrompt.FIRST -> null
     ArchivePasswordPrompt.WRONG -> R.string.dialog_archive_password_wrong
     ArchivePasswordPrompt.WRONG_OR_DAMAGED -> R.string.dialog_archive_password_wrong_or_damaged
 }
 
-/** ArchivePasswordDialog의 틀린 비밀번호로 다시 묻는 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun ArchivePasswordDialogPreview() {

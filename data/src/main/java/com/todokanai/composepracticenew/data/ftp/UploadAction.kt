@@ -10,10 +10,6 @@ internal sealed interface UploadAction {
 
     data object UploadFile : UploadAction
 
-    /**
-     * 올리지 않고 실패로 집계한다.
-     * @param reason 올리지 않은 원인
-     */
     data class Skip(val reason: FailureReason) : UploadAction
 }
 

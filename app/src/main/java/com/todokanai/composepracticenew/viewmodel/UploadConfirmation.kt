@@ -40,16 +40,13 @@ class UploadConfirmation(
 ) {
 
     private val gate = ConflictGate()
-    /** 업로드 실행 전 사용자 확인을 기다리는 충돌. */
     val conflict: StateFlow<PendingConflict?> = gate.pending
 
     /** 진행 중인 업로드 전 겹침 확인들의 부모 Job. 원격 세션이 끊기면 이 아래의 확인을 모두 멈춘다. */
     private val checks = SupervisorJob(scope.coroutineContext[Job])
 
-    /** 진행 중인 업로드 전 겹침 확인(시작한 순서). 맨 앞이 [frontCheckId]로 보인다. */
     private val runningChecks = MutableStateFlow<List<RunningCheck>>(emptyList())
 
-    /** 다음에 시작할 확인의 식별자. */
     private var nextCheckId = 0L
 
     /** 진행 중인 업로드 전 겹침 확인 중 가장 먼저 시작한 확인의 식별자. null이면 진행 중인 확인 없음. 표시와 [cancelCheck]의 대상 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
@@ -99,10 +96,6 @@ class UploadConfirmation(
         restoreReceiving(check.waiting)
     }
 
-    /**
-     * 사용자가 본 업로드 충돌을 그 선택대로 처리한다. 이미 처리한 충돌이면 아무것도 하지 않는다([ConflictGate.resolve]).
-     * @param conflictId 선택한 충돌의 [PendingConflict.id]
-     */
     fun resolve(conflictId: Long, resolution: ConflictResolution) { gate.resolve(conflictId, resolution) }
 
     /** 진행 중인 확인을 모두 멈추고 확인을 기다리는 충돌을 버린다. 대기 목록은 돌려놓지 않는다. 업로드가 더는 성공할 수 없을 때(원격 세션 끊김) 쓴다. */
@@ -119,7 +112,6 @@ class UploadConfirmation(
      */
     private class RunningCheck(val id: Long, val waiting: SelectionState.Receiving<SelectMode.Upload>, val job: Job)
 
-    /** 이 목록에서 [skip]과 경로가 같은 항목을 제외한다. */
     private fun List<FileHolderItem>.excluding(skip: List<FileHolderItem>): List<FileHolderItem> {
         val skipPaths = skip.mapTo(HashSet()) { it.path }
         return filter { it.path !in skipPaths }

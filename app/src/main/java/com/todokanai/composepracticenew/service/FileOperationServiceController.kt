@@ -20,7 +20,6 @@ interface FileOperationServiceController {
     fun start(requestId: Int): Boolean
 }
 
-/** FileOperationForegroundService로 [FileOperationServiceController]를 구현한다. */
 @Singleton
 class FileOperationServiceControllerImpl @Inject constructor(
     @ApplicationContext private val context: Context

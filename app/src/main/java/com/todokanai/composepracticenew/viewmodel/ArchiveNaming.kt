@@ -7,12 +7,6 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 
-/**
- * 압축 다이얼로그가 만들 압축 파일의 형식·위치·이름(기본 이름 제안·검증)을 정한다. 로컬 목록 ViewModel이 보유하고 화면이 멤버를 직접 쓴다(#450).
- * 압축 실행은 ViewModel이 [format]과 함께 한다.
- * @param validateArchiveName 이름(확장자 제외)·만들 폴더·형식을 받아 저장소의 이름 규칙 위반 집합을 반환하는 함수
- * @param folder 압축할 항목이 있는 화면의 탐색 UseCase — 부모 폴더·표시 이름 규칙과 겹침을 볼 목록을 준다
- */
 class ArchiveNaming(
     private val validateArchiveName: (name: String, folder: String, format: ArchiveFormat) -> Set<FileNameError>,
     private val conflictCheckUseCase: ConflictCheckUseCase,
@@ -37,10 +31,6 @@ class ArchiveNaming(
     fun validateName(targetFolder: String, name: String): Set<FileNameError> =
         validateArchiveName(name, targetFolder, format)
 
-    /**
-     * 압축 다이얼로그에 미리 채울 이름(확장자 제외). 같은 이름의 아카이브가 있으면 `이름 (n)`으로 겹치지 않게 고른다.
-     * @return 하나면 그 항목의 이름(파일은 확장자 제외), 여러 개면 항목들이 있는 폴더의 이름
-     */
     fun suggestName(selectedList: List<FileHolderItem>): String {
         val first = selectedList.firstOrNull() ?: return ""
         return conflictCheckUseCase.suggestNameBeside(
@@ -51,11 +41,6 @@ class ArchiveNaming(
         )
     }
 
-    /**
-     * 압축 파일의 기본 이름을 정한다. 항목들이 있는 폴더가 파일시스템 루트라 이름이 없으면 첫 항목의 이름을 쓴다.
-     * @param first [selectedList]의 첫 항목
-     * @return 확장자를 뺀 기본 이름
-     */
     private fun baseNameOf(selectedList: List<FileHolderItem>, first: FileHolderItem): String {
         val folderName = folder.parentOf(first.path)?.let(folder::displayNameOf).orEmpty()
         return if (selectedList.size > 1 && folderName.isNotEmpty()) folderName else nameWithoutExtension(first)

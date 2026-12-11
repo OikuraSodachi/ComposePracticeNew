@@ -4,7 +4,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
 
-/** app 레이어 전용 상수 모음. UI 렌더링 관심사만 정의한다. 선택 모드는 [com.todokanai.composepracticenew.ui.model.SelectMode]가 담당한다. */
 object AppConstants {
 
     /** 파일 목록 썸네일 표시 크기. FileHolder 레이아웃 폭과 ImageHolder 디코딩 타깃이 이 값을 공유한다. */

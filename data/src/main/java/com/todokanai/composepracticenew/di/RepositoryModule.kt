@@ -81,7 +81,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import javax.inject.Singleton
 
-/** Binds domain repository interfaces to their data-layer implementations. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class RepositoryModule {
@@ -206,15 +205,12 @@ abstract class RepositoryModule {
     abstract fun bindZipArchiveCompressor(impl: ZipArchiveCompressor): ArchiveCompressor
 
     companion object {
-        /** RAR(RAR4·RAR5, 분할 압축 포함) 추출기. */
         @Provides @IntoSet
         fun provideRarArchiveExtractor(): ArchiveExtractor = SevenZipArchiveExtractor.rar()
 
-        /** 7z(번호 분할 포함) 추출기. */
         @Provides @IntoSet
         fun provideSevenZipArchiveExtractor(): ArchiveExtractor = SevenZipArchiveExtractor.sevenZip()
 
-        /** ISO 이미지(ISO9660·UDF) 추출기. */
         @Provides @IntoSet
         fun provideIsoArchiveExtractor(): ArchiveExtractor = SevenZipArchiveExtractor.iso()
 
@@ -291,7 +287,6 @@ abstract class RepositoryModule {
             notices: OperationNoticeReporter
         ): FileNavigatorRepository = FileExplorerRepositoryImpl(listingProducer, appScope, SharingStarted.Lazily, fileSystems, pathRules, notices)
 
-        /** 연결한 원격 서버의 루트로 원격 화면의 탐색 위치를 옮기는 이동. */
         @Provides @Singleton
         fun provideRemoteRootNavigator(@RemoteNavigator nav: FileNavigatorRepository): RemoteRootNavigator = FtpRootNavigator(nav)
 

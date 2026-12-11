@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.ItemAttributes
 import com.todokanai.composepracticenew.model.SizeMeasurement
 import javax.inject.Inject
 
-/** 로컬 파일 시스템 항목의 정보를 읽는 FileInfoRepository 구현체. */
 class LocalFileInfoRepositoryImpl @Inject constructor(
     private val dataSource: LocalFileInfoDataSource
 ) : FileInfoRepository {

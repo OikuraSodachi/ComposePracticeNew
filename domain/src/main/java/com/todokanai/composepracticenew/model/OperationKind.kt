@@ -6,7 +6,6 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface OperationKind {
 
-    /** 진행 표시·보호·취소가 있는 작업. */
     data class Tracked(val type: FileOperationType) : OperationKind
 
     /**
@@ -16,7 +15,6 @@ sealed interface OperationKind {
     data class Instant(val operation: InstantOperation, val name: String) : OperationKind
 }
 
-/** 진행 표시·보호 없이 바로 끝나는 작업의 종류. */
 enum class InstantOperation {
     RENAME,
 

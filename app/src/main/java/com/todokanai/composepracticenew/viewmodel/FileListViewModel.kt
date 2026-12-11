@@ -42,15 +42,10 @@ class FileListViewModel @Inject constructor(
     @IoDispatcher ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    /**
-     * 파일 목록 화면에 필요한 UI 상태를 담는 클래스.
-     * @param listing 현재 디렉터리의 목록 상태(조회 중·완료·실패)
-     */
     data class UiState(
         val listing: ListingUiState = ListingUiState.NoPath
     )
 
-    /** 현재 로컬 디렉터리의 목록 상태를 화면 표시용으로 바꾼 UI 상태. */
     val uiState: StateFlow<UiState> = flow {
         // 수집마다 변환기를 새로 만든다 — 변환기는 직전 변환 결과를 기억하므로 하나의 수집 코루틴 안에서만 써야 한다
         val mapper = ListingUiStateMapper(isLocalFile = true)
@@ -63,13 +58,10 @@ class FileListViewModel @Inject constructor(
             initialValue = UiState()
         )
 
-    /** 정렬 기준의 노출과 변경. */
     val sortModeStateHolder = SortModeStateHolder(sortModeUseCase, viewModelScope)
 
-    /** 경로 breadcrumb 상태와 그 항목으로의 이동. */
     val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope)
 
-    /** 이름 변경의 검증·충돌 판정·덮어쓰기 확인 대기와 새 폴더의 대상 폴더·이름 제안·검증. */
     val entryNaming = EntryNamingStateHolder(
         validateEntryName = localFileOperationUseCase::validateEntryName,
         renameOverwriteOf = localFileOperationUseCase::renameOverwriteOf,
@@ -78,10 +70,8 @@ class FileListViewModel @Inject constructor(
         folderNames = folderNames,
     )
 
-    /** [items]를 압축 해제 한 번에 풀 수 있는지 반환한다. 판별은 압축 해제 구현이 지원하는 형식·분할 볼륨 묶음을 따르는 UseCase가 한다. */
     fun canUnzip(items: List<FileHolderItem>): Boolean = localFileOperationUseCase.canUnzip(items.map { it.toDomain() })
 
-    /** 압축 파일의 형식·위치·기본 이름 제안·이름 검증. */
     val archiveNaming = ArchiveNaming(
         validateArchiveName = localFileOperationUseCase::validateArchiveName,
         conflictCheckUseCase = conflictCheckUseCase,
@@ -100,7 +90,6 @@ class FileListViewModel @Inject constructor(
         )
     }
 
-    /** 현재 디렉터리의 목록을 다시 조회한다. 목록 조회 실패 화면의 다시 시도에 쓴다. */
     fun retryListing() = fileNavigatorUseCase.refresh()
 
     /** 상위 디렉터리로 이동한다. 상위 경로가 없으면(로컬은 저장소 볼륨 루트) 아무것도 하지 않는다 — 뒤로가기로 로컬 목록을 나가지 않는다(#90). */
@@ -110,7 +99,6 @@ class FileListViewModel @Inject constructor(
         }
     }
 
-    /** 항목을 연다 — 폴더는 그리로 이동하고, 내용을 볼 수 있는 압축 파일은 내용 보기로, 그 밖의 파일은 외부 앱으로 연다. 열지는 선택 모드 규칙(clickActionOf)이 정한다. */
     fun openItem(selected: FileHolderItem) {
         viewModelScope.launch { itemOpener.open(selected) }
     }
@@ -151,10 +139,6 @@ class FileListViewModel @Inject constructor(
         )
     }
 
-    /**
-     * selection의 항목 하나의 이름을 [name]으로 변경한다. 겹침 판정과 덮어쓰기 확인 요청은 [entryNaming]이 한다.
-     * @param selection 로컬 화면의 선택에서 꺼낸 한 항목
-     */
     fun rename(selection: SubmittedItem, name: String) {
         val item = selection.item
         entryNaming.requestRename(item, name) { overwrite ->
@@ -167,10 +151,6 @@ class FileListViewModel @Inject constructor(
         }
     }
 
-    /**
-     * selection의 파일들을 삭제한다.
-     * @param selection 로컬 화면의 선택에서 꺼낸 삭제할 항목
-     */
     fun delete(selection: SubmittedSelection) {
         localFileOperationUseCase.delete(
             files = selection.items.mapTo(LinkedHashSet()) { it.path },

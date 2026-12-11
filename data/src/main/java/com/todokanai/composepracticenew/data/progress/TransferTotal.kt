@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.data.progress
 
-/** [ByteProgressTracker]가 진행률을 계산하는 기준이 되는 작업 전체의 크기. 크기를 모르는 파일이 섞였는지를 타입으로 구분한다. */
 sealed interface TransferTotal {
 
     /**

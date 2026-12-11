@@ -24,7 +24,6 @@ class SettledInput internal constructor() {
         isSettled = true
     }
 
-    /** 입력을 받는 중이면 [action]을 실행하고, 아니면 아무것도 하지 않는다. */
     fun run(action: () -> Unit) {
         if (isSettled) action()
     }

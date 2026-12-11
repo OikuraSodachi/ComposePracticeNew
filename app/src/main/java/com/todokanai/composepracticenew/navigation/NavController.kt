@@ -98,7 +98,6 @@ fun AppNavHost(
     ) {
         val route = navController.currentDestination?.route
         if (canNavigateToRemoteFrom(route)) {
-            // 저장소 화면에서는 그래프로 새로 들어가고, 그래프 안(로컬 목록)에서는 저장된 원격 화면이 있으면 복원해 그 위에 쌓는다
             if (route == NavDestinations.STORAGE) {
                 navController.enterFileBrowser(NavDestinations.REMOTE_FILE_LIST)
             } else {
@@ -129,7 +128,6 @@ fun AppNavHost(
                     onExit = mainViewModel::exit
                 )
             }
-            // 백스택 모양·상태 저장 규칙은 AppNavHost KDoc
             navigation(
                 startDestination = NavDestinations.FILE_LIST,
                 route = NavDestinations.FILE_BROWSER_GRAPH
@@ -162,7 +160,6 @@ fun AppNavHost(
     )
 }
 
-/** FILE_BROWSER_GRAPH에 스코프된 FileTransferCoordinatorViewModel을 반환한다. */
 @Composable
 private fun rememberGraphCoordinator(navController: NavHostController): FileTransferCoordinatorViewModel {
     // 그래프 backStackEntry는 destination 재구성 간 동일하므로 키 없이 1회 조회 — 매 리컴포지션 back stack 탐색 방지
@@ -241,7 +238,6 @@ private fun NavHostController.returnToLocalList() {
 private fun canNavigateToRemoteFrom(route: String?): Boolean =
     route != NavDestinations.REMOTE_FILE_LIST && route != NavDestinations.ARCHIVE_VIEW
 
-/** FILE_LIST destination의 UI와 상태를 담당한다. */
 @Composable
 private fun FileListDestination(
     navController: NavHostController,
@@ -263,10 +259,8 @@ private fun FileListDestination(
     val localSelectMode by remember(localSelection) { derivedStateOf { localSelection.value.localMode() } }
     // 선택 요약도 State 객체만 보관 — 값은 다이얼로그 호스트에서만 읽어, 계산 결과가 올 때 이 destination 전체가 리컴포지션되지 않도록
     val selectionSummary = infoViewModel.summary.collectAsStateWithLifecycle()
-    /** 하단 원격 전환을 보일지. 연결 상태가 바뀔 때만 값이 바뀐다. */
     val remoteSwitchVisible by coordinator.remoteSwitchVisible.collectAsStateWithLifecycle()
 
-    /** 선택 항목 정보 다이얼로그의 표시 값과 콜백 묶음. */
     // infoViewModel·selectionSummary를 키로 — 리컴포지션마다 새 묶음을 만들어 FileListFrag의 건너뛰기가 깨지지 않도록 이 둘이 같은 동안 유지한다
     val infoActions = remember(infoViewModel, selectionSummary) {
         SelectionInfoActions(
@@ -406,10 +400,8 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
     ArchivePasswordHost(viewModel)
 }
 
-/** 고르는 화면이 보이는 동안 화면에서 빠지는 내용 보기의 저장 상태 키. */
 private const val ARCHIVE_CONTENT_STATE_KEY = "archiveContent"
 
-/** REMOTE_FILE_LIST destination의 UI와 상태를 담당한다. */
 @Composable
 private fun RemoteFileListDestination(
     navController: NavHostController,

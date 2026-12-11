@@ -55,7 +55,6 @@ fun SelectableFileRow(
     }
 }
 
-/** [SelectableFileRow]의 이름 아래 줄 문구. */
 @Composable
 fun FileRowSubtitle(text: String) {
     Text(

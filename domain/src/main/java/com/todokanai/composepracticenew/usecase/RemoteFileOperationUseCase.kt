@@ -101,12 +101,6 @@ class RemoteFileOperationUseCase(
         }
     }
 
-    /**
-     * 실행을 요청할 때 묶은 [session]으로 [run]을 실행한다.
-     * @param session 요청할 때 읽은 세션. 연결돼 있지 않았으면 null
-     * @param run 묶은 세션으로 저장소를 부르는 동작
-     * @return run의 결과. [session]이 null이면 연결 없음 실패
-     */
     private inline fun onSession(session: RemoteSession?, run: (RemoteSession) -> IoResult<Unit>): IoResult<Unit> =
         if (session == null) IoResult.ConnectionLost(FailureReason.NotConnected) else run(session)
 }

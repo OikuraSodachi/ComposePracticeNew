@@ -46,7 +46,6 @@ class ArchiveEditStateHolder(
     /** 이 압축 파일이 항목을 고칠 수 있는 형식인지. 이름으로 정하므로 화면이 열릴 때 한 번 정한다. */
     val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
 
-    /** 항목 이름 변경의 검증·같은 이름 판정·덮어쓰기 확인 흐름. */
     private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
 
     val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
@@ -81,7 +80,6 @@ class ArchiveEditStateHolder(
         naming.request(folder, target.key, entry.isDirectory, name, execute)
     }
 
-    /** 확인을 기다리는 이름 변경을 덮어쓰기로 실행한다. */
     fun confirmRename() = naming.confirm()
 
     fun cancelRename() = naming.cancel()
@@ -92,10 +90,6 @@ class ArchiveEditStateHolder(
      */
     fun submitDelete(): ArchiveEntrySelection? = submitSelection()
 
-    /**
-     * [selection]으로 고른 항목을 지운다. 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
-     * @param selection 선택에서 꺼낸 삭제 대상
-     */
     fun delete(selection: ArchiveEntrySelection) = archiveEditUseCase.delete(selection, ::refreshAfterWrite)
 
     /**
@@ -104,11 +98,6 @@ class ArchiveEditStateHolder(
      */
     fun submitMove(): ArchiveEntrySelection? = submitSelection()
 
-    /**
-     * [selection]으로 고른 항목을 [destination] 폴더로 옮긴다. 끝나면 목록을 다시 읽고, 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
-     * @param selection 선택에서 꺼낸 이동 대상
-     * @param destination 옮겨 갈 폴더의 이름들(루트부터)
-     */
     fun move(selection: ArchiveEntrySelection, destination: List<String>) = archiveEditUseCase.move(selection, destination, ::refreshAfterWrite)
 
     /**
@@ -123,7 +112,6 @@ class ArchiveEditStateHolder(
         archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
     }
 
-    /** 하나 이상 고른 다중 선택을 여러 항목 작업(삭제·이동)의 대상으로 꺼낸다([submitEdit]). */
     private fun submitSelection(): ArchiveEntrySelection? =
         submitEdit(pick = { keys -> keys.takeIf { it.isNotEmpty() } }) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
 

@@ -30,7 +30,6 @@ class ZipArchiveRewrite internal constructor(
     private val leftovers: LeftoverDiscarder,
 ) {
 
-    /** 실제 파일 시스템을 쓰는 고쳐 쓰기 부품을 만든다. Hilt가 사용하는 생성자다. */
     @Inject constructor(leftovers: LeftoverDiscarder) : this(File::getFreeSpace, ::forceToDisk, leftovers)
 
     /** 압축 파일의 정규 경로마다 쓰기를 차례로 실행하는 잠금 — 경로 표기가 달라도 같은 파일이면 같은 잠금이 되도록 정규 경로를 키로 쓴다. */

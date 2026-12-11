@@ -15,15 +15,12 @@ import java.io.InputStream
  */
 internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
 
-    /** 이 연결의 현재 디렉터리. [changeDirectory]와 [recordLogin]만 바꾼다. */
     final override var workingDirectory: String? = null
         private set
 
-    /** 이 연결의 로그인 직후 디렉터리. [recordLogin]만 바꾼다. */
     final override var homeDirectory: String? = null
         private set
 
-    /** 이 연결에 마지막으로 보낸 명령 이름. commons-net이 명령을 보낼 때마다 알리는 이벤트로 기록한다. */
     final override var lastSentCommand: String? = null
         private set
 
@@ -47,7 +44,6 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
         workingDirectory = home
     }
 
-    /** 이동이 받아들여졌을 때만 현재 디렉터리를 기록한다. */
     final override fun changeDirectory(pathname: String): Boolean =
         changeWorkingDirectory(pathname).also { changed -> if (changed) workingDirectory = pathname }
 

@@ -12,13 +12,11 @@ import com.todokanai.composepracticenew.ui.model.LocalSelectMode
 import com.todokanai.composepracticenew.ui.model.LocalTransferMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
 
-/** [operation]의 목적지 확인 단계로 전환하는 버튼 항목을 만든다. */
 private fun operationAction(
     operation: SelectMode.LocalOperation,
     onSelectOperation: (SelectMode.LocalOperation) -> Unit,
 ) = BottomButtonAction(operation.labelRes) { onSelectOperation(operation) }
 
-/** 다중 선택 모드에서 하단에 바로 보이는 버튼 항목(이동·복사·삭제)을 만든다. */
 private fun multiSelectPrimaryActions(
     dialogState: BottomButtonDialogState,
     onSelectOperation: (SelectMode.LocalOperation) -> Unit,
@@ -28,13 +26,6 @@ private fun multiSelectPrimaryActions(
     BottomButtonAction(R.string.btn_delete, dialogState.entryActions::openDelete),
 )
 
-/**
- * 다중 선택 모드의 더보기 메뉴 항목을 만든다. 압축은 압축 파일을 만들 폴더를 정할 수 있을 때, 이름 변경은 하나만 선택했을 때,
- * 압축 해제는 선택 전체를 한 번에 해제할 수 있을 때(아카이브 하나, 또는 시작 볼륨과 같은 분할 압축의 다른 볼륨)만 넣는다.
- * @param canUnzip 선택 목록을 압축 해제 한 번에 풀 수 있는지 판별하는 함수
- * @param archiveFolderOf 선택 목록으로 압축 파일을 만들 폴더를 정하는 함수. 정할 수 없으면 null
- * @return 표시 순서대로 나열한 메뉴 항목
- */
 internal fun multiSelectMoreActions(
     selectedList: List<FileHolderItem>,
     canUnzip: (List<FileHolderItem>) -> Boolean,
@@ -81,7 +72,6 @@ fun ModeAwareButtons(
     when (selectMode) {
         SelectMode.Default -> Unit
         SelectMode.MultiSelect -> {
-            /** 하단에 바로 보이는 버튼 항목. */
             // dialogState·onSelectOperation을 키로 — 선택이 바뀌어도 그대로 재사용해 항목 목록을 새로 만들지 않는다
             val primaryActions = remember(dialogState, onSelectOperation) {
                 multiSelectPrimaryActions(dialogState, onSelectOperation)

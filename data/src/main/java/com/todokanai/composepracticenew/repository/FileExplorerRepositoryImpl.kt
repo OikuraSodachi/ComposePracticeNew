@@ -28,10 +28,8 @@ class FileExplorerRepositoryImpl(
     initialPath: String? = null
 ) : FileNavigatorRepository {
 
-    /** 경로별 파일 시스템 선택과 목록 조회를 맡는 라우터. */
     private val router = FileSystemRouter(fileSystems)
 
-    /** 현재 경로와 목록 조회 상태. 목록은 [router]가 경로를 처리하는 파일 시스템에서 읽는다. */
     private val navigation = DirectoryListingNavigation(
         listingProducer, appScope, started, initialPath,
         listFiles = router::listFiles

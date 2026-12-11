@@ -22,10 +22,6 @@ class OpenFileUseCase(
         else failureOf(launcher.launch(item.path))?.let { notices.report(NoticeMessage.OpenFailed(it, item.name)) }
     }
 
-    /**
-     * 여는 결과에서 알릴 실패 이유를 꺼낸다.
-     * @return 열지 못한 이유, 다른 앱으로 넘겼으면 null
-     */
     private fun failureOf(result: FileLaunchResult): OpenFailure? = when (result) {
         FileLaunchResult.Launched -> null
         FileLaunchResult.UnknownType -> OpenFailure.UNKNOWN_TYPE

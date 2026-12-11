@@ -72,7 +72,6 @@ class LocalArchiveExtraction @Inject constructor(
             val root = rootOf(File(destPath), archive, layout)
             // 바로 풀기의 루트는 사용자가 고른 목적지 폴더라 확인하지 않는다(링크로 들어온 폴더일 수 있다). 아카이브 폴더는 새로 놓는 자리라 확인한다
             val slot = if (layout == ExtractLayout.IntoDestination) WriteSlot.Ready(Unit) else mergeDirectoryResolving(root, ask)
-            // 아카이브 폴더 자리에 파일이나 링크가 있어 건너뛰면 아무것도 풀지 않고 끝낸다
             if (slot !is WriteSlot.Ready) {
                 tracker.reportComplete()
                 return@localIo if (slot == WriteSlot.Link) IoResult.PartiallyFailed(listOf(FailedItem(root.name, FailureReason.UnsupportedLink()))) else IoResult.Done
@@ -122,7 +121,6 @@ class LocalArchiveExtraction @Inject constructor(
         }
     }
 
-    /** 풀 항목의 크기로 진행률 보고기를 만들고 시작을 보고한다. */
     private fun startedTrackerOf(size: ArchiveSize, onProgress: (ProgressPhase) -> Unit): ByteProgressTracker =
         ByteProgressTracker(TransferTotal.of(size.knownBytes, size.unknownSizeCount), size.fileCount, onProgress).also { it.reportStart() }
 
@@ -188,9 +186,7 @@ class LocalArchiveExtraction @Inject constructor(
     private fun namedPathOf(path: String): NamedPath? =
         extractors.matchOf(File(path).name)?.let { NamedPath(path, it.extractor, it.role) }
 
-    /** 추출기가 역할을 준 파일 경로. */
     private data class NamedPath(val path: String, val extractor: ArchiveExtractor, val role: ArchiveNameRole) {
-        /** 같은 아카이브의 볼륨을 묶는 값: 형식(추출기), 폴더, 세트. */
         val setKey: Triple<ArchiveExtractor, String?, String> get() = Triple(extractor, File(path).parent, role.set.id)
     }
 
@@ -201,10 +197,8 @@ class LocalArchiveExtraction @Inject constructor(
      */
     private data class TargetArchive(val path: String, val extractor: ArchiveExtractor, val folderName: String)
 
-    /** 압축 해제할 경로들을 아카이브로 묶은 결과. */
     private sealed interface ArchiveGrouping {
 
-        /** 모두 아카이브 하나로 묶인다. */
         data class Archive(val archive: TargetArchive) : ArchiveGrouping
 
         /** 모두 풀 수 있는 경로지만 아카이브 하나로 묶이지 않는다(없거나 둘 이상). */

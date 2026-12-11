@@ -76,7 +76,6 @@ fun FileListFrag(
     val sortMode by viewModel.sortModeStateHolder.sortMode.collectAsStateWithLifecycle()
     // dirTree 변경 시 NavController 블록 recompose 없이 FileListFrag 내부만 갱신
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
-    /** 새 폴더를 만들 현재 폴더. 없으면 새 폴더 메뉴를 두지 않는다. */
     val newFolderTarget by viewModel.entryNaming.newFolderTarget.collectAsStateWithLifecycle()
     /** 파일 검색의 결과 표시 상태. 여기서는 열림 여부만 읽고, 결과·검색어는 FileSearchFrag가 읽는다. */
     val searchState = searchViewModel.state.collectAsStateWithLifecycle()
@@ -120,7 +119,6 @@ fun FileListFrag(
             modifier = Modifier,
             navigateToStorage = navigateToStorage,
             dirTree = dirTree,
-            // 다중 선택 중에는 눌러도 이동하지 않는다(#519)
             onDirClick = { entry -> if (selectMode.allowsPathBarNavigation) viewModel.dirTreeStateHolder.onDirClick(entry) },
             sortMode = sortMode,
             onSortModeSelected = viewModel.sortModeStateHolder::onSortModeSelected,

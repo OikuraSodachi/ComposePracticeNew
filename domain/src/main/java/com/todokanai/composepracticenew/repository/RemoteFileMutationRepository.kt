@@ -30,9 +30,5 @@ interface RemoteFileMutationRepository {
      */
     suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit>
 
-    /**
-     * [parentPath] 아래에 [name] 이름의 새 디렉토리를 생성한다.
-     * @param session 실행을 요청할 때 묶은 세션
-     */
     suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String): IoResult<Unit>
 }

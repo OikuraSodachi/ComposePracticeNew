@@ -11,7 +11,6 @@ class ExtractionRoot(root: File) {
     /** 정규화한 루트 디렉터리. [targetOf]가 돌려주는 위치의 상위를 따라 올라가면 이 값과 같아진다. */
     val directory: File = root.canonicalFile
 
-    /** 루트 하위 경로가 반드시 갖는 접두어(구분자로 끝남). 루트 자신은 하위로 보지 않는다. */
     private val childPrefix: String = directory.path.let { if (it.endsWith(File.separator)) it else it + File.separator }
 
     /**

@@ -61,7 +61,6 @@ class FtpUploader internal constructor(
             }.onSuccess { progress.reportComplete() }
         }
 
-    /** [source]를 올리기 전에 종류를 정하고, 디렉터리면 로컬 트리를 링크를 따라가지 않고 수집한다. */
     private fun uploadPlanOf(source: UploadSource): UploadPlan {
         val localFile = File(source.localPath)
         val ftpPath = extractFtpPath(source.remotePath)
@@ -72,15 +71,11 @@ class FtpUploader internal constructor(
         }
     }
 
-    /** 올리기 전에 종류를 정해 둔 업로드 항목 하나. */
     private sealed interface UploadPlan {
-        /** 고른 로컬 항목. */
         val localFile: File
 
-        /** 올릴 로컬 파일. 묶음 전체의 진행률 합계에 쓴다. */
         val files: List<File>
 
-        /** 올리지 않는 링크. */
         class Link(override val localFile: File) : UploadPlan {
             override val files: List<File> get() = emptyList()
         }

@@ -40,7 +40,6 @@ internal class OperationPrompter(
     private val onAnswered: () -> Unit,
 ) : OperationPrompts {
 
-    /** "나머지에도 적용"으로 고른 처리 방법(겹침 종류별). */
     private val remembered = mutableMapOf<WriteConflictKind, ConflictChoice>()
 
     override suspend fun resolve(conflict: WriteConflict): ConflictChoice =
@@ -52,11 +51,6 @@ internal class OperationPrompter(
             is PasswordAnswer.Enter -> answer.password
         }
 
-    /**
-     * [conflict]를 묻고 답을 처리 방법으로 바꾼다. "나머지에도 적용"이면 [remembered]에 기억한다.
-     * @throws UnansweredQuestion [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없을 때
-     * @throws CancellationException 사용자가 질문에서 취소했을 때
-     */
     private suspend fun choiceFromUser(conflict: WriteConflict): ConflictChoice =
         when (val answer = awaitAnswer(QuestionRequest.Conflict(conflict))) {
             ConflictAnswer.Cancel -> throw CancellationException("충돌 질문에서 작업을 취소함")
@@ -66,10 +60,6 @@ internal class OperationPrompter(
             }
         }
 
-    /**
-     * 알림을 [request]의 질문 종류로 답을 기다리는 상태로 바꾸고 [request]를 질문함에 맡겨 답을 기다린다. 답을 받으면 진행 알림을 되돌린다.
-     * @throws UnansweredQuestion [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없을 때
-     */
     private suspend fun <A : Any> awaitAnswer(request: QuestionRequest<A>): A {
         onAwaiting(request.kind)
         val answer = withTimeoutOrNull(MAX_QUESTION_ANSWER_WAIT) { questions.ask(operationType, request) } ?: throw UnansweredQuestion(request.kind, request.name)

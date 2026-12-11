@@ -21,7 +21,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     private val _state = MutableStateFlow<SelectionState<Op, T>>(SelectionState.Default)
     val state: StateFlow<SelectionState<Op, T>> = _state.asStateFlow()
 
-    /** first 하나를 선택한 채로 다중 선택을 시작한다. */
     fun startMultiSelect(first: FileHolderItem) { _state.value = SelectionState.MultiSelect(listOf(first)) }
 
     /**
@@ -33,7 +32,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     /** 다중 선택 중이면 item과 같은 경로의 항목을 선택 목록에서 뺀다. 화면의 선택 표시와 같이 경로로 판단한다. */
     fun remove(item: FileHolderItem) = editSelection { selected -> selected.filterNot { it.path == item.path } }
 
-    /** 다중 선택 중이면 선택 목록을 items로 바꾼다(같은 경로는 처음 것 하나만 남긴다). 드래그 범위 선택과 모두 선택/해제에 사용한다. */
     fun replaceSelection(items: List<FileHolderItem>) = editSelection { items.distinctBy { it.path } }
 
     /**
@@ -45,7 +43,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         editSelection { selected -> selected.mapNotNull { listedByPath[it.path] } }
     }
 
-    /** 다중 선택 중이면 기본 모드로 되돌린다. 작업 목적지 확인·전송 대기는 그대로 둔다. */
     fun endMultiSelect() {
         _state.update { current -> if (current is SelectionState.MultiSelect) SelectionState.Default else current }
     }
@@ -73,14 +70,12 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         return FileHolderItem.fromList(listing.items.filter { it.path in selectedPaths }, isLocalFile)
     }
 
-    /** 다중 선택 중이면 선택을 유지한 채 operation의 목적지 확인 단계로 전환한다. */
     fun enterOperation(operation: Op) {
         _state.update { current ->
             if (current is SelectionState.MultiSelect) SelectionState.Operation(operation, current.selected) else current
         }
     }
 
-    /** 다른 화면에서 고른 대기 대상을 담은 transfer의 목적지 확인 단계로 전환한다. 이 화면의 선택은 버린다. */
     fun receive(transfer: T) { _state.value = SelectionState.Receiving(transfer) }
 
     /**
@@ -97,10 +92,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         return submitted
     }
 
-    /**
-     * 이 화면의 선택이 정확히 한 항목일 때만 그 항목을 작업 대상으로 꺼내고, 같은 갱신에서 기본 모드로 되돌린다.
-     * @return 꺼낸 항목. 꺼낼 선택이 없거나 한 항목이 아니면 상태를 바꾸지 않고 null
-     */
     fun submitSingle(): SubmittedItem? {
         var submitted: SubmittedItem? = null
         _state.update { current ->
@@ -111,7 +102,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         return submitted
     }
 
-    /** state에서 작업 대상으로 꺼낼 선택 목록. 이 화면의 선택이 아니거나(기본·전송 목적지) 비었으면 null. */
     private fun submittableItems(state: SelectionState<Op, T>): List<FileHolderItem>? = when (state) {
         is SelectionState.MultiSelect, is SelectionState.Operation -> state.selected.takeIf { it.isNotEmpty() }
         SelectionState.Default, is SelectionState.Receiving -> null
@@ -130,36 +120,24 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         return taken
     }
 
-    /** 이 화면이 기본 모드(선택도 대기도 없음)일 때만 [receiving]을 다시 전송 목적지 확인으로 둔다. 그사이 다른 선택·대기가 자리를 차지했으면 그대로 둔다. */
     fun restoreReceiving(receiving: SelectionState.Receiving<T>) {
         _state.update { current -> if (current == SelectionState.Default) receiving else current }
     }
 
-    /** 기본 모드로 되돌린다. 선택 목록과 전송 대기 목록도 함께 사라진다. */
     fun reset() { _state.value = SelectionState.Default }
 
-    /**
-     * [matches]에 맞는 전송의 목적지 확인 중이면 기본 모드로 되돌린다. 이 화면의 선택·작업 상태와 다른 전송은 그대로 둔다.
-     * @param matches 버릴 전송인지 판별하는 함수
-     */
     fun discardReceiving(matches: (T) -> Boolean) {
         _state.update { current -> if (current is SelectionState.Receiving && matches(current.transfer)) SelectionState.Default else current }
     }
 
-    /** 다중 선택 중일 때만 선택 목록에 edit를 적용한다. */
     private fun editSelection(edit: (List<FileHolderItem>) -> List<FileHolderItem>) {
         _state.update { current ->
             if (current is SelectionState.MultiSelect) SelectionState.MultiSelect(edit(current.selected)) else current
         }
     }
 
-    /**
-     * [submit]만 만드는 [SubmittedSelection] 구현.
-     * @param items 꺼낸 선택 목록
-     */
     private class Submitted(override val items: List<FileHolderItem>) : SubmittedSelection
 
-    /** [submitSingle]만 만드는 [SubmittedItem] 구현. */
     private class SubmittedSingle(override val item: FileHolderItem) : SubmittedItem
 }
 

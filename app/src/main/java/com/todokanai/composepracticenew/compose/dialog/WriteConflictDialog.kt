@@ -72,7 +72,6 @@ private fun messageRes(kind: WriteConflictKind): Int = when (kind) {
     WriteConflictKind.TYPE_MISMATCH -> R.string.dialog_write_conflict_type_mismatch
 }
 
-/** 겹침 종류별 진행 버튼 문구. 진행할 수 없는 겹침이면 null(버튼 없음). */
 private fun proceedLabelRes(kind: WriteConflictKind): Int? = when (kind) {
     WriteConflictKind.FILE -> R.string.btn_overwrite
     WriteConflictKind.FOLDER -> R.string.btn_merge

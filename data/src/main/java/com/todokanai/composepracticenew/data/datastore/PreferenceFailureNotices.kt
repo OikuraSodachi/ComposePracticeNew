@@ -9,10 +9,6 @@ import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 설정 저장소([PreferencesStore], [CorruptionReset])가 실패를 넣고, 화면이 꺼내 알리는 알림함.
- * 알림이 아직 유효한지(읽기 실패라면 지금도 기본값으로 보이는지)를 알릴 때까지 반영한다.
- */
 @Singleton
 class PreferenceFailureNotices @Inject constructor() : PreferenceFailureRepository {
 

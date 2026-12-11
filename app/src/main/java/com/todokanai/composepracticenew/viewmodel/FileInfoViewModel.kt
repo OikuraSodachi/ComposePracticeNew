@@ -36,10 +36,8 @@ class FileInfoViewModel @Inject constructor(
     /** 정보 다이얼로그에 표시할 선택 요약. null이면 다이얼로그를 표시하지 않는다. */
     val summary: StateFlow<SelectionSummary?> = _summary.asStateFlow()
 
-    /** 지금 표시 중인 요약의 정보 계산(Latest 프리셋). 다시 열면 앞 계산을 취소하고, 닫으면 취소한다. */
     private val loading = LatestLauncher(viewModelScope)
 
-    /** [items]의 정보 다이얼로그를 열고 크기를, 항목이 하나면 속성(폴더면 이어서 하위 항목 수)을 저장소에서 읽기 시작한다. */
     fun show(items: List<FileHolderItem>) {
         _summary.value = SelectionSummary.loading(items, locationOf = { fileInfoUseCase.locationOf(it.toDomain()) })
         loading.launch {
@@ -50,19 +48,16 @@ class FileInfoViewModel @Inject constructor(
         }
     }
 
-    /** 정보 다이얼로그를 닫고 진행 중인 계산을 취소한다. */
     fun dismiss() {
         loading.cancel()
         _summary.value = null
     }
 
-    /** [items]의 크기를 구해 표시 중인 요약에 반영한다. */
     private suspend fun loadSize(items: List<FileHolderItem>) {
         val size = SizeInfo.from(fileInfoUseCase.measureSize(items.map { it.toDomain() }))
         _summary.update { it?.withSize(size) }
     }
 
-    /** [item]의 속성을 읽어 표시 중인 단일 항목 상세에 반영하고, 지금 폴더면 하위 항목 수를 센다. */
     private suspend fun loadAttributes(item: FileHolderItem) {
         val result = fileInfoUseCase.readAttributes(item.toDomain())
         _summary.update { summary -> withSingle(summary) { it.copy(attributes = AttributesInfo.from(result, item.name)) } }
@@ -80,10 +75,8 @@ class FileInfoViewModel @Inject constructor(
         _summary.update { summary -> withSingle(summary) { it.copy(childCount = count) } }
     }
 
-    /** 속성 읽기 결과가 폴더인지. 읽지 못했으면 false다. */
     private fun isDirectory(result: IoResult<ItemAttributes>): Boolean = result is IoResult.Success && result.value.isDirectory
 
-    /** 단일 항목 상세면 [change]를 적용하고, 아니면(닫혔거나 여러 항목) 그대로 둔다. */
     private fun withSingle(summary: SelectionSummary?, change: (SelectionSummary.Single) -> SelectionSummary.Single): SelectionSummary? =
         if (summary is SelectionSummary.Single) change(summary) else summary
 }

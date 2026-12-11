@@ -49,7 +49,6 @@ fun UploadCheckingDialog(checkId: Long?, onCancel: (checkId: Long) -> Unit) {
     val settled = rememberSettledInput(settleKeyOf(checkId, visible))
     val cancel = { checkId?.let { id -> settled.run { onCancel(id) } } }
 
-    // checking이 바뀔 때마다 타이머를 다시 건다 — 켜지면 지연 뒤에 보이고, 꺼지면 최소 표시 시간을 채운 뒤 숨긴다
     LaunchedEffect(checking) {
         if (checking) {
             if (!visible) {

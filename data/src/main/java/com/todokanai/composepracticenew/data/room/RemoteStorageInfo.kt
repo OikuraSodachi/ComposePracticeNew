@@ -14,10 +14,6 @@ enum class StoredProtocol { FTP }
 /** 컬럼 기본값·마이그레이션 SQL에 쓰는 [StoredProtocol.FTP]의 저장 값. 애너테이션 인자는 상수여야 해서 따로 둔다. */
 internal const val PROTOCOL_FTP = "FTP"
 
-/**
- * 원격 스토리지 접속 정보를 저장하는 엔티티.
- * @param protocol 이 항목이 쓰는 프로토콜. 나머지 프로토콜별 컬럼의 의미를 정한다
- */
 @Entity(tableName = "remote_storage_info")
 data class RemoteStorageInfo(
     @PrimaryKey(autoGenerate = true)

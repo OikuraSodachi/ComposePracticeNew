@@ -39,7 +39,6 @@ internal fun progressDialogRequestOf(processToken: String?, operationTypeId: Int
     return ProgressDialogRequest(operationTypeId, instanceId)
 }
 
-/** intent에 정수 extra가 없을 때 받는 기본값. */
 internal const val MISSING_EXTRA = -1
 
 /**

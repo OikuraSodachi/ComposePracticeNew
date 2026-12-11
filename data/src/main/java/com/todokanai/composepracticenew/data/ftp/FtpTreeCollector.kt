@@ -22,16 +22,11 @@ private class DirectoryVisit(val listed: IdentifiedListing, val identity: String
  * @param limitBytes 수집이 쓸 수 있는 메모리의 추정 상한(바이트)
  */
 private class TreeMemoryBudget(private val limitBytes: Long) {
-    /** 지금까지 받은 항목의 추정 메모리(바이트). */
     private var usedBytes = 0L
 
     /** 다음 목록을 받는 동안 쓸 수 있는 추정 메모리(바이트). [admit]이 상한을 넘기면 수집이 끝나므로 음수가 되지 않는다. */
     val remainingBytes: Long get() = limitBytes - usedBytes
 
-    /**
-     * 받은 목록의 추정 메모리를 더한다.
-     * @return 더한 뒤에도 상한 안이면 true
-     */
     fun admit(items: List<ListedItem>): Boolean {
         usedBytes += items.sumOf(::estimatedBytes)
         return usedBytes <= limitBytes
@@ -67,7 +62,6 @@ class FtpTreeCollector internal constructor(
     private val treeMemoryLimitBytes: Long
 ) {
 
-    /** 트리 수집 메모리 상한을 [TREE_MEMORY_LIMIT_BYTES]로 둔 수집기를 만든다. Hilt가 사용하는 생성자다. */
     internal constructor(listing: FtpListingReader) : this(listing, TREE_MEMORY_LIMIT_BYTES)
 
     init {

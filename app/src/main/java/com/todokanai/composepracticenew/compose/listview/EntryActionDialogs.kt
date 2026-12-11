@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
  * @param beginOpening 다이얼로그를 열 때 부르는 함수 — 이 상태를 가진 ScreenDialogState의 새 openId를 발급한다
  */
 class EntryActionDialogs(private val beginOpening: () -> Unit) {
-    /** 이름 변경 다이얼로그 열림 여부. 대상은 선택 목록의 단일 항목이다. */
     var renameDialog by mutableStateOf(false); private set
     var deleteDialog by mutableStateOf(false); private set
 

@@ -10,12 +10,6 @@ import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
-/**
- * dialogState 플래그와 ViewModel의 확인 대기 상태에 따라 파일 작업 다이얼로그를 조건부 렌더링한다.
- *
- * @param onSubmitSelection 확인한 작업의 대상으로 선택을 꺼내고 기본 모드로 되돌리는 콜백. 꺼낼 선택이 없으면 null
- * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
- */
 @Composable
 fun BottomButtonDialogHost(
     dialogState: BottomButtonDialogState,

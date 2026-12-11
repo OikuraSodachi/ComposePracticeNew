@@ -17,22 +17,18 @@ internal sealed class DataStreamRequest<S : Closeable>(val command: FtpDataComma
      */
     abstract fun open(client: FtpCommandClient): S?
 
-    /** 현재 디렉터리의 목록을 인자 없는 LIST로 받는 요청. */
     data object List : DataStreamRequest<InputStream>(FtpDataCommand.LIST) {
         override fun open(client: FtpCommandClient): InputStream? = client.openListStream()
     }
 
-    /** [pathname] 디렉터리의 목록을 MLSD로 받는 요청. */
     data class Mlsd(val pathname: String) : DataStreamRequest<InputStream>(FtpDataCommand.MLSD) {
         override fun open(client: FtpCommandClient): InputStream? = client.openMlsdStream(pathname)
     }
 
-    /** [remote] 파일을 RETR로 받는 요청. */
     data class Retrieve(val remote: String) : DataStreamRequest<InputStream>(FtpDataCommand.RETR) {
         override fun open(client: FtpCommandClient): InputStream? = client.retrieveFileStream(remote)
     }
 
-    /** [remote] 경로에 STOR로 올리는 요청. */
     data class Store(val remote: String) : DataStreamRequest<OutputStream>(FtpDataCommand.STOR) {
         override fun open(client: FtpCommandClient): OutputStream? = client.storeFileStream(remote)
     }

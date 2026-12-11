@@ -61,15 +61,12 @@ class FileSearchViewModel @Inject constructor(
     var query by mutableStateOf("")
         private set
 
-    /** 지금 검색어의 검색(Latest 프리셋). 검색어가 바뀌거나 검색을 닫으면 취소한다. */
     private val searching = LatestLauncher(viewModelScope)
 
-    /** 검색을 연다. 이미 열려 있으면 그대로 둔다. */
     fun open() {
         if (_state.value == null) _state.value = SearchUiState()
     }
 
-    /** 검색을 닫고 진행 중인 검색과 검색어·결과를 버린다. */
     fun close() {
         searching.cancel()
         query = ""
@@ -106,15 +103,10 @@ class FileSearchViewModel @Inject constructor(
         }
     }
 
-    /** 검색 결과 [item]이 들어 있는 폴더로 이동하고, 이동했으면 검색을 닫는다. */
     fun onOpenLocation(item: FileHolderItem) {
         navigateAndClose { fileSearchUseCase.openLocation(item.toDomain()) }
     }
 
-    /**
-     * 모든 저장소에서 [searchQuery]를 찾아 결과를 찾는 대로 [state]에 더하고, 다 훑으면 끝났음을, 상한에서 멈췄으면 그렇다고 표시한다.
-     * 검색할 저장소가 없으면 결과 없음이 아니라 저장소 없음으로 표시한다.
-     */
     private suspend fun search(searchQuery: SearchQuery) {
         val batches = fileSearchUseCase.search(searchQuery)
         if (batches == null) {
@@ -143,15 +135,9 @@ class FileSearchViewModel @Inject constructor(
         }
         .flowOn(ioDispatcher)
 
-    /**
-     * 훑기가 끝난 뒤의 표시 상태. 상한에서 멈춘 검색은 그대로 두고, 아직 찾는 중으로 표시된 검색은 다 훑은 것으로 바꾼다.
-     * @param state 마지막으로 모은 표시 상태
-     * @return 끝난 뒤의 표시 상태
-     */
     private fun finished(state: SearchUiState): SearchUiState =
         if (state.status == SearchStatus.Searching) state.copy(status = SearchStatus.Finished) else state
 
-    /** [item] 파일을 연다 — 내용을 볼 수 있는 압축 파일은 내용 보기로, 그 밖은 외부 앱으로. */
     private fun openFile(item: FileHolderItem) {
         viewModelScope.launch { itemOpener.open(item) }
     }

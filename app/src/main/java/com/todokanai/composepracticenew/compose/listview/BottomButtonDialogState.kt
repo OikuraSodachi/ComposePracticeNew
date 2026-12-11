@@ -24,6 +24,5 @@ class BottomButtonDialogState : ScreenDialogState() {
     }
 }
 
-/** 현재 화면의 [BottomButtonDialogState]를 반환한다. 유지·닫힘 규칙은 [rememberScreenDialogState]를 따른다. */
 @Composable
 fun rememberBottomButtonDialogState(): BottomButtonDialogState = rememberScreenDialogState(hiltViewModel<BottomButtonDialogViewModel>().state)

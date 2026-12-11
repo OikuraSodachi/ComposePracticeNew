@@ -2,10 +2,6 @@ package com.todokanai.composepracticenew.data.progress
 
 import com.todokanai.composepracticenew.model.ByteAmount
 
-/**
- * [ByteProgressTracker]가 처리한 바이트를 진행 값으로 바꾸는 계산 방식. 작업 전체의 크기([TransferTotal])에 따라 구현이 갈리며,
- * 파일 순번·100% 보고·보고 형식은 트래커가 맡는다.
- */
 internal interface ProgressCounting {
 
     /**
@@ -39,10 +35,5 @@ internal interface ProgressCounting {
      */
     fun onFileCompleted(fileBytes: Long?): ByteAmount?
 
-    /**
-     * 작업을 마쳤을 때의 전체 바이트 수를 구한다.
-     * @param writtenBytes 작업 전체의 누적 바이트 수
-     * @return 작업 전체의 바이트 수
-     */
     fun completedBytes(writtenBytes: Long): Long
 }

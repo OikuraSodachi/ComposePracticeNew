@@ -42,7 +42,6 @@ fun <T : ScreenDialogState> rememberScreenDialogState(state: T): T {
     return state
 }
 
-/** [Context]를 감싼 [ContextWrapper]를 따라가 [Activity]를 찾는다. 없으면 null. */
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

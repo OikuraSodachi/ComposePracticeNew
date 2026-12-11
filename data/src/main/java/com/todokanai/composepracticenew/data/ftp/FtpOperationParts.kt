@@ -13,28 +13,17 @@ internal class FtpOperationParts<S>(private val session: S, treeMemoryLimitBytes
 
     val listing = FtpListingReader(session, DataCommandRunner(session))
 
-    /** 성공 여부를 반환하는 명령과 대상 밖 이동을 실행하는 부품. */
     private val runner = FtpCommandRunner(session)
 
-    /** 이름 변경·폴더 생성·폴더 확인을 실행하는 부품. */
     val executor = FtpCommandExecutor(session, runner)
 
     val trees = treeMemoryLimitBytes?.let { FtpTreeCollector(listing, it) } ?: FtpTreeCollector(listing)
 
-    /** 고른 원격 항목을 지우는 부품. */
     val deletion = FtpRemoteDeletion(trees, runner)
 
-    /**
-     * 이 부품들로 다운로드 부품을 만든다.
-     * @param leftovers 받지 못한 로컬 파일을 지우고, 지우지 못하면 알리는 정리 부품
-     */
     fun downloader(leftovers: LeftoverDiscarder): FtpDownloader =
         FtpDownloader(session, trees, DataCommandRunner(session), leftovers)
 
-    /**
-     * 이 부품들로 업로드 부품을 만든다.
-     * @param notices 취소한 업로드의 정리 실패를 받을 알림함
-     */
     fun uploader(notices: OperationNoticeReporter): FtpUploader =
         FtpUploader(session, executor, DataCommandRunner(session), notices)
 }

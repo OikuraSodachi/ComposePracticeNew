@@ -6,7 +6,6 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface DirectoryListing {
 
-    /** 탐색할 경로가 아직 정해지지 않은 상태. */
     data object NoPath : DirectoryListing
 
     /**
@@ -37,7 +36,6 @@ sealed interface DirectoryListing {
     data class Failed(val request: ListingRequest, val reason: ListingFailureReason, val failure: IoResult.Failure?) : DirectoryListing
 }
 
-/** 디렉터리 목록 조회 실패의 종류. 표시 문구는 app 레이어가 이 값에 대한 exhaustive `when`으로 정한다. */
 enum class ListingFailureReason {
     /** 서버나 파일 시스템이 목록 조회를 거부했다(없는 경로·권한 없음 등). */
     UNREADABLE,

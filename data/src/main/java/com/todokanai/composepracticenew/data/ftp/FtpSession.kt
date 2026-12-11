@@ -47,7 +47,6 @@ internal class FtpSession(
         require(ioTimeoutMillis > 0) { "ioTimeoutMillis must be positive: $ioTimeoutMillis" }
     }
 
-    /** isLoggedIn, isClosed 갱신을 직렬화한다. */
     private val stateMutex = Mutex()
     /** FTP 명령 I/O를 직렬화한다. [close]는 이 lock을 기다리지 않고 진행 중 I/O의 소켓을 닫아 즉시 중단한다. */
     private val ioMutex = Mutex()
@@ -55,7 +54,6 @@ internal class FtpSession(
     private var isLoggedIn = false
     /** [close]가 요청됐는지 여부. 한 번 참이 되면 다시 거짓이 되지 않으며, 그 뒤로는 로그인 상태가 되지 않는다. stateMutex로 보호한다. */
     private var isClosed = false
-    /** [open]을 이미 불렀는지 여부. 세션은 한 번만 연다. */
     private val openRequested = AtomicBoolean(false)
     /** [client]가 연 제어·데이터 소켓. [close]가 잠금 밖에서 FTPClient를 건드리지 않고 진행 중 I/O를 깨우려고 닫는다. */
     private val sockets = AbortableSocketFactory(writeTimeoutMillis = ioTimeoutMillis.toLong()).also { client.setSocketFactory(it) }
@@ -267,15 +265,10 @@ internal class FtpSession(
     companion object {
         /** 소켓 읽기·쓰기 한 번을 기다리는 기본 상한(ms). FileZilla의 기본 무응답 제한(20초)과 비슷한 수준이다. */
         const val IO_TIMEOUT_MILLIS = 15_000
-        /** 서버에 접속(TCP 연결)하는 데 기다리는 상한(ms). */
         private const val CONNECT_TIMEOUT_MS = 10_000
     }
 }
 
-/**
- * 세션을 쓸 수 없게 한 IOException(서버가 닫음·응답을 읽지 못함·접속하지 못함)을 원인으로 바꾼다.
- * @param cause 세션을 쓸 수 없게 한 예외
- */
 internal fun connectionFailureReason(cause: IOException): FailureReason =
     if (cause is FTPConnectionClosedException) FailureReason.ConnectionClosed
     else FailureReason.NoResponse(cause.message ?: cause.javaClass.simpleName)

@@ -30,7 +30,6 @@ class ConnectionProtectionLoss @Inject constructor(
         appScope.launch { if (policy.endProtection()) notifyConnectionEnded() }
     }
 
-    /** 보호를 줄 수 없어 연결을 종료했다고 알린다. 알림 권한이 없으면 알리지 않는다. */
     private fun notifyConnectionEnded() {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         val notification = NotificationCompat.Builder(context, FtpForegroundService.CHANNEL_ID)

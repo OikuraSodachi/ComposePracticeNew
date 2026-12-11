@@ -30,22 +30,14 @@ class ListingChildCounts(
     private val scope: CoroutineScope
 ) {
 
-    /** 이 목록에서 다 센 폴더 경로별 표시 상태. */
     private val results = mutableMapOf<String, ChildCountInfo>()
 
-    /** 경로별로 진행 중인 세기. 다 세거나 취소하면 뺀다. */
     private val inFlight = mutableMapOf<String, Counting>()
 
-    /** 디렉터리 읽기를 시작해 더는 취소하지 않는 폴더 경로. */
     private val reading = mutableSetOf<String>()
 
-    /**
-     * [directory]의 지금 알고 있는 표시 상태를 돌려준다. 세지 않는다.
-     * @return 다 셌으면 그 결과, 아니면 [ChildCountInfo.Loading]
-     */
     fun currentOf(directory: FileHolderItem): ChildCountInfo = results[directory.path] ?: ChildCountInfo.Loading
 
-    /** [directory]의 하위 항목 수를 내보낸다. 이 목록에서 이미 셌으면 그 결과를, 세는 중이면 그 세기를 기다린 결과를, 아니면 세어 결과를 한 번 내보낸다. */
     fun countOf(directory: FileHolderItem): Flow<ChildCountInfo> = flow {
         val counted = results[directory.path]
         if (counted != null) {
@@ -62,7 +54,6 @@ class ListingChildCounts(
         emit(count)
     }
 
-    /** [directory]를 세어 결과를 남긴다. 차례가 오면 더는 취소하지 않는 읽기로 표시한다. */
     private suspend fun count(directory: FileHolderItem): ChildCountInfo {
         val count = permits.withPermit {
             reading += directory.path
@@ -74,10 +65,6 @@ class ListingChildCounts(
         return count
     }
 
-    /**
-     * [counting]을 기다리던 구독 하나가 떠난다. 남은 구독이 없고 아직 읽기를 시작하지 않았으면 그 세기를 취소한다.
-     * @param counting 그 경로의 진행 중인 세기
-     */
     private fun leave(path: String, counting: Counting) {
         counting.subscribers--
         if (counting.subscribers > 0 || path in reading || counting.result.isCompleted) return
@@ -85,12 +72,7 @@ class ListingChildCounts(
         inFlight.remove(path)
     }
 
-    /**
-     * 폴더 하나의 진행 중인 세기와 그 결과를 기다리는 구독 수.
-     * @param result 센 표시 상태. 첫 구독이 기다릴 때 시작한다
-     */
     private class Counting(val result: Deferred<ChildCountInfo>) {
-        /** 이 세기를 기다리는 구독 수. */
         var subscribers = 0
     }
 }

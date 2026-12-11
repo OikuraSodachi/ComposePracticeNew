@@ -5,7 +5,6 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface ArchiveEntry : SortableEntry {
 
-    /** 이 항목을 가리키는 키. 이름이 같은 항목끼리도 다르다. */
     val key: ArchiveEntryKey
 
     /**
@@ -77,18 +76,9 @@ sealed interface ArchiveEntryKey {
  */
 class ArchiveFolder(val entries: List<ArchiveEntry>) {
 
-    /**
-     * 이 폴더에서 [names]의 폴더를 차례로 들어간 폴더를 찾는다.
-     * @param names 들어갈 폴더 이름들(바깥부터)
-     * @return 찾은 폴더. 이름이 가리키는 폴더가 없으면 null
-     */
     fun folderAt(names: List<String>): ArchiveFolder? =
         names.fold(this as ArchiveFolder?) { folder, name -> folder?.childFolder(name) }
 
-    /**
-     * 바로 아래 폴더 중 이름이 [name]인 것을 찾는다.
-     * @return 폴더의 항목들. 없으면 null
-     */
     private fun childFolder(name: String): ArchiveFolder? =
         entries.firstNotNullOfOrNull { entry -> (entry as? ArchiveEntry.Folder)?.takeIf { it.name == name }?.contents }
 }

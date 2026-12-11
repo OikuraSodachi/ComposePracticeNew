@@ -29,7 +29,6 @@ fun archiveSelectionSummaryOf(entries: List<ArchiveEntry>, archiveName: String, 
     )
 }
 
-/** 압축 파일 이름부터 [folderNames]를 차례로 이은 위치 표시. */
 private fun archiveLocationOf(archiveName: String, folderNames: List<String>): String =
     (listOf(archiveName) + folderNames).joinToString(separator = ARCHIVE_FOLDER_SEPARATOR)
 
@@ -62,7 +61,6 @@ suspend fun archiveSizeInfoOf(entries: List<ArchiveEntry>): SizeInfo {
     return if (unrecorded == 0) SizeInfo.Exact(text) else SizeInfo.AtLeastUnrecorded(text, unrecorded)
 }
 
-/** 압축 파일 항목의 정보 다이얼로그 종류. 파일이면 이름에서 확장자를 나눈다. */
 private fun kindOf(entry: ArchiveEntry): ItemKind = when (entry) {
     is ArchiveEntry.Folder -> ItemKind.Folder
     is ArchiveEntry.File -> ItemKind.File(FileNameParts.extensionOf(entry.name))
@@ -70,7 +68,6 @@ private fun kindOf(entry: ArchiveEntry): ItemKind = when (entry) {
     is ArchiveEntry.UnsafePath -> ItemKind.UnsafePath
 }
 
-/** 폴더면 바로 아래 항목 수, 아니면 null. */
 private fun childCountOf(entry: ArchiveEntry): ChildCountInfo? = when (entry) {
     is ArchiveEntry.Folder -> ChildCountInfo.Known(entry.contents.entries.size)
     is ArchiveEntry.File, is ArchiveEntry.Link, is ArchiveEntry.UnsafePath -> null

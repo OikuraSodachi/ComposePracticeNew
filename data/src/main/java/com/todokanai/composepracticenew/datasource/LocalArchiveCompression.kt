@@ -13,17 +13,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/**
- * 로컬 파일·디렉터리를 하나의 아카이브로 압축하는 흐름을 조율한다. 형식별 쓰기는 주입된 [ArchiveCompressor]에 위임한다.
- * @param compressors 형식을 키로 등록한 아카이브 쓰기 구현 — 한 형식에 구현 하나([com.todokanai.composepracticenew.di.ArchiveFormatKey])
- * @param leftovers 끝까지 쓰지 못한 아카이브를 지우고, 지우지 못하면 알리는 LeftoverDiscarder
- */
 class LocalArchiveCompression @Inject constructor(
     private val compressors: Map<ArchiveFormat, @JvmSuppressWildcards ArchiveCompressor>,
     private val leftovers: LeftoverDiscarder
 ) {
 
-    /** [compress]가 만들 수 있는 아카이브 형식을 구한다. */
     fun supportedFormats(): Set<ArchiveFormat> = compressors.keys
 
     /**
@@ -48,13 +42,6 @@ class LocalArchiveCompression @Inject constructor(
         }
     }
 
-    /**
-     * [compress]의 본체. 아카이브를 쓰기 전의 입출력 실패는 IOException으로 전파해 [compress]의 [localIo]가 결과로 바꾼다.
-     * 항목은 [collectArchiveSources]의 규칙으로 모으고, 모은 항목으로 아카이브를 만든 뒤 넣지 못한 항목을 실패로 알린다.
-     * @param desired 만들 아카이브의 희망 경로
-     * @param password 암호화할 비밀번호. null이면 암호화하지 않는다
-     * @return 압축 결과. 넣지 못한 항목이 있으면 [IoResult.PartiallyFailed]
-     */
     private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         val collected = collectArchiveSources(targetFiles)
         val entries = collected.entries
@@ -92,11 +79,6 @@ class LocalArchiveCompression @Inject constructor(
             .map { index -> numberedFile(desired, index) }
             .first { it.createNewFile() }
 
-    /**
-     * [desired]에 번호 [index]를 붙인 후보 경로를 만든다. 0이면 원래 경로 그대로다.
-     * @param desired 사용자가 지정한 생성 경로
-     * @return 후보 파일 경로
-     */
     private fun numberedFile(desired: File, index: Int): File {
         if (index == 0) return desired
         val baseNameEnd = FileNameParts.baseNameEnd(desired.name)

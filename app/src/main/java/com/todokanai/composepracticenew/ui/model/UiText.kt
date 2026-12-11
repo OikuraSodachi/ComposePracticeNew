@@ -14,7 +14,6 @@ sealed interface UiText {
      */
     data class Resource(@StringRes val resId: Int, val args: List<Any> = emptyList()) : UiText
 
-    /** 번역하지 않는 문구 그대로. */
     data class Raw(val text: String) : UiText
 
     fun resolve(context: Context): String = when (this) {
@@ -23,6 +22,5 @@ sealed interface UiText {
     }
 }
 
-/** 화면에서 이 문구를 지금 Context의 언어로 만든 문자열. */
 @Composable
 fun UiText.asString(): String = resolve(LocalContext.current)

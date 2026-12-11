@@ -57,10 +57,6 @@ class FtpCommandRunner internal constructor(
         return listOfNotNull(outside, home).distinct()
     }
 
-    /**
-     * [path]가 [directoryPath] 자신이거나 그 아래인지 판별한다.
-     * @return 같거나 그 아래면 true
-     */
     private fun isSameOrInside(path: String, directoryPath: String): Boolean =
         path.trimEnd('/') == directoryPath.trimEnd('/') || isRemoteAncestorOf(directoryPath, path)
 }

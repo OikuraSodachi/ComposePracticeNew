@@ -10,10 +10,8 @@ import java.io.File
  */
 sealed interface ArchiveNameRole {
 
-    /** 이 파일이 속한 볼륨 세트. */
     val set: VolumeSet
 
-    /** 압축 해제를 시작하는 파일: 단일 아카이브 또는 분할 압축의 시작 볼륨. */
     data class Entry(override val set: VolumeSet) : ArchiveNameRole
 
     /** 분할 압축의 시작 볼륨이 아닌 볼륨. 혼자서는 풀지 않는다. */
@@ -27,7 +25,6 @@ sealed interface ArchiveNameRole {
  */
 data class VolumeSet(val id: String, val folderName: String, val layout: VolumeLayout)
 
-/** 분할 압축의 볼륨을 읽는 방식. */
 enum class VolumeLayout {
     /** 시작 파일 하나를 연다. 다른 볼륨이 있으면 읽는 라이브러리가 그 이름을 계산해 찾는다(단일 아카이브 포함). */
     SELF_LOCATING,
@@ -36,21 +33,13 @@ enum class VolumeLayout {
     NUMBERED,
 }
 
-/**
- * 분할 압축의 볼륨이 없어 풀지 못했음을 알리는 입출력 실패. 원인은 [FailureReason.MissingArchiveVolume]이다.
- * @param archiveName 압축 해제를 시작한 볼륨의 파일 이름
- * @param volumeName 없는 볼륨의 파일 이름
- */
 internal class MissingArchiveVolumeException(val archiveName: String, val volumeName: String) :
     LocalFailureException(FailureReason.MissingArchiveVolume(archiveName, volumeName))
 
-/** RAR5·RAR3의 `이름.partN.rar` 볼륨 이름. */
 private val RAR_PART = Regex("""(.*)\.part(\d+)\.rar""", RegexOption.IGNORE_CASE)
 
-/** 옛 방식 RAR의 시작 볼륨이 아닌 볼륨 이름(`이름.r00`, `이름.r01` …). */
 private val RAR_OLD_VOLUME = Regex("""(.*)\.r(\d{2})""", RegexOption.IGNORE_CASE)
 
-/** PKWARE 분할 ZIP의 시작 볼륨이 아닌 볼륨 이름(`이름.z01`, `이름.z02` …, 100번째부터 `이름.z100`). */
 private val ZIP_SPLIT_VOLUME = Regex("""(.*)\.z(\d{2,})""", RegexOption.IGNORE_CASE)
 
 /**
@@ -127,10 +116,6 @@ private fun numberedVolumeNumberOf(fileName: String): Int? {
     return if (digits.all { it in '0'..'9' }) digits.toInt() else null
 }
 
-/**
- * 시작 볼륨 여부로 역할을 만든다.
- * @param isEntry 시작 볼륨이면 true
- */
 private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
     if (isEntry) ArchiveNameRole.Entry(set) else ArchiveNameRole.LaterVolume(set)
 
@@ -165,5 +150,4 @@ internal fun numberedVolumesOf(first: File): List<File> {
     return volumes
 }
 
-/** 번호 볼륨 이름 끝의 `.###` 길이. */
 private const val NUMBER_SUFFIX_LENGTH = 4

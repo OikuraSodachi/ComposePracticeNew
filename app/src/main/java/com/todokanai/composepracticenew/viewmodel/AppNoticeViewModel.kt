@@ -12,7 +12,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Activity 스코프에서 앱 알림함 모두의 알림을 화면에 넘기는 ViewModel(#448). */
 @HiltViewModel
 class AppNoticeViewModel @Inject constructor(
     private val operationNoticeUseCase: OperationNoticeUseCase,

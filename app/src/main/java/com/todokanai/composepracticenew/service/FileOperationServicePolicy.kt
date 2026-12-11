@@ -4,10 +4,6 @@ import com.todokanai.composepracticenew.usecase.ProgressUseCase
 import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
-/**
- * 진행 상태에서 파일 작업 보호 서비스가 멈출 때를 파생하는 규칙. [FileOperationForegroundService]가 이 규칙만 따른다.
- * 시작은 작업마다 시작 전에 요청한다([FileOperationProtection]).
- */
 class FileOperationServicePolicy @Inject constructor(
     private val progressUseCase: ProgressUseCase
 ) {

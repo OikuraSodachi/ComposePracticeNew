@@ -59,14 +59,9 @@ internal object FtpReplyRules {
      */
     fun isSystemTypeReply(replyCode: Int): Boolean = FTPReply.isPositiveCompletion(replyCode)
 
-    /** [command]를 서버가 거부한 마지막 응답을 이 항목만의 실패로 만든다. */
     fun refusal(command: FtpCommand, reply: String): IoResult.ItemFailed =
         IoResult.ItemFailed(FailureReason.ServerRefused(command.step, reply.trim(), mayHaveHiddenEntries(command)))
 
-    /**
-     * 데이터 연결을 쓰는 명령의 거부(데이터 연결을 열기 전의 거부 [DataCommandOutcome.Refused], 목록 조회의 거부 완료 응답)를 이 항목만의 실패로 만든다.
-     * @param step 거부된 단계. 데이터 연결을 열기 전의 거부면 [refusedDataStepOf]로 정한 단계다
-     */
     fun dataCommandRefusal(step: RemoteStep, reply: String): IoResult.ItemFailed =
         IoResult.ItemFailed(FailureReason.ServerRefused(step, reply.trim()))
 
@@ -81,7 +76,6 @@ internal object FtpReplyRules {
     fun refusedDataStepOf(command: FtpDataCommand, refusedCommand: String): RemoteStep =
         if (refusedCommand.equals(command.name, ignoreCase = true)) command.step else RemoteStep.PREPARE_TRANSFER
 
-    /** 데이터를 다 주고받았지만 서버가 완료를 확인하지 않은 전송을 이 항목만의 실패로 만든다. */
     fun unacknowledgedTransfer(reply: String): IoResult.ItemFailed = IoResult.ItemFailed(FailureReason.TransferUnconfirmed(reply.trim()))
 
     /**

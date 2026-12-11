@@ -30,7 +30,6 @@ class ChildCountViewModel @Inject constructor(
     /** 모든 목록이 함께 쓰는 동시 세기 제한. 목록이 바뀌어도 이전 목록의 남은 세기와 합쳐 상한을 지킨다. */
     private val permits = Semaphore(MAX_CONCURRENT_COUNTS)
 
-    /** 가장 나중 목록 조회 요청과 그 하위 항목 수. 그 조회 결과의 폴더가 처음 세기를 시작할 때 바뀌고, 이때 이전 요청의 결과를 버린다. */
     private var latest: Pair<ListingKey, ListingChildCounts>? = null
 
     /**
@@ -40,10 +39,6 @@ class ChildCountViewModel @Inject constructor(
      */
     fun countsFor(listing: ListingKey): ChildCountSource = ListingSource(listing, this)
 
-    /**
-     * [listing] 결과의 폴더 [directory]에 대해 지금 알고 있는 표시 상태를 돌려준다. 세지 않고 상태도 바꾸지 않는다.
-     * @return 그 요청이 가장 나중 요청이고 이미 셌으면 그 결과, 아니면 [ChildCountInfo.Loading]
-     */
     private fun currentOf(listing: ListingKey, directory: FileHolderItem): ChildCountInfo =
         latest?.takeIf { (key, _) -> key == listing }?.second?.currentOf(directory) ?: ChildCountInfo.Loading
 
@@ -64,10 +59,6 @@ class ChildCountViewModel @Inject constructor(
         return newCounts().also { this.latest = listing to it }
     }
 
-    /**
-     * 비어 있는 결과 보관소를 만든다.
-     * @return 아직 아무 폴더도 세지 않은 보관소
-     */
     private fun newCounts(): ListingChildCounts =
         ListingChildCounts(countChildren = { fileInfoUseCase.countChildren(it.toDomain()) }, permits = permits, scope = viewModelScope)
 

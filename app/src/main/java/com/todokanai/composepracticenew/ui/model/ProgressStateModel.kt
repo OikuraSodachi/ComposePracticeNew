@@ -10,23 +10,17 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 
-/** app 모듈에서 사용하는 Progress UI 상태. ProgressState를 app 레이어에서 매핑해 사용한다. */
 @Immutable
 data class ProgressStateModel(
     val operationType: FileOperationType,
     val phase: ProgressPhaseModel
 )
 
-/** 진행 단계의 UI 상태. 단계마다 보일 내용이 다르므로 exhaustive `when`으로 가른다. */
 sealed interface ProgressPhaseModel {
 
     /** 아직 진행을 셀 수 없는 시작 상태. 퍼센트를 0%로 지어내지 않고 알 수 없음으로 보인다. */
     data object Starting : ProgressPhaseModel
 
-    /**
-     * 항목 수로 세는 진행의 UI 상태.
-     * @param percent 처리한 항목 수의 비율(0~100 퍼센트)
-     */
     data class Counted(
         val percent: Int,
         val processed: Int,
@@ -34,14 +28,6 @@ sealed interface ProgressPhaseModel {
         val currentName: String
     ) : ProgressPhaseModel
 
-    /**
-     * 바이트로 세는 진행의 UI 상태.
-     * @param amount 작업 전체에 대한 바이트 진행
-     * @param writtenSize 처리한 크기(사람이 읽을 수 있는 문자열)
-     * @param fileIndex 지금 처리하는 파일의 순번
-     * @param fileCount 작업 대상 파일 개수
-     * @param currentFile 지금 처리하는 파일. 없으면 null
-     */
     data class Bytes(
         val amount: ByteAmountModel,
         val writtenSize: String,
@@ -51,51 +37,30 @@ sealed interface ProgressPhaseModel {
     ) : ProgressPhaseModel
 }
 
-/** 퍼센트 없이 움직이는 막대로 보이는 진행 단계의 UI 상태. 단계마다 보일 문구가 다르므로 exhaustive `when`으로 가른다. */
 sealed interface IndeterminatePhaseModel : ProgressPhaseModel {
 
-    /**
-     * 처리 전에 대상을 훑는 준비 단계의 UI 상태.
-     * @param foundEntries 지금까지 찾은 항목 수
-     * @param currentName 마지막으로 찾은 항목의 이름
-     */
     data class Preparing(
         val foundEntries: Int,
         val currentName: String
     ) : IndeterminatePhaseModel
 
-    /** 압축 해제 전에 비밀번호를 내용으로 확인하는 단계의 UI 상태. */
     data class CheckingPassword(
         val archiveName: String
     ) : IndeterminatePhaseModel
 }
 
-/** 작업 전체에 대한 바이트 진행의 UI 상태. */
 sealed interface ByteAmountModel {
 
-    /**
-     * 퍼센트를 낼 수 있는 진행의 UI 상태.
-     * @param percent 진행도(0~100 퍼센트)
-     * @param totalSize 작업 전체 크기(사람이 읽을 수 있는 문자열)
-     */
     data class Known(
         val percent: Int,
         val totalSize: String
     ) : ByteAmountModel
 
-    /**
-     * 크기를 모르는 파일이 섞여 퍼센트를 낼 수 없는 진행의 UI 상태.
-     * @param knownSize 크기를 아는 부분과 모르는 부분의 진행
-     */
     data class PartlyUnknown(
         val knownSize: KnownSizeProgressModel
     ) : ByteAmountModel
 }
 
-/**
- * 지금 처리하는 파일의 UI 상태.
- * @param size 파일의 전체 크기(사람이 읽을 수 있는 문자열). 모르면 null
- */
 data class CurrentFileModel(
     val name: String,
     val size: String?
@@ -118,7 +83,6 @@ data class KnownSizeProgressModel(
     val unknownWrittenSize: String
 )
 
-/** ProgressState → ProgressStateModel 변환. bytes 값을 사람이 읽을 수 있는 문자열로 변환한다. */
 fun ProgressState.toModel(): ProgressStateModel = ProgressStateModel(operationType, phase.toModel())
 
 private fun ProgressPhase.toModel(): ProgressPhaseModel = when (this) {
@@ -167,13 +131,11 @@ private fun knownPercentOf(written: Long, completed: Long, total: Long): Int? = 
     else -> (written * 100 / total).toInt().coerceIn(0, 99)
 }
 
-/** 처리한 크기의 표시 문구. 전체 크기를 알면 "처리 / 전체", 모르면 처리한 크기만 보인다. */
 fun ProgressPhaseModel.Bytes.sizeText(): String = when (amount) {
     is ByteAmountModel.Known -> "$writtenSize / ${amount.totalSize}"
     is ByteAmountModel.PartlyUnknown -> writtenSize
 }
 
-/** 바이트 진행의 퍼센트. 크기를 모르는 파일이 섞였으면 null이다. */
 fun ProgressPhaseModel.Bytes.percent(): Int? = when (amount) {
     is ByteAmountModel.Known -> amount.percent
     is ByteAmountModel.PartlyUnknown -> null

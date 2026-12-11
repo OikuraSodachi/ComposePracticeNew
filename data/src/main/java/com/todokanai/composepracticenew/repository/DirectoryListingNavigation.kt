@@ -32,7 +32,6 @@ internal class DirectoryListingNavigation(
 ) {
 
     private companion object {
-        /** 예상하지 못한 목록 조회 오류를 기록할 로그 태그. */
         const val TAG = "FileExplorerRepo"
     }
 
@@ -72,9 +71,5 @@ internal class DirectoryListingNavigation(
         _listingRequest.update { current -> current?.let { newRequest(it.path) } }
     }
 
-    /**
-     * [path]의 새 목록 조회 요청을 만든다.
-     * @return 이전 요청과 세대가 다른 요청
-     */
     private fun newRequest(path: String): ListingRequest = ListingRequest(path, generation.incrementAndGet())
 }

@@ -46,7 +46,6 @@ class FileOperationOrchestrator(
     /** 마지막으로 발급한 작업 인스턴스 ID. [startLock] 안에서만 읽고 쓴다. */
     private var lastInstanceId = 0
 
-    /** 실행 중인 작업의 Job을 작업 인스턴스 ID로 찾도록 둔 표. 작업이 끝나면 빠진다. */
     private val runningJobs = ConcurrentHashMap<Int, Job>()
 
     /**
@@ -213,16 +212,13 @@ class FileOperationOrchestrator(
             OperationOutcome.Finished(IoResult.ItemFailed(FailureReason.Unexpected))
         }
 
-    /** 작업 실행의 결과. 작업이 돌려준 결과와, 작업 질문에 답이 없어 멈춘 경우를 나눈다. */
     private sealed interface OperationOutcome {
         /** 작업이 끝까지 실행돼 결과를 돌려줬다(보호를 받지 못한 실패 포함). */
         data class Finished(val result: IoResult<Unit>) : OperationOutcome
 
-        /** 작업 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 멈췄다. */
         data class Unanswered(val operationType: FileOperationType, val kind: QuestionKind, val name: String) : OperationOutcome
     }
 
-    /** 단일 작업 인스턴스의 진행 상태를 관리하는 핸들. [startHandle]만 만든다. */
     private class ProgressHandle(
         val instanceId: Int,
         private val progressReporter: ProgressReporter
@@ -249,7 +245,6 @@ class FileOperationOrchestrator(
         private val kind: OperationKind,
         private val onRefresh: suspend () -> Unit
     ) {
-        /** 성공 시 완료 알림 전송·완료 메시지 보관·갱신을 수행한다. */
         suspend fun onSuccess(instanceId: Int) {
             notifier.completedNotification(kind, instanceId)
             notices.report(NoticeMessage.Completed(kind))

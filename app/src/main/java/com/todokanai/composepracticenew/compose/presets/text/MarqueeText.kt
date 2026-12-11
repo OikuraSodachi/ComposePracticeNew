@@ -23,7 +23,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** 잘린 텍스트의 끝쪽을 흐리게 그리는 폭. */
 private val END_FADE_WIDTH = 24.dp
 
 /**

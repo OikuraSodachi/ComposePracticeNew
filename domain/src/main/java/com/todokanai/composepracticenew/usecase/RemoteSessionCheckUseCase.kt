@@ -17,10 +17,6 @@ class RemoteSessionCheckUseCase(
     private val connection: RemoteConnectionRepository,
     private val notices: OperationNoticeReporter
 ) {
-    /**
-     * 지금 연결된 원격 세션이 있는지 판별한다.
-     * @return 연결 상태가 [RemoteConnectionState.Connected]면 true. 연결한 적 없음·종료됨·끊김이면 false
-     */
     fun hasSession(): Boolean = isSession(connection.connectionState.value)
 
     /** 연결된 원격 세션이 있는지를 연결 상태가 바뀔 때마다 내보낸다. 구독하면 현재 값을 바로 내보낸다. */

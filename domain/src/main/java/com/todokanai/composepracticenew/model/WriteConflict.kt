@@ -11,10 +11,6 @@ data class WriteConflict(
     val kind: WriteConflictKind,
 )
 
-/**
- * 쓰려던 항목과 이미 있는 항목의 종류 조합. 고를 수 있는 처리 방법이 조합마다 다르다.
- * @param canProceed 진행([ConflictChoice.PROCEED])을 고를 수 있는지. false면 건너뛰기만 할 수 있다
- */
 enum class WriteConflictKind(val canProceed: Boolean) {
     /** 파일 자리에 파일이 있다. 진행하면 덮어쓴다. */
     FILE(canProceed = true),
@@ -24,7 +20,6 @@ enum class WriteConflictKind(val canProceed: Boolean) {
     TYPE_MISMATCH(canProceed = false),
 }
 
-/** 겹친 항목 하나를 어떻게 처리할지. 파일 쓰기 구현이 받는 값이다. */
 enum class ConflictChoice {
     /** 파일은 덮어쓰고, 폴더는 합친다. [WriteConflictKind.canProceed]인 겹침에만 쓴다. */
     PROCEED,
@@ -32,7 +27,6 @@ enum class ConflictChoice {
     SKIP,
 }
 
-/** 사용자가 충돌 질문에 준 답. */
 sealed interface ConflictAnswer {
     /**
      * 이 겹침을 [choice]대로 처리한다.
@@ -44,9 +38,6 @@ sealed interface ConflictAnswer {
     data object Cancel : ConflictAnswer
 }
 
-/**
- * 답을 기다리는 충돌 질문.
- */
 data class ConflictQuestion(
     override val id: Long,
     override val operationType: FileOperationType,

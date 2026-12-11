@@ -11,11 +11,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * Activity 스코프에서 앱의 시작과 종료를 맡는 ViewModel.
- * 진행률 다이얼로그는 [ProgressDialogViewModel], 앱 알림은 [AppNoticeViewModel]이 맡는다(#448).
- * @param ioDispatcher 스토리지 목록 불러오기를 메인 스레드 밖에서 할 디스패처
- */
 @HiltViewModel
 class MainViewModel @Inject constructor(
     private val loadStorageListUseCase: LoadStorageListUseCase,
@@ -32,6 +27,5 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) { loadStorageListUseCase.execute() }
     }
 
-    /** 원격 연결 종료와 앱 종료를 요청한다. */
     fun exit() = exitHandler.execute()
 }
