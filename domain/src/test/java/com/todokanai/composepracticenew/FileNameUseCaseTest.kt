@@ -99,6 +99,15 @@ class FileNameUseCaseTest {
     }
 
     @Test
+    fun `저장소의 제약은 확장자를 포함한 입력 이름 그대로 묻는다`() {
+        val storage = RecordingStorageNameRules()
+
+        FileNameUseCase(storage).validate("a.txt", LOCATION)
+
+        assertEquals(listOf("a.txt" to LOCATION), storage.calls)
+    }
+
+    @Test
     fun `위반한 규칙을 공통 규칙, 저장소의 제약 순서로 모두 반환한다`() {
         assertEquals(
             listOf(FileNameError.CONTAINS_PATH_SEPARATOR, FileNameError.CONTAINS_CONTROL_CHAR, FileNameError.TOO_LONG),

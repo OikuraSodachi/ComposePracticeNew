@@ -12,7 +12,6 @@ enum class QuestionKind {
 }
 
 sealed class QuestionRequest<A : Any>(val kind: QuestionKind) {
-    /** 질문이 가리키는 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일). 답이 없어 멈출 때 알린다. */
     abstract val name: String
 
     data class Conflict(val conflict: WriteConflict) : QuestionRequest<ConflictAnswer>(QuestionKind.CONFLICT) {

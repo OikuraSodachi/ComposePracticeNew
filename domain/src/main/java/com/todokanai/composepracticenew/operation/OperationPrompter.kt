@@ -20,19 +20,10 @@ import kotlin.time.Duration.Companion.hours
 /** 작업 질문 하나에 답을 기다리는 최대 시간. 넘으면 작업을 실패로 끝낸다 — 답하지 않는 질문이 작업을 끝없이 붙잡지 않도록. */
 internal val MAX_QUESTION_ANSWER_WAIT: Duration = 6.hours
 
-/**
- * 실행 중에 사용자에게 묻는 작업이 받는 통로 묶음. 쓰기 충돌과 압축 파일 비밀번호를 같은 질문함으로 묻는다.
- * 충돌만 묻는 작업은 [WriteConflictResolver]로만 넘긴다.
- */
+/** 충돌만 묻는 작업에는 [WriteConflictResolver]만 넘긴다 — 비밀번호를 묻지 않는 작업의 계약이 비밀번호 통로에 묶이지 않도록. */
 interface OperationPrompts : WriteConflictResolver, ArchivePasswordProvider
 
-/**
- * 작업 하나의 질문을 사용자에게 묻는다. 쓰기 충돌은 이 작업에서 "나머지에도 적용"한 답이 있으면 묻지 않고 쓴다.
- * 작업은 항목을 차례로 처리하므로 한 번에 하나만 묻는다. 묻는 동안 그 작업의 알림을 답을 기다리는 상태로 바꾸고, 답을 받으면 [onAnswered]로 진행 알림을 되돌린다.
- * 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없으면 [UnansweredQuestion]으로, 질문에서 취소하면 CancellationException으로 작업을 멈춘다.
- * @param onAwaiting 질문을 맡기기 직전에 질문 종류로 부르는 함수(알림을 답을 기다리는 상태로 바꾼다)
- * @param onAnswered 답을 받은 직후에 부르는 함수(진행 알림을 되돌린다)
- */
+/** 작업은 항목을 차례로 처리하므로 한 번에 하나만 묻는다. */
 internal class OperationPrompter(
     private val operationType: FileOperationType,
     private val questions: OperationQuestionAsker,

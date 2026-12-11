@@ -32,12 +32,7 @@ class ConflictCheckUseCase(
     @Volatile
     private var lastListingKeys: ListingMatchKeys? = null
 
-    /**
-     * 업로드 시 [destination]의 현재 폴더에 같은 이름이 이미 있는 항목을 판정한다.
-     * 함께 올리는 항목끼리의 겹침은 [UploadConflictCheckUseCase]가 더해 판정한다.
-     * @param nameOf 항목에서 파일 이름을 꺼내는 함수
-     * @return 판정한 목적지 경로와 충돌 항목. 목적지 목록을 확인하지 못했으면 거부를 알리고 null
-     */
+    /** 함께 올리는 항목끼리의 겹침은 [UploadConflictCheckUseCase]가 더해 판정한다. */
     fun <T> findUploadConflicts(items: List<T>, destination: FileNavigatorUseCase, nameOf: (T) -> String): DestinationConflicts<T>? {
         val listing = verifiedOrReject(destination.verifiedListing()) ?: return null
         return DestinationConflicts(listing.request.path, ConflictRules.existingNameConflicts(items, namesOf(listing.items), nameOf, matchKeyIn(listing)))

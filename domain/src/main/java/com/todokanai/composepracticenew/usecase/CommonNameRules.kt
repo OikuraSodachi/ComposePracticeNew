@@ -2,17 +2,9 @@ package com.todokanai.composepracticenew.usecase
 
 import com.todokanai.composepracticenew.model.FileNameError
 
-/**
- * 앱이 모든 저장소(압축 파일 안 포함)에 강제하는 이름 공통 규칙. 저장소의 제약은 따로 판정한다([FileNameUseCase], [ArchiveEditUseCase]).
- * 앞뒤 공백은 잘라내지 않고 거부하며, 이름 중간의 공백은 허용한다. 확장자 변경(예: "a.txt" → "a.md")과 이름 중간의 '.'은 허용한다.
- */
+/** 저장소의 제약은 따로 판정한다([FileNameUseCase], [ArchiveEditUseCase]). */
 internal object CommonNameRules {
 
-    /**
-     * [name]이 어긴 공통 규칙을 구한다.
-     * @param name 사용자가 입력한 이름(확장자 포함)
-     * @return 위반한 규칙의 집합. 비어 있으면 공통 규칙을 지킨다
-     */
     fun violationsOf(name: String): Set<FileNameError> = buildSet {
         if (name.isBlank()) add(FileNameError.BLANK)
         else if (hasLeadingOrTrailingWhitespace(name)) add(FileNameError.LEADING_OR_TRAILING_WHITESPACE)

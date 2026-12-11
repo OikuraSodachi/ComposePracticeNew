@@ -47,6 +47,16 @@ class UploadConflictCheckTest {
     }
 
     @Test
+    fun `겹치는 이름 묶음은 각 묶음의 이름이 처음 나온 순서로 돌려준다`() = runBlocking {
+        show(emptyList())
+        val items = listOf(item("/src/b.txt"), item("/src/a.txt"), item("/src/B.txt"), item("/src/A.txt"))
+
+        val result = findConflicts(items)
+
+        assertEquals(listOf(NameCollision(null, listOf("b.txt", "B.txt")), NameCollision(null, listOf("a.txt", "A.txt"))), result?.collisions)
+    }
+
+    @Test
     fun `폴더 안쪽 항목끼리의 겹침은 그 폴더의 표시용 경로와 함께 돌려주고 원본 경로로 읽는다`() = runBlocking {
         show(emptyList())
         sourceInfo.entries = listOf(
