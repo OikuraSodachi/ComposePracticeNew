@@ -64,7 +64,6 @@ fun OptionFrag(
     selectionBar: (@Composable () -> Unit)?,
     onSearchClick: (() -> Unit)? = null,
 ) {
-    // 화면 단위 ViewModel에 보관된 다이얼로그 상태 — 회전 시 유지, 화면 이동·프로세스 종료 후 복귀 시 닫힘(rememberOptionDialogState 참고)
     val dialogState = rememberOptionDialogState()
     /** 새 폴더 메뉴 클릭 콜백. 대상 폴더가 없으면 null이라 메뉴에 두지 않는다. */
     // newFolderTarget·dialogState를 키로 — 대상 폴더가 바뀔 때만 새로 만들어, 메뉴 항목 목록의 remember가 리컴포지션마다 깨지지 않게 한다
@@ -229,8 +228,6 @@ private fun OptionDialogHost(
     validateFolderName: (String, String) -> Set<FileNameError>,
 ) {
     dialogState.newFolderTarget?.let { target ->
-        // openId를 키로 — 연 회차마다 입력 상태(rememberSaveable)를 분리해, 화면 이동·프로세스 종료 때 저장된 이전 입력값이
-        // 새로 연 다이얼로그에 복원되지 않게 한다. 회전 시에는 openId가 그대로라 입력값이 유지된다
         key(dialogState.openId) {
             // key(openId) 안에서 키 없이 remember — 연 회차마다 한 번만 제안한다. 입력란은 첫 구성의 값만 쓰므로 리컴포지션마다 목록을 다시 훑지 않는다
             val suggestedName = remember { suggestFolderName() }

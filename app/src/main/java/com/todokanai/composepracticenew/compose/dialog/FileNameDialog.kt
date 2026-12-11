@@ -51,7 +51,6 @@ fun FileNameDialog(
 
 /**
  * 다이얼로그를 열 때 선택해 둘 범위를 정한다.
- * @param selectBaseNameOnly true면 확장자 앞까지만 선택
  */
 private fun initialSelection(initialText: String, selectBaseNameOnly: Boolean): TextRange =
     TextRange(0, if (selectBaseNameOnly) FileNameParts.baseNameEnd(initialText) else initialText.length)

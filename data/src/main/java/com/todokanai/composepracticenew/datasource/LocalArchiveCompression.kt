@@ -15,7 +15,7 @@ import javax.inject.Inject
 
 /**
  * 로컬 파일·디렉터리를 하나의 아카이브로 압축하는 흐름을 조율한다. 형식별 쓰기는 주입된 [ArchiveCompressor]에 위임한다.
- * @param compressors 형식을 키로 등록한 아카이브 쓰기 구현 — 한 형식에 구현 하나(같은 키의 중복 등록은 Dagger가 컴파일 오류로 막는다)
+ * @param compressors 형식을 키로 등록한 아카이브 쓰기 구현 — 한 형식에 구현 하나([com.todokanai.composepracticenew.di.ArchiveFormatKey])
  * @param leftovers 끝까지 쓰지 못한 아카이브를 지우고, 지우지 못하면 알리는 LeftoverDiscarder
  */
 class LocalArchiveCompression @Inject constructor(
@@ -50,8 +50,7 @@ class LocalArchiveCompression @Inject constructor(
 
     /**
      * [compress]의 본체. 아카이브를 쓰기 전의 입출력 실패는 IOException으로 전파해 [compress]의 [localIo]가 결과로 바꾼다.
-     * 링크는 따라가지 않고 아카이브에 넣지 않으며, 안을 나열하지 못한 폴더도 빈 폴더로 넣지 않는다(#422).
-     * 나머지 항목으로 아카이브를 만든 뒤 넣지 못한 항목을 실패로 알린다.
+     * 항목은 [collectArchiveSources]의 규칙으로 모으고, 모은 항목으로 아카이브를 만든 뒤 넣지 못한 항목을 실패로 알린다.
      * @param desired 만들 아카이브의 희망 경로
      * @param password 암호화할 비밀번호. null이면 암호화하지 않는다
      * @return 압축 결과. 넣지 못한 항목이 있으면 [IoResult.PartiallyFailed]

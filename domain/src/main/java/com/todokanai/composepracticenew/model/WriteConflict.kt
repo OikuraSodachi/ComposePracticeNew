@@ -46,7 +46,6 @@ sealed interface ConflictAnswer {
 
 /**
  * 답을 기다리는 충돌 질문.
- * @param id 질문 식별자. 답할 때 어느 질문인지 가리킨다
  */
 data class ConflictQuestion(
     override val id: Long,

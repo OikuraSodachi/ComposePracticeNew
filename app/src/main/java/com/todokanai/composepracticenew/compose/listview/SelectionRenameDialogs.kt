@@ -25,8 +25,6 @@ fun <T, I> SelectionRenameDialogs(
     rename: RenameActions<T, I>,
     pendingRename: PendingRename?,
 ) {
-    // openId를 키로 — 연 회차마다 입력 상태(rememberSaveable)를 분리해, 화면 이동·프로세스 종료 때 저장된 이전 입력값이
-    // 새로 연 다이얼로그에 복원되지 않게 한다. 회전 시에는 openId가 그대로라 입력값이 유지된다
     key(openId) {
         selectedList.singleOrNull()?.takeIf { isOpen }?.let { target ->
             RenameDialog(

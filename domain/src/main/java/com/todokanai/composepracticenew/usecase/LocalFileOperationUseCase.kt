@@ -159,7 +159,7 @@ class LocalFileOperationUseCase(
         }
     }
 
-    /** 같은 이름의 같은 종류 항목 위로 [rename]을 덮어쓰기로 실행할 때 일어나는 일을 알려 준다. 파일은 기존 파일을 덮어쓰고, 폴더는 두 폴더를 합친다. */
+    /** 같은 이름의 같은 종류 항목 위로 [rename]을 덮어쓰기로 실행할 때 일어나는 일을 알려 준다. */
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     /**

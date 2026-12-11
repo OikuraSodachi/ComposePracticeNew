@@ -130,7 +130,6 @@ fun StorageFrag(
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
     val isOpening by viewModel.isOpening.collectAsStateWithLifecycle()
     val connectFailureDialog by viewModel.connectFailureDialog.collectAsStateWithLifecycle()
-    // rememberSaveable로 기억 — 다이얼로그의 대상이 저장된 서버 id라 회전·프로세스 종료 뒤에도 열린 다이얼로그를 복원한다(#273)
     val dialogState = rememberStorageDialogState()
 
     StorageExitEffect(

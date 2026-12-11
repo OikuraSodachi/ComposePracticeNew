@@ -80,7 +80,6 @@ fun FileListView(
     addToList: (FileHolderItem) -> Unit,
     removeFromList: (FileHolderItem) -> Unit
 ) {
-    // items{} 밖에서 한 번 만들어 모든 행(FileHolder)이 같은 인스턴스를 공유 — 행이 Strong Skipping의 인스턴스 비교로 생략된다
     val typeIcons = rememberTypeIcons()
 
     // selectedList 함수를 키로 — 함수가 바뀌면 새 출처를 추적해야 하므로 재생성. derivedStateOf는 selectedList()가 읽는 선택 목록 State를 추적하며,

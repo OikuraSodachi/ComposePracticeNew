@@ -396,7 +396,6 @@ private fun ArchiveEntryList(
     startSelection: (ArchiveEntryRow) -> DragSelection<ArchiveEntryRow>?,
     onReplaceSelection: (List<ArchiveEntryRow>) -> Unit
 ) {
-    // items{} 밖에서 한 번 만들어 모든 행이 같은 인스턴스를 공유 — 행이 Strong Skipping의 인스턴스 비교로 생략된다
     val typeIcons = rememberTypeIcons()
     LazyColumn(
         modifier = modifier.dragSelectGesture(

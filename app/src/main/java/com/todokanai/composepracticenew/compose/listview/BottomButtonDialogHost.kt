@@ -27,8 +27,6 @@ fun BottomButtonDialogHost(
     pendingRename: PendingRename?,
     onDelete: (SubmittedSelection) -> Unit,
 ) {
-    // openId를 키로 — 연 회차마다 입력 상태(rememberSaveable)를 분리해, 화면 이동·프로세스 종료 때 저장된 이전 입력값이
-    // 새로 연 다이얼로그에 복원되지 않게 한다. 회전 시에는 openId가 그대로라 입력값이 유지된다
     key(dialogState.openId) {
         dialogState.compressTarget?.let { folder ->
             // key(openId) 안에서 키 없이 remember — 연 회차마다 한 번만 제안한다. 입력란은 첫 구성의 값만 쓰므로, 리컴포지션마다 목록을 다시 훑을 필요가 없다
