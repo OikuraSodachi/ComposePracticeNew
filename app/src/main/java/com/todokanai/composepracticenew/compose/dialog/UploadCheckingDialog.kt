@@ -27,7 +27,7 @@ private const val SHOW_DELAY_MILLIS = 500L
 private const val MIN_SHOW_MILLIS = 500L
 
 /**
- * 창이 숨어 있으면 null이라, 창이 처음 보일 때와 보이는 동안 멈출 확인이 바뀔 때 키가 바뀌어 다시 막는다.
+ * 창이 숨어 있으면 키가 null이라, 창이 처음 보일 때와 보이는 동안 멈출 확인이 바뀔 때 키가 바뀌어 다시 막는다.
  */
 internal fun settleKeyOf(checkId: Long?, visible: Boolean): Long? = checkId.takeIf { visible }
 

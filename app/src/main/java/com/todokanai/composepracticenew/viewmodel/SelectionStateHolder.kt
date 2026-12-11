@@ -136,14 +136,14 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 }
 
 /**
- * 한 항목만 받는 작업 함수가 이 값을 받아, 선택 초기화를 빠뜨리거나 여러 항목을 넘기는 호출을 컴파일 단계에서 막는다(#446).
+ * [SelectionStateHolder.submitSingle]만 만들고 꺼낼 때 선택을 기본 모드로 되돌리므로, 한 항목만 받는 작업 함수가 이 값을 받으면 선택 초기화를 빠뜨리거나 여러 항목을 넘기는 호출을 컴파일 단계에서 막는다(#446).
  */
 sealed interface SubmittedItem {
     val item: FileHolderItem
 }
 
 /**
- * 선택을 대상으로 하는 작업 함수가 목록 대신 이 값을 받아, 선택 초기화를 빠뜨린 호출을 컴파일 단계에서 막는다.
+ * [SelectionStateHolder.submit]만 만들고 꺼낼 때 선택을 기본 모드로 되돌리므로, 선택을 대상으로 하는 작업 함수가 목록 대신 이 값을 받으면 선택 초기화를 빠뜨린 호출을 컴파일 단계에서 막는다.
  */
 sealed interface SubmittedSelection {
     val items: List<FileHolderItem>

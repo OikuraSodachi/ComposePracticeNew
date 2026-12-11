@@ -1,7 +1,8 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 레이어별 표시 문자열은 각 레이어가 이 enum에 대한 exhaustive `when`으로 매핑해 새 항목 누락을 컴파일 단계에서 드러낸다. / @param id 알림 Intent extra로 직렬화되는 고유 정수 식별자
+ * 레이어별 표시 문자열은 각 레이어가 이 enum에 대한 exhaustive `when`으로 매핑해 새 항목 누락을 컴파일 단계에서 드러낸다.
+ * @param id 알림 Intent extra로 직렬화되는 고유 정수 식별자
  */
 enum class FileOperationType(val id: Int, val isRemote: Boolean) {
     COPY(20, false),

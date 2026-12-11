@@ -101,7 +101,7 @@ class ArchiveEditStateHolder(
     fun move(selection: ArchiveEntrySelection, destination: List<String>) = archiveEditUseCase.move(selection, destination, ::refreshAfterWrite)
 
     /**
-     * 넣을 수 있는 압축 파일이고 목록을 다 읽었을 때만 [take]로 대상을 꺼낸다 — 넣을 수 없는데 선택만 비우지 않도록. / 추가가 끝나면 로컬 목록도 다시 조회한다(압축 파일 크기가 바뀐다).
+     * 넣을 수 있는 압축 파일이고 목록을 다 읽었을 때만 [take]로 대상을 꺼낸다 — 넣을 수 없는데 선택만 비우지 않도록. / 추가가 끝나면 로컬 목록을 다시 조회한다(압축 파일 크기가 바뀐다).
      */
     fun addPicked(take: () -> PickedEntries?) {
         if (!isAddable || loadedContents() == null) return
