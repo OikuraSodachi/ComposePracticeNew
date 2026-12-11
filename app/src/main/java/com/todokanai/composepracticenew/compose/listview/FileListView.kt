@@ -40,10 +40,7 @@ private val ScrollbarTouchTargetWidth = 48.dp
 internal fun fileListKeyOf(item: FileHolderItem): Any = item.path
 
 /**
- * 보이는 목록의 경로마다 스크롤 위치를 하나씩 만든다. 목록(FileListView)을 화면에서 빼는 분기보다 위인 화면 단위에서 불러야 한다 —
- * 그래야 목록이 잠시 빠졌다 돌아와도 같은 경로면 위치가 남는다.
- * @param listing 지금 목록 상태. 항목을 보여 주는 상태가 아니면(조회 중·실패) 위치를 버린다
- * @return 지금 경로의 목록 스크롤 상태
+ * 목록(FileListView)을 화면에서 빼는 분기보다 위인 화면 단위에서 불러야 한다 — 그래야 목록이 잠시 빠졌다 돌아와도 같은 경로면 위치가 남는다.
  */
 @Composable
 fun rememberListingScrollState(listing: ListingUiState): LazyListState {

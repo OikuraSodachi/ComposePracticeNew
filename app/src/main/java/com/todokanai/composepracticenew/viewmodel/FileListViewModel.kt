@@ -26,9 +26,6 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 /**
- * 로컬 파일 목록 화면의 탐색·목록 상태와 로컬 파일 작업을 담당하는 ViewModel.
- * @param itemOpener 항목 열기 — 내용을 볼 수 있는 압축 파일은 내용 보기 화면으로 가라는 요청([LocalItemOpener.archiveViewRequest])을 낸다
- * @param folderNames 새 폴더 다이얼로그의 기본 이름 제공자
  * @param ioDispatcher 목록 변환(항목마다 URI 문자열화)을 메인 스레드 밖에서 할 디스패처
  */
 @HiltViewModel
@@ -92,7 +89,7 @@ class FileListViewModel @Inject constructor(
 
     fun retryListing() = fileNavigatorUseCase.refresh()
 
-    /** 상위 디렉터리로 이동한다. 상위 경로가 없으면(로컬은 저장소 볼륨 루트) 아무것도 하지 않는다 — 뒤로가기로 로컬 목록을 나가지 않는다(#90). */
+    /** 상위 경로가 없으면(로컬은 저장소 볼륨 루트) 아무것도 하지 않는다 — 뒤로가기로 로컬 목록을 나가지 않는다(#90). */
     fun onBackPressed() {
         viewModelScope.launch {
             fileNavigatorUseCase.navigateBack(toRoot = {})
@@ -104,9 +101,7 @@ class FileListViewModel @Inject constructor(
     }
 
     /**
-     * 확인한 [mode] 작업을 현재 경로에 실행한다. 같은 이름의 항목은 작업이 그 항목을 쓰려 할 때 묻는다(전역 충돌 질문).
-     * 현재 경로가 없으면 실행할 곳이 없으므로 아무것도 하지 않는다.
-     * @param selection 로컬 화면의 선택에서 꺼낸 작업 대상
+     * 같은 이름의 항목은 작업이 그 항목을 쓰려 할 때 묻는다(전역 충돌 질문).
      */
     fun requestConfirm(selection: SubmittedSelection, mode: SelectMode.LocalOperation) {
         val destPath = fileNavigatorUseCase.currentPath.value ?: return

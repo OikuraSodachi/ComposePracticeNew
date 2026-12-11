@@ -4,9 +4,7 @@ import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.ListingFailureReason
 
 /**
- * 파일 목록 화면이 표시할 현재 디렉터리의 목록 상태. domain 목록 조회 상태를 화면용 항목으로 바꾼 앱 레이어 모델이다.
- * 조회 실패·조회 중을 빈 목록으로 바꾸지 않으므로, 화면은 "빈 폴더"를 [Loaded]의 항목이 비었고 읽지 못한 항목도 없을 때만 표시한다.
- * 화면 표시 전용이다 — 이름 충돌 판정은 이 상태가 아니라 domain의 확인된 목록으로 한다.
+ * 조회 실패·조회 중을 빈 목록으로 바꾸지 않으므로, 화면은 "빈 폴더"를 [Loaded]의 항목이 비었고 읽지 못한 항목도 없을 때만 표시한다. / 화면 표시 전용이다 — 이름 충돌 판정은 이 상태가 아니라 domain의 확인된 목록으로 한다.
  */
 sealed interface ListingUiState {
 

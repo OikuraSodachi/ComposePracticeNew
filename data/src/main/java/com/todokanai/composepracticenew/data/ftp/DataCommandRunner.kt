@@ -114,7 +114,7 @@ internal class DataCommandRunner(private val session: FtpDataCommandSession) {
         return if (dataFailure != null) DataCommandOutcome.DataFailed(dataFailure) else DataCommandOutcome.Finished(acknowledged)
     }
 
-    /** 데이터 연결을 열기 전에 거부된 명령의 이름을 돌려준다. commons-net은 거부 응답을 읽은 직후 null을 돌려주므로 마지막으로 보낸 명령이 거부된 명령이다. */
+    /** commons-net은 거부 응답을 읽은 직후 null을 돌려주므로 마지막으로 보낸 명령이 거부된 명령이다. */
     private fun refusedCommand(client: FtpCommandClient): String =
         checkNotNull(client.lastSentCommand) { "명령을 보내지 않았는데 데이터 연결이 거부됐다" }
 

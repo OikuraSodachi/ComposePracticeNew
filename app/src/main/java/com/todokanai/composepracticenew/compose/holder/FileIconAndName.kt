@@ -25,9 +25,7 @@ import com.todokanai.composepracticenew.ui.thumbnail.Thumbnail
 private const val HIDDEN_ICON_ALPHA = 0.4f
 
 /**
- * 파일 행의 왼쪽 부분 — 아이콘·썸네일, 그 오른쪽에 이름과 이름 아래 한 줄([subtitle]). 남은 너비를 이름 칸이 차지한다.
  * 목록 행과 검색 결과 행이 아이콘 크기·숨김 표시·이름 모양을 함께 쓰도록 한 곳에 둔다.
- * @param subtitle 이름 아래 줄을 그리는 컴포저블
  */
 @Composable
 fun RowScope.FileIconAndName(item: FileHolderItem, typeIcons: Map<FileType, Painter>, subtitle: @Composable () -> Unit) {

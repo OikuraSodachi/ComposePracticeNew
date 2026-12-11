@@ -18,7 +18,7 @@ internal class KnownSizeCounting(
 ) : ProgressCounting {
 
     private var completedKnownBytes = 0L
-    /** 받는 중인 크기를 아는 파일의 몫(알려진 크기까지). 확정 전이므로 완료 응답이 없으면 다음 파일에서 버린다. */
+    /** 확정 전이므로 완료 응답이 없으면 다음 파일에서 버린다. */
     private var currentFileKnownBytes = 0L
     private var unknownWrittenBytes = 0L
 

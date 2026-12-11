@@ -74,7 +74,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    /** 열기([open]의 시작 폴더 이동)를 하나만 실행하는 실행기. 이동을 기다리는 동안 들어온 열기를 거르려고 [targetFolder]와 따로 둔다. */
+    /** 이동을 기다리는 동안 들어온 열기를 거르려고 [targetFolder]와 따로 둔다. */
     private val opening = ExhaustLauncher(viewModelScope)
 
     /**
@@ -108,7 +108,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
         return PickedEntries(submitted, target)
     }
 
-    /** 항목을 선택에 넣는다. 기본 모드면 그 항목으로 다중 선택을 시작한다 — 고르는 화면에서는 파일을 누르면 바로 고른다. */
+    /** 기본 모드면 그 항목으로 다중 선택을 시작한다 — 고르는 화면에서는 파일을 누르면 바로 고른다. */
     fun select(item: FileHolderItem) {
         if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else selection.startMultiSelect(item)
     }

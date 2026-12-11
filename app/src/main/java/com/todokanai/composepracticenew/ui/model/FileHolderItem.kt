@@ -31,7 +31,7 @@ data class FileHolderItem(
     val isLocal: Boolean = false
 ) : Parcelable {
 
-    /** 아이콘·미리보기 방식을 고르는 항목 종류. name·isDirectory에서 생성 시 한 번 정하므로 두 값과 어긋날 수 없다. */
+    /** name·isDirectory에서 생성 시 한 번 정하므로 두 값과 어긋날 수 없다. */
     @IgnoredOnParcel
     val fileType: FileType = FileType.of(name, isDirectory)
 
@@ -56,7 +56,7 @@ data class FileHolderItem(
             return domains.map { from(it, isLocalFile, dateFormat) }
         }
 
-        /** domain 모듈의 FileHolderItem을 앱 레이어 모델로 변환하며 크기·날짜를 표시용 문자열로 포맷한다. 포맷터 재사용을 위해 [fromList]로만 호출한다. */
+        /** 포맷터 재사용을 위해 [fromList]로만 호출한다. */
         private fun from(
             domain: DomainFileHolderItem,
             isLocalFile: Boolean,

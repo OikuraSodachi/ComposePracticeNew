@@ -47,7 +47,7 @@ sealed interface SelectionSummary {
     }
 }
 
-/** 단일 항목의 종류·수정 시각 표시 상태. 읽지 못한 항목이 목록 조회 때의 값으로 보이지 않도록 [Failed]로 구분한다. */
+/** 읽지 못한 항목이 목록 조회 때의 값으로 보이지 않도록 [Failed]로 구분한다. */
 sealed interface AttributesInfo {
     data object Loading : AttributesInfo
 
@@ -81,7 +81,7 @@ sealed interface ItemKind {
     data object UnsafePath : ItemKind
 }
 
-/** 크기(하위 항목 포함) 표시 상태. 일부를 읽지 못했거나 크기를 모르는 합계가 정확한 합계로 보이지 않도록 [AtLeast]·[AtLeastUnrecorded]로 구분한다. */
+/** 일부를 읽지 못했거나 크기를 모르는 합계가 정확한 합계로 보이지 않도록 [AtLeast]·[AtLeastUnrecorded]로 구분한다. */
 sealed interface SizeInfo {
     data object Loading : SizeInfo
 
@@ -91,7 +91,7 @@ sealed interface SizeInfo {
 
     data class AtLeastUnrecorded(val text: String, val unrecordedCount: Int) : SizeInfo
 
-    /** 크기 합이 표현할 수 있는 범위(Long)를 넘었다. 넘친 값을 크기로 보이지 않도록 따로 둔다. */
+    /** 크기 합이 표현할 수 있는 범위(Long)를 넘으면 넘친 값을 크기로 보이지 않도록 따로 둔다. */
     data object TooLarge : SizeInfo
 
     data class Failed(val message: UiText?) : SizeInfo
@@ -107,7 +107,7 @@ sealed interface SizeInfo {
     }
 }
 
-/** 폴더 바로 아래 항목 수 표시 상태. 읽지 못한 폴더가 0개로 보이지 않도록 [Failed]로 구분한다. */
+/** 읽지 못한 폴더가 0개로 보이지 않도록 [Failed]로 구분한다. */
 sealed interface ChildCountInfo {
     data object Loading : ChildCountInfo
 

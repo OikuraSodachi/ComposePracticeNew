@@ -100,7 +100,6 @@ fun <T> Modifier.dragSelectGesture(
         isDragSelecting = false
     }
 
-    // 손가락 위치의 항목까지 범위를 선택한다 — 같은 목록에서 같은 항목이면 보고하지 않는다.
     // 손가락이 행 위에 없어도(목록 밖, 빈 곳) 가장 가까운 행까지 선택해, 자동 스크롤 중에도 범위가 따라오고 빠르게 쓸어 건너뛴 행도 빠지지 않는다(#521)
     fun selectRangeAt(y: Float) {
         if (progress.rangeStopped) return
@@ -121,8 +120,6 @@ fun <T> Modifier.dragSelectGesture(
         }
     }
 
-    // isDragSelecting이 true인 동안 실행 — 스크롤 후 currentFingerY 기준으로 범위 재계산.
-    // false가 되면(손을 뗌) 범위 끝 행이 겹친 하단 버튼에 가려 있을 때 버튼 위로 올린다.
     // listState도 키 — 화면이 경로·폴더마다 새 스크롤 상태를 넘기므로, 이전 목록의 상태를 스크롤하지 않게 새 상태로 다시 시작한다(#548)
     LaunchedEffect(listState, isDragSelecting) {
         if (!isDragSelecting) {
@@ -257,9 +254,7 @@ private fun edgeProximity(depth: Float, edgePx: Float): Float = (depth / edgePx)
 internal fun dragTargetKeyIn(visibleItems: List<LazyListItemInfo>, viewportStartOffset: Int, y: Float): Any? =
     (visibleItems.lastOrNull { it.offset - viewportStartOffset <= y } ?: visibleItems.firstOrNull())?.key
 
-// 픽셀 Y 좌표에 있는 항목의 목록 키 반환 — 위치 번호는 마지막 배치 때의 목록 기준이라 지금 목록과 어긋날 수 있으므로 키로 돌려준다.
-// 길게 누른 행을 찾는 데 쓰며, 행 위가 아니면 드래그를 시작하지 않도록 null을 돌려준다.
-// viewportStartOffset 보정으로 contentPadding과 무관하게 동작
+// 위치 번호는 마지막 배치 때의 목록 기준이라 지금 목록과 어긋날 수 있으므로 키로 돌려준다. 길게 누른 행을 찾는 데 쓰며, 행 위가 아니면 드래그를 시작하지 않도록 null을 돌려준다.
 private fun LazyListState.itemKeyAtOffset(y: Float): Any? {
     val start = layoutInfo.viewportStartOffset
     return layoutInfo.visibleItemsInfo

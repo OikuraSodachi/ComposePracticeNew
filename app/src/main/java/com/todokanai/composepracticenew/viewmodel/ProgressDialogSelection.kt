@@ -35,6 +35,6 @@ internal data class ProgressDialogSelection(
      */
     fun show(instanceId: Int): ProgressDialogSelection = copy(shownId = instanceId)
 
-    /** [startedIds] 중 가장 나중에 시작한 작업 ID. 작업 ID는 발급 순서대로 커지므로 가장 큰 ID다. */
+    /** 작업 ID는 발급 순서대로 커지므로 가장 큰 ID다. */
     private fun newestStarted(startedIds: Set<Int>): Int? = startedIds.maxOrNull()
 }

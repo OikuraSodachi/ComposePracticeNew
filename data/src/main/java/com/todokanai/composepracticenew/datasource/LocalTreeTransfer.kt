@@ -260,10 +260,7 @@ class LocalTreeTransfer internal constructor(
     }
 
     /**
-     * 파일 [src]를 확보한 빈 파일 [reservation] 자리로 rename하지 못했을 때, 이 이동이 만든 그 빈 파일을 지우고 [src]를 [failures]에 넣는다.
-     * 빈 파일을 지우지 못하면 그 사실을 [src]의 실패 원인에 담는다 — 빈 파일이 옮긴 파일처럼 남지 않도록(#431). [src]는 원래 자리에 남는다.
-     * @param reservation 이 이동이 만든 빈 파일
-     * @return 언제나 false — [src]를 옮기지 못했다
+     * 빈 파일을 지우지 못하면 그 사실을 [src]의 실패 원인에 담는다 — 빈 파일이 옮긴 파일처럼 남지 않도록(#431).
      */
     private fun abandonedReservation(src: File, reservation: File, error: IOException, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
         failures += EntryFailure(src, leftovers.discardInto(reservation, IoResult.ItemFailed(ioFailureReasonOf(error))))

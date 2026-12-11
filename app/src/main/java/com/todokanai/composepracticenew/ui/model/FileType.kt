@@ -2,14 +2,14 @@ package com.todokanai.composepracticenew.ui.model
 
 import com.todokanai.composepracticenew.model.FileNameParts
 
-/** 파일 목록에서 아이콘(placeholder)과 미리보기 방식을 고르는 기준이 되는 항목 종류. 이름의 확장자로만 정하므로 로컬·원격 목록에 같은 규칙이 적용된다. */
+/** 이름의 확장자로만 정하므로 로컬·원격 목록에 같은 규칙이 적용된다. */
 enum class FileType {
     Folder, Image, Video, Audio, Document, Pdf, Archive, Apk, Other;
 
     companion object {
         private val IMAGE_EXTENSIONS = setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif")
 
-        /** [Video]로 분류하는 확장자(소문자, 점 제외). TypeScript와 겹치는 `ts`는 넣지 않는다. */
+        /** TypeScript와 겹치는 `ts`는 넣지 않는다. */
         private val VIDEO_EXTENSIONS = setOf("mp4", "mkv", "avi", "mov", "wmv", "webm", "3gp", "m4v", "flv")
 
         private val AUDIO_EXTENSIONS = setOf("mp3", "flac", "wav", "m4a", "aac", "ogg", "opus", "wma", "amr", "mid", "midi")

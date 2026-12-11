@@ -66,9 +66,7 @@ class FtpDownloader internal constructor(
         }
 
     /**
-     * [source]를 받기 전에 크기를 구한다. 파일은 MLST로, 디렉터리는 원격 트리를 재귀 수집해 구한다.
      * 찾은 항목을 [preparation]에 알린다 — 수집이 오래 걸려도 진행이 보이고 취소가 듣도록(#284).
-     * @return 받을 계획, 또는 크기·트리를 구하지 못한 실패
      */
     private suspend fun planOf(source: DownloadSource, preparation: PreparationProgressReporter): IoResult<DownloadPlan> =
         if (source.isDirectory) {
@@ -270,10 +268,7 @@ class FtpDownloader internal constructor(
     }
 
     /**
-     * 받을 파일들의 전체 크기를 구한다. 크기를 모르는 파일이 하나라도 있으면 전체 크기를 모른다 — 아는 크기만 더한 합계로 퍼센트를 내면
-     * 받는 바이트가 합계를 넘어 진행률이 거짓이 되므로, 아는 크기의 합은 따로 둔다. 0바이트 파일도 크기를 아는 파일이다.
-     * @param fileSizes 받을 파일마다의 크기. 모르면 null
-     * @return 모두 알면 크기 합, 아니면 아는 크기의 합과 모르는 파일 수
+     * 크기를 모르는 파일이 하나라도 있으면 전체 크기를 모른다 — 아는 크기만 더한 합계로 퍼센트를 내면 받는 바이트가 합계를 넘어 진행률이 거짓이 되므로, 아는 크기의 합은 따로 둔다. 0바이트 파일도 크기를 아는 파일이다.
      */
     private fun transferTotalOf(fileSizes: List<Long?>): TransferTotal {
         val knownSizes = fileSizes.filterNotNull()

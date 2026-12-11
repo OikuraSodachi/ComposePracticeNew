@@ -11,7 +11,7 @@ import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.RelocateOperation
 
-/** 파일 작업 메시지의 표시 문구를 정한다(#218). 메시지 종류마다 exhaustive `when`으로 문자열 리소스에 대응시켜, 종류가 늘면 컴파일러가 알린다. */
+/** 메시지 종류마다 exhaustive `when`으로 문자열 리소스에 대응시켜, 종류가 늘면 컴파일러가 알린다. */
 fun noticeTextOf(message: NoticeMessage): UiText = when (message) {
     is NoticeMessage.Completed -> UiText.Resource(completionTextRes(message.kind))
     is NoticeMessage.Cancelled -> cancelledTextOf(message.kind)
@@ -45,7 +45,7 @@ fun completionTextRes(kind: OperationKind): Int = when (kind) {
     is OperationKind.Instant -> R.string.noti_complete
 }
 
-/** 취소 문구를 만든다. 취소는 쓰다 만 파일만 지우고 이미 끝난 항목은 되돌리지 않으므로, 그 사실을 함께 알린다. */
+/** 취소는 쓰다 만 파일만 지우고 이미 끝난 항목은 되돌리지 않으므로, 그 사실을 함께 알린다. */
 private fun cancelledTextOf(kind: OperationKind): UiText = when (kind) {
     is OperationKind.Tracked ->
         UiText.Resource(R.string.notice_cancelled, listOf(UiText.Resource(operationNameRes(kind.type)), UiText.Resource(cancelRemainderRes(kind.type))))

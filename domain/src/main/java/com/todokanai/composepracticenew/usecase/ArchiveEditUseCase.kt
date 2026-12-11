@@ -14,7 +14,7 @@ import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
-/** 압축 파일 안의 기존 항목을 고치는 UseCase. 압축 파일 전체를 다시 쓰므로 진행 표시가 있는 작업으로 실행한다. */
+/** 압축 파일 전체를 다시 쓰므로 진행 표시가 있는 작업으로 실행한다. */
 class ArchiveEditUseCase(
     private val orchestrator: FileOperationOrchestrator,
     private val notices: OperationNoticeReporter,

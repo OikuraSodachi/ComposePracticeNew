@@ -13,7 +13,7 @@ class ArchiveNaming(
     private val folder: FileNavigatorUseCase,
 ) {
 
-    /** 압축 다이얼로그가 만드는 아카이브 형식. 형식을 고르는 화면이 없으므로 ZIP 하나다. */
+    /** 형식을 고르는 화면이 없으므로 ZIP 하나다. */
     val format = ArchiveFormat.ZIP
 
     /**
@@ -47,8 +47,7 @@ class ArchiveNaming(
     }
 
     /**
-     * 항목의 이름에서 확장자를 뗀다. 폴더 이름의 점은 확장자가 아니므로 그대로 둔다.
-     * @return 파일은 확장자를 뺀 이름, 폴더는 이름 그대로
+     * 폴더 이름의 점은 확장자가 아니므로 그대로 둔다.
      */
     private fun nameWithoutExtension(item: FileHolderItem): String =
         if (item.isDirectory) item.name else item.name.substring(0, FileNameParts.baseNameEnd(item.name))

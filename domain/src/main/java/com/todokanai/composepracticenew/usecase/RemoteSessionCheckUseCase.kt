@@ -9,9 +9,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * 원격 화면으로 들어가기 전에 연결된 원격 세션이 있는지 확인하는 UseCase.
  * 원격 연결은 [RemoteConnectionUseCase]로만 시작하므로, 연결 없이 원격 화면으로 가는 진입은 여기서 막는다.
- * @param notices 업로드 진입 거부를 화면이 알릴 때까지 맡는 OperationNoticeReporter
  */
 class RemoteSessionCheckUseCase(
     private val connection: RemoteConnectionRepository,

@@ -22,8 +22,7 @@ class DataConverter @Inject constructor() {
     }
 
     /**
-     * FileEntry 목록을 정렬하지 않고 같은 순서의 domain FileHolderItem 목록으로 바꾼다. 찾은 순서를 지켜야 하는 검색 결과에 쓴다.
-     * @return 같은 순서의 FileHolderItem 목록
+     * 찾은 순서를 지켜야 하는 검색 결과에 쓴다.
      */
     fun fileHolderItemsInOrder(files: List<FileEntry>): List<FileHolderItem> = files.map { it.toFileHolderItem() }
 }

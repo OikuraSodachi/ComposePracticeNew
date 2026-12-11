@@ -120,7 +120,6 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose:
 }
 
 /**
- * 검색 상태에 따라 결과 목록, 결과 없음 안내, 저장소 없음 안내 중 하나를 보여준다.
  * "결과 없음"은 다 훑었는데 찾은 항목이 없을 때만 보여, 훑는 중이거나 아무것도 훑지 않은 것을 결과 없음으로 보이지 않게 한다.
  */
 @Composable

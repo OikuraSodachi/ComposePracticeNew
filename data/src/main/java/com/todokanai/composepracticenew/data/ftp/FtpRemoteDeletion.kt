@@ -121,7 +121,7 @@ private sealed interface DeletionPlan {
 private class DeletionProgress(private val total: Int, private val onProgress: (ProgressPhase) -> Unit) {
     private var processed = 0
 
-    /** [name]을 지우는 명령을 보내기 직전에 진행을 보고한다 — 보고가 취소를 확인하므로 명령마다 취소가 듣는다. */
+    /** 보고가 취소를 확인하므로 명령마다 취소가 듣는다. */
     fun beforeDeleting(name: String) {
         onProgress(ProgressPhase.Counted(processed, total, name))
         processed++

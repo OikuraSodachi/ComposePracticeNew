@@ -3,7 +3,7 @@ package com.todokanai.composepracticenew.model
 sealed interface FileLaunchResult {
     data object Launched : FileLaunchResult
 
-    /** 파일 형식을 알 수 없어 열지 않았다. 열 수 없는 앱에 넘기지 않기 위해서다. */
+    /** 파일 형식을 알 수 없으면 열지 않는 것은 열 수 없는 앱에 넘기지 않기 위해서다. */
     data object UnknownType : FileLaunchResult
 
     data object NoHandler : FileLaunchResult

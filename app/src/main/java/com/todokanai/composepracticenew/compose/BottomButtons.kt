@@ -42,7 +42,7 @@ fun BottomButtons(
                 Text(stringResource(action.labelRes))
             }
         }
-        // 더보기 항목이 없으면 버튼을 그리지 않는다 — 눌러도 빈 메뉴만 열린다
+        // 더보기 항목이 없을 때 버튼을 그리면 눌러도 빈 메뉴만 열린다
         if (moreActions.isNotEmpty()) {
             Box(
                 modifier = Modifier

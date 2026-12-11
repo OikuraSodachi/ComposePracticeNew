@@ -93,7 +93,7 @@ class ArchiveViewViewModel @Inject constructor(
 
     val password = ArchivePasswordStateHolder(viewModelScope)
 
-    /** 지금 폴더의 표시 상태(선택 제외). 선택이 바뀔 때마다 정렬·날짜 포맷을 다시 하지 않도록 선택과 따로 만든다. */
+    /** 선택이 바뀔 때마다 정렬·날짜 포맷을 다시 하지 않도록 선택과 따로 만든다. */
     private val folderState: Flow<ArchiveViewUiState> =
         combine(listing, folderNames, sortModeUseCase.sortBy) { listing, names, sortMode -> uiStateOf(listing, names, sortMode) }
             .flowOn(defaultDispatcher) // 큰 폴더의 정렬·날짜 포맷을 메인 스레드 밖에서 한다
@@ -144,7 +144,7 @@ class ArchiveViewViewModel @Inject constructor(
         edit.submitMove()?.let { selection.value = ArchiveSelection.Moving(it) }
     }
 
-    /** 이동 모드에서 꺼낸 항목을 지금 폴더로 옮기고 기본 모드로 돌아간다. 이동 모드가 아니면 아무것도 하지 않는다 — 한 번 누르면 이동 모드를 끝내 다시 받지 않는다. */
+    /** 한 번 누르면 이동 모드를 끝내 다시 받지 않는다. */
     fun confirmMove() {
         val moving = selection.value as? ArchiveSelection.Moving ?: return
         selection.value = ArchiveSelection.None
@@ -186,7 +186,6 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     /**
-     * 목록을 읽는다. 진행 중인 읽기가 있으면 끝내고 새로 읽는다. 비밀번호는 읽기가 물을 때([ArchiveViewUseCase]) [password]로 묻는다.
      * 다중 선택과 이동 모드를 끝낸다 — 선택은 읽은 목록의 키로 들고 있어, 새로 읽은 목록에서는 같은 키가 다른 항목을 가리킬 수 있다.
      */
     private fun load() {
@@ -234,7 +233,7 @@ class ArchiveViewViewModel @Inject constructor(
         return ArchiveViewContent.Loaded(ArchiveEntryRow.fromList(folder.entries.sortedWith(sortMode.comparator)))
     }
 
-    /** 화면 제목으로 쓰는 압축 파일 이름. 로컬 파일 경로이므로 java.io로 나눈다. */
+    /** 로컬 파일 경로이므로 java.io로 나눈다. */
     private fun archiveNameOf(): String = File(archivePath).name
 
     private sealed interface ArchiveListing {
@@ -245,7 +244,7 @@ class ArchiveViewViewModel @Inject constructor(
         data class Failed(val failure: IoResult.Failure) : ArchiveListing
     }
 
-    /** 선택 상태. 선택은 행이 아니라 키로 든다 — 정렬이 바뀌어 행이 새로 만들어져도 선택이 이어지도록. */
+    /** 선택은 행이 아니라 키로 든다 — 정렬이 바뀌어 행이 새로 만들어져도 선택이 이어지도록. */
     private sealed interface ArchiveSelection {
         data object None : ArchiveSelection
 
@@ -290,7 +289,7 @@ sealed interface ArchiveViewSelection {
     data object Moving : ArchiveViewSelection
 }
 
-/** 내용 보기 화면 목록 영역의 상태. 읽기 실패는 빈 폴더가 아니라 실패로 보인다. */
+/** 읽기 실패는 빈 폴더가 아니라 실패로 보인다. */
 sealed interface ArchiveViewContent {
     data object Loading : ArchiveViewContent
 

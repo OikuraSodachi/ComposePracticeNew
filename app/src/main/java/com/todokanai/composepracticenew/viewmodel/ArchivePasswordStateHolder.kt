@@ -25,7 +25,7 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
     val request: StateFlow<ArchivePasswordRequest?> =
         pending.map { it?.request }.stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** 질문 id 발급기. 다시 물을 때 다이얼로그를 새로 그려 앞서 입력한 값이 남지 않도록 질문마다 새 id를 준다. */
+    /** 다시 물을 때 다이얼로그를 새로 그려 앞서 입력한 값이 남지 않도록 질문마다 새 id를 준다. */
     private val questionIds = AtomicLong()
 
     private val pendingClose = PendingRequest<Unit>()

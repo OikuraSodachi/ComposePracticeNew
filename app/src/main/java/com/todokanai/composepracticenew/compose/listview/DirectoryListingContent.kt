@@ -25,11 +25,7 @@ import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.asString
 
 /**
- * 목록 상태에 따라 조회 중 표시, 조회 실패 안내와 다시 시도 버튼, 빈 폴더 안내, 또는 [content]로 그린 항목 목록을 보여준다.
- * 같은 경로를 다시 조회하는 중이면 직전 목록 위에 얇은 진행 막대를 겹쳐 보여준다.
  * 조회 실패를 빈 폴더로 표시하지 않도록 "빈 폴더"는 조회를 마친 목록이 비었고 읽지 못한 항목도 없을 때만 보여준다.
- * 읽지 못한 항목이 있으면 그 수를 목록 위에 안내한다.
- * @param content 항목이 하나 이상일 때 그 목록 상태로 목록을 그리는 컴포저블. [modifier]가 적용된 영역 안에 그려진다
  */
 @Composable
 fun DirectoryListingContent(
@@ -76,8 +72,7 @@ private fun RefreshingIndicator(modifier: Modifier) {
 }
 
 /**
- * 목록에서 읽지 못한 항목이 있음을 알리는 안내. 그 목록이 화면에 있는 동안 목록 위에 남아, 다시 조회할 때마다 알림이 쌓이지 않게 한다(#348).
- * @param count 읽지 못한 항목 수
+ * 안내는 그 목록이 화면에 있는 동안 목록 위에 남아, 다시 조회할 때마다 알림이 쌓이지 않게 한다(#348).
  */
 @Composable
 private fun PartiallyUnreadableNotice(count: Int) {

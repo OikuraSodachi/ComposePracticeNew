@@ -24,9 +24,9 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    /** 알림 클릭으로 띄울 진행률 다이얼로그를 받는 ViewModel. AppNavHost가 이 Activity를 owner로 같은 인스턴스를 쓴다. */
+    /** AppNavHost가 이 Activity를 owner로 같은 인스턴스를 쓴다. */
     private val progressDialogViewModel: ProgressDialogViewModel by viewModels()
-    /** 시작 때 없는 권한을 요청한다. 런처 등록이 STARTED 전이어야 하므로 속성으로 만든다. */
+    /** 런처 등록이 STARTED 전이어야 하므로 속성으로 만든다. */
     private val permissions = StartupPermissionRequester(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {

@@ -38,7 +38,6 @@ class ProgressDialogViewModel @Inject constructor(
 ) : ViewModel() {
 
     /**
-     * 진행률 다이얼로그를 어느 작업에 띄울지. 진행 중인 작업 목록 변경, 닫기, 알림 클릭으로만 바뀐다.
      * ViewModel을 만들 때(앱을 열 때) 이미 진행 중인 작업은 새 작업으로 보지 않아 저절로 띄우지 않는다.
      */
     private val dialogSelection = MutableStateFlow(
@@ -94,8 +93,7 @@ class ProgressDialogViewModel @Inject constructor(
     }
 
     /**
-     * [instanceId] 작업을 취소한다. 다이얼로그는 작업이 멈춰 진행 상태가 지워질 때 함께 사라진다.
-     * @param instanceId 화면이 띄우고 있던 다이얼로그의 작업 인스턴스 ID
+     * 다이얼로그는 작업이 멈춰 진행 상태가 지워질 때 함께 사라진다.
      */
     fun cancelOperation(instanceId: Int) {
         cancelOperationUseCase.cancel(instanceId)

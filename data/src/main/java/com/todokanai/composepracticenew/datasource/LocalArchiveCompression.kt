@@ -69,10 +69,7 @@ class LocalArchiveCompression @Inject constructor(
     }
 
     /**
-     * [desired] 경로에 새 파일을 만들어 반환한다. 이미 있으면 `이름 (1).확장자`, `이름 (2).확장자` … 순으로 비어 있는 이름을 찾는다.
      * 존재 확인과 생성을 [File.createNewFile] 한 번으로 처리해, 확인 직후 다른 곳에서 같은 이름이 생겨도 덮어쓰지 않는다.
-     * @param desired 사용자가 지정한 생성 경로
-     * @return 이 호출이 새로 만든 빈 파일
      */
     private fun createUniqueFile(desired: File): File =
         generateSequence(0) { it + 1 }

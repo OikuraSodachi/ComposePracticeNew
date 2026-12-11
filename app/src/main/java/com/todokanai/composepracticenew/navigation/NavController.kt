@@ -205,7 +205,6 @@ private fun NavHostController.fileBrowserDestinationId(route: String): Int {
 }
 
 /**
- * 하단 탭으로 [route] 목록 화면으로 바꾼다. 지금 목록 화면을 꺼내 상태를 저장하고, [route] 화면의 저장된 상태가 있으면 복원한다(없으면 새로 만든다).
  * 그래프 항목은 남겨, 업로드/다운로드 모드·대기 목록이 이어진다.
  */
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
@@ -231,9 +230,7 @@ private fun NavHostController.returnToLocalList() {
 }
 
 /**
- * 원격 진행 알림을 눌렀을 때 [route] 화면에서 원격 화면으로 이동하는지 판정한다.
- * 이미 원격 화면이면 이동하지 않는다. 내용 보기 화면에서도 이동하지 않는다 — 내용 보기 위에 원격 화면을 쌓지 않도록(알림의 진행 다이얼로그는 그대로 뜬다).
- * @return 원격 화면으로 이동하면 true
+ * 내용 보기 화면에서는 이동하지 않는다 — 내용 보기 위에 원격 화면을 쌓지 않도록(알림의 진행 다이얼로그는 그대로 뜬다).
  */
 private fun canNavigateToRemoteFrom(route: String?): Boolean =
     route != NavDestinations.REMOTE_FILE_LIST && route != NavDestinations.ARCHIVE_VIEW
@@ -245,11 +242,11 @@ private fun FileListDestination(
     entry: NavBackStackEntry
 ) {
     val viewModel: FileListViewModel = hiltViewModel()
-    /** 정보 다이얼로그의 표시 상태와 선택 항목의 정보 계산을 맡는다. 화면 회전에도 다이얼로그 내용이 유지되도록 이 destination의 백스택 항목에 스코프된다. */
+    /** 화면 회전에도 다이얼로그 내용이 유지되도록 이 destination의 백스택 항목에 스코프된다. */
     val infoViewModel: FileInfoViewModel = hiltViewModel()
-    /** 폴더 행의 하위 항목 수를 목록 조회 결과마다 세어 둔다. 화면 회전에도 센 결과가 유지되도록 이 destination의 백스택 항목에 스코프된다. */
+    /** 화면 회전에도 센 결과가 유지되도록 이 destination의 백스택 항목에 스코프된다. */
     val childCountViewModel: ChildCountViewModel = hiltViewModel()
-    /** 파일 검색의 열림 여부·검색어·결과를 맡는다. 검색은 destination이 아니라 이 화면 안의 상태이며, 화면 회전에도 이어지도록 이 destination의 백스택 항목에 스코프된다. */
+    /** 검색은 destination이 아니라 이 화면 안의 상태이며, 화면 회전에도 이어지도록 이 destination의 백스택 항목에 스코프된다. */
     val searchViewModel: FileSearchViewModel = hiltViewModel()
     val coordinator = rememberGraphCoordinator(navController)
 

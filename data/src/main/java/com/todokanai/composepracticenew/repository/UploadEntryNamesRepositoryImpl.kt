@@ -16,7 +16,6 @@ import java.io.File
 import javax.inject.Inject
 
 /**
- * 폴더 업로드가 로컬 폴더 아래에 만들 이름을 읽는 FolderEntryNamesRepository 구현체. 업로드 전 충돌 확인(`UploadConflictCheckUseCase`)이 쓴다.
  * 폴더 업로드(`FtpUploader.uploadDirectory`)와 같은 순회(`localTreeTopDown`)와 같은 항목 규칙([uploadActionOf])으로 읽어, 업로드가 만들 이름을 그대로 얻는다.
  */
 class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRepository {

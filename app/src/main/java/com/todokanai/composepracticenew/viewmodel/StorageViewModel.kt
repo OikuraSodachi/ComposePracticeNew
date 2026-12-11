@@ -43,8 +43,7 @@ class StorageViewModel @Inject constructor(
     )
 
     /**
-     * 저장소 열기 작업([openLocalStorage]의 경로 설정, [setPath]의 연결·루트 이동·마지막 연결 저장)을 하나만 실행하는 실행기. 작업이 끝나지 않았으면 `isRunning`이 true다.
-     * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 값으로 따로 표시한다.
+     * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 실행기의 `isRunning`으로 따로 표시한다.
      */
     private val opening = ExhaustLauncher(viewModelScope)
 
@@ -95,9 +94,7 @@ class StorageViewModel @Inject constructor(
     )
 
     /**
-     * 선택한 로컬 스토리지 루트([path])로 파일 탐색기의 현재 경로를 설정하고, 이동했을 때만 로컬 목록으로 넘어가라고 요청한다([exitRequest]) —
-     * 이동이 거부됐는데 목록 화면으로 넘어가 이전 폴더를 고른 저장소처럼 보이지 않도록. 거부는 탐색 저장소가 알린다.
-     * 이미 열기 작업이 진행 중이면 무시한다.
+     * 이동했을 때만 로컬 목록으로 넘어가라고 요청한다([exitRequest]) — 이동이 거부됐는데 목록 화면으로 넘어가 이전 폴더를 고른 저장소처럼 보이지 않도록. 거부는 탐색 저장소가 알린다.
      */
     fun openLocalStorage(path: String) = launchOpening {
         if (localNavigator.setPath(path) == NavigateResult.Navigated) StorageExit.LOCAL_LIST else null
@@ -136,7 +133,7 @@ class StorageViewModel @Inject constructor(
             is RemoteStorageInputCheck.Invalid -> error("확인을 허용한 입력이 저장 직전 검증에 실패했다: ${check.errors}")
         }
 
-    /** 원격 스토리지 접속 정보를 삭제한다. 열기 작업이 진행 중이면 무시한다 — 삭제한 서버로 연결이 이어지거나 그 id가 마지막 연결 서버로 저장되지 않게 한다. */
+    /** 열기 작업이 진행 중이면 무시한다 — 삭제한 서버로 연결이 이어지거나 그 id가 마지막 연결 서버로 저장되지 않게 한다. */
     fun deleteRemoteStorage(item: RemoteStorageItem) {
         if (opening.isRunning.value) return
         viewModelScope.launch { remoteStorageUseCase.delete(item.toDomain()) }

@@ -162,8 +162,7 @@ class LocalFileOperationUseCase(
     }
 
     /**
-     * 저장소가 [format]을 만들 수 없으면 거부 메시지를 보관하고 작업을 중단해야 함을 알린다 — 진행 표시·보호를 얻기 전에 거부하도록 실행 전에 판별한다.
-     * @return 지원하지 않는 형식이라 작업을 실행하지 않아야 하면 true
+     * 진행 표시·보호를 얻기 전에 거부하도록 실행 전에 판별한다.
      */
     private fun rejectsUnsupportedFormat(format: ArchiveFormat): Boolean {
         if (format in fileActionRepo.supportedArchiveFormats()) return false

@@ -24,18 +24,16 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     fun startMultiSelect(first: FileHolderItem) { _state.value = SelectionState.MultiSelect(listOf(first)) }
 
     /**
-     * 다중 선택 중이면 item을 선택 목록에 더한다. 같은 경로의 항목이 이미 있으면 그대로 둔다 —
      * 선택 목록은 경로마다 항목 하나만 가져, 작업이 같은 항목을 두 번 처리하지 않게 한다.
      */
     fun add(item: FileHolderItem) = editSelection { selected -> if (selected.any { it.path == item.path }) selected else selected + item }
 
-    /** 다중 선택 중이면 item과 같은 경로의 항목을 선택 목록에서 뺀다. 화면의 선택 표시와 같이 경로로 판단한다. */
+    /** 화면의 선택 표시와 같이 경로로 판단한다. */
     fun remove(item: FileHolderItem) = editSelection { selected -> selected.filterNot { it.path == item.path } }
 
     fun replaceSelection(items: List<FileHolderItem>) = editSelection { items.distinctBy { it.path } }
 
     /**
-     * 다중 선택 중이면 선택을 새로 조회한 목록 [listed]에 맞춘다(#524). 각 항목은 같은 경로의 [listed] 항목으로 바꾸고(크기·날짜도 새 값),
      * [listed]에 없는 항목은 뺀다 — 화면에 없는 항목이 선택 수와 하단 작업의 대상에 남지 않도록. 모두 빠져도 모두 해제와 같이 다중 선택은 유지한다.
      */
     fun retainListed(listed: List<FileHolderItem>) {
@@ -48,9 +46,7 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     }
 
     /**
-     * 다중 선택을 화면의 새 목록 조회 상태에 맞춘다(#524). 조회 결과가 오면 선택을 그 목록에 맞추고([retainListed]), 조회에 실패했거나 목록이 없으면 고를 항목이 없으므로 다중 선택을 끝낸다.
-     * 다시 조회하는 중에는 결과를 기다리며 선택을 그대로 둔다. 작업 목적지 확인·전송 대기는 다른 폴더로 옮겨 다니는 상태이므로 맞추지 않는다.
-     * @param isLocalFile 로컬 파일 목록이면 true — 선택 항목을 목록 화면과 같은 앱 레이어 항목으로 만든다
+     * 조회에 실패했거나 목록이 없으면 고를 항목이 없으므로 다중 선택을 끝낸다. / 작업 목적지 확인·전송 대기는 다른 폴더로 옮겨 다니는 상태이므로 맞추지 않는다.
      */
     fun followListing(listing: DirectoryListing, isLocalFile: Boolean) {
         when (listing) {
@@ -61,8 +57,7 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     }
 
     /**
-     * [listing]에서 다중 선택과 경로가 같은 항목만 앱 레이어 항목으로 바꾼다 — 목록 전체는 화면이 따로 바꾸므로, 맞추는 데 필요한 항목만 바꾼다.
-     * @return 선택한 경로의 새 항목. 다중 선택이 아니면 빈 목록
+     * 목록 전체는 화면이 따로 바꾸므로, 맞추는 데 필요한 항목만 바꾼다.
      */
     private fun selectedIn(listing: DirectoryListing.Loaded, isLocalFile: Boolean): List<FileHolderItem> {
         val current = state.value as? SelectionState.MultiSelect ?: return emptyList()
@@ -108,8 +103,7 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     }
 
     /**
-     * 전송 목적지 확인 중이면 그 대기를 꺼내고, 같은 갱신에서 기본 모드로 되돌린다 — 꺼낸 대기는 꺼낸 쪽만 가지므로 다음 전송이 그 자리를 써도 사라지지 않는다.
-     * @return 꺼낸 대기. 전송 목적지 확인 중이 아니면 상태를 바꾸지 않고 null
+     * 꺼낸 대기는 꺼낸 쪽만 가지므로 다음 전송이 그 자리를 써도 사라지지 않는다.
      */
     fun takeReceiving(): SelectionState.Receiving<T>? {
         var taken: SelectionState.Receiving<T>? = null
@@ -142,7 +136,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 }
 
 /**
- * 화면의 선택에서 꺼낸 작업 대상 한 항목. [SelectionStateHolder.submitSingle]만 만들 수 있으며, 그 화면의 선택은 이 값을 꺼낼 때 이미 기본 모드로 되돌아가 있다.
  * 한 항목만 받는 작업 함수가 이 값을 받아, 선택 초기화를 빠뜨리거나 여러 항목을 넘기는 호출을 컴파일 단계에서 막는다(#446).
  */
 sealed interface SubmittedItem {
@@ -150,7 +143,6 @@ sealed interface SubmittedItem {
 }
 
 /**
- * 화면의 선택에서 꺼낸 작업 대상. [SelectionStateHolder.submit]만 만들 수 있으며, 그 화면의 선택은 이 값을 꺼낼 때 이미 기본 모드로 되돌아가 있다.
  * 선택을 대상으로 하는 작업 함수가 목록 대신 이 값을 받아, 선택 초기화를 빠뜨린 호출을 컴파일 단계에서 막는다.
  */
 sealed interface SubmittedSelection {

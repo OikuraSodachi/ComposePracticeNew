@@ -8,9 +8,7 @@ import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.net.ftp.parser.MLSxEntryParser
 
 /**
- * 이 앱이 보내는, 데이터 연결을 쓰지 않는 FTP 명령. 응답 해석 규칙이 명령마다 다를 수 있어 [FtpReplyRules]의 행(行)이 된다.
- * 데이터 연결을 쓰는 명령은 [FtpDataCommand]다.
- * @param step 이 명령이 하는 원격 작업 단계(실패 원인에 담는다)
+ * 응답 해석 규칙이 명령마다 다를 수 있어 [FtpReplyRules]의 행(行)이 된다.
  */
 internal enum class FtpCommand(val step: RemoteStep) {
     CWD(RemoteStep.OPEN_FOLDER),
@@ -66,12 +64,7 @@ internal object FtpReplyRules {
         IoResult.ItemFailed(FailureReason.ServerRefused(step, reply.trim()))
 
     /**
-     * 데이터 연결을 열기 전의 거부가 어느 단계의 거부인지 정한다.
-     * 데이터 연결을 여는 동안 보내는 명령은 준비 명령(PASV·EPSV·REST)과 데이터 명령 자신뿐이므로,
-     * 거부된 명령이 [command]가 아니면 준비 명령이 거부된 것이다.
-     * @param command 실행한 데이터 명령
-     * @param refusedCommand 서버가 거부한 명령 이름([FtpCommandClient.lastSentCommand])
-     * @return 데이터 명령이 거부됐으면 그 명령의 단계, 준비 명령이 거부됐으면 데이터 연결 준비
+     * 데이터 연결을 여는 동안 보내는 명령은 준비 명령(PASV·EPSV·REST)과 데이터 명령 자신뿐이므로, 거부된 명령이 [command]가 아니면 준비 명령이 거부된 것이다.
      */
     fun refusedDataStepOf(command: FtpDataCommand, refusedCommand: String): RemoteStep =
         if (refusedCommand.equals(command.name, ignoreCase = true)) command.step else RemoteStep.PREPARE_TRANSFER

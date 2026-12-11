@@ -31,11 +31,7 @@ import java.util.concurrent.ConcurrentHashMap
 import coil.size.Size as CoilSize
 
 /**
- * [Thumbnail.Video]를 플랫폼 썸네일 함수 [ThumbnailUtils.createVideoThumbnail]로 만드는 Coil Fetcher. 영상에 내장된 표지가 있으면 그것을, 없으면 영상 프레임을 쓴다.
- * 만든 썸네일은 Coil 디스크 캐시에 WebP로 저장해 앱을 다시 켜도 다시 만들지 않는다. 만들지 못하면 예외가 그대로 Coil 오류 결과가 되어 종류 아이콘이 남는다.
- * @param options 요청 크기·캐시 정책·Context를 담은 Coil 요청 옵션
- * @param diskCache 썸네일을 저장할 Coil 디스크 캐시. null이면 저장하지 않는다
- * @param generation 동시 생성 수와 실패 기억을 모든 요청이 공유하는 생성 조율기
+ * 영상에 내장된 표지가 있으면 그것을, 없으면 영상 프레임을 쓴다. / 만든 썸네일은 Coil 디스크 캐시에 WebP로 저장해 앱을 다시 켜도 다시 만들지 않는다. 만들지 못하면 예외가 그대로 Coil 오류 결과가 되어 종류 아이콘이 남는다.
  */
 class VideoThumbnailFetcher(
     private val data: Thumbnail.Video,
@@ -56,14 +52,12 @@ class VideoThumbnailFetcher(
         )
     }
 
-    /** Coil 요청 크기를 플랫폼 함수에 넘길 크기로 바꾼다. 크기가 정해지지 않은 축은 원본 크기를 요청한 것이므로 제한하지 않는다. */
+    /** 크기가 정해지지 않은 축은 원본 크기를 요청한 것이므로 제한하지 않는다. */
     private fun targetSize(): Size =
         Size(options.size.width.pxOrElse { Int.MAX_VALUE }, options.size.height.pxOrElse { Int.MAX_VALUE })
 
     /**
-     * 요청 크기로 썸네일을 제한했는지 판별한다. 제한했으면 원본보다 작을 수 있으므로 축소본으로 보고한다.
-     * 캐시 키에 요청 크기가 들어가 같은 크기 요청끼리만 결과를 공유하므로, 축소본 보고가 다른 크기 요청에 쓰이지 않는다.
-     * @return 어느 한 축이라도 픽셀 크기로 정해졌으면 true
+     * 제한했으면 원본보다 작을 수 있으므로 축소본으로 보고한다. / 캐시 키에 요청 크기가 들어가 같은 크기 요청끼리만 결과를 공유하므로, 축소본 보고가 다른 크기 요청에 쓰이지 않는다.
      */
     private fun isBounded(): Boolean = options.size.width is Dimension.Pixels || options.size.height is Dimension.Pixels
 
@@ -79,8 +73,7 @@ class VideoThumbnailFetcher(
     }
 
     /**
-     * [bitmap]을 디스크 캐시에 WebP로 저장한다. 저장에 실패하면 기록을 버리고 넘어간다 — 썸네일은 이미 만들어져 표시할 수 있으므로 캐시 실패로 표시를 막지 않는다(다음 실행에 다시 만든다).
-     * @param key [videoThumbnailKey]로 만든 캐시 키
+     * 저장에 실패하면 기록을 버리고 넘어간다 — 썸네일은 이미 만들어져 표시할 수 있으므로 캐시 실패로 표시를 막지 않는다(다음 실행에 다시 만든다).
      */
     private fun writeToDiskCache(key: String, bitmap: Bitmap) {
         if (!options.diskCachePolicy.writeEnabled) return
@@ -97,7 +90,6 @@ class VideoThumbnailFetcher(
     }
 
     /**
-     * [Thumbnail.Video] 요청마다 [VideoThumbnailFetcher]를 만드는 팩토리.
      * 생성 조율기는 팩토리가 하나만 갖고 모든 요청이 공유한다 — ImageLoader당 팩토리가 하나이므로 앱 실행 동안 유지된다.
      */
     class Factory : Fetcher.Factory<Thumbnail.Video> {
@@ -116,7 +108,6 @@ class VideoThumbnailFetcher(
 }
 
 /**
- * 동영상 썸네일 생성을 모든 요청이 함께 조율한다. 동시 생성 수를 [MAX_PARALLELISM]으로 묶고, 만들지 못한 파일을 앱 실행 동안 기억해 다시 시도하지 않는다.
  * 플랫폼 함수는 영구 실패(손상 파일)와 일시 실패를 구별하지 않으므로 일시 실패도 기억된다 — 파일이 바뀌거나(수정 시각) 앱을 다시 켜면 다시 시도한다.
  */
 class VideoThumbnailGeneration {
@@ -124,7 +115,7 @@ class VideoThumbnailGeneration {
     /** 동시에 실행하는 생성 수를 묶는 세마포어. 기다리는 동안 요청이 취소되면 생성을 시작하지 않는다. */
     private val permits = Semaphore(MAX_PARALLELISM)
 
-    /** 만들지 못한 동영상의 키(경로·수정 시각) 집합. 요청 크기와 무관하게 실패하므로 크기는 넣지 않는다. */
+    /** 요청 크기와 무관하게 실패하므로 키에 크기는 넣지 않는다. */
     private val failures: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     /**
@@ -165,20 +156,18 @@ class VideoThumbnailGeneration {
     }
 
     private companion object {
-        /** 동시에 실행하는 동영상 썸네일 생성 수. Coil이 이미지 디코딩을 묶는 수와 같게 둔다. */
+        /** Coil이 이미지 디코딩을 묶는 수와 같게 둔다. */
         const val MAX_PARALLELISM = 4
     }
 }
 
-/** [Thumbnail.Video]의 메모리 캐시 키를 만드는 Keyer. 디스크 캐시와 같은 키를 쓴다. 키가 없으면 Coil이 메모리 캐시를 쓰지 않아 행이 다시 보일 때마다 새로 불러온다. */
+/** 키가 없으면 Coil이 메모리 캐시를 쓰지 않아 행이 다시 보일 때마다 새로 불러온다. */
 class VideoThumbnailKeyer : Keyer<Thumbnail.Video> {
     override fun key(data: Thumbnail.Video, options: Options): String = videoThumbnailKey(data, options.size)
 }
 
 /**
- * 동영상 썸네일의 캐시 키를 만든다. `video:` 접두사로 이미지 파일 키(`경로:수정시각`)와 겹치지 않게 하고, 요청 크기를 넣어 작은 썸네일이 큰 요청에 쓰이지 않게 한다.
- * @param size Coil 요청 크기
- * @return `video:경로:수정시각:가로x세로` 형태의 키
+ * `video:` 접두사로 이미지 파일 키(`경로:수정시각`)와 겹치지 않게 하고, 요청 크기를 넣어 작은 썸네일이 큰 요청에 쓰이지 않게 한다.
  */
 internal fun videoThumbnailKey(data: Thumbnail.Video, size: CoilSize): String =
     "video:${data.path}:${data.lastModifiedMillis}:${size.width}x${size.height}"

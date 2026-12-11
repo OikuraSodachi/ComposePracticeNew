@@ -20,7 +20,7 @@ class OperationQuestionViewModel @Inject constructor(
     private val operationQuestionUseCase: OperationQuestionUseCase,
 ) : ViewModel() {
 
-    /** 지금 물을 질문. 없으면 null. 작업이 화면 밖에서 물은 질문도 화면이 다시 보일 때 여기서 나온다. */
+    /** 작업이 화면 밖에서 물은 질문도 화면이 다시 보일 때 여기서 나온다. */
     val question: StateFlow<OperationQuestion?> = operationQuestionUseCase.current
         .map { current -> current?.let(OperationQuestion::from) }
         .stateIn(

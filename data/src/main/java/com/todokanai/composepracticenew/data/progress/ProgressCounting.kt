@@ -5,8 +5,7 @@ import com.todokanai.composepracticenew.model.ByteAmount
 internal interface ProgressCounting {
 
     /**
-     * 아무것도 처리하지 않은 작업 시작 때의 진행 값을 만든다. 시작 보고도 이 계산 방식의 형식을 따르도록 — 크기를 모르는 작업이 0%로 시작하지 않도록.
-     * @return 작업 시작 때의 진행 값
+     * 시작 보고도 이 계산 방식의 형식을 따르도록 — 크기를 모르는 작업이 0%로 시작하지 않도록.
      */
     fun startReading(): ByteAmount
 

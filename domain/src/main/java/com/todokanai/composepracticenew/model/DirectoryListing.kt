@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 탐색 중인 디렉터리의 목록 조회 상태.
  * 목록이 어느 조회 요청의 것인지와 조회 결과를 한 값으로 묶어, 조회 실패·조회 중을 빈 폴더와 구분하고 다른 요청의 목록과 섞이지 않게 한다.
  */
 sealed interface DirectoryListing {
@@ -25,7 +24,7 @@ sealed interface DirectoryListing {
             require(unreadableCount >= 0) { "읽지 못한 항목 수는 음수일 수 없다: $unreadableCount" }
         }
 
-        /** 저장소가 보낸 항목을 모두 읽었는지. false면 [items]에 빠진 항목이 있을 수 있어 이름 충돌 판정에 쓰지 않는다. */
+        /** false면 [items]에 빠진 항목이 있을 수 있어 이름 충돌 판정에 쓰지 않는다. */
         val isComplete: Boolean get() = unreadableCount == 0
     }
 

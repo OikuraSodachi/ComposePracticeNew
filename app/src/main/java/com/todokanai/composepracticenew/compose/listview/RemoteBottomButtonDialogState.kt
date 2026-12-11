@@ -6,7 +6,7 @@ import com.todokanai.composepracticenew.compose.dialog.ScreenDialogState
 import com.todokanai.composepracticenew.compose.dialog.rememberScreenDialogState
 import com.todokanai.composepracticenew.viewmodel.RemoteBottomButtonDialogViewModel
 
-/** RemoteBottomButtonListView의 이름 변경·삭제 다이얼로그 open/close 상태를 보유한다. 대상은 coordinator의 선택 목록이라 플래그만 보관한다. */
+/** 대상은 coordinator의 선택 목록이라 플래그만 보관한다. */
 class RemoteBottomButtonDialogState : ScreenDialogState() {
     val entryActions = EntryActionDialogs(::beginOpening)
 

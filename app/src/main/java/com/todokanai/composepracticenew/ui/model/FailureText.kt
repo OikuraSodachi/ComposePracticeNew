@@ -57,8 +57,7 @@ private fun instantPrefixRes(operation: InstantOperation): Int = when (operation
 }
 
 /**
- * 순간 작업의 머리말이 말하는 원격 단계를 정한다. 원인이 같은 단계면 단계 이름을 되풀이하지 않도록 쓴다.
- * @return 머리말이 말하는 원격 단계
+ * 원인이 같은 단계면 단계 이름을 되풀이하지 않도록 쓴다.
  */
 private fun instantStepOf(operation: InstantOperation): RemoteStep = when (operation) {
     InstantOperation.RENAME -> RemoteStep.RENAME
@@ -141,9 +140,7 @@ private fun serverReplyTextOf(reason: FailureReason.ServerRefused): UiText =
     if (reason.mayHaveHiddenEntries) UiText.Resource(R.string.failure_hidden_entries_note, listOf(reason.reply)) else UiText.Raw(reason.reply)
 
 /**
- * 머리말 아래에 붙는 원인의 문구를 만든다. 원인이 머리말과 같은 원격 단계의 실패면 단계 이름을 빼고 원인만 보인다
- * — "이름 변경 실패: b (이름 변경 실패: 550)"처럼 같은 말이 겹치지 않도록.
- * @param headingStep 머리말이 이미 말하는 원격 단계. 없으면 null
+ * 원인이 머리말과 같은 원격 단계의 실패면 단계 이름을 빼고 원인만 보인다 — "이름 변경 실패: b (이름 변경 실패: 550)"처럼 같은 말이 겹치지 않도록.
  */
 private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText = when {
     cause is FailureReason.ServerRefused && cause.step == headingStep -> serverReplyTextOf(cause)
@@ -153,9 +150,7 @@ private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText 
 }
 
 /**
- * 남은 파일을 지우지 못한 실패의 문구("원래 원인 — 쓰다 만 파일을 지우지 못했습니다 (지우지 못한 원인)")를 만든다.
  * 원래 원인은 머리말 아래의 원인과 같은 규칙으로 만든다 — 머리말과 같은 원격 단계의 이름이 겹치지 않도록.
- * @param headingStep 머리말이 말하는 원격 단계. 없으면 null
  */
 private fun leftoverNotRemovedTextOf(reason: FailureReason.LeftoverNotRemoved, headingStep: RemoteStep?): UiText =
     UiText.Resource(

@@ -7,7 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.AppAlertDialog
 
-/** 저장된 서버의 포트가 범위를 벗어나 연결을 시도하지 않았음을 알리는 다이얼로그. 다시 시도해도 되지 않으므로 포트를 고치도록 안내하고 확인 버튼만 둔다. */
+/** 다시 시도해도 되지 않으므로 포트를 고치도록 안내하고 확인 버튼만 둔다. */
 @Composable
 fun InvalidPortDialog(onDismiss: () -> Unit) {
     AppAlertDialog(

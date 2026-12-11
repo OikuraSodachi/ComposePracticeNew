@@ -27,10 +27,7 @@ import com.todokanai.composepracticenew.ui.model.asString
 private val INFO_ROW_SPACING = 12.dp
 
 /**
- * 선택한 항목의 정보 다이얼로그. 항목이 하나면 이름·위치·종류·크기·수정 시각(폴더면 하위 항목 수)을, 여럿이면 개수와 전체 크기를 보여준다.
  * 확인할 동작이 없으므로 닫기 버튼만 둔다.
- *
- * 정보 계산은 ViewModel이 [summary]로 해 두고, 이 다이얼로그는 표시만 담당한다.
  */
 @Composable
 fun InfoDialog(

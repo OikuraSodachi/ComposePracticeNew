@@ -17,8 +17,7 @@ class SearchQuery private constructor(val text: String) {
     companion object {
 
         /**
-         * 입력한 검색어로 [SearchQuery]를 만든다.
-         * @return 검색어. 비어 있거나 공백뿐이면 null — 모든 항목과 맞는 검색이 시작되지 않도록 한다
+         * 비어 있거나 공백뿐이면 null을 돌려준다 — 모든 항목과 맞는 검색이 시작되지 않도록 한다
          */
         fun of(text: String): SearchQuery? = text.takeIf { it.isNotBlank() }?.let(::SearchQuery)
 

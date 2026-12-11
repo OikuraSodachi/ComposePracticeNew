@@ -10,10 +10,6 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 로컬 파일 시스템에서 FileActionRepository 작업을 작업 단위 구현에 나눠 맡기는 저장소.
- * 스토리지 백엔드는 FileActionRepository 바인딩으로 바꾼다.
- */
 @Singleton
 class FileActionRepositoryImpl @Inject constructor(
     private val treeTransfer: LocalTreeTransfer,

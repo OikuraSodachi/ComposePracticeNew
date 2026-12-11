@@ -10,13 +10,7 @@ import androidx.compose.runtime.setValue
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 
 /**
- * StorageFrag의 원격 스토리지 추가·편집·삭제 다이얼로그 open/close 상태를 보유한다.
- *
  * 편집·삭제 대상은 항목 자체가 아닌 id로 보관하고, 표시 시점에 목록에서 다시 찾는다(구성 변경 후 복원을 위해).
- *
- * @param showAddDialog 추가 다이얼로그 표시 여부. 구성 변경 후 복원할 때 사용
- * @param editingId 편집 중인 항목의 id. 구성 변경 후 복원할 때 사용
- * @param deletingId 삭제 확인 대기 중인 항목의 id. 구성 변경 후 복원할 때 사용
  */
 class StorageDialogState(
     showAddDialog: Boolean = false,
@@ -51,7 +45,7 @@ class StorageDialogState(
 }
 
 /**
- * StorageDialogState를 컴포지션에 기억한다. 구성 변경과 프로세스 종료 뒤에도 열려 있던 다이얼로그 상태를 복원한다 — 대상이 저장된 데이터(원격 서버 id)라 복원 뒤에도 대상이 있다(#273).
+ * 대상이 저장된 데이터(원격 서버 id)라 복원 뒤에도 대상이 있다(#273).
  */
 @Composable
 fun rememberStorageDialogState() = rememberSaveable(saver = StorageDialogState.Saver) { StorageDialogState() }

@@ -93,10 +93,7 @@ internal object FtpListingFormat {
     fun isDecodedName(name: String): Boolean = UNDECODABLE_MARK !in name
 
     /**
-     * MLSD 항목이 나열한 디렉터리 자신(type=cdir)이나 상위 디렉터리(type=pdir)인지 판별한다. 종류 값은 대소문자를 구분하지 않는다(RFC 3659 §7.5.1).
-     * 서버에 따라 이름이 "."이 아닌 전체 경로로 오므로 원본 줄의 type 사실로 판별한다.
-     * @param facts [mlsdFacts]로 읽은 사실
-     * @return 자신 항목이나 상위 항목이면 true, 디렉터리 안의 항목이면 false
+     * 종류 값은 대소문자를 구분하지 않는다(RFC 3659 §7.5.1). 서버에 따라 이름이 "."이 아닌 전체 경로로 오므로 원본 줄의 type 사실로 판별한다.
      */
     fun isMlsdSelfOrParent(facts: Map<String, String>): Boolean = facts[FACT_TYPE]?.lowercase(Locale.ROOT) in SELF_OR_PARENT_TYPES
 
@@ -110,12 +107,6 @@ internal object FtpListingFormat {
      */
     fun mlsdIdentity(facts: Map<String, String>): String? = facts[FACT_UNIQUE]?.takeIf { it.isNotEmpty() }
 
-    /**
-     * LIST 목록에 쓸 해석기를 [systemType]으로 만들 수 있는지 확인한다.
-     * 목록 조회가 쓰는 것과 같은 해석기([listParser])로 확인한다.
-     * @param systemType SYST가 알려준 시스템 종류(예: "UNIX Type: L8")
-     * @return 해석기를 만들 수 있으면 true
-     */
     private fun hasParserFor(systemType: String): Boolean =
         try {
             parserFor(systemType)

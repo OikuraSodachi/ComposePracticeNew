@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Singleton in-memory store for the physical storage device list (raw space values; display formatting belongs to the app layer). */
+/** Space values are raw; display formatting belongs to the app layer. */
 @Singleton
 class StorageVolumeRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context

@@ -164,8 +164,7 @@ private fun CountPart(index: Int, total: Int) {
 }
 
 /**
- * 퍼센트 없이 보이는 단계의 진행을 보여준다. 전체를 모르거나 셀 수 없으므로 퍼센트 대신 움직이는 막대와 단계의 문구, 대상 이름을 보여준다.
- * @param phase 퍼센트 없이 보이는 단계의 진행
+ * 전체를 모르거나 셀 수 없으므로 퍼센트 대신 움직이는 막대와 단계의 문구, 대상 이름을 보여준다.
  */
 @Composable
 private fun IndeterminatePart(phase: IndeterminatePhaseModel) {

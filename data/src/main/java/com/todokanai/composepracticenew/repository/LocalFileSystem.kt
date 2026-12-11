@@ -9,7 +9,6 @@ import com.todokanai.fileexplorer.defaultParentPath
 import javax.inject.Inject
 
 /**
- * URI 스킴이 없는 로컬 파일 시스템 경로를 처리하는 파일 시스템 — 탐색·경로 규칙·이름 제약·이름 비교 역할을 모두 구현한다.
  * 다른 스토리지의 존재를 알지 않고 자기 경로 형식만으로 판정하므로 등록 순서와 무관하다.
  */
 class LocalFileSystem @Inject constructor(

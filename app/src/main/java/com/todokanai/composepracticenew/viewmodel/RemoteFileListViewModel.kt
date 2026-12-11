@@ -53,7 +53,7 @@ class RemoteFileListViewModel @Inject constructor(
         .map(::isWithoutSession)
         .stateIn(viewModelScope, SharingStarted.Eagerly, isWithoutSession(connectionStateUseCase.connectionState.value))
 
-    /** [state]에 연결된 원격 세션이 없는지 판별한다. 연결 시도는 이 화면 밖(저장소 화면)에서만 하므로 연결 중인 상태를 따로 기다리지 않는다. */
+    /** 연결 시도는 이 화면 밖(저장소 화면)에서만 하므로 연결 중인 상태를 따로 기다리지 않는다. */
     private fun isWithoutSession(state: RemoteConnectionState): Boolean = state !is RemoteConnectionState.Connected
 
     data class UiState(
@@ -85,7 +85,6 @@ class RemoteFileListViewModel @Inject constructor(
     }
 
     /**
-     * 상위 디렉터리로 이동한다. 루트이면 leaveScreen을 호출한다.
      * 화면을 떠난 뒤 어디로 가는지는 이 화면에 들어온 경로가 만든 백스택이 정한다.
      */
     fun onBackPressed(leaveScreen: () -> Unit) {

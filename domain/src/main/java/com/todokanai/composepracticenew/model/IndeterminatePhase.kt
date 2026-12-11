@@ -1,14 +1,11 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 퍼센트 없이 움직이는 막대로 보이는 진행 단계. 끝나야 전체를 알 수 있거나 진행량을 셀 수 없는 단계다 —
- * 그동안에도 작업이 멈추지 않았음을 보이도록 보고한다.
- * 진행 단계([ProgressPhase])의 한 갈래다(보고 시점과 받는 쪽의 규칙은 그 KDoc).
+ * 끝나야 전체를 알 수 있거나 진행량을 셀 수 없는 단계다 — 그동안에도 작업이 멈추지 않았음을 보이도록 보고한다.
  */
 sealed interface IndeterminatePhase : ProgressPhase {
 
     /**
-     * 처리를 시작하기 전에 대상 트리를 훑는 준비 단계.
      * 훑기가 끝나야 전체를 알 수 있으므로 지금까지 찾은 항목 수만 담는다.
      */
     data class Preparing(
@@ -17,8 +14,7 @@ sealed interface IndeterminatePhase : ProgressPhase {
     ) : IndeterminatePhase
 
     /**
-     * 압축 해제 전에 비밀번호를 압축 파일의 내용으로 확인하는 단계. 확인할 항목에 닿기까지 앞 항목을 모두 풀어야 하는 형식(solid RAR)이 있어 오래 걸릴 수 있다.
-     * @param archiveName 비밀번호를 확인하는 압축 파일의 표시 이름
+     * 확인할 항목에 닿기까지 앞 항목을 모두 풀어야 하는 형식(solid RAR)이 있어 오래 걸릴 수 있다.
      */
     data class CheckingPassword(
         val archiveName: String

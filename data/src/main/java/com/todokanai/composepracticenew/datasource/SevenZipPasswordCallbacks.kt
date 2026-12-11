@@ -18,7 +18,6 @@ internal interface FailureRecordingCallback {
 }
 
 /**
- * 콜백 본문이 던진 예외를 처음 것 하나만 보관하고, 실패한 뒤에 오는 콜백은 같은 예외로 다시 멈추게 하는 기록기.
  * 여러 7-Zip 콜백이 같은 규칙으로 실패를 다루도록 한 곳에 둔다.
  */
 internal class FailureRecorder {

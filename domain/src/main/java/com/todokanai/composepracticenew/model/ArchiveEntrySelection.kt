@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 내용 보기가 읽은 압축 파일 내용.
  * @param listing 이 트리를 만든 항목 목록의 식별값 — 이 트리의 키로 고른 항목을 풀 때, 그사이 압축 파일이 바뀌었는지 가린다
  */
 class ArchiveContents(val root: ArchiveFolder, val listing: ArchiveListingId)

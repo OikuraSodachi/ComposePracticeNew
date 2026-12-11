@@ -6,9 +6,7 @@ import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.QuestionKind
 
 /**
- * 파일 작업 진행·완료·취소 시 시스템 알림을 발송하는 인터페이스.
- * 알림은 작업 인스턴스 ID로만 가리킨다. 한 작업은 알림 하나를 갖고, 그 ID를 어떤 알림 식별자로 쓸지는 구현이 정한다 —
- * 호출부가 알림 식별자를 고르지 않으므로 다른 알림과 식별자가 겹치는 것을 막는 책임도 구현 한 곳에 있다.
+ * 알림은 작업 인스턴스 ID로만 가리킨다. 한 작업은 알림 하나를 갖고, 그 ID를 어떤 알림 식별자로 쓸지는 구현이 정한다 — 호출부가 알림 식별자를 고르지 않으므로 다른 알림과 식별자가 겹치는 것을 막는 책임도 구현 한 곳에 있다.
  */
 interface FileOperationNotifier {
     fun progressNotification(state: ProgressState, instanceId: Int)

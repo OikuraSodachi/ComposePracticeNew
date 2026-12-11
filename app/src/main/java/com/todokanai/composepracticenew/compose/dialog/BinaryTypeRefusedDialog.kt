@@ -7,7 +7,7 @@ import androidx.compose.ui.res.stringResource
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.AppAlertDialog
 
-/** 서버가 바이너리 전송 방식을 거부해 연결을 종료했음을 알리는 다이얼로그. 이미 끝난 일을 알리므로 확인 버튼만 둔다. */
+/** 이미 끝난 일을 알리므로 확인 버튼만 둔다. */
 @Composable
 fun BinaryTypeRefusedDialog(onDismiss: () -> Unit) {
     AppAlertDialog(

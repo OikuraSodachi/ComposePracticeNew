@@ -9,9 +9,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * "충돌 검사 → 충돌 없으면 즉시 실행 / 있으면 사용자 확인 대기 후 실행" 흐름을 관리한다.
- * 확인을 기다리는 요청은 줄을 세워 먼저 들어온 것부터 하나씩 묻는다 — 따로 시작한 작업의 확인이 겹쳐도 어느 요청도 버리지 않는다.
- * ViewModel이 구성(composition)으로 보유해 대기 상태가 구성 변경 후에도 유지된다.
+ * 확인을 기다리는 요청은 줄을 세워 먼저 들어온 것부터 하나씩 묻는다 — 따로 시작한 작업의 확인이 겹쳐도 어느 요청도 버리지 않는다. / ViewModel이 구성(composition)으로 보유해 대기 상태가 구성 변경 후에도 유지된다.
  */
 class ConflictGate {
 

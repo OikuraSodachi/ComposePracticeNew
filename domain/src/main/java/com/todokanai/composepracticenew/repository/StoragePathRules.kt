@@ -10,6 +10,6 @@ interface StoragePathRules {
      * 부모는 [path]보다 위의 경로여야 한다 — 호출부가 이 함수를 따라 루트(null)까지 올라가기 때문이다.
      */
     fun getParentPath(path: String): String?
-    /** 주어진 디렉터리 경로의 표시 이름을 반환한다. 경로에서 이름을 꺼내는 규칙은 저장소마다 다르므로 구현체가 정한다. */
+    /** 경로에서 이름을 꺼내는 규칙은 저장소마다 다르므로 구현체가 정한다. */
     fun displayNameOf(path: String): String
 }

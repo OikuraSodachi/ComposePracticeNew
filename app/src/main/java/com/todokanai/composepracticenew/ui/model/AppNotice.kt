@@ -7,7 +7,7 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.PreferenceFailure
 
 /**
- * 화면 하단 Snackbar로 알릴 앱 알림 하나(표시용). 알림함마다 종류를 하나씩 두어, 알림함을 더하면 문구와 보여 주는 시간을 정하는 when이 컴파일 오류로 알려 준다(#449).
+ * 알림함마다 종류를 하나씩 두어, 알림함을 더하면 문구와 보여 주는 시간을 정하는 when이 컴파일 오류로 알려 준다(#449).
  */
 @Immutable
 sealed interface AppNotice {

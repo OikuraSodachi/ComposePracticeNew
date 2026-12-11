@@ -120,9 +120,7 @@ private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
     if (isEntry) ArchiveNameRole.Entry(set) else ArchiveNameRole.LaterVolume(set)
 
 /**
- * 아카이브 폴더 이름을 정한다. 볼륨 번호와 확장자를 뺀 이름이 비면(숨김 표시 점으로 시작하는 `.zip` 등) 파일 이름을 그대로 써서,
- * 이름이 비어 대상 디렉터리에 바로 풀리는 일이 없게 한다.
- * @param base 볼륨 번호와 확장자를 뺀 이름
+ * 볼륨 번호와 확장자를 뺀 이름이 비면(숨김 표시 점으로 시작하는 `.zip` 등) 파일 이름을 그대로 써서, 이름이 비어 대상 디렉터리에 바로 풀리는 일이 없게 한다.
  */
 private fun folderNameOf(base: String, fileName: String): String = base.ifEmpty { fileName }
 

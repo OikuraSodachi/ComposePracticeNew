@@ -11,10 +11,7 @@ import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.FileType
 
 /**
- * 압축 파일 내용 보기의 항목 하나를 표시하는 컴포저블. 파일 목록 행과 같은 틀([SelectableFileRow])을 쓰고, 이름 아래에 수정 시각을, 오른쪽 아래에 크기를 보인다.
- * 링크·위험한 경로·암호화된 파일은 이름 아래에 그 표시를 함께 보인다.
  * 압축 파일 안의 항목은 저장소 경로가 없어 파일 목록 행([FileHolder])의 모델(경로로 썸네일을 불러오는 FileHolderItem)을 쓰지 않는다.
- * @param clickEnabled 행을 누를 수 있으면 true — 기본 모드에서는 폴더 행만, 다중 선택 중에는 모든 행을 누를 수 있다
  */
 @Composable
 fun ArchiveEntryHolder(

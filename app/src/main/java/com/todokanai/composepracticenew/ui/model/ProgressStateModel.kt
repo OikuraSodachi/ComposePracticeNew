@@ -18,7 +18,7 @@ data class ProgressStateModel(
 
 sealed interface ProgressPhaseModel {
 
-    /** 아직 진행을 셀 수 없는 시작 상태. 퍼센트를 0%로 지어내지 않고 알 수 없음으로 보인다. */
+    /** 퍼센트를 0%로 지어내지 않고 알 수 없음으로 보인다. */
     data object Starting : ProgressPhaseModel
 
     data class Counted(

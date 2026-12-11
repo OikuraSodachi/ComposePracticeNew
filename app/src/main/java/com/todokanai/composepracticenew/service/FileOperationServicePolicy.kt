@@ -9,7 +9,6 @@ class FileOperationServicePolicy @Inject constructor(
 ) {
 
     /**
-     * 진행 중인 작업이 없어질 때까지 기다린다. 이미 없으면 바로 돌아온다.
      * 작업은 보호를 요청하기 전에 진행 상태에 등록되므로, 요청한 작업이 끝나기 전에 멈추지 않는다.
      */
     suspend fun awaitStop() {

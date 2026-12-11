@@ -1,9 +1,7 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 진행 표시가 있는 파일 작업 하나의 진행 상태.
  * 작업은 진행 단계([ProgressPhase])만 보고하고, 작업 종류는 작업을 실행한 오케스트레이터가 붙인다.
- * @param phase 지금 단계와 그 단계의 진행
  */
 data class ProgressState(
     val operationType: FileOperationType,
@@ -60,8 +58,7 @@ sealed interface ByteAmount {
     ) : ByteAmount
 
     /**
-     * 크기를 모르는 파일이 섞여 전체 퍼센트를 낼 수 없는 진행. 퍼센트를 지어내지 않고 크기를 아는 부분과 모르는 부분을 나눠 담는다.
-     * @param knownSize 크기를 아는 부분과 모르는 부분의 진행
+     * 퍼센트를 지어내지 않고 크기를 아는 부분과 모르는 부분을 나눠 담는다.
      */
     data class PartlyUnknown(
         val knownSize: KnownSizeProgress

@@ -179,9 +179,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
     /**
-     * 연결된 원격 세션이 지금 있는지 판별한다. 하단 전환은 누른 순간 이것으로 다시 확인한다 —
-     * [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
-     * @return 연결된 원격 세션이 있으면 true
+     * 하단 전환은 누른 순간 이것으로 다시 확인한다 — [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
      */
     fun hasRemoteSession(): Boolean = remoteSessionCheckUseCase.hasSession()
 
@@ -190,8 +188,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     fun resetRemoteSelection() = remote.reset()
 
     /**
-     * 끊긴 원격 세션에 기대는 상태를 버린다. 로컬의 다운로드 대기(원격 경로 목록)와 원격 화면의 선택·업로드 대기, 진행 중인 업로드 전 확인과 확인을 기다리는 충돌이 해당한다.
-     * 다시 연결하려면 저장소 선택을 거쳐 새 세션을 열어야 하므로 이 상태로는 어떤 전송도 성공할 수 없다. 로컬의 선택·작업 상태와 압축 파일 항목 복사 대기는 로컬 저장소만 쓰므로 그대로 둔다.
+     * 다시 연결하려면 저장소 선택을 거쳐 새 세션을 열어야 하므로 끊긴 원격 세션에 기대는 상태로는 어떤 전송도 성공할 수 없다. 로컬의 선택·작업 상태와 압축 파일 항목 복사 대기는 로컬 저장소만 쓰므로 그대로 둔다.
      */
     private fun discardRemoteSessionState() {
         local.discardReceiving(::dependsOnRemoteSession)

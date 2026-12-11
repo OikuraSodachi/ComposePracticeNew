@@ -139,7 +139,6 @@ internal class FtpSessionManager(
     }
 
     /**
-     * 연결로 삼지 못한 연 결과를 사용자에게 알릴 연결 실패 이유로 바꾼다.
      * 열렸지만 연결로 보지 않은 세션(연 사이 종료나 다른 접속으로 바뀜)은 다시 시도하면 될 수 있는 실패다.
      */
     private fun connectFailureReasonOf(opening: SessionOpening): ConnectFailureReason = when (opening) {
@@ -260,8 +259,7 @@ internal class FtpSessionManager(
     private fun openFailure(reason: FailureReason): IoResult<Nothing> = IoResult.ConnectionLost(reason)
 
     /**
-     * 연결된 탐색 세션이 끊겼으면 연결 상태를 끊김으로 바꾸고 같은 잠금 안에서 알림함에 넣는다 — 상태와 알림이 어긋나지 않도록.
-     * 그 사이 다른 세션으로 바뀌었거나 종료·끊김 종료된 세션의 끊김은 무시한다.
+     * 연결 상태를 끊김으로 바꾸는 것과 같은 잠금 안에서 알림함에 넣는다 — 상태와 알림이 어긋나지 않도록.
      */
     private suspend fun markBrowsingLost(token: RemoteSession) = stateMutex.withLock {
         if (connected !== token) return@withLock

@@ -94,7 +94,6 @@ class FtpUploader internal constructor(
     }
 
     /**
-     * 로컬 파일 하나를 [ftpPath]로 업로드한다. 단일 파일·폴더 안쪽 파일이 공유하며, 진행률은 묶음 전체의 [progress]에 보고한다.
      * 파일 순번은 열기 전에 올린다 — 열지 못한 파일도 한 파일로 세어 다음 파일의 순번이 밀리지 않도록.
      */
     private suspend fun uploadFile(
@@ -137,9 +136,7 @@ class FtpUploader internal constructor(
     }
 
     /**
-     * [localFile]을 열어 [upload]에 넘기고 끝나면 닫는다.
      * 열 수 없는 파일은 STOR를 보내기 전에 이 항목의 실패로 끝내, 같은 이름의 서버 파일을 건드리지 않는다([uploadOne]). 세션 경계 밖이므로 이 실패는 세션과 무관하다.
-     * @return [upload]의 결과, 또는 파일을 열지 못한 실패
      */
     private suspend fun uploadingFrom(localFile: File, upload: suspend (InputStream) -> IoResult<Unit>): IoResult<Unit> {
         val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(localFile.inputStream()) }.valueOr { return it }

@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * 이름 변경의 "충돌 판정 → 겹치지 않으면 즉시 실행 / 파일·폴더가 겹치면 덮어쓰기 확인 후 실행" 흐름을 관리한다.
  * ViewModel이 구성(composition)으로 보유해 확인 대기 상태가 구성 변경 후에도 유지된다.
  */
 class RenameConfirmGate {
@@ -20,12 +19,7 @@ class RenameConfirmGate {
     private var pendingExecution: ((overwrite: Boolean) -> Unit)? = null
 
     /**
-     * [conflict]가 파일·폴더 겹침이면 확인 대기로 두고, 아니면 덮어쓰지 않는 실행을 즉시 한다.
-     * 종류가 다른 겹침([RenameConflict.TYPE_MISMATCH])도 덮어쓰지 않는 실행으로 넘겨, 실행 계층이 거부하고 오류를 알리게 한다.
-     * 이미 확인을 기다리는 요청이 있으면 새 요청은 무시한다 — 대기 중인 요청이 사용자 확인 없이 바뀌지 않게 한다.
-     * @param conflict 같은 폴더의 기존 항목과 겹치는 방식
-     * @param overwrite 확인하면 저장소에서 일어나는 일. 확인 다이얼로그가 문구를 고른다
-     * @param execute 덮어쓰기 여부를 받아 이름 변경을 실행하는 함수
+     * 종류가 다른 겹침([RenameConflict.TYPE_MISMATCH])도 덮어쓰지 않는 실행으로 넘겨, 실행 계층이 거부하고 오류를 알리게 한다. / 이미 확인을 기다리는 요청이 있으면 새 요청은 무시한다 — 대기 중인 요청이 사용자 확인 없이 바뀌지 않게 한다.
      */
     fun request(newName: String, conflict: RenameConflict, overwrite: RenameOverwrite, execute: (overwrite: Boolean) -> Unit) {
         if (_pending.value != null) return

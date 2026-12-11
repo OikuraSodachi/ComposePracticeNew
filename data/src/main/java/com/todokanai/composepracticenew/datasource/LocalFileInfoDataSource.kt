@@ -83,9 +83,7 @@ class LocalFileInfoDataSource @Inject constructor() {
     }
 
     /**
-     * 일반 파일의 크기를 더하고, 읽지 못한 항목을 모으는 방문자. 방문할 때마다 [job]의 취소를 확인한다.
-     * walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]로만 알린다.
-     * 취소 확인을 테스트에서 검증할 수 있도록 internal로 둔다.
+     * walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]로만 알린다. 취소 확인을 테스트에서 검증할 수 있도록 internal로 둔다.
      */
     internal class SizeVisitor(private val job: Job) : SimpleFileVisitor<Path>() {
         private var bytes = 0L

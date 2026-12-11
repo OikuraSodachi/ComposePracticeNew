@@ -20,13 +20,13 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
         require(writeTimeoutMillis > 0) { "writeTimeoutMillis must be positive: $writeTimeoutMillis" }
     }
 
-    /** 쓰기가 제한 시간을 넘겨 이 소켓을 닫았는지. 감시 스레드가 쓰고 쓰기 스레드가 읽는다. */
+    /** 감시 스레드가 쓰고 쓰기 스레드가 읽는다. */
     @Volatile
     private var writeTimedOut = false
 
     override fun getOutputStream(): OutputStream = BoundedOutput(super.getOutputStream())
 
-    /** 쓰기마다 제한 시간을 거는 출력 스트림. 실제로 소켓에 쓰는 가장 아래 스트림이므로, 위에서 감싼 버퍼 스트림의 쓰기도 모두 여기를 거친다. */
+    /** 실제로 소켓에 쓰는 가장 아래 스트림이므로, 위에서 감싼 버퍼 스트림의 쓰기도 모두 여기를 거친다. */
     private inner class BoundedOutput(private val out: OutputStream) : OutputStream() {
         override fun write(b: Int) = bounded { out.write(b) }
         override fun write(b: ByteArray, off: Int, len: Int) = bounded { out.write(b, off, len) }
@@ -56,7 +56,6 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
     }
 
     /**
-     * 진행 중인 전송을 중단하려고 소켓을 닫는다. 보내지 못한 데이터를 버리고 연결을 리셋(RST)한다.
      * 남은 데이터를 다 보낸 뒤 닫는 일반 [close]와 달리, 받는 쪽이 중단을 파일 끝과 구분한다([DataConnection]).
      */
     fun abort() {
@@ -71,7 +70,7 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
     }
 
     companion object {
-        /** 쓰기 제한 시간이 지나 소켓을 닫았을 때의 예외 메시지. 읽기 제한 시간 초과(`Read timed out`)와 짝을 이룬다. */
+        /** 읽기 제한 시간 초과(`Read timed out`)와 짝을 이룬다. */
         private const val WRITE_TIMED_OUT_MESSAGE = "Write timed out"
 
         /** 모든 소켓의 쓰기 제한 시간을 재는 감시 스레드. 앱 종료를 막지 않도록 데몬으로 두고, 취소한 예약은 바로 지운다. */

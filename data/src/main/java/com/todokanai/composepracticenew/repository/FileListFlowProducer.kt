@@ -25,7 +25,6 @@ import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 
 /**
- * 목록 조회 요청 Flow로 목록 조회 상태([DirectoryListing]) StateFlow를 생성하는 팩토리.
  * 조회는 요청이 바뀔 때만 하고, 정렬은 조회한 항목 위에 적용하므로 정렬 기준만 바뀌면 다시 조회하지 않는다.
  */
 class FileListFlowProducer @Inject constructor(

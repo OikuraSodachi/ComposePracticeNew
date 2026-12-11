@@ -126,10 +126,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         listOfNotNull(fileName, progressText).joinToString(" · ").ifEmpty { null }
 
     /**
-     * 바이트 진행의 펼친 알림 줄들을 만든다: 현재 파일명, 처리한 크기(와 퍼센트), 크기를 모르는 파일이 섞였으면 크기를 아는 부분과 모르는 부분의 진행, 처리한 파일 수.
      * 크기를 아는 부분과 모르는 부분은 진행 다이얼로그처럼 나눠 보인다 — 아는 부분의 처리 / 전체만 보이면 작업 전체의 진행으로 읽혀, 모르는 파일을 처리하는 동안 끝난 것처럼 보인다.
-     * @param progressText 크기 줄에 붙일 퍼센트 문구. 없으면 null
-     * @return 보일 줄 목록. 정보가 없는 줄은 빠진다
      */
     private fun byteDetailLines(type: FileOperationType, phase: ProgressPhaseModel.Bytes, progressText: String?): List<String> {
         val knownSizeLines = when (val amount = phase.amount) {
@@ -156,7 +153,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     }
 
     /**
-     * [type] 작업의 진행 알림(답을 기다리는 알림 포함)에 공통인 설정을 담은 Builder를 만든다.
      * 작업 종류를 알림 extras에 남겨, 이 프로세스가 죽은 뒤 다음 프로세스가 그 알림을 중단 알림으로 바꿀 때([interruptLeftoverProgress]) 제목을 정할 수 있게 한다.
      */
     private fun progressBuilder(type: FileOperationType): NotificationCompat.Builder =
@@ -169,9 +165,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     private fun titleFor(type: FileOperationType?): String = context.getString(operationLabelRes(type))
 
     /**
-     * 알림 클릭 시 앱을 열고 [instanceId] 작업의 진행률 다이얼로그를 띄우는 PendingIntent를 만든다.
-     * requestCode를 그 작업의 알림 id로 두어, 같은 종류의 작업이 여럿이어도 알림마다 자기 작업을 가리키는 intent를 갖게 한다.
-     * 작업 인스턴스 ID는 이 프로세스에서만 유효하므로 이 프로세스의 값([NotificationProcessToken])을 함께 담는다.
+     * requestCode를 그 작업의 알림 id로 두어, 같은 종류의 작업이 여럿이어도 알림마다 자기 작업을 가리키는 intent를 갖게 한다. 작업 인스턴스 ID는 이 프로세스에서만 유효하므로 이 프로세스의 값([NotificationProcessToken])을 함께 담는다.
      */
     private fun buildClickIntent(operationTypeId: Int, instanceId: Int, notificationId: Int): PendingIntent? {
         val intent = launchIntent()?.apply {
@@ -201,7 +195,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         )
 
     /**
-     * 알림 권한이 있을 때만 [builder]의 알림을 알림 id [notificationId]의 [tag] 알림으로 발송한다.
      * 알림 정체성은 (tag, id) 쌍이므로 태그를 붙여, 같은 정수를 쓰는 포그라운드 서비스 알림(태그 없음)을 덮어쓰지 않게 한다.
      */
     private fun notifyIfPermitted(tag: String, notificationId: Int, builder: NotificationCompat.Builder) {
@@ -215,7 +208,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             .map { it.id }
 
     /**
-     * 진행 알림을 취소하고([cancelProgress]) 완료 알림을 새 알림으로 띄운다. 누르면 앱을 열고 알림을 지운다 — 모든 알림이 탭에 반응하도록 한다.
+     * 누르면 앱을 열고 알림을 지운다 — 모든 알림이 탭에 반응하도록 한다.
      */
     override fun completedNotification(kind: OperationKind, instanceId: Int) {
         cancelProgress(instanceId)

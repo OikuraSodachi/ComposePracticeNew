@@ -5,8 +5,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * 데이터 연결을 쓰는 명령 하나의 요청. 보내는 데이터 명령([command])과 그 명령을 보내 데이터 스트림을 여는 동작([open])을 한 타입에 묶는다.
- * 둘을 따로 받으면 어긋나도 컴파일러가 잡지 못하고, 그 명령의 거부가 데이터 연결 준비의 거부로 잘못 보고된다([FtpReplyRules.refusedDataStepOf], #458).
+ * 보내는 데이터 명령과 그 명령을 보내 데이터 스트림을 여는 동작을 따로 받으면 어긋나도 컴파일러가 잡지 못하고, 그 명령의 거부가 데이터 연결 준비의 거부로 잘못 보고된다([FtpReplyRules.refusedDataStepOf], #458).
  */
 internal sealed class DataStreamRequest<S : Closeable>(val command: FtpDataCommand) {
 

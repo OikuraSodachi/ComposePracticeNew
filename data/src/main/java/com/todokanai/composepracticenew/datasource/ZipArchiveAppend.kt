@@ -89,8 +89,7 @@ class ZipArchiveAppend @Inject constructor(
     }
 
     /**
-     * 넣을 항목에 [archive] 자신이 있는지 판정한다. 같은 파일인지는 파일 시스템이 정한다(경로 표기가 달라도, 상위 폴더가 링크여도 가린다).
-     * @return [archive] 자신이 있으면 true
+     * 같은 파일인지는 파일 시스템이 정한다(경로 표기가 달라도, 상위 폴더가 링크여도 가린다).
      */
     private fun containsArchive(entries: List<ArchiveSource>, archive: File): Boolean {
         if (!archive.exists()) return false
@@ -142,8 +141,7 @@ class ZipArchiveAppend @Inject constructor(
     }
 
     /**
-     * 읽은 바이트마다 [tracker]에 진행을 보고하는 입력. zip4j가 내용을 끌어 읽는 동안 진행을 보고하고 취소를 확인하려고 쓴다.
-     * @param fileName 보고에 보일 파일 이름
+     * zip4j가 내용을 끌어 읽는 동안 진행을 보고하고 취소를 확인하려고 쓴다.
      */
     private class ReportingInputStream(
         input: InputStream,
