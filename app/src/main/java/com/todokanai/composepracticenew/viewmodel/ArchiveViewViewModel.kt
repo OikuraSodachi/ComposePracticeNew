@@ -172,11 +172,8 @@ class ArchiveViewViewModel @Inject constructor(
 
     private fun selectedKeys(): Set<ArchiveEntryKey>? = (selection.value as? ArchiveSelection.MultiSelect)?.keys
 
-    /**
-     * 바깥 폴더로 간다.
-     * @param names 지금 폴더 이름들. 비어 있지 않아야 한다
-     */
     private fun openParentFolder(names: List<String>) {
+        require(names.isNotEmpty())
         savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(names.dropLast(1))
     }
 

@@ -24,12 +24,12 @@ fun BottomButtonDialogHost(
     key(dialogState.openId) {
         dialogState.compressTarget?.let { folder ->
             // key(openId) 안에서 키 없이 remember — 연 회차마다 한 번만 제안한다. 입력란은 첫 구성의 값만 쓰므로, 리컴포지션마다 목록을 다시 훑을 필요가 없다
-            val suggestedName = remember { compress.suggestName(selectedList) }
+            val suggestedName = remember { compress.suggestBaseName(selectedList) }
             CompressDialog(
-                initialText = suggestedName,
-                onConfirm = { name, password -> onSubmitSelection()?.let { compress.onCompress(it, folder, name, password) } },
+                initialBaseName = suggestedName,
+                onConfirm = { baseName, password -> onSubmitSelection()?.let { compress.onCompress(it, folder, baseName, password) } },
                 onDismiss = { dialogState.dismissCompress() },
-                validate = { name -> compress.validateName(folder, name) }
+                validate = { baseName -> compress.validateName(folder, baseName) }
             )
         }
     }

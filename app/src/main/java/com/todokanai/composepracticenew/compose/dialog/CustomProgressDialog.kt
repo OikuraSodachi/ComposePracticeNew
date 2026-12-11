@@ -136,20 +136,16 @@ private fun CurrentNamePart(name: String, size: String?) {
     }
 }
 
-/**
- * 처리한 항목 수의 막대와 "처리 / 전체" 줄을 보여준다.
- * @param index 처리한(처리 중인) 항목 순번
- */
 @Composable
-private fun CountPart(index: Int, total: Int) {
+private fun CountPart(current: Int, total: Int) {
     ProgressLinearIndicator(
         modifier = Modifier.fillMaxWidth().height(6.dp),
-        progress = index.toFloat() / total.coerceAtLeast(1),
+        progress = current.toFloat() / total.coerceAtLeast(1),
         progressColor = MaterialTheme.colorScheme.secondary,
         backgroundColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.24f)
     )
     Text(
-        text = stringResource(R.string.progress_file_count, index, total),
+        text = stringResource(R.string.progress_file_count, current, total),
         style = MaterialTheme.typography.bodySmall
     )
 }

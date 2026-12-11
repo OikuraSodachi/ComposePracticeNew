@@ -1,8 +1,10 @@
 package com.todokanai.composepracticenew.service
 
+import android.app.Notification
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
+import androidx.core.app.ServiceCompat
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -39,6 +41,7 @@ abstract class SelfStoppingForegroundService : Service() {
             onStartRefused(intent)
             return START_NOT_STICKY
         }
+        onForegroundEntered(intent)
         // startForeground 뒤에 관찰한다(클래스 KDoc의 멈춤 규칙)
         stopWatch = serviceScope.launch {
             awaitStop()
@@ -49,7 +52,7 @@ abstract class SelfStoppingForegroundService : Service() {
 
     private fun enterForegroundUnlessRefused(intent: Intent?): Boolean =
         try {
-            enterForeground(intent)
+            ServiceCompat.startForeground(this, notificationId, foregroundNotificationOf(intent), foregroundStartType)
             true
         } catch (e: IllegalStateException) {
             if (!e.isForegroundStartRefusal()) throw e
@@ -67,11 +70,13 @@ abstract class SelfStoppingForegroundService : Service() {
         onTimeLimitReached()
     }
 
-    /**
-     * 시작 요청에 맞는 알림으로 startForeground를 호출한다. 정상으로 돌아오면 이 요청으로 포그라운드가 된 것이다.
-     * @param intent 시작 요청의 Intent. 시스템이 다시 전달한 경우 null일 수 있다
-     */
-    protected abstract fun enterForeground(intent: Intent?)
+    protected abstract val notificationId: Int
+
+    protected abstract val foregroundStartType: Int
+
+    protected abstract fun foregroundNotificationOf(intent: Intent?): Notification
+
+    protected open fun onForegroundEntered(intent: Intent?) {}
 
     protected abstract suspend fun awaitStop()
 

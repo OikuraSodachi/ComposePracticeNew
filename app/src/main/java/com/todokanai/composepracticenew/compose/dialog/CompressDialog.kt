@@ -13,17 +13,10 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.checkbox.LabeledCheckbox
 import com.todokanai.composepracticenew.model.FileNameError
 
-/**
- * 압축 파일 이름(확장자 제외)과 선택적으로 비밀번호를 입력받는 다이얼로그. 이름 규칙은 [validate]로 주입받는다.
- * 비밀번호 설정을 켜면 비밀번호와 그 확인을 입력받으며, 둘이 같고 비어 있지 않아야 확인할 수 있다.
- * @param initialText 입력란에 미리 채울 기본 압축 파일 이름(확장자 제외)
- * @param onConfirm 확인 시 입력 이름과 비밀번호(설정하지 않았으면 null)를 전달받는 콜백
- * @param validate 입력 이름을 검증해 위반한 규칙 집합을 반환하는 함수
- */
 @Composable
 fun CompressDialog(
-    initialText: String,
-    onConfirm: (name: String, password: String?) -> Unit,
+    initialBaseName: String,
+    onConfirm: (baseName: String, password: String?) -> Unit,
     onDismiss: () -> Unit,
     validate: (String) -> Set<FileNameError>
 ){
@@ -37,9 +30,9 @@ fun CompressDialog(
     FileNameDialog(
         title = stringResource(R.string.dialog_zip_title),
         hint = stringResource(R.string.dialog_zip_hint),
-        initialText = initialText,
+        initialText = initialBaseName,
         validate = validate,
-        onConfirm = { name -> onConfirm(name, password.takeIf { protect }) },
+        onConfirm = { baseName -> onConfirm(baseName, password.takeIf { protect }) },
         onDismiss = onDismiss,
         extraValid = { !protect || isPasswordReady(password, confirmation) }
     ) {
@@ -95,7 +88,7 @@ private fun isPasswordReady(password: String, confirmation: String): Boolean =
 @Composable
 private fun CompressDialogPreview(){
     CompressDialog(
-        initialText = "Download",
+        initialBaseName = "Download",
         onConfirm = { _, _ -> },
         onDismiss = {},
         validate = { emptySet() }

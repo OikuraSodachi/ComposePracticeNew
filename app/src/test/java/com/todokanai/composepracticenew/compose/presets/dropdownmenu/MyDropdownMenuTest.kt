@@ -28,7 +28,7 @@ class MyDropdownMenuTest {
         val expanded = mutableStateOf(true)
         val clicked = mutableListOf<String>()
         composeRule.setContent {
-            MyDropdownMenu(contents = listOf("a" to { clicked += "a" }, "b" to { clicked += "b" }), expanded = expanded)
+            MyDropdownMenu(contents = listOf(DropdownItem("a") { clicked += "a" }, DropdownItem("b") { clicked += "b" }), expanded = expanded)
         }
 
         composeRule.onNodeWithText("a").performClick()

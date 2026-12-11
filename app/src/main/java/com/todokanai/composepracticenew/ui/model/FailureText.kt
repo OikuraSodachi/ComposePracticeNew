@@ -32,7 +32,7 @@ private fun nonInstantFailureTextOf(failure: IoResult.Failure, operationType: Fi
     is IoResult.ItemFailed -> failure.reason?.let(::reasonTextOf)
     is IoResult.ConnectionLost -> reasonTextOf(failure.reason)
     is IoResult.PartiallyFailed ->
-        partialFailureTextOf(UiText.Resource(partialFailureHeadingRes(operationType)), headingStepOf(operationType), failure.failures)
+        partialFailureTextOf(UiText.Resource(partialFailureHeadingRes(operationType)), headingStepOf(operationType), failure)
 }
 
 private fun instantFailureTextOf(failure: IoResult.Failure, kind: OperationKind.Instant): UiText {
@@ -41,7 +41,7 @@ private fun instantFailureTextOf(failure: IoResult.Failure, kind: OperationKind.
     return when (failure) {
         is IoResult.ItemFailed -> namedFailureTextOf(prefixRes, headingStep, kind.name, failure.reason)
         is IoResult.ConnectionLost -> namedFailureTextOf(prefixRes, headingStep, kind.name, failure.reason)
-        is IoResult.PartiallyFailed -> partialFailureTextOf(UiText.Resource(prefixRes), headingStep, failure.failures)
+        is IoResult.PartiallyFailed -> partialFailureTextOf(UiText.Resource(prefixRes), headingStep, failure)
     }
 }
 
@@ -184,12 +184,8 @@ private fun namedFailureTextOf(@StringRes prefixRes: Int, headingStep: RemoteSte
 private fun withCause(text: UiText, headingStep: RemoteStep?, cause: FailureReason?): UiText =
     cause?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, causeTextOf(it, headingStep))) } ?: text
 
-/**
- * 부분 실패의 문구를 만든다. 실패가 하나면 경로와 원인을, 여럿이면 개수·원인 요약·경로 일부를 담는다.
- * @param headingStep 머리말이 말하는 원격 단계. 없으면 null
- * @param failures 실패한 항목 목록. 비어 있지 않아야 한다
- */
-private fun partialFailureTextOf(heading: UiText, headingStep: RemoteStep?, failures: List<FailedItem>): UiText {
+private fun partialFailureTextOf(heading: UiText, headingStep: RemoteStep?, partial: IoResult.PartiallyFailed): UiText {
+    val failures = partial.failures
     if (failures.size == 1) {
         val failure = failures.single()
         val located = if (failure.path.isEmpty()) heading else UiText.Resource(R.string.failure_at, listOf(heading, failure.path))
