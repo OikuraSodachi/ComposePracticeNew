@@ -6,7 +6,6 @@ interface SortableEntry {
 
     val isDirectory: Boolean
 
-    /** 크기(bytes). 폴더이거나 크기를 모르면 null. */
     val sizeBytes: Long?
 
     val lastModifiedMillis: Long?

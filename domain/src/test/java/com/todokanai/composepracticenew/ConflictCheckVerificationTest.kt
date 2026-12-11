@@ -47,6 +47,14 @@ class ConflictCheckVerificationTest {
     }
 
     @Test
+    fun `충돌 항목은 목적지 목록의 순서가 아니라 작업 대상의 순서로 돌려준다`() {
+        show(DirectoryListing.Loaded(current, listOf(item("/a/x.txt"), item("/a/y.txt")), unreadableCount = 0))
+        val items = listOf(item("/src/y.txt"), item("/src/x.txt"))
+
+        assertEquals(DestinationConflicts("/a", items), useCase.findUploadConflicts(items, navigator) { it.name })
+    }
+
+    @Test
     fun `복사·이동은 목적지 저장소가 같은 항목으로 다루는 이름도 충돌로 판정하고 판정한 목록의 경로로 규칙을 고른다`() {
         show(DirectoryListing.Loaded(current, listOf(item("/a/readme.txt")), unreadableCount = 0))
         val upperCase = listOf(item("/src/README.TXT"))

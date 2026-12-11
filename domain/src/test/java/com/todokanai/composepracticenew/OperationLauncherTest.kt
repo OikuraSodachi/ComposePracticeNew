@@ -141,6 +141,13 @@ class OperationLauncherTest {
     }
 
     @Test
+    fun `진행 알림이 없는 순간 작업도 완료하면 완료 알림을 띄운다`() {
+        launch { IoResult.Done }
+
+        assertEquals(listOf("completed 1"), notifier.calls)
+    }
+
+    @Test
     fun `실패하면 그 작업에 발급한 ID의 알림을 지운다`() {
         launch { IoResult.Done }
         launch(FileOperationType.COPY) { onProgress -> onProgress(ProgressPhase.Counted(1, 2, "a")); IoResult.ItemFailed(FailureReason.IoFailed("실패")) }
@@ -159,6 +166,17 @@ class OperationLauncherTest {
         assertTrue(notices.failures.isEmpty())
         assertEquals(listOf("cancel 1"), notifier.calls)
         assertEquals(listOf(1), progressReporter.removed)
+    }
+
+    @Test
+    fun `일시 중단한 순간 작업을 취소하면 그 작업으로 취소를 알린다`() {
+        val gate = CompletableDeferred<Unit>()
+        launch { gate.await(); IoResult.Done }
+
+        orchestrator.cancel(1)
+
+        assertEquals(listOf(NoticeMessage.Cancelled(instant)), notices.completions)
+        assertTrue(notices.failures.isEmpty())
     }
 
     @Test

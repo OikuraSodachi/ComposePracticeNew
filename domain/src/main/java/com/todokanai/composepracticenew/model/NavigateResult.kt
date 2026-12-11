@@ -6,6 +6,5 @@ package com.todokanai.composepracticenew.model
 enum class NavigateResult {
     Navigated,
 
-    /** 구현체가 이동을 거부했다(읽을 수 없는 폴더, 다룰 수 없는 경로 등). 현재 경로는 그대로다. */
     Rejected
 }
