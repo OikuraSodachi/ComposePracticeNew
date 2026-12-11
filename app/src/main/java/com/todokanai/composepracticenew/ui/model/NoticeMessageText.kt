@@ -110,10 +110,7 @@ private fun leftoverTextOf(path: String, cause: LeftoverCause): UiText = when (c
     LeftoverCause.SessionEnded -> UiText.Resource(R.string.notice_leftover_upload, listOf(path, UiText.Resource(R.string.notice_leftover_session_ended)))
 }
 
-/**
- * 답이 없어 멈춘 작업의 알림 문구를 질문 종류로 고른다.
- * @return 문자열 리소스 id(인자: 작업 이름, 질문이 가리킨 이름, 기다린 시간)
- */
+/** 두 리소스는 같은 자리 인자(작업 이름, 질문이 가리킨 이름, 기다린 시간)를 받아야 한다 — 호출부가 질문 종류와 무관하게 한 인자 목록을 넘긴다. */
 private fun unansweredQuestionRes(kind: QuestionKind): Int = when (kind) {
     QuestionKind.CONFLICT -> R.string.notice_unanswered_conflict
     QuestionKind.ARCHIVE_PASSWORD -> R.string.notice_unanswered_archive_password

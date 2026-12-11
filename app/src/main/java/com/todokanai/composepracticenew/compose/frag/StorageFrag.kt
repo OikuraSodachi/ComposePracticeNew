@@ -33,16 +33,7 @@ import com.todokanai.composepracticenew.ui.model.StorageExit
 import com.todokanai.composepracticenew.viewmodel.StorageViewModel
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * 고른 저장소를 연 뒤의 목록 화면 이동 요청을 이 화면이 입력을 받는 동안(RESUMED) 처리한다(#534).
- * 백그라운드에 있는 동안 연결에 성공해도 요청이 남아, 화면이 다시 RESUMED가 되면 넘어간다. 다른 화면으로 떠나면 요청을 버린다(#542).
- * 연결 실패는 화면 호스트가 앱 전역에서 알린다.
- *
- * @param exitRequest 넘어갈 목록 화면. 없으면 null
- * @param onExitHandled 넘어갔다고 알리는 콜백
- * @param isCurrentScreen 이 화면이 백스택 맨 위인지 판정하는 함수
- * @param onScreenLeft 이 화면이 다른 화면으로 떠났다고 알리는 콜백
- */
+/** 연결 실패는 여기서 다루지 않는다 — 화면 호스트가 앱 전역에서 알린다. */
 @Composable
 private fun StorageExitEffect(
     exitRequest: StateFlow<StorageExit?>,

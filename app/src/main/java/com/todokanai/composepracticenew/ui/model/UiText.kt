@@ -8,10 +8,6 @@ import androidx.compose.ui.platform.LocalContext
 /** 문자열 리소스와 그 인자로 두어, Context가 있는 곳(화면·알림)에서 그때의 언어로 만든다. */
 sealed interface UiText {
 
-    /**
-     * 문자열 리소스로 만드는 문구.
-     * @param args 리소스의 형식 인자. [UiText] 인자는 먼저 문구로 만든 뒤 넣는다
-     */
     data class Resource(@StringRes val resId: Int, val args: List<Any> = emptyList()) : UiText
 
     data class Raw(val text: String) : UiText

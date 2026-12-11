@@ -14,16 +14,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
 import com.todokanai.composepracticenew.R
 
-/**
- * 한 줄 텍스트를 입력받아 확인 시 전달하는 다이얼로그.
- *
- * 검증 규칙은 [validate]로, 오류 사유의 표시 문구는 [errorMessage]로 주입받는다. 이 다이얼로그는 결과에 따라
- * 확인 버튼 활성 여부와 입력란 오류 표시만 담당하며, 규칙 자체는 알지 못한다.
- * 빈 입력으로 열면 오류는 사용자가 입력을 한 번이라도 바꾼 뒤에만 표시해, 열자마자 오류가 보이지 않게 한다.
- * [initialText]로 미리 채워 열면 처음부터 표시해, 미리 채운 값이 규칙을 어길 때 확인 버튼이 이유 없이 비활성으로 보이지 않게 한다.
- * 열면 입력란에 포커스를 주고 [initialSelection]을 선택해 두어, 바로 타이핑하면 선택한 부분이 바뀐다.
- * 입력란 아래에 [extraContent]를 두며, [extraValid]가 false면 입력이 규칙을 지켜도 확인할 수 없다.
- */
+/** 빈 입력으로 열면 오류는 입력을 한 번이라도 바꾼 뒤에만 보여, 열자마자 오류가 보이지 않게 한다. [initialText]로 미리 채워 열면 처음부터 보여, 미리 채운 값이 규칙을 어길 때 확인 버튼이 이유 없이 비활성으로 보이지 않게 한다. 열면 입력란에 포커스를 주고 [initialSelection]을 선택해 두어, 바로 타이핑하면 선택한 부분이 바뀌게 한다. */
 @Composable
 fun <E> EditTextDialog(
     modifier: Modifier,

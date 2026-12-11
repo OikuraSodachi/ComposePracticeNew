@@ -31,11 +31,6 @@ class EntryNamingStateHolder(
 
     val pendingRename: StateFlow<PendingRename?> = renameGate.pending
 
-    /**
-     * [item]을 [name]으로 바꿀 때의 위반 규칙 집합을 반환한다. 이름 규칙에 더해, 같은 폴더에 종류가 다른 같은 이름 항목이 있으면
-     * [FileNameError.EXISTS_AS_OTHER_TYPE]을 포함한다. 같은 종류의 겹침은 오류가 아니라 확인 대상이다.
-     * @return 위반한 규칙의 집합. 비어 있으면 확인 버튼을 누를 수 있다
-     */
     fun validateRename(item: FileHolderItem, name: String): Set<FileNameError> {
         val errors = validateEntryName(name, item.path)
         val conflict = conflictCheckUseCase.previewRenameConflict(
@@ -47,11 +42,6 @@ class EntryNamingStateHolder(
         return if (conflict == RenameConflict.TYPE_MISMATCH) errors + FileNameError.EXISTS_AS_OTHER_TYPE else errors
     }
 
-    /**
-     * [item]을 [name]으로 바꾸는 요청을 판정한다. 같은 이름의 파일·폴더가 있으면 실행하지 않고 [pendingRename]으로 확인을 요청하고,
-     * 아니면 [execute]를 덮어쓰기 없음(false)으로 즉시 부른다. 덮어쓰기 여부를 어떻게 처리할지는 [execute]를 넘긴 쪽이 정한다. 폴더 목록을 확인하지 못했으면 겹침을 판정할 수 없으므로 실행하지 않는다(거부 알림은 ConflictCheckUseCase가 한다).
-     * @param execute 덮어쓰기 여부를 받아 이름 변경을 실행하는 함수
-     */
     fun requestRename(item: FileHolderItem, name: String, execute: (overwrite: Boolean) -> Unit) {
         val conflict = renameConflictOf(item, name) ?: return
         renameGate.request(name, conflict, renameOverwriteOf(item.isDirectory), execute)
@@ -61,7 +51,6 @@ class EntryNamingStateHolder(
 
     fun cancelRename() = renameGate.cancel()
 
-    /** 새 폴더를 만들 대상인 현재 폴더. 없으면 만들 곳이 없어 화면이 새 폴더 메뉴를 두지 않는다. */
     val newFolderTarget: StateFlow<String?> = folder.currentPath
 
     fun suggestNewFolderName(): String = conflictCheckUseCase.suggestNewEntryName(
@@ -77,10 +66,6 @@ class EntryNamingStateHolder(
      */
     fun validateNewFolderName(target: String, name: String): Set<FileNameError> = validateEntryName(name, target)
 
-    /**
-     * [item]을 [name]으로 바꿀 때 현재 폴더의 기존 항목과 겹치는 방식을 판정한다.
-     * @return 겹치는 방식. 폴더 목록을 확인하지 못했으면(조회 중·실패) 판정할 수 없으므로 null(거부 알림은 ConflictCheckUseCase가 한다)
-     */
     private fun renameConflictOf(item: FileHolderItem, name: String): RenameConflict? =
         conflictCheckUseCase.findRenameConflict(
             targetPath = item.path,

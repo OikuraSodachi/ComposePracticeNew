@@ -21,7 +21,7 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.FileType
 import com.todokanai.composepracticenew.ui.thumbnail.Thumbnail
 
-/** 숨김 항목(이름이 점으로 시작)의 아이콘 불투명도. placeholder와 불러온 썸네일 모두 흐리게 하고 텍스트는 그대로 둔다. */
+/** 숨김 항목은 썸네일까지 흐리게 하고 이름은 그대로 둔다(의도). */
 private const val HIDDEN_ICON_ALPHA = 0.4f
 
 /**

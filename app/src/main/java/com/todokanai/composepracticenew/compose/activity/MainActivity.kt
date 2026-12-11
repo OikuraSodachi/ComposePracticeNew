@@ -63,7 +63,7 @@ private fun HomeScreen(viewModelStoreOwner: ViewModelStoreOwner, onExitApp: () -
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            // 상태바·내비게이션바·컷아웃·키보드를 여기 한 곳에서 비켜 둔다. 막대 뒤는 Surface 배경색으로 칠해진다
+            // 시스템 영역 여백은 여기 한 곳에서만 준다(화면들은 더하지 않는다). 막대 뒤는 Surface 배경색으로 칠해진다
             Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 AppNavHost(viewModelStoreOwner = viewModelStoreOwner, onExitApp = onExitApp)
             }

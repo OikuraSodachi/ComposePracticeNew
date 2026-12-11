@@ -99,11 +99,6 @@ private fun ProgressItem(state: ProgressStateModel) {
     }
 }
 
-/**
- * 작업 전체의 진행 막대와 퍼센트·처리한 크기 줄을 보여준다.
- * @param percent 진행도(0~100 퍼센트). 모르면 null — 0%로 멈춘 막대 대신 계속 움직이는 막대를 보인다
- * @param sizeText 처리한 크기의 표시 문구. 없으면 null
- */
 @Composable
 private fun PercentPart(percent: Int?, sizeText: String?) {
     if (percent != null) {
@@ -124,10 +119,6 @@ private fun PercentPart(percent: Int?, sizeText: String?) {
     }
 }
 
-/**
- * 지금 처리하는 항목의 이름과 크기를 보여준다.
- * @param size 항목 크기의 표시 문구. 모르면 null
- */
 @Composable
 private fun CurrentNamePart(name: String, size: String?) {
     Text(

@@ -13,17 +13,8 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 /**
- * 로컬 화면의 하단 파일 작업 버튼(ModeAwareButtons)과 관련 다이얼로그(BottomButtonDialogHost)를 조합한다.
- * 확인을 누르면 작업은 확정이다. 작업 대상은 [onSubmitSelection]으로 선택을 꺼내며 받으므로 선택은 그때 비워지고, 충돌 검사와 실행은 ViewModel 쪽이 화면과 무관하게 끝까지 진행한다.
- * @param onSelectOperation 선택을 유지한 채 로컬 작업의 목적지 확인 단계로 전환하는 콜백
- * @param onResetSelection 기본 모드로 되돌리고 선택 목록을 비우는 콜백 — 취소·뒤로가기용
- * @param onSubmitSelection 선택을 작업 대상으로 꺼내고 기본 모드로 되돌리는 콜백. 꺼낼 선택이 없으면 null
- * @param selectedList 선택 목록을 반환하는 함수 — 이 컴포저블에서 읽어 선택 변경 시 리컴포지션을 하단 버튼 영역으로 한정한다
- * @param info 선택 항목 정보 다이얼로그의 표시 값과 콜백 묶음
- * @param onRequestConfirm 선택에서 꺼낸 작업 대상([SubmittedSelection])으로 로컬 작업의 실행을 요청하는 콜백
- * @param canUnzip 선택 목록을 압축 해제 한 번에 풀 수 있는지 판별하는 함수 — 압축 해제 버튼 표시 여부를 정한다
- * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
- * @param onDelete 선택에서 꺼낸 작업 대상([SubmittedSelection])을 삭제하는 콜백
+ * 확인을 누르면 작업은 확정이므로 그때 선택을 꺼내 비운다 — 충돌 검사와 실행은 ViewModel 쪽이 화면과 무관하게 끝까지 진행한다.
+ * @param selectedList 이 컴포저블에서 읽어 선택 변경 시 리컴포지션을 하단 버튼 영역으로 한정한다
  */
 @Composable
 fun BottomButtonListView(

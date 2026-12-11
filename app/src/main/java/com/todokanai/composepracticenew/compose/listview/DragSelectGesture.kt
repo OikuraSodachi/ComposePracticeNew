@@ -32,22 +32,16 @@ private class DragSelectProgress<T> {
     var anchorKey: Any? = null
     /** 가장 최근 드래그 Y 좌표 — 엣지 스크롤 후 항목 재평가에 사용 */
     var currentFingerY = 0f
-    /** 0f=정지, 음수=위, 양수=아래 — 경계 근접도에 비례 */
     var scrollSpeed = 0f
-    /** 마지막으로 범위를 보고한 손가락 아래 항목의 키 — 같은 목록에서 같은 항목의 중복 보고를 막는다. 드래그가 끝나 범위 끝 행을 올린 뒤에는 null */
+    /** 같은 목록에서 같은 항목의 중복 보고를 막는다. */
     var lastReportedKey: Any? = null
     /** 마지막으로 범위를 보고한 목록 — 목록이 바뀌면 손가락이 같은 항목에 있어도 범위가 달라지므로 다시 보고한다 */
     var lastReportedList: List<T>? = null
     var selection: DragSelection<T>? = null
-    /** 시작한 항목이 목록에서 사라져 이번 드래그의 범위 갱신을 멈췄는지 — 손을 뗄 때까지 입력은 계속 독점한다 */
     var rangeStopped = false
 }
 
 internal sealed interface DragRange<out T> {
-    /**
-     * 시작한 항목부터 손가락 아래 항목까지의 범위.
-     * @param items 지금 목록에서 두 항목 사이(양 끝 포함)의 항목
-     */
     data class Found<T>(val items: List<T>) : DragRange<T>
 
     /** 시작한 항목이 지금 목록에 없다 — 범위를 정할 끝점이 없으므로 이번 드래그의 범위 갱신을 멈춘다. */
@@ -66,14 +60,7 @@ internal fun <T> dragRangeIn(list: List<T>, keyOf: (T) -> Any, anchorKey: Any, f
 }
 
 /**
- * longPress 후 드래그로 항목 범위를 선택하고, 상·하단 경계 근접 시 자동 스크롤한다.
- * 드래그를 시작할지와 범위를 선택할지 해제할지는 화면의 선택 모드 규칙([startSelection])이 정한다([DragSelection]).
- *
- * @param listState 대상 LazyColumn의 스크롤 상태. 바뀌면 입력 처리를 새로 시작한다(진행 중인 드래그는 끝난다)
- * @param keyOf 항목의 목록 키 — LazyColumn의 항목 키와 같아야 손가락 아래 행을 찾는다
- * @param startSelection 길게 누른 항목을 받아 이번 드래그의 범위 선택 규칙을 돌려준다. 기본 모드면 이 안에서 다중 선택으로 전환한다.
- *   선택을 편집하지 않는 모드(목적지 확인 등)면 null을 돌려주며, 그때는 드래그 선택을 시작하지 않는다
- * @param onReplaceSelection 드래그 범위를 반영한 선택 목록을 전달
+ * @param keyOf LazyColumn의 항목 키와 같아야 손가락 아래 행을 찾는다
  */
 @Composable
 fun <T> Modifier.dragSelectGesture(

@@ -16,10 +16,6 @@ class ArchiveNaming(
     /** 형식을 고르는 화면이 없으므로 ZIP 하나다. */
     val format = ArchiveFormat.ZIP
 
-    /**
-     * 압축 파일을 만들 폴더를 정한다. 압축 파일은 첫 항목 옆에 만든다. 다이얼로그를 열 때 한 번 정해 [validateName]과 압축 실행에 함께 넘긴다.
-     * @return 첫 항목의 부모 폴더. 항목이 없거나 부모를 정할 수 없으면 null(화면은 압축 메뉴를 두지 않는다)
-     */
     fun folderOf(selectedList: List<FileHolderItem>): String? =
         selectedList.firstOrNull()?.path?.let(folder::parentOf)
 

@@ -50,10 +50,7 @@ class StorageViewModel @Inject constructor(
     val isOpening: StateFlow<Boolean> = combine(connectionStateUseCase.isConnecting, opening.isRunning) { session, task -> session || task }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    /**
-     * 저장소 화면 방문 번호. 화면을 떠날 때마다 올라가며, 열기 작업은 시작할 때의 번호와 같을 때만 이동을 요청한다 —
-     * 떠난 뒤 끝난 작업의 요청이 남아 저장소 화면으로 돌아오자마자 다시 넘어가지 않도록. 메인 스레드에서만 읽고 쓴다.
-     */
+    /** 열기 작업은 시작할 때의 방문 번호와 같을 때만 이동을 요청한다 — 떠난 뒤 끝난 작업의 요청이 남아 저장소 화면으로 돌아오자마자 다시 넘어가지 않도록. 메인 스레드에서만 읽고 쓴다. */
     private var visit = 0
 
     private val connectFailureNotice = ConnectFailureNotice(connectFailureReportUseCase)

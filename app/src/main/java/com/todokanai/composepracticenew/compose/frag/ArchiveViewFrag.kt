@@ -190,11 +190,7 @@ private fun ArchiveEntryDialogs(
     }
 }
 
-/**
- * 고른 행들의 이름을 바꿀 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목은 위치가 정해지지 않아 이름을 바꾸지 않는다.
- * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
- * @return 하나만 골랐고 이름을 바꿀 수 있는 항목이면 true
- */
+/** [ArchiveEntryRowKind.UNSAFE_PATH] 항목은 위치가 정해지지 않아 이름을 바꾸지 않는다. */
 private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
 
@@ -274,8 +270,8 @@ private fun ArchiveSelectionButtons(
     onDelete: () -> Unit,
     onMove: () -> Unit,
 ) {
-    // 콜백과 canRename·canDelete·canMove를 키로 — 선택이 바뀌어 이름 변경·삭제·이동을 넣을지가 달라질 때만 항목 목록을 다시 만든다
     val primaryActions = remember(onCopy) { listOf(BottomButtonAction(R.string.btn_copy, onCopy)) }
+    // 콜백과 canRename·canDelete·canMove를 키로 — 선택이 바뀌어 이름 변경·삭제·이동을 넣을지가 달라질 때만 항목 목록을 다시 만든다
     val moreActions = remember(canRename, canDelete, canMove, onShowInfo, onRename, onDelete, onMove) {
         buildList {
             add(BottomButtonAction(R.string.btn_info, onShowInfo))
@@ -341,14 +337,7 @@ private fun ArchiveContent(
     }
 }
 
-/**
- * 지금 폴더의 항목 목록. 길게 누르기는 행이 아니라 목록(dragSelectGesture)만 받는다.
- * @param rows 표시할 행들(정렬됨)
- * @param listState 목록의 스크롤 상태. 폴더마다 새로 만든 것을 받는다
- * @param isMultiSelect 다중 선택 중이면 true — 모든 행을 누를 수 있다
- * @param startSelection 길게 누른 행으로 드래그 선택을 시작하는 함수
- * @param onReplaceSelection 드래그 범위를 반영한 선택 목록을 전달하는 콜백
- */
+/** 길게 누르기는 행이 아니라 목록(dragSelectGesture)만 받는다. */
 @Composable
 private fun ArchiveEntryList(
     modifier: Modifier,

@@ -135,10 +135,6 @@ private fun SearchResultContent(
     }
 }
 
-/**
- * 검색 결과 목록.
- * @param results 표시할 결과. 찾은 순서다
- */
 @Composable
 private fun SearchResultList(
     results: List<SearchResult>,

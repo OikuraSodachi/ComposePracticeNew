@@ -269,6 +269,20 @@ class TransferDestinationGuardTest {
     }
 
     @Test
+    fun `충돌 확인을 기다리는 동안 원격 세션이 끊기면 충돌을 버리고 대기 목록을 돌려놓지 않는다`() {
+        remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, listOf(domainItem("ftp://h/r/a.txt")), unreadableCount = 0)
+        enterUpload()
+        viewModel.confirmUpload()
+        assertNotNull(viewModel.uploadConflict.value)
+
+        connection.connectionState.value = RemoteConnectionState.Lost
+
+        assertNull(viewModel.uploadConflict.value)
+        assertTrue(transferRepo.calls.isEmpty())
+        assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
+    }
+
+    @Test
     fun `확인하는 동안에만 확인 중으로 보인다`() {
         remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, emptyList(), unreadableCount = 0)
         val hold = CompletableDeferred<Unit>().also { folderEntries.hold = it }

@@ -32,7 +32,6 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
 
     val closeRequest: StateFlow<Unit?> = pendingClose.request
 
-    /** 목록 읽기가 비밀번호를 묻는 통로. 답을 받을 때까지 기다리고, 취소하면 읽기를 끝낸다. */
     val provider = ArchivePasswordProvider { archiveName, prompt ->
         val question = PendingPassword(ArchivePasswordRequest(questionIds.incrementAndGet(), archiveName, prompt), CompletableDeferred())
         pending.value = question
@@ -45,22 +44,16 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
 
     fun onCloseHandled() = pendingClose.consume(Unit)
 
-    /** [id] 질문에 [password]로 답한다. 이미 끝난 질문이면 아무것도 하지 않는다. */
     fun answer(id: Long, password: String) {
         pending.value?.takeIf { it.request.id == id }?.answer?.complete(password)
     }
 
-    /** [id] 질문을 취소한다. 목록 읽기를 끝내고 화면을 닫는다. 이미 끝난 질문이면 아무것도 하지 않는다. */
     fun cancel(id: Long) {
         val question = pending.value?.takeIf { it.request.id == id } ?: return
         question.answer.complete(null)
         pendingClose.post(Unit)
     }
 
-    /**
-     * 답을 기다리는 비밀번호 질문.
-     * @param answer 입력한 비밀번호를 받을 자리. 취소하면 null
-     */
     private class PendingPassword(val request: ArchivePasswordRequest, val answer: CompletableDeferred<String?>)
 }
 

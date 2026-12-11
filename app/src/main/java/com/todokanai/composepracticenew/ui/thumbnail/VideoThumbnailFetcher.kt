@@ -118,11 +118,6 @@ class VideoThumbnailGeneration {
     /** 요청 크기와 무관하게 실패하므로 키에 크기는 넣지 않는다. */
     private val failures: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
-    /**
-     * [video]의 썸네일을 [size] 안에 맞춰 만든다. 요청이 취소되면 진행 중인 생성도 멈추며, 취소는 실패로 기억하지 않는다.
-     * @param size 썸네일 최대 크기
-     * @throws IOException 만들지 못했거나, 앱 실행 중 이전에 만들지 못한 파일일 때
-     */
     suspend fun generate(video: Thumbnail.Video, size: Size): Bitmap {
         val failureKey = "${video.path}:${video.lastModifiedMillis}"
         if (failureKey in failures) throw IOException("이전에 썸네일을 만들지 못한 동영상: ${video.path}")

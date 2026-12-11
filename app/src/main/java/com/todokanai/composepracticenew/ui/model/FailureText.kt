@@ -28,11 +28,6 @@ fun failureTextOf(failure: IoResult.Failure, kind: OperationKind?): UiText? = wh
     null -> nonInstantFailureTextOf(failure, null)
 }
 
-/**
- * 순간 작업이 아닌 실패(진행 표시가 있는 작업이나 조회)의 문구를 만든다. 부분 실패만 작업 종류로 머리말을 붙인다.
- * @param operationType 실패한 작업의 종류. null이면 작업이 아닌 조회다
- * @return 표시 문구. 원인을 알 수 없는 항목 실패면 null
- */
 private fun nonInstantFailureTextOf(failure: IoResult.Failure, operationType: FileOperationType?): UiText? = when (failure) {
     is IoResult.ItemFailed -> failure.reason?.let(::reasonTextOf)
     is IoResult.ConnectionLost -> reasonTextOf(failure.reason)
@@ -206,12 +201,6 @@ private fun partialFailureTextOf(heading: UiText, headingStep: RemoteStep?, fail
     )
 }
 
-/**
- * 실패 원인을 요약한다(#217). 원인이 한 종류면 그 원인을, 여러 종류면 가장 많은 원인과 그 수, 나머지 원인의 종류 수와 항목 수를 담는다.
- * 원인은 값이 같을 때만 같은 종류로 센다. 가장 많은 원인이 여럿이면 먼저 나온 것을 쓴다.
- * @param failures 실패한 항목 목록. 비어 있지 않아야 한다
- * @param headingStep 머리말이 말하는 원격 단계. 없으면 null
- */
 private fun reasonSummaryOf(failures: List<FailedItem>, headingStep: RemoteStep?): UiText {
     val countsByReason = failures.groupingBy { it.reason }.eachCount()
     if (countsByReason.size == 1) return reasonOrUnknownTextOf(countsByReason.keys.single(), headingStep)
@@ -231,10 +220,6 @@ private fun listedPathsOf(failures: List<FailedItem>): UiText {
     return if (omitted > 0) UiText.Resource(R.string.failure_listed_paths_omitted, listOf(listed, omitted)) else UiText.Raw(listed)
 }
 
-/**
- * 부분 실패의 머리말을 작업 종류로 정한다. 안쪽 수집이 아니라 작업 단위로 정해, 평탄화된 실패도 작업의 머리말로 보인다.
- * @param operationType 실패한 작업의 종류. null이면 작업이 아닌 조회다
- */
 @StringRes
 private fun partialFailureHeadingRes(operationType: FileOperationType?): Int = when (operationType) {
     FileOperationType.COPY, FileOperationType.ARCHIVE_COPY -> R.string.failure_partial_heading_copy
@@ -251,11 +236,7 @@ private fun partialFailureHeadingRes(operationType: FileOperationType?): Int = w
     null -> R.string.failure_partial_heading_generic
 }
 
-/**
- * 부분 실패의 머리말이 말하는 원격 단계를 작업 종류로 정한다. 머리말과 단계 이름이 같은 말일 때만 단계를 돌려준다.
- * @param operationType 실패한 작업의 종류. null이면 작업이 아닌 조회다
- * @return 머리말이 말하는 원격 단계. 없으면 null
- */
+/** 머리말과 단계 이름이 같은 말일 때만 단계를 돌려준다. */
 private fun headingStepOf(operationType: FileOperationType?): RemoteStep? = when (operationType) {
     FileOperationType.DOWNLOAD -> RemoteStep.DOWNLOAD
     FileOperationType.UPLOAD -> RemoteStep.UPLOAD

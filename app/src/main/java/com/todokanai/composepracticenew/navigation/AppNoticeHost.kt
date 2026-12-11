@@ -18,11 +18,6 @@ import com.todokanai.composepracticenew.model.OperationNoticeKind
 import com.todokanai.composepracticenew.ui.model.AppNotice
 import com.todokanai.composepracticenew.ui.model.appNoticeTextOf
 
-/**
- * 앱 알림을 어느 화면에 있든 화면 하단 Snackbar로 하나씩 알린다. 화면 위에 겹쳐 두며, 터치는 아래 화면으로 그대로 간다.
- * 화면이 보이는 동안만 알림함에서 꺼내므로(#449), 보이는 화면이 없을 때 넣은 알림은 다시 보일 때 알린다.
- * @param showNotices 알림을 하나씩 받아 주어진 함수로 보여 주고, 취소될 때까지 돌아오지 않는 함수([com.todokanai.composepracticenew.viewmodel.AppNoticeViewModel.showNotices])
- */
 @Composable
 fun AppNoticeHost(showNotices: suspend (suspend (AppNotice) -> Unit) -> Nothing) {
     val context = LocalContext.current

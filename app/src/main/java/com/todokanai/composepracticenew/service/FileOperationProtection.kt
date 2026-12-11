@@ -15,10 +15,10 @@ class FileOperationProtection @Inject constructor(
     /** 요청 id 발급과 대기 목록을 지키는 잠금. 요청은 작업 스레드에서, 결과는 메인 스레드에서 온다. */
     private val lock = Any()
 
-    /** 마지막으로 발급한 요청 id. [lock] 안에서만 읽고 쓴다. */
+    /** [lock] 안에서만 읽고 쓴다. */
     private var lastRequestId = 0
 
-    /** 결과를 기다리는 요청. [lock] 안에서만 읽고 쓴다. */
+    /** [lock] 안에서만 읽고 쓴다. */
     private val pending = mutableMapOf<Int, CompletableDeferred<Boolean>>()
 
     override suspend fun acquire(): IoResult<Unit> =

@@ -328,13 +328,7 @@ private fun FileListDestination(
     )
 }
 
-/**
- * ARCHIVE_VIEW destination의 UI와 상태를 담당한다. 루트에서 뒤로가거나 비밀번호 질문에서 취소하면 이 화면만 닫는다.
- * 고른 항목을 복사하면 그 항목을 그래프의 로컬 선택 상태로 넘기고 이 화면을 닫아, 로컬 목록에서 풀 목적지를 고르게 한다.
- * 압축 파일에 파일 추가는 넣을 로컬 항목을 고르는 화면을 이 destination 안의 상태로 연다 — 백스택에 쌓지 않고, 뒤로가기는 한 겹씩 닫는다
- * (고르는 화면의 다중 선택 → 바깥 폴더 → 고르는 화면 → 내용 보기의 다중 선택 → 바깥 폴더 → 이 화면). 고르는 화면은 전용 탐색을 써, 이 화면을 닫으면 아래의 로컬 목록이 연 때 그대로다.
- * 고른 항목을 추가하면 고르는 화면만 닫고, 추가가 끝나면 내용 보기 목록을 다시 읽는다.
- */
+/** 고르는 화면은 전용 탐색을 써, 이 화면을 닫으면 아래의 로컬 목록이 연 때 그대로다. */
 @Composable
 private fun ArchiveViewDestination(navController: NavHostController, entry: NavBackStackEntry) {
     val viewModel: ArchiveViewViewModel = hiltViewModel()

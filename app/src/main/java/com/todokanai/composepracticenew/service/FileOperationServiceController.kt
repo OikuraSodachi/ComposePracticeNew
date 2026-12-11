@@ -11,12 +11,7 @@ import javax.inject.Singleton
  * 멈추는 쪽은 없다 — 서비스가 진행 중인 작업이 없어진 것을 보고 스스로 멈춘다([SelfStoppingForegroundService]).
  */
 interface FileOperationServiceController {
-    /**
-     * 파일 작업 보호 서비스에 시작 요청을 보낸다. 이미 실행 중이면 onStartCommand만 재호출된다.
-     * 받아들여진 요청의 결과(포그라운드가 됐는지)는 서비스가 [FileOperationProtection.report]로 알린다.
-     * @param requestId 서비스가 결과를 알릴 때 쓰는 시작 요청의 id
-     * @return 시작 요청이 받아들여졌으면 true, 시스템이 거부했으면(Android 12+ 백그라운드 시작 제한) false
-     */
+    /** 이미 실행 중이면 onStartCommand만 다시 불린다. */
     fun start(requestId: Int): Boolean
 }
 

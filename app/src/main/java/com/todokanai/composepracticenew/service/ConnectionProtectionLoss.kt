@@ -25,7 +25,6 @@ class ConnectionProtectionLoss @Inject constructor(
     @ApplicationScope private val appScope: CoroutineScope
 ) {
 
-    /** 연결을 끊김으로 종료하고, 끝낸 연결이 있으면 알린다. 종료를 기다리지 않고 바로 돌아온다. */
     fun handle() {
         appScope.launch { if (policy.endProtection()) notifyConnectionEnded() }
     }
