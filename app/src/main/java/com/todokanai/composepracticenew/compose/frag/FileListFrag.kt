@@ -88,7 +88,7 @@ fun FileListFrag(
         CompressActions(
             folderOf = viewModel.archiveNaming::folderOf,
             onCompress = viewModel::compress,
-            suggestName = viewModel.archiveNaming::suggestName,
+            suggestBaseName = viewModel.archiveNaming::suggestName,
             validateName = viewModel.archiveNaming::validateName,
         )
     }

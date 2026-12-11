@@ -4,7 +4,6 @@ import android.app.Notification
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import com.todokanai.composepracticenew.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -22,15 +21,13 @@ class FileOperationForegroundService : SelfStoppingForegroundService() {
 
     @Inject lateinit var protection: FileOperationProtection
 
-    override fun enterForeground(intent: Intent?) {
-        ServiceCompat.startForeground(
-            this,
-            NOTIFICATION_ID,
-            buildForegroundNotification(),
-            ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        )
-        protection.report(requestId(intent), granted = true)
-    }
+    override val notificationId = NOTIFICATION_ID
+
+    override val foregroundStartType = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+
+    override fun foregroundNotificationOf(intent: Intent?): Notification = buildForegroundNotification()
+
+    override fun onForegroundEntered(intent: Intent?) = protection.report(requestId(intent), granted = true)
 
     override suspend fun awaitStop() = policy.awaitStop()
 

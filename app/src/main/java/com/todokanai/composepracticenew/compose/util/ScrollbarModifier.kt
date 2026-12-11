@@ -13,14 +13,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * 스크롤바 계산에 필요한 레이아웃 지표 — [LazyListState.computeScrollMetrics]가 반환.
- * @param itemHeight 항목 하나의 높이(첫 번째 보이는 항목 기준)
- * @param scrollableHeight 전체 콘텐츠 높이에서 보이는 영역 높이를 뺀, 스크롤할 수 있는 높이
- * @param thumbHeightFraction 트랙 높이에 대한 thumb 높이의 비율(최소 비율~1). 모든 항목이 일부라도 보이면 1이 되어 스크롤바를 그리지 않는다
- */
 private data class ScrollMetrics(
-    val itemHeight: Float,
+    val firstVisibleItemHeight: Float,
     val scrollableHeight: Float,
     val thumbHeightFraction: Float
 )
@@ -30,16 +24,16 @@ private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): S
     val visibleItems = info.visibleItemsInfo
     val totalItems = info.totalItemsCount
     if (visibleItems.isEmpty() || totalItems <= 0) return null
-    val itemHeight = visibleItems.first().size.toFloat()
-    if (itemHeight <= 0f) return null
+    val firstVisibleItemHeight = visibleItems.first().size.toFloat()
+    if (firstVisibleItemHeight <= 0f) return null
     val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
     // 픽셀 기반 계산 — 아이템 단위 분모는 뷰포트에 아이템이 반쯤 걸릴 때 thumb가 바닥에 닿지 않는 오차를 유발.
     // 목록 안쪽 여백도 스크롤하는 거리이므로 콘텐츠 높이에 넣는다 — 빼면 마지막 행이 겹친 하단 버튼 뒤에 있을 때 thumb가 먼저 바닥에 닿는다
-    val contentHeight = totalItems * itemHeight + info.beforeContentPadding + info.afterContentPadding
+    val contentHeight = totalItems * firstVisibleItemHeight + info.beforeContentPadding + info.afterContentPadding
     val scrollableHeight = (contentHeight - viewportHeight).coerceAtLeast(1f)
     val thumbHeightFraction = (visibleItems.size.toFloat() / totalItems)
         .coerceIn(minThumbHeightFraction, 1f)
-    return ScrollMetrics(itemHeight, scrollableHeight, thumbHeightFraction)
+    return ScrollMetrics(firstVisibleItemHeight, scrollableHeight, thumbHeightFraction)
 }
 
 /** Box 안에 align(Alignment.CenterEnd)로 배치한 좁은 Spacer에 적용한다 — 스크롤바 전용 strip이 hit-testing을 맡아 LazyColumn 스크롤 제스처와 충돌하지 않는다. 지원: 항목 높이가 모두 같은 목록. 가변 높이 목록에서는 thumb 위치·크기와 드래그 변환 비율이 어긋난다. */
@@ -90,7 +84,7 @@ fun Modifier.verticalScrollbar(
         val metrics = state.computeScrollMetrics(minThumbHeightFraction) ?: return@drawWithContent
         if (metrics.thumbHeightFraction >= 1f) return@drawWithContent
 
-        val scrolledHeight = state.firstVisibleItemIndex * metrics.itemHeight + state.firstVisibleItemScrollOffset
+        val scrolledHeight = state.firstVisibleItemIndex * metrics.firstVisibleItemHeight + state.firstVisibleItemScrollOffset
         val scrollProgress = (scrolledHeight / metrics.scrollableHeight).coerceIn(0f, 1f)
 
         val thumbHeight = size.height * metrics.thumbHeightFraction

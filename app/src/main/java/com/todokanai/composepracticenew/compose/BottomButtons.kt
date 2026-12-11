@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.compose.presets.dropdownmenu.DropdownItem
 import com.todokanai.composepracticenew.compose.presets.dropdownmenu.MyDropdownMenu
 
 class BottomButtonAction(@StringRes val labelRes: Int, val onClick: () -> Unit)
@@ -27,7 +28,7 @@ fun BottomButtons(
 ) {
     val strMore = stringResource(R.string.btn_more)
     // remember 없이 매번 만든다 — 항목 목록은 호출부가 기억해 넘기고, stringResource는 컴포지션 안에서 읽어야 구성 변경(언어 등)을 따른다
-    val dropdownContents = moreActions.map { stringResource(it.labelRes) to it.onClick }
+    val dropdownContents = moreActions.map { DropdownItem(stringResource(it.labelRes), it.onClick) }
 
     Row(
         modifier = modifier

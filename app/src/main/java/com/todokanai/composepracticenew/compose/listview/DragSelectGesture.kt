@@ -129,7 +129,7 @@ fun <T> Modifier.dragSelectGesture(
         val maxSpeedPx = 15.dp.toPx()
 
         detectOwnedDragAfterLongPress(
-            onLongPress = { offset ->
+            tryStartDrag = { offset ->
                 val list = latestItems
                 val anchorKey = listState.itemKeyAtOffset(offset.y) ?: return@detectOwnedDragAfterLongPress false
                 val anchorItem = list.firstOrNull { latestKeyOf(it) == anchorKey } ?: return@detectOwnedDragAfterLongPress false
@@ -161,21 +161,17 @@ fun <T> Modifier.dragSelectGesture(
 }
 
 /**
- * 길게 누른 뒤의 드래그를 감지하고, 드래그를 시작하면 손을 뗄 때까지 입력을 독점한다.
  * 길게 누르기 전에는 이벤트를 소비하지 않아 행의 탭과 목록 스크롤이 그대로 받고, 시작한 뒤에는 자식보다 먼저(Initial 패스) 모든 변화를 소비해
  * 행의 탭(손을 뗄 때)과 목록 스크롤(손가락이 움직일 때)이 그 입력을 해석하지 않고 취소되게 한다.
- * @param onLongPress 길게 누르기를 인식한 위치를 받아 드래그를 시작했는지 돌려준다. false면 입력을 가져가지 않는다
- * @param onDrag 드래그 중 손가락 위치를 받는다
- * @param onDragEnd 시작한 드래그가 손을 떼거나 취소돼 끝났을 때 부른다
  */
 private suspend fun PointerInputScope.detectOwnedDragAfterLongPress(
-    onLongPress: (Offset) -> Boolean,
+    tryStartDrag: (Offset) -> Boolean,
     onDrag: (Offset) -> Unit,
     onDragEnd: () -> Unit
 ) = awaitEachGesture {
     val down = awaitFirstDown(requireUnconsumed = false)
     val longPress = awaitLongPressOrCancellation(down.id) ?: return@awaitEachGesture
-    if (!onLongPress(longPress.position)) return@awaitEachGesture
+    if (!tryStartDrag(longPress.position)) return@awaitEachGesture
     try {
         var pointerId = longPress.id
         while (true) {
@@ -194,17 +190,12 @@ private suspend fun PointerInputScope.detectOwnedDragAfterLongPress(
 }
 
 /**
- * 드래그 중 손가락 위치에 따른 자동 스크롤 속도를 정한다. 가장자리 영역 안에서는 끝에 가까울수록 빨라지고, 영역 끝과 목록 밖에서는 최대 속도다(#521).
- * 드래그는 손을 뗄 때까지 입력을 독점해 손가락이 목록 밖으로 나가도 위치가 계속 오므로, 배율을 0~1로 제한해야 목록에서 멀어질수록 끝없이 빨라지지 않는다.
- * @param y 목록 위쪽 끝 기준 손가락 Y 좌표. 목록 밖이면 음수이거나 [viewportHeight]보다 크다
- * @param edgePx 자동 스크롤이 시작되는 가장자리 영역의 높이
- * @param maxSpeedPx 프레임마다 스크롤할 최대 거리
- * @return 프레임마다 스크롤할 거리. 0이면 멈춤, 음수면 위로, 양수면 아래로
+ * 드래그는 손을 뗄 때까지 입력을 독점해 손가락이 목록 밖으로 나가도 위치가 계속 오므로, 배율을 0~1로 제한해야 목록에서 멀어질수록 끝없이 빨라지지 않는다(#521).
  */
-internal fun edgeScrollSpeed(y: Float, viewportHeight: Float, edgePx: Float, maxSpeedPx: Float): Float = when {
-    y < edgePx                  -> -maxSpeedPx * edgeProximity(edgePx - y, edgePx)
-    y > viewportHeight - edgePx ->  maxSpeedPx * edgeProximity(y - (viewportHeight - edgePx), edgePx)
-    else                        -> 0f
+internal fun edgeScrollSpeed(yFromViewportTop: Float, viewportHeight: Float, edgePx: Float, maxPxPerFrame: Float): Float = when {
+    yFromViewportTop < edgePx                  -> -maxPxPerFrame * edgeProximity(edgePx - yFromViewportTop, edgePx)
+    yFromViewportTop > viewportHeight - edgePx ->  maxPxPerFrame * edgeProximity(yFromViewportTop - (viewportHeight - edgePx), edgePx)
+    else                                       -> 0f
 }
 
 /**
@@ -231,15 +222,10 @@ internal fun hiddenBelowVisibleEnd(row: LazyListItemInfo, viewportEndOffset: Int
 private fun edgeProximity(depth: Float, edgePx: Float): Float = (depth / edgePx).coerceIn(0f, 1f)
 
 /**
- * 드래그 범위의 끝점으로 삼을, 손가락 위치에 가장 가까운 행의 목록 키를 찾는다.
- * 손가락보다 위에서 시작하는 마지막 행을 고르고, 모든 행보다 위면 첫 행을 고른다 — 손가락이 목록 밖이나 행이 없는 빈 곳에 있어도 범위가 그 방향 끝에 보이는 행까지 따라오게 한다(#521).
- * @param visibleItems 화면에 배치된 행. 위에서 아래 순서다
- * @param viewportStartOffset 목록 위쪽 끝의 배치 좌표(위쪽 안쪽 여백만큼 음수)
- * @param y 목록 위쪽 끝 기준 손가락 Y 좌표
- * @return 행의 목록 키. 배치된 행이 없으면 null
+ * @param visibleItems 위에서 아래 순서여야 한다 — 손가락보다 위에서 시작하는 마지막 행을 고른다
  */
-internal fun dragTargetKeyIn(visibleItems: List<LazyListItemInfo>, viewportStartOffset: Int, y: Float): Any? =
-    (visibleItems.lastOrNull { it.offset - viewportStartOffset <= y } ?: visibleItems.firstOrNull())?.key
+internal fun dragTargetKeyIn(visibleItems: List<LazyListItemInfo>, viewportStartOffset: Int, yFromViewportTop: Float): Any? =
+    (visibleItems.lastOrNull { it.offset - viewportStartOffset <= yFromViewportTop } ?: visibleItems.firstOrNull())?.key
 
 // 위치 번호는 마지막 배치 때의 목록 기준이라 지금 목록과 어긋날 수 있으므로 키로 돌려준다. 길게 누른 행을 찾는 데 쓰며, 행 위가 아니면 드래그를 시작하지 않도록 null을 돌려준다.
 private fun LazyListState.itemKeyAtOffset(y: Float): Any? {

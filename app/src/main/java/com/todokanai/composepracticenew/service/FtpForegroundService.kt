@@ -4,7 +4,6 @@ import android.app.Notification
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import androidx.core.app.NotificationCompat
-import androidx.core.app.ServiceCompat
 import com.todokanai.composepracticenew.R
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
@@ -24,10 +23,12 @@ class FtpForegroundService : SelfStoppingForegroundService() {
     @Inject
     lateinit var protectionLoss: ConnectionProtectionLoss
 
-    override fun enterForeground(intent: Intent?) {
-        val label = intent?.getStringExtra(EXTRA_SERVER_LABEL).orEmpty()
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildForegroundNotification(label), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
-    }
+    override val notificationId = NOTIFICATION_ID
+
+    override val foregroundStartType = ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
+
+    override fun foregroundNotificationOf(intent: Intent?): Notification =
+        buildForegroundNotification(intent?.getStringExtra(EXTRA_SERVER_LABEL).orEmpty())
 
     override suspend fun awaitStop() = policy.awaitStop()
 

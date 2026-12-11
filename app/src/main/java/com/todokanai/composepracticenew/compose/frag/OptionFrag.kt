@@ -28,6 +28,7 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.dialog.FileNameDialog
 import com.todokanai.composepracticenew.compose.dialog.SortDialog
 import com.todokanai.composepracticenew.compose.holder.DirectoryHolder
+import com.todokanai.composepracticenew.compose.presets.dropdownmenu.DropdownItem
 import com.todokanai.composepracticenew.compose.presets.dropdownmenu.MyDropdownMenu
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.SortMode
@@ -38,16 +39,6 @@ import com.todokanai.composepracticenew.ui.model.DirectoryItem
  */
 private val TopBarHeight = 48.dp
 
-/**
- * 파일 목록 위의 옵션 영역. 상단 버튼 바, 경로 표시줄, 새 폴더·정렬 다이얼로그를 조합한다.
- * @param dirTree 경로 표시줄에 보여줄 현재 경로의 디렉터리 목록
- * @param newFolderTarget 새 폴더를 만들 현재 폴더. null이면 만들 곳이 없어 새 폴더 메뉴를 두지 않는다
- * @param onNewFolder 다이얼로그를 연 때의 대상 폴더와 입력한 이름으로 새 폴더를 만드는 콜백
- * @param suggestFolderName 새 폴더 다이얼로그에 미리 채울 이름을 만드는 함수
- * @param validateFolderName 대상 폴더와 새 폴더 이름을 검증해 위반한 규칙 집합을 반환하는 함수
- * @param onSearchClick 검색 버튼 클릭 콜백. null이면 검색 버튼을 두지 않는다
- * @param selectionBar 상단 버튼 바 자리에 대신 그릴 선택 바(다중 선택 중). null이면 상단 버튼 바를 그린다
- */
 @Composable
 fun OptionFrag(
     modifier: Modifier,
@@ -57,9 +48,9 @@ fun OptionFrag(
     sortMode: SortMode,
     onSortModeSelected: (SortMode) -> Unit,
     newFolderTarget: String?,
-    onNewFolder: (String, String) -> Unit,
+    onNewFolder: (targetFolder: String, name: String) -> Unit,
     suggestFolderName: () -> String,
-    validateFolderName: (String, String) -> Set<FileNameError>,
+    validateFolderName: (targetFolder: String, name: String) -> Set<FileNameError>,
     onExit: () -> Unit,
     selectionBar: (@Composable () -> Unit)?,
     onSearchClick: (() -> Unit)? = null,
@@ -153,9 +144,9 @@ private fun OptionTopBar(
             // 문구 3개·콜백 3개를 키로 — List는 불안정 타입이라 인스턴스로 비교되므로, 값이 같으면 같은 목록을 넘겨 MyDropdownMenu가 스킵되게 한다
             val menuItems = remember(newFolderLabel, sortLabel, exitLabel, onNewFolderClick, onSortClick, onExit) {
                 listOfNotNull(
-                    onNewFolderClick?.let { Pair(newFolderLabel, it) },
-                    Pair(sortLabel, onSortClick),
-                    Pair(exitLabel, onExit)
+                    onNewFolderClick?.let { DropdownItem(newFolderLabel, it) },
+                    DropdownItem(sortLabel, onSortClick),
+                    DropdownItem(exitLabel, onExit)
                 )
             }
             MyDropdownMenu(
@@ -208,9 +199,9 @@ private fun OptionDialogHost(
     dialogState: OptionDialogState,
     sortMode: SortMode,
     onSortModeSelected: (SortMode) -> Unit,
-    onNewFolder: (String, String) -> Unit,
+    onNewFolder: (targetFolder: String, name: String) -> Unit,
     suggestFolderName: () -> String,
-    validateFolderName: (String, String) -> Set<FileNameError>,
+    validateFolderName: (targetFolder: String, name: String) -> Set<FileNameError>,
 ) {
     dialogState.newFolderTarget?.let { target ->
         key(dialogState.openId) {

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.compose.holder
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,21 +22,18 @@ import androidx.compose.ui.unit.sp
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 
-/**
- * 원격 스토리지 목록의 각 항목을 이름·주소·수정·삭제 버튼과 함께 표시하는 composable.
- * @param modifier 레이아웃 수정자(항목 클릭 처리 포함)
- * @param enabled false이면 수정·삭제 버튼을 비활성화한다 — 항목 자체의 클릭은 [modifier]를 넘기는 쪽이 같은 조건으로 막는다
- */
 @Composable
 fun RemoteStorageHolder(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     item: RemoteStorageItem,
     enabled: Boolean = true,
+    onClick: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit
 ) {
     Row(
         modifier = modifier
+            .clickable(enabled = enabled, onClick = onClick)
             .fillMaxWidth()
             .height(70.dp)
             .padding(start = 20.dp),
@@ -65,7 +63,6 @@ fun RemoteStorageHolder(
 @Composable
 private fun RemoteStorageHolderPreview() {
     RemoteStorageHolder(
-        modifier = Modifier,
         item = RemoteStorageItem(
             name = "내 NAS",
             address = "192.168.0.1",
@@ -74,6 +71,7 @@ private fun RemoteStorageHolderPreview() {
             password = "",
             settings = RemoteProtocolSettings.Ftp("UTF-8")
         ),
+        onClick = {},
         onEdit = {},
         onDelete = {}
     )
