@@ -9,7 +9,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.ConfirmCancelDialog
 
-/** 삭제 확인 메시지를 보여주고 확인 또는 취소를 받는 다이얼로그. 제목 영역은 두지 않는다. */
 @Composable
 fun DeleteDialog(
     onConfirm: ()->Unit,

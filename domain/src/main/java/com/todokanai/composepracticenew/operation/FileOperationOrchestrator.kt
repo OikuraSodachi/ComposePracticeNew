@@ -25,11 +25,7 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * 파일 작업의 공통 인프라를 제공하는 오케스트레이터.
- * 작업 인스턴스 ID는 이 클래스만 발급한다. 진행 핸들·완료 콜백·실행 엔진을 이 클래스 안에 private으로 두어,
- * 작업은 이 클래스의 진입점([launch]·[launchInstant]·[launchAsking])으로만 띄우고, 발급하지 않은 ID로 작업을 띄울 수 없다(같은 모듈 안에서도).
- * @param protection 진행 표시가 있는 작업이 시작 전에 받는 프로세스 보호
- * @param failureRecorder 작업이 던진 예외(구현 오류)를 실패로 바꿀 때 그 예외를 기록하는 곳
+ * 작업 인스턴스 ID는 이 클래스만 발급한다. 진행 핸들·완료 콜백·실행 엔진을 이 클래스 안에 private으로 두어, 작업은 이 클래스의 진입점([launch]·[launchInstant]·[launchAsking])으로만 띄우고, 발급하지 않은 ID로 작업을 띄울 수 없다(같은 모듈 안에서도).
  */
 class FileOperationOrchestrator(
     private val notifier: FileOperationNotifier,
@@ -46,7 +42,6 @@ class FileOperationOrchestrator(
     /** 마지막으로 발급한 작업 인스턴스 ID. [startLock] 안에서만 읽고 쓴다. */
     private var lastInstanceId = 0
 
-    /** 실행 중인 작업의 Job을 작업 인스턴스 ID로 찾도록 둔 표. 작업이 끝나면 빠진다. */
     private val runningJobs = ConcurrentHashMap<Int, Job>()
 
     /**
@@ -156,13 +151,7 @@ class FileOperationOrchestrator(
     }
 
     /**
-     * 파일 작업을 [appScope]에서 실행하며 완료·실패·진행 상태를 통합 관리하는 실행 엔진.
-     * 작업의 실패는 결과([IoResult.Failure])로 받는다. 작업이 던진 예외는 구현 오류이지만, 작업 하나 때문에 앱 수명 스코프가 무너지지 않도록
-     * 이곳에서만 실패로 바꿔 그 작업만 끝낸다. 취소는 결과로 바꾸지 않고 알린 뒤 전파한다.
-     * 결과 보고([callback])는 그 경계 밖에서 한 번만 한다 — 보고 중 예외를 작업 실패로 바꾸면 이미 완료를 알린 작업을 실패로 또 알리게 되므로(#365).
-     * 보고 중 예외는 구현 오류로 [appScope]에 전파한다.
-     * Job은 [runningJobs]에 넣은 뒤에 시작한다 — 시작하자마자 취소를 요청해도 찾을 수 있도록.
-     * @param callback 완료·실패·취소 시 알림·이벤트·갱신을 처리하는 콜백
+     * 작업의 실패는 결과([IoResult.Failure])로 받는다. 작업이 던진 예외는 구현 오류이지만, 작업 하나 때문에 앱 수명 스코프가 무너지지 않도록 이곳에서만 실패로 바꿔 그 작업만 끝낸다. 결과 보고([callback])는 그 경계 밖에서 한 번만 한다 — 보고 중 예외를 작업 실패로 바꾸면 이미 완료를 알린 작업을 실패로 또 알리게 되므로(#365). Job은 [runningJobs]에 넣은 뒤에 시작한다 — 시작하자마자 취소를 요청해도 찾을 수 있도록.
      */
     private fun launchOperation(
         progressHandle: ProgressHandle,
@@ -196,10 +185,7 @@ class FileOperationOrchestrator(
     }
 
     /**
-     * [work]를 실행해 결과를 돌려준다. 작업이 던진 예외(구현 오류)는 [failureRecorder]에 기록하고 일반 실패 결과로 바꾼다 —
      * 내부 예외 메시지는 사용자에게 의미가 없으므로 실패 원인에 싣지 않는다(목록 조회의 경계 `FileListFlowProducer.load`와 같은 정책).
-     * 취소되면 취소를 알린 뒤 전파한다.
-     * @param callback 취소를 알릴 콜백
      */
     private suspend fun runWork(instanceId: Int, callback: OperationCallback, work: suspend () -> OperationOutcome): OperationOutcome =
         try {
@@ -213,16 +199,13 @@ class FileOperationOrchestrator(
             OperationOutcome.Finished(IoResult.ItemFailed(FailureReason.Unexpected))
         }
 
-    /** 작업 실행의 결과. 작업이 돌려준 결과와, 작업 질문에 답이 없어 멈춘 경우를 나눈다. */
     private sealed interface OperationOutcome {
         /** 작업이 끝까지 실행돼 결과를 돌려줬다(보호를 받지 못한 실패 포함). */
         data class Finished(val result: IoResult<Unit>) : OperationOutcome
 
-        /** 작업 질문 하나에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 멈췄다. */
         data class Unanswered(val operationType: FileOperationType, val kind: QuestionKind, val name: String) : OperationOutcome
     }
 
-    /** 단일 작업 인스턴스의 진행 상태를 관리하는 핸들. [startHandle]만 만든다. */
     private class ProgressHandle(
         val instanceId: Int,
         private val progressReporter: ProgressReporter
@@ -249,25 +232,24 @@ class FileOperationOrchestrator(
         private val kind: OperationKind,
         private val onRefresh: suspend () -> Unit
     ) {
-        /** 성공 시 완료 알림 전송·완료 메시지 보관·갱신을 수행한다. */
         suspend fun onSuccess(instanceId: Int) {
             notifier.completedNotification(kind, instanceId)
             notices.report(NoticeMessage.Completed(kind))
             onRefresh()
         }
 
-        /** 작업이 실패 결과를 돌려줬을 때 그 실패를 작업과 함께 알린다. 실패 문구의 머리말은 작업으로 정해지므로 함께 담는다. */
+        /** 실패 문구의 머리말은 작업으로 정해지므로 함께 담는다. */
         suspend fun onOperationFailed(failure: IoResult.Failure, instanceId: Int) =
             onFailure(NoticeMessage.OperationFailed(kind, failure), instanceId)
 
-        /** 실패 시 알림 취소·실패 메시지 보관·갱신을 수행한다. 진행 알림은 지우므로, 실패는 보관한 메시지로만 알린다. */
+        /** 진행 알림은 지우므로, 실패는 보관한 메시지로만 알린다. */
         suspend fun onFailure(message: NoticeMessage, instanceId: Int) {
             notifier.cancelNotification(instanceId)
             notices.report(message)
             onRefresh()
         }
 
-        /** 취소 시 진행 알림 제거·취소 메시지 보관·갱신을 수행한다. 사용자가 요청한 결과이므로 완료와 같은 종류로 알린다. */
+        /** 사용자가 요청한 결과이므로 완료와 같은 종류로 알린다. */
         suspend fun onCancelled(instanceId: Int) {
             notifier.cancelNotification(instanceId)
             notices.report(NoticeMessage.Cancelled(kind))

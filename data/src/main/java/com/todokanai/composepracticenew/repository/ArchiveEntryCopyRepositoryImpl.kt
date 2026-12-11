@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import javax.inject.Inject
 
-/** 로컬 압축 파일에서 고른 항목만 로컬 폴더로 푸는 ArchiveEntryCopyRepository. 압축 해제와 같은 [LocalArchiveExtraction]에 맡긴다. */
 class ArchiveEntryCopyRepositoryImpl @Inject constructor(
     private val archiveExtraction: LocalArchiveExtraction
 ) : ArchiveEntryCopyRepository {

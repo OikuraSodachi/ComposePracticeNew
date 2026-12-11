@@ -50,10 +50,6 @@ private class FolderNode(val name: String, var lastModifiedMillis: Long?) {
     /** 변환한 폴더. 하위 폴더가 모두 변환된 뒤에 정해진다. */
     var result: ArchiveFolder? = null
 
-    /**
-     * 바로 아래의 [name] 폴더를 찾고, 없으면 만들어 [created]에 넣는다.
-     * @param created 만든 순서의 폴더 목록
-     */
     fun childFolder(name: String, created: MutableList<FolderNode>): FolderNode =
         folders.getOrPut(name) {
             FolderNode(name, lastModifiedMillis = null).also {
@@ -63,17 +59,14 @@ private class FolderNode(val name: String, var lastModifiedMillis: Long?) {
         }
 }
 
-/** 트리를 만드는 동안 폴더 안에 놓인 항목. */
 private sealed interface Item {
     /** 완성된 항목으로 바꾼다. 하위 폴더는 이미 변환돼 있어야 한다. */
     fun toEntry(): ArchiveEntry
 
-    /** 폴더가 아닌 항목. */
     class Leaf(val entry: ArchiveEntry) : Item {
         override fun toEntry(): ArchiveEntry = entry
     }
 
-    /** 하위 폴더. */
     class Sub(val node: FolderNode) : Item {
         override fun toEntry(): ArchiveEntry = ArchiveEntry.Folder(
             node.name,

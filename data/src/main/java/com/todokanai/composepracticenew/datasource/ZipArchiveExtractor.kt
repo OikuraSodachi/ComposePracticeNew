@@ -70,10 +70,6 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
     private fun scopedHeadersOf(zf: ZipFile, scope: ExtractionScope): List<ScopedHeader> =
         zipHeadersOf(zf).mapIndexedNotNull { index, header -> scope.pathOf(index, header.fileName)?.let { ScopedHeader(header, it) } }
 
-    /**
-     * 풀 항목 하나.
-     * @param entryPath 쓰기 도우미에 넘길 풀 경로
-     */
     private data class ScopedHeader(val header: FileHeader, val entryPath: String)
 
     /**

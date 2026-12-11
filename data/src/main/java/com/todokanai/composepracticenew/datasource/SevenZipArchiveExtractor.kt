@@ -79,7 +79,6 @@ class SevenZipArchiveExtractor(
     }
 
     /**
-     * [index] 항목의 종류를 [scope]가 정한 풀 경로로 구한다.
      * @param index 항목 번호. 라이브러리가 풀겠다고 알린 항목이므로 [scope] 안에 있다
      */
     private fun scopedEntryOf(archive: IInArchive, index: Int, scope: ExtractionScope): SevenZipEntryKind {
@@ -180,10 +179,6 @@ class SevenZipArchiveExtractor(
             (0 until archive.numberOfItems).filter { isEncryptedFileIn(archive, it, scope) },
         ) { knownSizeOf(archive, it) }
 
-    /**
-     * [index] 항목이 [scope] 안의 암호화된 파일 항목인지 판별한다.
-     * @return [scope] 안의 암호화된 파일 항목이면 true
-     */
     private fun isEncryptedFileIn(archive: IInArchive, index: Int, scope: ExtractionScope): Boolean {
         val kind = entryKindOf(archive, index)
         return kind is SevenZipEntryKind.File && scope.pathOf(index, kind.path) != null && archive.getProperty(index, PropID.ENCRYPTED) == true
@@ -202,10 +197,6 @@ class SevenZipArchiveExtractor(
         return checkNotNull(callback.result) { "비밀번호 확인 추출이 항목 결과 없이 끝났다" }
     }
 
-    /**
-     * 라이브러리에 콜백을 넘긴 [extract]를 실행하고, 콜백이 처음 던진 예외를 원래 예외로 다시 던진다.
-     * @param extract 콜백으로 추출하는 호출
-     */
     private fun runCollectingFailure(callback: FailureRecordingCallback, extract: () -> Unit) {
         try {
             extract()
@@ -217,13 +208,11 @@ class SevenZipArchiveExtractor(
     }
 
     companion object {
-        /** RAR 파일(분할 압축 포함, 이름 규칙은 [rarNameRoleOf])을 RAR4·RAR5로 다루는 추출기를 만든다. */
         fun rar(): SevenZipArchiveExtractor = SevenZipArchiveExtractor(::rarNameRoleOf, listOf(ArchiveFormat.RAR, ArchiveFormat.RAR5))
 
-        /** 7z 파일(번호 분할 포함, 이름 규칙은 [sevenZipNameRoleOf])을 다루는 추출기를 만든다. */
         fun sevenZip(): SevenZipArchiveExtractor = SevenZipArchiveExtractor(::sevenZipNameRoleOf, listOf(ArchiveFormat.SEVEN_ZIP))
 
-        /** `.iso` 파일을 UDF·ISO9660으로 다루는 추출기를 만든다. UDF와 ISO9660을 함께 담은 이미지(Windows 설치 이미지 등)는 실제 내용이 UDF 쪽에 있어 UDF를 먼저 연다. */
+        /** UDF와 ISO9660을 함께 담은 이미지(Windows 설치 이미지 등)는 실제 내용이 UDF 쪽에 있어 UDF를 먼저 연다. */
         fun iso(): SevenZipArchiveExtractor = SevenZipArchiveExtractor({ singleFileRoleOf(it, ".iso") }, listOf(ArchiveFormat.UDF, ArchiveFormat.ISO))
     }
 }
@@ -253,7 +242,6 @@ internal class SevenZipExtractCallback(
     private val tracker: ByteProgressTracker,
 ) : IArchiveExtractCallback, ICryptoGetTextPassword, FailureRecordingCallback, Closeable {
 
-    /** 콜백에서 던진 예외를 보관하고, 실패한 뒤의 콜백을 같은 예외로 멈추는 기록기. */
     private val recorder = FailureRecorder()
 
     override val failure: Throwable? get() = recorder.failure
@@ -262,9 +250,7 @@ internal class SevenZipExtractCallback(
         verifiedPassword() ?: throw LocalFailureException(FailureReason.ArchivePasswordUnverifiable)
     }
 
-    /** 현재 항목을 쓰고 있는 출력 스트림. 항목 완료 시 닫고 null로 되돌린다. */
     private var currentOutputStream: OutputStream? = null
-    /** 현재 항목의 '/' 구분 경로. */
     private var currentPath = ""
     /** 현재 항목의 압축 해제 후 크기(bytes). 아카이브가 알려주지 않으면 null. */
     private var currentItemSize: Long? = null
@@ -360,10 +346,6 @@ private fun entryInfoOf(archive: IInArchive, index: Int): ArchiveEntryInfo {
 private fun entryKindOf(archive: IInArchive, index: Int): SevenZipEntryKind =
     sevenZipEntryKindOf(archive.getProperty(index, PropID.IS_FOLDER), archive.getProperty(index, PropID.PATH), isLinkEntry(archive, index))
 
-/**
- * 열린 아카이브의 항목이 링크인지 판별한다.
- * @return 링크 항목이면 true
- */
 private fun isLinkEntry(archive: IInArchive, index: Int): Boolean =
     isSevenZipLink(
         symLink = archive.getProperty(index, PropID.SYM_LINK),
@@ -413,32 +395,18 @@ internal fun isSevenZipLink(symLink: Any?, hardLink: Any?, posixAttrib: Any?, at
  */
 private fun isLinkTarget(target: Any?): Boolean = (target as? String)?.isNotEmpty() == true
 
-/**
- * Windows 속성 값이 Unix 확장 표시(0x8000)와 함께 위쪽 16비트에 심볼릭 링크 모드를 담았는지 판별한다.
- * @return 링크 모드를 담았으면 true
- */
 private fun isUnixExtendedSymlink(attributes: Int): Boolean =
     (attributes and FILE_ATTRIBUTE_UNIX_EXTENSION) != 0 && isSymlinkMode(attributes ushr 16)
 
 /** 7-Zip이 Windows 속성의 위쪽 16비트에 Unix 모드를 담았음을 나타내는 표시. */
 private const val FILE_ATTRIBUTE_UNIX_EXTENSION = 0x8000
 
-/** 추출이 아카이브 항목 하나를 어떻게 다루는지 나타내는 종류. */
 internal sealed interface SevenZipEntryKind {
 
-    /** 아카이브 안의 '/' 구분 경로. */
     val path: String
 
-    /**
-     * 추출이 디렉터리로 만드는 폴더 항목.
-     * @param path 아카이브 안의 '/' 구분 경로
-     */
     data class Folder(override val path: String) : SevenZipEntryKind
 
-    /**
-     * 추출이 파일로 만드는 항목.
-     * @param path 아카이브 안의 '/' 구분 경로
-     */
     data class File(override val path: String) : SevenZipEntryKind
 
     /**
@@ -447,11 +415,6 @@ internal sealed interface SevenZipEntryKind {
      */
     data class Link(override val path: String) : SevenZipEntryKind
 
-    /**
-     * 종류는 그대로 두고 경로만 바꾼 항목.
-     * @param path 새 '/' 구분 경로
-     * @return 경로를 바꾼 같은 종류의 항목
-     */
     fun at(path: String): SevenZipEntryKind = when (this) {
         is Folder -> copy(path = path)
         is File -> copy(path = path)

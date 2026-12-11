@@ -15,13 +15,12 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/** 진행 중인 파일 작업이 실행 중에 묻는 질문(쓰기 충돌·압축 파일 비밀번호)을 어느 화면에 있든 묻는 ViewModel. Activity 스코프로 화면 호스트가 하나만 둔다. */
 @HiltViewModel
 class OperationQuestionViewModel @Inject constructor(
     private val operationQuestionUseCase: OperationQuestionUseCase,
 ) : ViewModel() {
 
-    /** 지금 물을 질문. 없으면 null. 작업이 화면 밖에서 물은 질문도 화면이 다시 보일 때 여기서 나온다. */
+    /** 작업이 화면 밖에서 물은 질문도 화면이 다시 보일 때 여기서 나온다. */
     val question: StateFlow<OperationQuestion?> = operationQuestionUseCase.current
         .map { current -> current?.let(OperationQuestion::from) }
         .stateIn(

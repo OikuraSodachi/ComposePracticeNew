@@ -32,12 +32,8 @@ data class NameCollisionGroup(val folderLabel: String?, val names: List<String>)
     }
 }
 
-/** 파일 충돌 다이얼로그에서 사용자가 고른 처리 방법. */
 enum class ConflictResolution {
-    /** 충돌 항목을 포함해 모두 실행한다. */
     OVERWRITE,
-    /** 충돌 항목을 제외하고 실행한다. */
     SKIP,
-    /** 실행하지 않고 닫는다. */
     CANCEL
 }

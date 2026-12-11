@@ -8,28 +8,16 @@ import com.todokanai.composepracticenew.repository.StoragePathRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
-/**
- * 파일 탐색기의 네비게이션 상태를 읽고 조작하는 UseCase.
- * @param paths [nav]가 다루는 저장소의 부모 경로·표시 이름 규칙을 정하는 StoragePathRules 구현체
- */
 class FileNavigatorUseCase(
     private val nav: FileNavigatorRepository,
     private val paths: StoragePathRules
 ) {
-    /** 현재 경로의 목록 조회 상태(조회 중·완료·실패). */
     val listing: StateFlow<DirectoryListing> = nav.directoryListing
-    /** 루트부터 현재 디렉터리까지의 경로 단계. 현재 경로가 바뀔 때마다 다시 계산하며, 경로가 없으면 빈 목록이다. */
     val dirTree: Flow<List<PathSegment>> = nav.currentPath.map { path -> path?.let(::ancestorsOf).orEmpty() }
     /** 현재 디렉터리의 경로. 아직 정해지지 않았으면 null이다. */
     val currentPath: StateFlow<String?> = nav.currentPath
 
-    /**
-     * [path] 경로로 이동한다.
-     * @param path 이동할 디렉터리의 절대 경로 또는 URI
-     * @return 이동했는지, 구현체가 거부했는지
-     */
     suspend fun setPath(path: String): NavigateResult = nav.navigate(path)
-    /** 현재 디렉터리의 파일 목록을 강제로 새로 고침한다. */
     fun refresh() = nav.refresh()
 
     /**
@@ -55,22 +43,13 @@ class FileNavigatorUseCase(
         if (parent == null) toRoot() else nav.navigate(parent)
     }
 
-    /** [path]에서 [StoragePathRules.getParentPath]를 따라 루트까지 올라간 경로 단계를 루트부터 순서대로 반환한다. */
     private fun ancestorsOf(path: String): List<PathSegment> =
         generateSequence(path) { paths.getParentPath(it) }
             .map { PathSegment(name = paths.displayNameOf(it), path = it) }
             .toList()
             .asReversed()
 
-    /**
-     * [path]의 부모 경로를 반환한다.
-     * @return 부모 경로. 루트이면 null
-     */
     fun parentOf(path: String): String? = paths.getParentPath(path)
 
-    /**
-     * [path] 디렉터리의 표시 이름을 반환한다.
-     * @return 저장소가 정한 표시 이름
-     */
     fun displayNameOf(path: String): String = paths.displayNameOf(path)
 }

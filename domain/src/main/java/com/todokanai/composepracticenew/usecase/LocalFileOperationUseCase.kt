@@ -44,12 +44,6 @@ class LocalFileOperationUseCase(
     fun validateArchiveName(name: String, location: String, format: ArchiveFormat): Set<FileNameError> =
         fileNameUseCase.validate(name, location, format.extension)
 
-    /**
-     * 목적지가 원본 중 하나와 맞지 않는 위치면 거부 메시지를 보관하고 작업을 중단해야 함을 알린다.
-     * 맞지 않는 위치는 원본의 부모(제자리)와 원본 자신이거나 그 안쪽(자기 안으로) 두 가지이며, 사유마다 다른 메시지로 알린다.
-     * @param operation 실행하지 않을 작업. 거부 메시지의 머리말을 정한다
-     * @return 맞지 않는 위치라 작업을 실행하지 않아야 하면 true
-     */
     private fun rejectsDestination(files: Set<String>, destPath: String, operation: RelocateOperation): Boolean {
         files.firstOrNull { isIntoItself(it, destPath) }?.let { srcPath ->
             notices.report(NoticeMessage.DestinationInsideSource(operation, paths.displayNameOf(srcPath)))
@@ -62,7 +56,6 @@ class LocalFileOperationUseCase(
         return false
     }
 
-    /** [destPath]가 [srcPath]의 부모(제자리 복사·이동)인지 판별한다. */
     private fun isInPlace(srcPath: String, destPath: String): Boolean = paths.getParentPath(srcPath) == destPath
 
     /**
@@ -159,13 +152,8 @@ class LocalFileOperationUseCase(
         }
     }
 
-    /** 같은 이름의 같은 종류 항목 위로 [rename]을 덮어쓰기로 실행할 때 일어나는 일을 알려 준다. */
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
-    /**
-     * [parentPath] 아래에 [name] 이름의 디렉터리를 생성한다.
-     * @param parentPath 디렉터리를 생성할 부모 디렉터리의 절대 경로
-     */
     fun makeDirectory(parentPath: String, name: String, onRefresh: suspend () -> Unit) {
         if (notices.rejectsInvalidName(validateEntryName(name, parentPath), name, NamingOperation.MAKE_FOLDER)) return
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.MAKE_FOLDER, name), onRefresh) {
@@ -174,8 +162,7 @@ class LocalFileOperationUseCase(
     }
 
     /**
-     * 저장소가 [format]을 만들 수 없으면 거부 메시지를 보관하고 작업을 중단해야 함을 알린다 — 진행 표시·보호를 얻기 전에 거부하도록 실행 전에 판별한다.
-     * @return 지원하지 않는 형식이라 작업을 실행하지 않아야 하면 true
+     * 진행 표시·보호를 얻기 전에 거부하도록 실행 전에 판별한다.
      */
     private fun rejectsUnsupportedFormat(format: ArchiveFormat): Boolean {
         if (format in fileActionRepo.supportedArchiveFormats()) return false

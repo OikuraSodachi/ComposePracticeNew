@@ -18,15 +18,12 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class FtpForegroundService : SelfStoppingForegroundService() {
 
-    /** 서비스가 멈출 때를 정하는 연결 상태 규칙. */
     @Inject
     lateinit var policy: ConnectionServicePolicy
 
-    /** 보호를 줄 수 없게 됐을 때 연결을 끝내고 알리는 처리. */
     @Inject
     lateinit var protectionLoss: ConnectionProtectionLoss
 
-    /** intent의 EXTRA_SERVER_LABEL로 Foreground 알림을 시작한다. 이미 실행 중이면 알림의 서버 이름만 바뀐다. */
     override fun enterForeground(intent: Intent?) {
         val label = intent?.getStringExtra(EXTRA_SERVER_LABEL).orEmpty()
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildForegroundNotification(label), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
@@ -47,11 +44,8 @@ class FtpForegroundService : SelfStoppingForegroundService() {
             .build()
 
     companion object {
-        /** 알림에 보일 연결한 서버 이름을 담는 Intent extra. */
         const val EXTRA_SERVER_LABEL = "extra_server_label"
-        /** 연결 유지 Foreground 알림의 id. */
         const val NOTIFICATION_ID = 1001
-        /** 연결 유지 알림 채널의 id. */
         const val CHANNEL_ID = "ftp_connection"
     }
 }

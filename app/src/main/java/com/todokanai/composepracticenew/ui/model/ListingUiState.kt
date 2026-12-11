@@ -4,13 +4,10 @@ import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.ListingFailureReason
 
 /**
- * 파일 목록 화면이 표시할 현재 디렉터리의 목록 상태. domain 목록 조회 상태를 화면용 항목으로 바꾼 앱 레이어 모델이다.
- * 조회 실패·조회 중을 빈 목록으로 바꾸지 않으므로, 화면은 "빈 폴더"를 [Loaded]의 항목이 비었고 읽지 못한 항목도 없을 때만 표시한다.
- * 화면 표시 전용이다 — 이름 충돌 판정은 이 상태가 아니라 domain의 확인된 목록으로 한다.
+ * 조회 실패·조회 중을 빈 목록으로 바꾸지 않으므로, 화면은 "빈 폴더"를 [Loaded]의 항목이 비었고 읽지 못한 항목도 없을 때만 표시한다. / 화면 표시 전용이다 — 이름 충돌 판정은 이 상태가 아니라 domain의 확인된 목록으로 한다.
  */
 sealed interface ListingUiState {
 
-    /** 탐색할 경로가 아직 정해지지 않은 상태. */
     data object NoPath : ListingUiState
 
     /** 현재 경로의 목록을 조회하는 중이고 보여줄 직전 목록도 없는 상태. */
@@ -25,11 +22,6 @@ sealed interface ListingUiState {
      */
     data class Loaded(val items: List<FileHolderItem>, val key: ListingKey, val unreadableCount: Int, val isRefreshing: Boolean = false) : ListingUiState
 
-    /**
-     * 현재 경로의 목록 조회에 실패한 상태.
-     * @param reason 실패 종류 — 표시 문구를 정하는 데 쓴다
-     * @param detail 서버 응답 등 실패의 상세 문구. 없으면 null
-     */
     data class Failed(val reason: ListingFailureReason, val detail: UiText?) : ListingUiState
 }
 
@@ -41,12 +33,9 @@ sealed interface ListingUiState {
  */
 class ListingUiStateMapper(private val isLocalFile: Boolean) {
 
-    /** 마지막으로 변환한 domain 조회 완료 상태. */
     private var lastLoaded: DirectoryListing.Loaded? = null
-    /** [lastLoaded]를 변환한 화면용 항목. */
     private var lastItems: List<FileHolderItem> = emptyList()
 
-    /** domain 목록 조회 상태를 화면용 상태로 바꾼다. 같은 경로를 다시 조회하는 중이면 직전 목록을 다시 조회 중 표시와 함께 보여준다. */
     fun map(listing: DirectoryListing): ListingUiState = when (listing) {
         DirectoryListing.NoPath -> ListingUiState.NoPath
         is DirectoryListing.Loading -> listing.stale?.let { ListingUiState.Loaded(itemsOf(it), ListingKey.from(it.request), it.unreadableCount, isRefreshing = true) } ?: ListingUiState.Loading
@@ -54,7 +43,6 @@ class ListingUiStateMapper(private val isLocalFile: Boolean) {
         is DirectoryListing.Failed -> ListingUiState.Failed(listing.reason, listing.failure?.let { failureTextOf(it, kind = null) })
     }
 
-    /** domain 조회 완료 상태의 항목을 화면용 항목으로 바꾼다. 직전에 변환한 것과 같은 인스턴스면 그 결과를 재사용한다. */
     private fun itemsOf(loaded: DirectoryListing.Loaded): List<FileHolderItem> {
         if (loaded !== lastLoaded) {
             lastItems = FileHolderItem.fromList(loaded.items, isLocalFile)

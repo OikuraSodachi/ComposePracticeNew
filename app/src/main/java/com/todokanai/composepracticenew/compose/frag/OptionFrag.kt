@@ -65,7 +65,6 @@ fun OptionFrag(
     onSearchClick: (() -> Unit)? = null,
 ) {
     val dialogState = rememberOptionDialogState()
-    /** 새 폴더 메뉴 클릭 콜백. 대상 폴더가 없으면 null이라 메뉴에 두지 않는다. */
     // newFolderTarget·dialogState를 키로 — 대상 폴더가 바뀔 때만 새로 만들어, 메뉴 항목 목록의 remember가 리컴포지션마다 깨지지 않게 한다
     val onNewFolderClick = remember(newFolderTarget, dialogState) {
         newFolderTarget?.let { target -> { dialogState.openNewFolder(target) } }
@@ -189,7 +188,6 @@ internal fun PathBreadcrumb(
     ) {
         itemsIndexed(dirTree, key = { _, item -> item.path }) { index, item ->
             Row(modifier = Modifier.fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                // 첫 항목(루트) 앞에는 구분 표시를 두지 않는다
                 if (index > 0) PathSeparator()
                 DirectoryHolder(
                     modifier = Modifier
@@ -201,7 +199,6 @@ internal fun PathBreadcrumb(
     }
 }
 
-/** 경로 표시줄의 항목 사이에 두는 장식용 구분 표시(누를 수 없다). */
 @Composable
 private fun PathSeparator() {
     Icon(
@@ -211,13 +208,6 @@ private fun PathSeparator() {
     )
 }
 
-/**
- * [dialogState]에 따라 새 폴더·정렬 다이얼로그를 조건부로 렌더링한다.
- * @param sortMode 정렬 다이얼로그에서 선택된 것으로 보여줄 현재 정렬 기준
- * @param onNewFolder 대상 폴더와 입력한 이름으로 새 폴더를 만드는 콜백
- * @param suggestFolderName 새 폴더 다이얼로그에 미리 채울 이름을 만드는 함수
- * @param validateFolderName 대상 폴더와 새 폴더 이름을 검증해 위반한 규칙 집합을 반환하는 함수
- */
 @Composable
 private fun OptionDialogHost(
     dialogState: OptionDialogState,

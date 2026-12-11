@@ -9,20 +9,15 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 /**
- * "충돌 검사 → 충돌 없으면 즉시 실행 / 있으면 사용자 확인 대기 후 실행" 흐름을 관리한다.
- * 확인을 기다리는 요청은 줄을 세워 먼저 들어온 것부터 하나씩 묻는다 — 따로 시작한 작업의 확인이 겹쳐도 어느 요청도 버리지 않는다.
- * ViewModel이 구성(composition)으로 보유해 대기 상태가 구성 변경 후에도 유지된다.
+ * 확인을 기다리는 요청은 줄을 세워 먼저 들어온 것부터 하나씩 묻는다 — 따로 시작한 작업의 확인이 겹쳐도 어느 요청도 버리지 않는다. / ViewModel이 구성(composition)으로 보유해 대기 상태가 구성 변경 후에도 유지된다.
  */
 class ConflictGate {
 
     private val _pending = MutableStateFlow<PendingConflict?>(null)
-    /** 지금 사용자 확인을 기다리는 충돌(줄의 맨 앞). null이면 대기 중인 충돌 없음. */
     val pending: StateFlow<PendingConflict?> = _pending.asStateFlow()
 
-    /** 확인을 기다리는 요청들(들어온 순서). 맨 앞이 [pending]으로 보인다. */
     private val queue = ArrayDeque<Waiting>()
 
-    /** 다음에 줄에 넣을 충돌의 식별자. */
     private var nextId = 0L
 
     /**
@@ -73,16 +68,10 @@ class ConflictGate {
         showFront()
     }
 
-    /** 줄의 맨 앞 요청을 [pending]으로 보인다. */
     private fun showFront() {
         _pending.value = queue.firstOrNull()?.conflict
     }
 
-    /**
-     * 확인을 기다리는 요청 하나.
-     * @param onCancel 취소했을 때 부르는 함수
-     * @param execute 건너뛸 항목 목록을 받아 작업을 실행하는 함수
-     */
     private class Waiting(
         val conflict: PendingConflict,
         val onCancel: () -> Unit,

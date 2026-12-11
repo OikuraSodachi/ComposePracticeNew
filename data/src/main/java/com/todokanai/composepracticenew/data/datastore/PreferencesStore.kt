@@ -47,9 +47,7 @@ class PreferencesStore @Inject constructor(
     }
 
     /**
-     * 편집이 성공한 횟수. 읽기 실패 뒤 재시도를 기다리는 [data]의 공유 수집은 이 값이 늘면 타이머를 기다리지 않고 다시 읽는다 —
-     * 성공했다면 DataStore가 이미 회복해 있어, 타이머가 끝날 때까지 이전 값을 보여 줄 이유가 없다.
-     * [data]보다 먼저 선언한다 — 공유 수집이 생성자에서 시작해 이 값을 읽는다.
+     * 읽기 실패 뒤 재시도를 기다리는 [data]의 공유 수집은 이 값이 늘면 타이머를 기다리지 않고 다시 읽는다 — 성공했다면 DataStore가 이미 회복해 있어, 타이머가 끝날 때까지 이전 값을 보여 줄 이유가 없다. [data]보다 먼저 선언한다 — 공유 수집이 생성자에서 시작해 이 값을 읽는다.
      */
     private val accessSuccesses = MutableStateFlow(0L)
 
@@ -62,9 +60,9 @@ class PreferencesStore @Inject constructor(
      * IOException이 아닌 예외는 구현 오류로 보고 공유 수집을 끝내 [appScope]로 전파한다.
      */
     val data: Flow<Preferences> = flow {
-        /** 이 수집에서 마지막 읽기 성공 이후 이어진 실패 횟수. retryWhen의 attempt는 수집 전체에서 세어 회복해도 0으로 돌아가지 않으므로 따로 센다. */
+        /** retryWhen의 attempt는 수집 전체에서 세어 회복해도 0으로 돌아가지 않으므로 따로 센다. */
         var failuresSinceSuccess = 0L
-        /** 이 수집이 마지막으로 확인한 [accessSuccesses]. 이보다 늘었으면 그 사이 저장소가 회복한 것이다. 기다림에서 깰 때마다 갱신해 같은 성공으로 거듭 깨지 않는다. */
+        /** 기다림에서 깰 때마다 갱신해 같은 성공으로 거듭 깨지 않는다. */
         var seenSuccesses = accessSuccesses.value
         emitAll(
             dataStore.data
@@ -100,7 +98,6 @@ class PreferencesStore @Inject constructor(
             try {
                 for (transform in pendingEdits) applyEdit(transform)
             } catch (e: Throwable) {
-                // 소비자를 끝낸 예외(구현 오류, 또는 appScope 취소)로 대기열을 닫고, 다시 던져 appScope로 전파한다
                 pendingEdits.close(e)
                 throw e
             }
@@ -118,7 +115,7 @@ class PreferencesStore @Inject constructor(
         pendingEdits.trySend(transform).getOrThrow()
     }
 
-    /** [transform]을 한 번의 DataStore edit으로 반영한다. IOException이면 실패를 알리고 돌아와, 소비자 코루틴이 다음 편집을 계속 처리하게 한다. */
+    /** IOException이면 실패를 알리고 돌아와, 소비자 코루틴이 다음 편집을 계속 처리하게 한다. */
     private suspend fun applyEdit(transform: (MutablePreferences) -> Unit) {
         try {
             dataStore.edit { transform(it) }
@@ -128,22 +125,15 @@ class PreferencesStore @Inject constructor(
         }
     }
 
-    /** 편집이 성공했을 때의 처리. 재시도를 기다리는 [data]의 수집을 깨우고, 손상 파일을 교체한 뒤의 첫 성공이면 초기화를 알린다. */
     private fun onAccessSucceeded() {
         accessSuccesses.update { it + 1 }
         corruptionReset.confirmIfReplaced()
     }
 
-    /**
-     * [delayMillis]가 지나거나, [seen] 이후 편집이 성공할 때까지 기다린다.
-     * @param delayMillis 성공이 없을 때 기다릴 최대 시간
-     * @param seen 기다리기 전에 확인한 [accessSuccesses]
-     */
     private suspend fun awaitRetry(delayMillis: Long, seen: Long) {
         withTimeoutOrNull(delayMillis) { accessSuccesses.first { it != seen } }
     }
 
-    /** [attempt]번째 재시도 전 대기 시간. 1초부터 두 배씩 늘리되 최대 30초로 제한한다. */
     private fun retryDelayMillis(attempt: Long): Long =
         minOf(INITIAL_RETRY_DELAY_MS shl attempt.coerceAtMost(MAX_BACKOFF_SHIFT.toLong()).toInt(), MAX_RETRY_DELAY_MS)
 }

@@ -19,7 +19,7 @@ abstract class ScreenDialogState {
     /** 마지막으로 다이얼로그를 연 회차의 식별자. 다이얼로그를 key로 감싸 회차별로 입력 상태를 분리하는 데 쓴다. */
     var openId by mutableStateOf(0L); private set
 
-    /** 다이얼로그를 여는 함수가 열기 전에 불러 새 회차를 발급한다. 프로세스가 다시 시작돼도 이전 회차와 겹치지 않도록 무작위 값을 쓴다. */
+    /** 프로세스가 다시 시작돼도 이전 회차와 겹치지 않도록 무작위 값을 쓴다. */
     protected fun beginOpening() { openId = Random.nextLong() }
 
     abstract fun dismissAll()
@@ -42,7 +42,6 @@ fun <T : ScreenDialogState> rememberScreenDialogState(state: T): T {
     return state
 }
 
-/** [Context]를 감싼 [ContextWrapper]를 따라가 [Activity]를 찾는다. 없으면 null. */
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
     is ContextWrapper -> baseContext.findActivity()

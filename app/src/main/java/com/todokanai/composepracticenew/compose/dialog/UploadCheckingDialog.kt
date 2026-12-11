@@ -27,9 +27,7 @@ private const val SHOW_DELAY_MILLIS = 500L
 private const val MIN_SHOW_MILLIS = 500L
 
 /**
- * 확인 중 창의 Settle 키를 고른다. 창이 숨어 있으면 null이라, 창이 처음 보일 때와 보이는 동안 멈출 확인이 바뀔 때 키가 바뀌어 다시 막는다.
- * @param checkId 멈출 확인의 식별자. null이면 진행 중인 확인 없음
- * @return Settle 키
+ * 창이 숨어 있으면 키가 null이라, 창이 처음 보일 때와 보이는 동안 멈출 확인이 바뀔 때 키가 바뀌어 다시 막는다.
  */
 internal fun settleKeyOf(checkId: Long?, visible: Boolean): Long? = checkId.takeIf { visible }
 
@@ -49,7 +47,6 @@ fun UploadCheckingDialog(checkId: Long?, onCancel: (checkId: Long) -> Unit) {
     val settled = rememberSettledInput(settleKeyOf(checkId, visible))
     val cancel = { checkId?.let { id -> settled.run { onCancel(id) } } }
 
-    // checking이 바뀔 때마다 타이머를 다시 건다 — 켜지면 지연 뒤에 보이고, 꺼지면 최소 표시 시간을 채운 뒤 숨긴다
     LaunchedEffect(checking) {
         if (checking) {
             if (!visible) {

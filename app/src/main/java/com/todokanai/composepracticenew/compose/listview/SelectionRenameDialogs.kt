@@ -7,12 +7,7 @@ import com.todokanai.composepracticenew.compose.dialog.RenameDialog
 import com.todokanai.composepracticenew.ui.model.PendingRename
 
 /**
- * 선택한 항목 하나의 이름 변경 다이얼로그와 그 덮어쓰기 확인을 렌더링한다.
  * 대상은 선택에서만 구한다(#369) — 열림 플래그와 따로 두면 선택이 하나가 아니게 됐을 때 대상 없이 열린다.
- *
- * @param openId 다이얼로그를 연 회차의 id. 이름 변경 입력 상태를 회차마다 분리하는 키로 쓴다
- * @param isDirectoryOf 항목이 폴더인지 판별하는 함수 — 폴더가 아니면 확장자를 뺀 부분만 골라 둔다
- * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
  */
 @Composable
 fun <T, I> SelectionRenameDialogs(

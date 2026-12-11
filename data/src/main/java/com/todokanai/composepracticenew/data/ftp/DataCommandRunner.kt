@@ -33,14 +33,11 @@ internal sealed interface DataCommandOutcome {
     data class NotConnected(val cause: IOException) : DataCommandOutcome
 }
 
-/** 데이터 소켓을 연결하지 못한 실패([DataCommandOutcome.NotConnected])를 원인으로 바꾼다. */
 internal fun dataConnectionFailure(cause: IOException): FailureReason =
     FailureReason.DataConnectionFailed(cause.message ?: cause.javaClass.simpleName)
 
-/** 취소로 멈춘 명령 뒤의 정리 명령([DataCommandRunner.cleanUpAfterCancel])의 결과. */
 internal sealed interface CancelCleanup {
 
-    /** 서버가 정리 명령을 받아들였다. */
     data object Done : CancelCleanup
 
     /** 서버가 정리 명령을 거부했다. 세션은 그대로다. */
@@ -117,7 +114,7 @@ internal class DataCommandRunner(private val session: FtpDataCommandSession) {
         return if (dataFailure != null) DataCommandOutcome.DataFailed(dataFailure) else DataCommandOutcome.Finished(acknowledged)
     }
 
-    /** 데이터 연결을 열기 전에 거부된 명령의 이름을 돌려준다. commons-net은 거부 응답을 읽은 직후 null을 돌려주므로 마지막으로 보낸 명령이 거부된 명령이다. */
+    /** commons-net은 거부 응답을 읽은 직후 null을 돌려주므로 마지막으로 보낸 명령이 거부된 명령이다. */
     private fun refusedCommand(client: FtpCommandClient): String =
         checkNotNull(client.lastSentCommand) { "명령을 보내지 않았는데 데이터 연결이 거부됐다" }
 

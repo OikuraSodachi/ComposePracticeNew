@@ -8,7 +8,6 @@ import androidx.compose.ui.res.painterResource
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.ui.model.FileType
 
-/** 항목 종류별 placeholder 아이콘 리소스. */
 @DrawableRes
 private fun FileType.iconRes(): Int = when (this) {
     FileType.Folder -> R.drawable.ic_baseline_folder_24

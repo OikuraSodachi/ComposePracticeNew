@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.SortMode
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Converts raw FileEntry lists into domain FileHolderItem models (raw values only, no display formatting) and sorts them by SortMode. */
 @Singleton
 class DataConverter @Inject constructor() {
 
@@ -23,8 +22,7 @@ class DataConverter @Inject constructor() {
     }
 
     /**
-     * FileEntry 목록을 정렬하지 않고 같은 순서의 domain FileHolderItem 목록으로 바꾼다. 찾은 순서를 지켜야 하는 검색 결과에 쓴다.
-     * @return 같은 순서의 FileHolderItem 목록
+     * 찾은 순서를 지켜야 하는 검색 결과에 쓴다.
      */
     fun fileHolderItemsInOrder(files: List<FileEntry>): List<FileHolderItem> = files.map { it.toFileHolderItem() }
 }

@@ -7,17 +7,15 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.PreferenceFailure
 
 /**
- * 화면 하단 Snackbar로 알릴 앱 알림 하나(표시용). 알림함마다 종류를 하나씩 두어, 알림함을 더하면 문구와 보여 주는 시간을 정하는 when이 컴파일 오류로 알려 준다(#449).
+ * 알림함마다 종류를 하나씩 두어, 알림함을 더하면 문구와 보여 주는 시간을 정하는 when이 컴파일 오류로 알려 준다(#449).
  */
 @Immutable
 sealed interface AppNotice {
 
     data class PreferenceFailed(val failure: PreferenceFailure) : AppNotice
 
-    /** 파일 작업의 실패·거부·완료 메시지. */
     data class Operation(val notice: OperationNotice) : AppNotice
 
-    /** 원격 세션의 예기치 않은 끊김. */
     data object ConnectionLost : AppNotice
 
     /** 다시 시도하면 될 수 있는 원격 연결 실패. */

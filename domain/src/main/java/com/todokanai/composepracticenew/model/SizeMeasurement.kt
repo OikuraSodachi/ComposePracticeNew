@@ -1,15 +1,12 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 항목들의 크기(하위 항목 포함) 측정 결과.
  * 읽지 못한 하위 항목이 있으면 [LowerBound]로 구분해, 받는 쪽이 일부 실패를 정상 합계로 보이지 않게 `when`으로 다루게 한다.
  */
 sealed interface SizeMeasurement {
 
-    /** 측정한 크기 합(bytes). [LowerBound]면 읽지 못한 항목을 뺀 하한이다. */
     val bytes: Long
 
-    /** 모든 하위 항목을 읽어 정확한 합계를 구했다. */
     data class Complete(override val bytes: Long) : SizeMeasurement
 
     /**

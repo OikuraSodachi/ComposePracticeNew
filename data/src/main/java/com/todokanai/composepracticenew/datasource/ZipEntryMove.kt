@@ -47,10 +47,6 @@ internal fun zipMovePlanOf(
     return zipRelocationPlanOf(relocation, segments, infos, archiveName, AskingResolver(archiveName, ask))
 }
 
-/**
- * 겹친 자리를 사용자에게 묻는 이동의 처리.
- * @param archiveName 질문에 보일 압축 파일 이름
- */
 private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {
 
     override fun replacesFile(place: List<String>): Boolean =

@@ -66,11 +66,8 @@ fun askingPasswordSession(archiveName: String, askPassword: ArchivePasswordProvi
 fun <T> passwordCheckEntryOf(encryptedFiles: List<T>, sizeOf: (T) -> Long?): T? =
     encryptedFiles.minWithOrNull(compareBy({ sizeOf(it) == 0L }, { sizeOf(it) ?: Long.MAX_VALUE }))
 
-/** 후보 비밀번호로 내용을 풀어 본 결과. */
 enum class PasswordCheck {
-    /** 내용 검증까지 통과했다. */
     ACCEPTED,
-    /** 형식의 비밀번호 검증값이 맞지 않는다. */
     WRONG,
     /** 풀어 본 내용의 검증(CRC·HMAC·데이터 오류)에 실패했다 — 틀린 비밀번호와 손상을 구분할 수 없다. */
     WRONG_OR_DAMAGED,

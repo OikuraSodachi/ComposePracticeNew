@@ -57,7 +57,6 @@ class EntryNamingStateHolder(
         renameGate.request(name, conflict, renameOverwriteOf(item.isDirectory), execute)
     }
 
-    /** 확인을 기다리는 이름 변경을 [requestRename]에 넘긴 실행 함수에 덮어쓰기(true)로 넘겨 실행한다. */
     fun confirmRename() = renameGate.confirm()
 
     fun cancelRename() = renameGate.cancel()
@@ -65,7 +64,6 @@ class EntryNamingStateHolder(
     /** 새 폴더를 만들 대상인 현재 폴더. 없으면 만들 곳이 없어 화면이 새 폴더 메뉴를 두지 않는다. */
     val newFolderTarget: StateFlow<String?> = folder.currentPath
 
-    /** 새 폴더 다이얼로그에 미리 채울 이름. 현재 폴더에 기본 이름이 있으면 `이름 (n)`으로 겹치지 않게 고른다. */
     fun suggestNewFolderName(): String = conflictCheckUseCase.suggestNewEntryName(
         baseName = folderNames.defaultNewFolderName,
         extension = "",

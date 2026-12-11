@@ -61,11 +61,8 @@ data class ArchiveEntryInfo(
     val isEncrypted: Boolean,
 )
 
-/** 추출이 아카이브 항목 하나를 어떻게 다루는지 나타내는 종류. */
 enum class ArchiveEntryKind {
-    /** 디렉터리로 만드는 폴더 항목. */
     FOLDER,
-    /** 파일로 만드는 항목. */
     FILE,
     /** 만들지 않고 실패로 알리는 링크 항목(심볼릭·하드 링크, 지원 범위 밖, #424). */
     LINK,
@@ -88,5 +85,4 @@ internal fun Collection<ArchiveExtractor>.matchOf(fileName: String): ArchiveMatc
     return null
 }
 
-/** 파일 이름에 역할을 준 추출기. */
 internal data class ArchiveMatch(val extractor: ArchiveExtractor, val role: ArchiveNameRole)

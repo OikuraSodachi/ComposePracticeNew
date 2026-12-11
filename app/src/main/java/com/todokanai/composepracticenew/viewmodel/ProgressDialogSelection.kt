@@ -21,21 +21,11 @@ internal data class ProgressDialogSelection(
             ProgressDialogSelection(shownId = null, knownIds = activeIds)
     }
 
-    /**
-     * 진행 중인 작업 목록이 바뀌었을 때의 다음 상태를 돌려준다.
-     * 새로 시작한 작업이 있으면 그중 가장 나중에 시작한 작업을 띄우고, 띄운 작업이 끝났으면 아무것도 띄우지 않는다.
-     * @param activeIds 지금 진행 중인 작업 인스턴스 ID
-     */
     fun onActiveIdsChanged(activeIds: Set<Int>): ProgressDialogSelection = ProgressDialogSelection(
         shownId = newestStarted(activeIds - knownIds) ?: shownId?.takeIf { it in activeIds },
         knownIds = activeIds
     )
 
-    /**
-     * [instanceId] 작업의 다이얼로그를 닫은 상태를 돌려준다. 다른 작업의 다이얼로그를 띄우지 않는다.
-     * 이미 다른 작업의 다이얼로그로 바뀌었으면 그 다이얼로그는 닫지 않는다.
-     * @param instanceId 사용자가 닫은 다이얼로그의 작업 인스턴스 ID
-     */
     fun dismiss(instanceId: Int): ProgressDialogSelection =
         if (shownId == instanceId) copy(shownId = null) else this
 
@@ -45,6 +35,6 @@ internal data class ProgressDialogSelection(
      */
     fun show(instanceId: Int): ProgressDialogSelection = copy(shownId = instanceId)
 
-    /** [startedIds] 중 가장 나중에 시작한 작업 ID. 작업 ID는 발급 순서대로 커지므로 가장 큰 ID다. */
+    /** 작업 ID는 발급 순서대로 커지므로 가장 큰 ID다. */
     private fun newestStarted(startedIds: Set<Int>): Int? = startedIds.maxOrNull()
 }

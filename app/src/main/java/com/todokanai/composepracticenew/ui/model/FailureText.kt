@@ -12,10 +12,8 @@ import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.RemoteStep
 
-/** 여러 항목 실패 메시지에 경로를 나열할 최대 항목 수. 나머지는 "외 n개"로 줄인다. */
 private const val MAX_LISTED_FAILURES = 3
 
-/** 공간 부족 문구에 KB로 보이기 위해 바이트 수를 나누는 값. */
 private const val BYTES_PER_KB = 1024
 
 /**
@@ -42,7 +40,6 @@ private fun nonInstantFailureTextOf(failure: IoResult.Failure, operationType: Fi
         partialFailureTextOf(UiText.Resource(partialFailureHeadingRes(operationType)), headingStepOf(operationType), failure.failures)
 }
 
-/** 순간 작업(이름 변경·새 폴더)의 실패 문구를 만든다. 항목 실패와 연결 끊김은 "머리말: 이름 (원인)"으로, 부분 실패는 같은 머리말로 항목을 나열한다. */
 private fun instantFailureTextOf(failure: IoResult.Failure, kind: OperationKind.Instant): UiText {
     val prefixRes = instantPrefixRes(kind.operation)
     val headingStep = instantStepOf(kind.operation)
@@ -60,8 +57,7 @@ private fun instantPrefixRes(operation: InstantOperation): Int = when (operation
 }
 
 /**
- * 순간 작업의 머리말이 말하는 원격 단계를 정한다. 원인이 같은 단계면 단계 이름을 되풀이하지 않도록 쓴다.
- * @return 머리말이 말하는 원격 단계
+ * 원인이 같은 단계면 단계 이름을 되풀이하지 않도록 쓴다.
  */
 private fun instantStepOf(operation: InstantOperation): RemoteStep = when (operation) {
     InstantOperation.RENAME -> RemoteStep.RENAME
@@ -119,10 +115,6 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.Unexpected -> UiText.Resource(R.string.failure_unexpected)
 }
 
-/**
- * 파일 시스템 거부의 문구("항목: 거부 종류")를 만든다.
- * @return 표시 문구. 항목을 모르면 거부 종류만이다
- */
 private fun fileSystemRefusedTextOf(reason: FailureReason.FileSystemRefused): UiText {
     val kind = when (val refusal = reason.kind) {
         FileSystemRefusal.AlreadyExists -> UiText.Resource(R.string.failure_fs_already_exists)
@@ -142,20 +134,13 @@ private fun listingRefusalRes(kind: ListingRefusal): Int = when (kind) {
     ListingRefusal.NOT_FOUND -> R.string.failure_listing_not_found
 }
 
-/** 원격 서버 거부의 문구("단계 실패: 응답")를 만든다. 숨은 항목이 남아 거부됐을 수 있으면 그 설명을 덧붙인다. */
 private fun serverRefusedTextOf(reason: FailureReason.ServerRefused): UiText = remoteStepTextOf(reason.step, serverReplyTextOf(reason))
 
-/**
- * 원격 서버 거부의 응답 문구를 만든다. 숨은 항목이 남아 거부됐을 수 있으면 그 설명을 덧붙인다.
- * @return 응답 문구(단계 이름 없음)
- */
 private fun serverReplyTextOf(reason: FailureReason.ServerRefused): UiText =
     if (reason.mayHaveHiddenEntries) UiText.Resource(R.string.failure_hidden_entries_note, listOf(reason.reply)) else UiText.Raw(reason.reply)
 
 /**
- * 머리말 아래에 붙는 원인의 문구를 만든다. 원인이 머리말과 같은 원격 단계의 실패면 단계 이름을 빼고 원인만 보인다
- * — "이름 변경 실패: b (이름 변경 실패: 550)"처럼 같은 말이 겹치지 않도록.
- * @param headingStep 머리말이 이미 말하는 원격 단계. 없으면 null
+ * 원인이 머리말과 같은 원격 단계의 실패면 단계 이름을 빼고 원인만 보인다 — "이름 변경 실패: b (이름 변경 실패: 550)"처럼 같은 말이 겹치지 않도록.
  */
 private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText = when {
     cause is FailureReason.ServerRefused && cause.step == headingStep -> serverReplyTextOf(cause)
@@ -165,9 +150,7 @@ private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText 
 }
 
 /**
- * 남은 파일을 지우지 못한 실패의 문구("원래 원인 — 쓰다 만 파일을 지우지 못했습니다 (지우지 못한 원인)")를 만든다.
  * 원래 원인은 머리말 아래의 원인과 같은 규칙으로 만든다 — 머리말과 같은 원격 단계의 이름이 겹치지 않도록.
- * @param headingStep 머리말이 말하는 원격 단계. 없으면 null
  */
 private fun leftoverNotRemovedTextOf(reason: FailureReason.LeftoverNotRemoved, headingStep: RemoteStep?): UiText =
     UiText.Resource(
@@ -175,13 +158,8 @@ private fun leftoverNotRemovedTextOf(reason: FailureReason.LeftoverNotRemoved, h
         listOf(reasonOrUnknownTextOf(reason.cause, headingStep), reasonOrUnknownTextOf(reason.removal, headingStep = null))
     )
 
-/**
- * 머리말 없이 쓰는 실패 원인의 문구를 만든다. 원인을 모르면 "원인 모름"이다.
- * @param reason 실패 원인. 모르면 null
- */
 internal fun failureReasonTextOf(reason: FailureReason?): UiText = reasonOrUnknownTextOf(reason, headingStep = null)
 
-/** 원격 단계 실패의 문구("단계 실패: 원인")를 만든다. */
 private fun remoteStepTextOf(step: RemoteStep, cause: UiText): UiText =
     UiText.Resource(R.string.failure_remote_step, listOf(UiText.Resource(remoteStepRes(step)), cause))
 
@@ -199,33 +177,15 @@ private fun remoteStepRes(step: RemoteStep): Int = when (step) {
     RemoteStep.OPEN_SESSION -> R.string.remote_step_open_session
 }
 
-/**
- * 문구 뒤에 자리를 괄호로 붙인다.
- * @param location 붙일 자리. null이면 [text] 그대로다
- */
 private fun withLocation(text: UiText, location: String?): UiText =
     location?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, it)) } ?: text
 
-/**
- * 폴더 순환을 판별할 수 없었으면 문구 뒤에 그 설명을 붙인다.
- * @param cycleUndecidable 서버의 목록으로 폴더 순환을 판별할 수 없었는지
- */
 private fun withCycleNote(text: UiText, cycleUndecidable: Boolean): UiText =
     if (cycleUndecidable) UiText.Resource(R.string.failure_cycle_undecidable, listOf(text)) else text
 
-/**
- * 이름 붙은 항목의 실패 문구("머리말: 이름 (원인)")를 만든다.
- * @param headingStep 머리말이 말하는 원격 단계
- * @param cause 저장소가 알린 원인. 모르면 null
- */
 private fun namedFailureTextOf(@StringRes prefixRes: Int, headingStep: RemoteStep, name: String, cause: FailureReason?): UiText =
     withCause(UiText.Resource(R.string.failure_at, listOf(UiText.Resource(prefixRes), name)), headingStep, cause)
 
-/**
- * 문구 뒤에 원인을 괄호로 붙인다.
- * @param headingStep [text]가 이미 말하는 원격 단계. 없으면 null
- * @param cause 붙일 원인. null이면 [text] 그대로다
- */
 private fun withCause(text: UiText, headingStep: RemoteStep?, cause: FailureReason?): UiText =
     cause?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, causeTextOf(it, headingStep))) } ?: text
 
@@ -262,15 +222,9 @@ private fun reasonSummaryOf(failures: List<FailedItem>, headingStep: RemoteStep?
     )
 }
 
-/**
- * 원인의 문구를 만든다. 원인을 모르면 "원인 모름"이다.
- * @param reason 실패 원인. 모르면 null
- * @param headingStep 머리말이 말하는 원격 단계. 없으면 null
- */
 private fun reasonOrUnknownTextOf(reason: FailureReason?, headingStep: RemoteStep?): UiText =
     reason?.let { causeTextOf(it, headingStep) } ?: UiText.Resource(R.string.failure_reason_unknown)
 
-/** 실패한 항목의 경로를 최대 [MAX_LISTED_FAILURES]개 나열하고, 나머지는 "외 n개"로 줄인다. */
 private fun listedPathsOf(failures: List<FailedItem>): UiText {
     val listed = failures.take(MAX_LISTED_FAILURES).joinToString { it.path }
     val omitted = failures.size - MAX_LISTED_FAILURES

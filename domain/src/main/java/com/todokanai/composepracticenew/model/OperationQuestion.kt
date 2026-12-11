@@ -1,46 +1,30 @@
 package com.todokanai.composepracticenew.model
 
-/**
- * 진행 중인 작업이 멈추고 사용자에게 답을 기다리는 질문. 묻는 순서는 질문함([com.todokanai.composepracticenew.repository.OperationQuestionAsker])이 정한다.
- */
 sealed interface OperationQuestion {
-    /** 질문 식별자. 답할 때 어느 질문인지 가리킨다. */
     val id: Long
 
     val operationType: FileOperationType
 }
 
-/** 작업이 묻는 질문의 종류. 요청마다 [QuestionRequest]가 정한다. */
 enum class QuestionKind {
-    /** 쓰려는 자리에 같은 이름의 항목이 있다([ConflictQuestion]). */
     CONFLICT,
-    /** 암호화된 압축 파일의 비밀번호가 필요하다([PasswordQuestion]). */
     ARCHIVE_PASSWORD,
 }
 
-/** 작업이 질문함에 맡기는 묻기 요청. 질문의 종류([kind])·가리키는 이름([name])과 받을 답의 타입([A])을 한 값에 묶는다(#462). */
 sealed class QuestionRequest<A : Any>(val kind: QuestionKind) {
     /** 질문이 가리키는 이름(충돌이면 겹친 항목, 비밀번호면 압축 파일). 답이 없어 멈출 때 알린다. */
     abstract val name: String
 
-    /** 쓰기 충돌을 처리할 방법을 묻는 요청. */
     data class Conflict(val conflict: WriteConflict) : QuestionRequest<ConflictAnswer>(QuestionKind.CONFLICT) {
         override val name: String get() = conflict.name
     }
 
-    /**
-     * 암호화된 압축 파일의 비밀번호를 묻는 요청.
-     * @param archiveName 비밀번호를 묻는 압축 파일의 이름
-     * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
-     */
     data class ArchivePassword(val archiveName: String, val prompt: ArchivePasswordPrompt) : QuestionRequest<PasswordAnswer>(QuestionKind.ARCHIVE_PASSWORD) {
         override val name: String get() = archiveName
     }
 }
 
-/** 압축 파일의 비밀번호를 왜 묻는지. 다시 묻는 경우 앞서 입력한 비밀번호가 어떻게 됐는지 알린다. */
 enum class ArchivePasswordPrompt {
-    /** 이 압축 파일의 비밀번호를 처음 묻는다. */
     FIRST,
     /** 앞서 입력한 비밀번호가 틀렸다. 형식의 비밀번호 검증값으로 틀린 것을 확인했다. */
     WRONG,
@@ -51,11 +35,6 @@ enum class ArchivePasswordPrompt {
     WRONG_OR_DAMAGED,
 }
 
-/**
- * 압축 해제 중 암호화된 압축 파일의 비밀번호를 기다리는 질문.
- * @param archiveName 비밀번호를 묻는 압축 파일의 이름
- * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
- */
 data class PasswordQuestion(
     override val id: Long,
     override val operationType: FileOperationType,
@@ -63,7 +42,6 @@ data class PasswordQuestion(
     val prompt: ArchivePasswordPrompt,
 ) : OperationQuestion
 
-/** 사용자가 비밀번호 질문에 준 답. */
 sealed interface PasswordAnswer {
     /**
      * 입력한 비밀번호로 푼다.

@@ -1,18 +1,14 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 압축 파일 안의 항목 하나. 내용을 풀지 않고 읽은 목록 정보이며, 압축 파일 안의 경로는 갖지 않는다 — 위치는 폴더 트리([ArchiveFolder])가 나타낸다.
+ * 압축 파일 안의 경로는 갖지 않는다 — 위치는 폴더 트리([ArchiveFolder])가 나타낸다.
  */
 sealed interface ArchiveEntry : SortableEntry {
 
-    /** 이 항목을 가리키는 키. 이름이 같은 항목끼리도 다르다. */
     val key: ArchiveEntryKey
 
     /**
-     * 폴더. 폴더 항목이 없는 형식은 안쪽 항목의 경로로 만든 폴더이며, 그때 수정 시각이 없다.
-     * @param lastModifiedMillis 수정 시각. 모르면 null
-     * @param contents 바로 아래 항목들
-     * @param key 폴더 이름으로 만든 키
+     * 폴더 항목이 없는 형식은 안쪽 항목의 경로로 만든 폴더이며, 그때 수정 시각이 없다.
      */
     data class Folder(override val name: String, override val lastModifiedMillis: Long?, val contents: ArchiveFolder, override val key: ArchiveEntryKey.Folder) : ArchiveEntry {
         override val isDirectory: Boolean get() = true
@@ -77,18 +73,9 @@ sealed interface ArchiveEntryKey {
  */
 class ArchiveFolder(val entries: List<ArchiveEntry>) {
 
-    /**
-     * 이 폴더에서 [names]의 폴더를 차례로 들어간 폴더를 찾는다.
-     * @param names 들어갈 폴더 이름들(바깥부터)
-     * @return 찾은 폴더. 이름이 가리키는 폴더가 없으면 null
-     */
     fun folderAt(names: List<String>): ArchiveFolder? =
         names.fold(this as ArchiveFolder?) { folder, name -> folder?.childFolder(name) }
 
-    /**
-     * 바로 아래 폴더 중 이름이 [name]인 것을 찾는다.
-     * @return 폴더의 항목들. 없으면 null
-     */
     private fun childFolder(name: String): ArchiveFolder? =
         entries.firstNotNullOfOrNull { entry -> (entry as? ArchiveEntry.Folder)?.takeIf { it.name == name }?.contents }
 }

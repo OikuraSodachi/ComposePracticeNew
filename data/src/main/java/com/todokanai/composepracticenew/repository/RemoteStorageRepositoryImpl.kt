@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 원격 스토리지 접속 정보의 Room 기반 구현체. */
 @Singleton
 class RemoteStorageRepositoryImpl @Inject constructor(
     private val dao: RemoteStorageInfoDao

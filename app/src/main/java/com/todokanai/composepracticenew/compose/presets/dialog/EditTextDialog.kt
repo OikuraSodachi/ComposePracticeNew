@@ -90,7 +90,6 @@ fun <E> EditTextDialog(
     }
 }
 
-/** 공백만 아니면 통과하는 검증으로 EditTextDialog 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun EditTextDialogPreview(){

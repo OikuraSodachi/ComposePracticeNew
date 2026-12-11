@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.ui.model.ChildCountInfo
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import kotlinx.coroutines.flow.Flow
 
-/** 목록 조회 결과 하나에 속한 폴더들의 하위 항목 수를 폴더 행이 읽는 창구. */
 interface ChildCountSource {
 
     /**

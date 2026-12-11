@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.model
 
-/** 이름 변경 시 같은 폴더에 새 이름과 같은 항목이 있을 때, 그 항목과의 관계로 정해지는 처리 방식. */
 enum class RenameConflict {
     /** 같은 이름의 다른 항목이 없다(같을 수도 있는 이름의 다른 종류 항목만 있는 경우 포함). 덮어쓰지 않고 이름을 바꾼다. */
     NONE,

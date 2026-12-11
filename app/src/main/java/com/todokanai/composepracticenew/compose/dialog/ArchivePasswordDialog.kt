@@ -23,11 +23,7 @@ import com.todokanai.composepracticenew.compose.presets.dialog.GuardedConfirmBut
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 
 /**
- * 압축 해제 중 암호화된 압축 파일을 만났을 때 비밀번호를 묻는 다이얼로그.
  * 바깥을 눌러 닫지 않는다 — 답하지 않고 닫으면 작업이 계속 기다리므로. 질문마다 새 입력으로 시작하도록 호스트가 질문으로 key를 건다.
- * @param prompt 묻는 이유. 다시 묻는 것이면 앞서 입력한 비밀번호가 틀렸는지(또는 틀렸거나 손상인지)를 입력란 아래에 알린다
- * @param onConfirm 입력한 비밀번호를 전달하는 콜백
- * @param onCancel 압축 해제 작업을 취소하는 콜백
  */
 @Composable
 fun ArchivePasswordDialog(
@@ -72,17 +68,12 @@ fun ArchivePasswordDialog(
     )
 }
 
-/**
- * 다시 묻는 이유를 입력란 아래 문구로 고른다.
- * @return 문자열 리소스 id. 처음 묻는 것이면 null
- */
 private fun retryReasonRes(prompt: ArchivePasswordPrompt): Int? = when (prompt) {
     ArchivePasswordPrompt.FIRST -> null
     ArchivePasswordPrompt.WRONG -> R.string.dialog_archive_password_wrong
     ArchivePasswordPrompt.WRONG_OR_DAMAGED -> R.string.dialog_archive_password_wrong_or_damaged
 }
 
-/** ArchivePasswordDialog의 틀린 비밀번호로 다시 묻는 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun ArchivePasswordDialogPreview() {

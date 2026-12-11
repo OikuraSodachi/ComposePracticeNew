@@ -33,17 +33,11 @@ class ArchiveEntryNamingStateHolder(
         return if (conflict == RenameConflict.TYPE_MISMATCH) errors + FileNameError.EXISTS_AS_OTHER_TYPE else errors
     }
 
-    /**
-     * [folder]의 [key] 항목을 [name]으로 바꾸는 요청을 판정한다. 같은 이름의 파일·폴더가 있으면 실행하지 않고 [pendingRename]으로 확인을 요청하고,
-     * 아니면 [execute]를 덮어쓰기 없음(false)으로 즉시 부른다.
-     * @param execute 덮어쓰기 여부를 받아 이름 변경을 실행하는 함수
-     */
     fun request(folder: ArchiveFolder, key: ArchiveEntryKey, isDirectory: Boolean, name: String, execute: (overwrite: Boolean) -> Unit) {
         val conflict = conflictCheckUseCase.findArchiveRenameConflict(folder, key, name)
         renameGate.request(name, conflict, editUseCase.renameOverwriteOf(isDirectory), execute)
     }
 
-    /** 확인을 기다리는 이름 변경을 [request]에 넘긴 실행 함수에 덮어쓰기(true)로 넘겨 실행한다. */
     fun confirm() = renameGate.confirm()
 
     fun cancel() = renameGate.cancel()

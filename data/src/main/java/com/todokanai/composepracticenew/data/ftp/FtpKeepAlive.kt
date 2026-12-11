@@ -21,5 +21,4 @@ internal suspend fun FtpSession.keepAlive(intervalMillis: Long) {
     }
 }
 
-/** NOOP을 보내는 기본 간격(ms). */
 internal const val KEEPALIVE_INTERVAL_MS = 30_000L

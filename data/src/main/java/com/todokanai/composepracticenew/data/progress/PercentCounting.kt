@@ -32,16 +32,10 @@ internal class PercentCounting(
 
     override fun completedBytes(writtenBytes: Long): Long = totalBytes
 
-    /**
-     * 진행 중인 작업의 퍼센트를 구한다.
-     * @param writtenBytes 작업 전체의 누적 바이트 수
-     * @return 0~[MAX_PERCENT_BEFORE_COMPLETION] 퍼센트
-     */
     private fun percentBeforeCompletion(writtenBytes: Long): Int =
         (writtenBytes * 100 / totalBytes).toInt().coerceIn(0, MAX_PERCENT_BEFORE_COMPLETION)
 
     private companion object {
-        /** 작업을 마치기 전에 보고하는 퍼센트의 최댓값. */
         const val MAX_PERCENT_BEFORE_COMPLETION = 99
     }
 }

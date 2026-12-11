@@ -117,39 +117,15 @@ class ConflictCheckUseCase(
     fun suggestNameBeside(siblingPath: String, baseName: String, extension: String, folder: FileNavigatorUseCase): String =
         freeBaseName(listingContaining(folder, siblingPath), baseName, extension)
 
-    /**
-     * [listing]의 항목과 겹치지 않는 기본 이름을 고른다.
-     * @param listing 확인된 목록. 없으면 겹침을 알 수 없으므로 [baseName] 그대로
-     * @param baseName 확장자를 뺀 원하는 이름
-     * @param extension 점을 포함한 확장자(없으면 빈 문자열)
-     * @return 겹치지 않는 이름(확장자 제외)
-     */
     private fun freeBaseName(listing: DirectoryListing.Loaded?, baseName: String, extension: String): String =
         listing?.let { ConflictRules.firstFreeBaseName(baseName, extension, namesOf(it.items), matchKeyIn(it)) } ?: baseName
 
-    /**
-     * [folder]의 확인된 목록이 [targetPath] 항목을 담고 있으면 그 목록을 반환한다.
-     * @param folder 항목이 있는 폴더를 탐색 중인 FileNavigatorUseCase
-     * @param targetPath 목록에 있어야 하는 항목의 경로
-     * @return [targetPath]가 들어 있는 확인된 목록. 없으면 null
-     */
     private fun listingContaining(folder: FileNavigatorUseCase, targetPath: String): DirectoryListing.Loaded? =
         folder.verifiedListing()?.takeIf { listing -> listing.items.any { it.path == targetPath } }
 
-    /**
-     * 확인된 목록이 없으면 판정할 수 없으므로 거부를 알린다.
-     * @param listing 확인된 목록. 없으면 null
-     * @return [listing] 그대로
-     */
     private fun verifiedOrReject(listing: DirectoryListing.Loaded?): DirectoryListing.Loaded? =
         listing ?: null.also { notices.report(NoticeMessage.DestinationUnverified) }
 
-    /**
-     * [listing]의 항목 중 [newName]과 겹치는 항목으로 이름 변경의 처리 방식을 정한다.
-     * @param listing 이름을 바꿀 항목이 있는 폴더의 확인된 목록
-     * @param targetPath 이름을 바꿀 항목의 경로
-     * @param targetIsDirectory 이름을 바꿀 항목이 폴더이면 true
-     */
     private fun renameConflictAmong(
         listing: DirectoryListing.Loaded,
         targetPath: String,
@@ -165,21 +141,11 @@ class ConflictCheckUseCase(
         isDirectoryOf = { it.isDirectory },
     )
 
-    /**
-     * [listing] 폴더의 저장소 규칙으로 이름의 비교 값을 구하는 함수를 만든다. 목록 항목의 이름은 목록마다 한 번만 구한 값을 쓴다.
-     * @param listing 이름이 놓인 폴더의 확인된 목록
-     * @return 이름을 받아 비교 값을 돌려주는 함수
-     */
     private fun matchKeyIn(listing: DirectoryListing.Loaded): (String) -> String {
         val keys = keysOf(listing)
         return { name -> keys.byName[name] ?: nameMatching.matchKeyOf(name, listing.request.path) }
     }
 
-    /**
-     * [listing] 항목 이름들의 비교 값을 돌려준다. 마지막으로 구한 목록과 같은 인스턴스면 다시 구하지 않는다.
-     * @param listing 이름이 놓인 폴더의 확인된 목록
-     * @return [listing]의 이름별 비교 값
-     */
     private fun keysOf(listing: DirectoryListing.Loaded): ListingMatchKeys =
         lastListingKeys?.takeIf { it.listing === listing }
             ?: ListingMatchKeys(listing, listing.items.associate { it.name to nameMatching.matchKeyOf(it.name, listing.request.path) })
@@ -187,9 +153,5 @@ class ConflictCheckUseCase(
 
     private fun namesOf(items: List<FileHolderItem>): List<String> = items.map { it.name }
 
-    /**
-     * 한 목록의 항목 이름별 비교 값.
-     * @param byName 항목 이름 → 그 목록 폴더 저장소 규칙의 비교 값
-     */
     private class ListingMatchKeys(val listing: DirectoryListing.Loaded, val byName: Map<String, String>)
 }

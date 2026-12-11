@@ -21,14 +21,7 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 /**
- * 원격 파일 목록 하단 버튼 영역.
- *
- * @param onResetSelection 기본 모드로 되돌리고 선택 목록을 비우는 콜백 — 취소·뒤로가기용
- * @param onSubmitSelection 확인한 작업의 대상으로 선택을 꺼내고 기본 모드로 되돌리는 콜백. 꺼낼 선택이 없으면 null
  * @param selectedList 선택 목록을 반환하는 함수 — 이 컴포저블에서 읽어 선택 변경 시 리컴포지션을 하단 버튼 영역으로 한정한다
- * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
- * @param onDelete 선택에서 꺼낸 파일 일괄 삭제 실행 콜백
- * @param onEnterDownloadMode 원격 선택을 꺼내 다운로드 모드로 진입하는 콜백
  */
 @Composable
 fun RemoteBottomButtonListView(
@@ -44,7 +37,6 @@ fun RemoteBottomButtonListView(
     onConfirmUpload: () -> Unit,
 ) {
     val currentSelectedList = selectedList()
-    /** 이 화면의 이름 변경·삭제 다이얼로그 열림 상태. */
     val dialogState = rememberRemoteBottomButtonDialogState()
 
     val strRemoteDownload = stringResource(R.string.btn_remote_download)

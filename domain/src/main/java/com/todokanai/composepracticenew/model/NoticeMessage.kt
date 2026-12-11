@@ -11,10 +11,6 @@ sealed interface NoticeMessage {
     /** 사용자가 작업을 취소했다. 이미 처리한 항목이 어떻게 남는지는 작업 종류로 정한다. */
     data class Cancelled(val kind: OperationKind) : NoticeMessage
 
-    /**
-     * 작업이 실패 결과를 돌려줬다.
-     * @param kind 실패한 작업. 실패 문구의 머리말을 정한다
-     */
     data class OperationFailed(val kind: OperationKind, val failure: IoResult.Failure) : NoticeMessage
 
     /**
@@ -30,19 +26,12 @@ sealed interface NoticeMessage {
      */
     data class InvalidName(val operation: NamingOperation, val name: String) : NoticeMessage
 
-    /**
-     * 목적지가 원본 폴더 자신이거나 그 안이라 복사·이동을 실행하지 않았다.
-     * @param sourceName 목적지를 품은 원본 폴더의 표시 이름
-     */
     data class DestinationInsideSource(val operation: RelocateOperation, val sourceName: String) : NoticeMessage
 
-    /** 목적지가 원본이 있는 폴더라 복사·이동을 실행하지 않았다. */
     data class SameDestination(val operation: RelocateOperation) : NoticeMessage
 
-    /** 저장소가 만들 수 없는 압축 형식이라 압축을 실행하지 않았다. */
     data class UnsupportedArchiveFormat(val extension: String) : NoticeMessage
 
-    /** 파일을 다른 앱으로 열지 못했다. */
     data class OpenFailed(val reason: OpenFailure, val name: String) : NoticeMessage
 
     /** 목적지 폴더의 목록을 확인하지 못해 이름 충돌을 판정할 수 없어 작업을 실행하지 않았다. */
@@ -51,10 +40,6 @@ sealed interface NoticeMessage {
     /** 연결된 원격 세션이 없어 업로드를 시작하지 않았다. 원격 연결은 저장소 화면에서 서버를 골라야 시작된다. */
     data object NoRemoteSession : NoticeMessage
 
-    /**
-     * 읽을 수 없는 폴더라 이동하지 않았다.
-     * @param name 열지 못한 폴더의 표시 이름
-     */
     data class FolderUnreadable(val name: String) : NoticeMessage
 
     /**
@@ -83,7 +68,6 @@ val NoticeMessage.kind: OperationNoticeKind
         is NoticeMessage.Leftover -> OperationNoticeKind.FAILURE
     }
 
-/** 사용자가 정한 이름을 쓰는 작업. 이름 거부 메시지의 머리말을 정한다. */
 enum class NamingOperation {
     RENAME,
 
@@ -92,20 +76,17 @@ enum class NamingOperation {
     COMPRESS,
 }
 
-/** 원본을 다른 폴더에 두는 작업. 목적지 거부 메시지의 머리말을 정한다. */
 enum class RelocateOperation {
     COPY,
 
     MOVE,
 }
 
-/** 파일을 다른 앱으로 열지 못한 이유. */
 enum class OpenFailure {
     UNKNOWN_TYPE,
 
     NO_HANDLER,
 
-    /** 이 형식을 여는 앱이 이 앱이 여는 것을 허용하지 않았다. */
     REFUSED,
 }
 
@@ -118,12 +99,7 @@ sealed interface LeftoverCause {
      */
     data class LocalRemovalFailed(val reason: FailureReason?) : LeftoverCause
 
-    /**
-     * 서버가 삭제를 거부했다.
-     * @param reply 서버가 보낸 거부 응답 원문
-     */
     data class Refused(val reply: String) : LeftoverCause
 
-    /** 연결이 끊겨 지우지 못했다. */
     data object SessionEnded : LeftoverCause
 }

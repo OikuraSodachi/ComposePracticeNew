@@ -7,7 +7,6 @@ import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
-/** remote_storage_info 테이블에 대한 CRUD 접근자. */
 @Dao
 interface RemoteStorageInfoDao {
 

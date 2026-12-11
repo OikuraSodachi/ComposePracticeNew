@@ -38,7 +38,6 @@ class LocalTreeTransfer internal constructor(
     private val leftovers: LeftoverDiscarder
 ) {
 
-    /** 실제 파일시스템을 판별하는 transfer를 만든다. Hilt가 사용하는 생성자다. */
     @Inject constructor(leftovers: LeftoverDiscarder) : this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers)
 
     /**
@@ -261,10 +260,7 @@ class LocalTreeTransfer internal constructor(
     }
 
     /**
-     * 파일 [src]를 확보한 빈 파일 [reservation] 자리로 rename하지 못했을 때, 이 이동이 만든 그 빈 파일을 지우고 [src]를 [failures]에 넣는다.
-     * 빈 파일을 지우지 못하면 그 사실을 [src]의 실패 원인에 담는다 — 빈 파일이 옮긴 파일처럼 남지 않도록(#431). [src]는 원래 자리에 남는다.
-     * @param reservation 이 이동이 만든 빈 파일
-     * @return 언제나 false — [src]를 옮기지 못했다
+     * 빈 파일을 지우지 못하면 그 사실을 [src]의 실패 원인에 담는다 — 빈 파일이 옮긴 파일처럼 남지 않도록(#431).
      */
     private fun abandonedReservation(src: File, reservation: File, error: IOException, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
         failures += EntryFailure(src, leftovers.discardInto(reservation, IoResult.ItemFailed(ioFailureReasonOf(error))))
@@ -272,22 +268,12 @@ class LocalTreeTransfer internal constructor(
         return false
     }
 
-    /**
-     * 목적지 자리를 확보하지 못해 옮기지 않은 [src]를 진행률에서 처리한 것으로 넘긴다. 자리에 링크가 있었으면 [src]를 [failures]에 넣어 실패로 알린다.
-     * @param src 옮기지 않은 원본(폴더면 그 안쪽 전체)
-     * @param slot 확보하지 못한 결과([WriteSlot.Skipped] 또는 [WriteSlot.Link])
-     * @return 언제나 false — [src]를 다 옮기지 못했다
-     */
     private fun passedOver(src: File, slot: WriteSlot<*>, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
         progress.passOver(src)
         if (slot == WriteSlot.Link) failures += unsupportedLink(src)
         return false
     }
 
-    /**
-     * 링크라서 건너뛴 [src]의 실패를 만든다.
-     * @return [src]의 링크 실패
-     */
     private fun unsupportedLink(src: File) = EntryFailure(src, IoResult.ItemFailed(FailureReason.UnsupportedLink()))
 
     /**
@@ -319,15 +305,10 @@ class LocalTreeTransfer internal constructor(
         return TreeTotals(byEntry)
     }
 
-    /**
-     * 트리 하나의 파일 수와 바이트 합.
-     * @param fileCount 폴더를 뺀 파일 수
-     */
     private class TreeTotal(val fileCount: Int, val bytes: Long) {
         operator fun plus(other: TreeTotal) = TreeTotal(fileCount + other.fileCount, bytes + other.bytes)
 
         companion object {
-            /** 파일이 없는 몫(빈 폴더, 링크). */
             val NONE = TreeTotal(0, 0L)
         }
     }
@@ -337,11 +318,6 @@ class LocalTreeTransfer internal constructor(
      * @param byEntry 항목별 몫. 링크는 옮기지 않으므로 없다
      */
     private class TreeTotals(private val byEntry: Map<File, TreeTotal>) {
-        /**
-         * [entry]의 몫을 돌려준다.
-         * @param entry 작업 전에 훑은 트리의 항목
-         * @return [entry]의 몫. 링크면 [TreeTotal.NONE]
-         */
         fun of(entry: File): TreeTotal = byEntry[entry] ?: TreeTotal.NONE
     }
 
@@ -360,13 +336,10 @@ class LocalTreeTransfer internal constructor(
 
         fun startFile() = tracker.startFile()
 
-        /** [input]을 [output]에 쓰면서 쓴 바이트를 진행률에 쌓는다. */
         fun pump(input: InputStream, output: OutputStream, src: File) = tracker.pump(input, output, src.name, src.length())
 
-        /** 파일 [src]의 복사를 마친 것으로 센다. */
         fun onFileCompleted(src: File) = tracker.onFileCompleted(src.name, src.length())
 
-        /** [src] 트리 전체를 복사 없이 처리한 것으로 넘긴다(rename·건너뛰기). */
         fun passOver(src: File) = passOverRest(src, tracker.mark())
 
         /**
@@ -380,5 +353,4 @@ class LocalTreeTransfer internal constructor(
     }
 }
 
-/** 옮기지 못한 항목과 그 실패. */
 private class EntryFailure(val file: File, val failure: IoResult.Failure)

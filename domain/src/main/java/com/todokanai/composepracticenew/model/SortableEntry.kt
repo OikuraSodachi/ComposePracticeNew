@@ -9,6 +9,5 @@ interface SortableEntry {
     /** 크기(bytes). 폴더이거나 크기를 모르면 null. */
     val sizeBytes: Long?
 
-    /** 수정 시각(epoch millis). 모르면 null. */
     val lastModifiedMillis: Long?
 }

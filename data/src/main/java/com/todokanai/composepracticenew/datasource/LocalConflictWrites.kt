@@ -20,30 +20,16 @@ import java.nio.file.StandardOpenOption
  * 묻는 함수는 inline 람다로 받아, 일시 중단 함수(복사·이동·다운로드)와 라이브러리 콜백 안의 추출(일시 중단 불가)이 같은 규칙을 쓴다.
  */
 
-/**
- * 쓰려는 자리를 확보한 결과.
- * @param T 확보했을 때 함께 돌려주는 값(폴더면 [Unit], 파일이면 출력 스트림)
- */
 internal sealed interface WriteSlot<out T> {
 
-    /**
-     * 그 자리에 쓸 수 있다(새로 만들었거나 기존 항목과 합치기·덮어쓰기로 함).
-     * @param value 확보한 자리에 쓰는 데 필요한 값
-     */
     data class Ready<T>(val value: T) : WriteSlot<T>
 
-    /** 같은 이름의 항목이 있어 건너뛰기로 했다. */
     data object Skipped : WriteSlot<Nothing>
 
     /** 그 자리에 심볼릭 링크가 있어 묻지 않고 건너뛴다. 링크는 지원 범위 밖이므로 호출부가 실패로 알린다. */
     data object Link : WriteSlot<Nothing>
 }
 
-/**
- * 확보했으면 그 값을 [transform]으로 바꾸고, 건너뛰기·링크는 그대로 돌려준다.
- * @param transform 확보한 값을 바꾸는 함수. 확보하지 못했으면 부르지 않는다
- * @return 바꾼 값을 담은 [WriteSlot.Ready], 또는 그대로의 [WriteSlot.Skipped]·[WriteSlot.Link]
- */
 internal inline fun <T, R> WriteSlot<T>.map(transform: (T) -> R): WriteSlot<R> = when (this) {
     is WriteSlot.Ready -> WriteSlot.Ready(transform(value))
     WriteSlot.Skipped -> WriteSlot.Skipped
@@ -115,7 +101,6 @@ internal inline fun reserveFileResolving(file: File, ask: (WriteConflict) -> Con
     }
 }
 
-/** [reserveFileResolving]이 확보한 파일 자리의 종류. */
 internal enum class FileReservation {
     /** 이 호출이 새로 만든 빈 파일. 쓰지 못하고 끝나면 호출부가 지운다. */
     CREATED,
@@ -124,12 +109,6 @@ internal enum class FileReservation {
     EXISTING
 }
 
-/**
- * 같은 이름의 항목이 이미 있는 [target] 자리를 어떻게 할지 정한다. 링크면 묻지 않고, 아니면 [ask]에 묻는다.
- * @param target 같은 이름의 항목이 이미 있는 자리
- * @param sourceIsDirectory 쓰려는 항목이 폴더이면 true
- * @return 진행하기로 했으면 [WriteSlot.Ready], 건너뛰기로 했으면 [WriteSlot.Skipped], 링크면 [WriteSlot.Link]
- */
 internal inline fun resolveExisting(target: File, sourceIsDirectory: Boolean, ask: (WriteConflict) -> ConflictChoice): WriteSlot<Unit> {
     val kind = target.entryKind
     if (kind == LocalEntryKind.LINK) return WriteSlot.Link

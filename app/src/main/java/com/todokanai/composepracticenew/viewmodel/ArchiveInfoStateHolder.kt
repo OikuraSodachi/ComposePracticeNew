@@ -38,7 +38,6 @@ class ArchiveInfoStateHolder(
     /** 정보 다이얼로그에 표시할 고른 항목의 요약. null이면 다이얼로그를 표시하지 않는다. 열 때의 목록으로 만든 값이라, 그 뒤 목록을 다시 읽어도 바뀌지 않는다. */
     val summary: StateFlow<SelectionSummary?> = _summary.asStateFlow()
 
-    /** 표시 중인 정보의 크기 계산(Latest 프리셋). 다시 열면 앞 계산을 취소하고, 닫으면 취소한다. */
     private val loading = LatestLauncher(scope)
 
     /**
@@ -58,7 +57,6 @@ class ArchiveInfoStateHolder(
         }
     }
 
-    /** 정보 다이얼로그를 닫고 진행 중인 크기 계산을 취소한다. */
     fun dismiss() {
         loading.cancel()
         _summary.value = null

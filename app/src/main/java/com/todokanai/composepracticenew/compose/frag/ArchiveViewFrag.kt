@@ -71,14 +71,7 @@ internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.k
 }
 
 /**
- * 압축 파일 내용 보기 화면. 위에 압축 파일 이름과 지금 폴더를, 아래에 지금 폴더의 항목을 보인다.
- * 목록 아래에는 메뉴 줄(압축 파일에 파일 추가)을 늘 겹쳐 그린다 — 넣을 수 없는 압축 파일이거나 목록을 다 읽지 않았으면 항목을 비활성으로 보인다.
- * 길게 눌러 끌면 다중 선택으로 들어가며, 다중 선택 중에는 위쪽 이름 자리에 모두 선택 바를, 메뉴 줄 자리에 같은 높이의 작업 버튼(복사, 더보기의 이름 변경)을 겹쳐 그린다.
- * 이름 변경은 하나만 골랐고 고칠 수 있는 압축 파일일 때만 보이며, 압축 해제 위치 밖을 가리키는 경로 항목에는 보이지 않는다.
- * 이동은 고른 항목을 꺼내 이동 모드로 들어가고, 이동 모드에서는 메뉴 줄 자리에 취소·여기로 이동 버튼을 겹쳐 그린다.
  * 비밀번호 질문은 이 화면이 아니라 [ArchivePasswordHost]가 띄운다 — 고르는 화면이 이 화면 대신 보이는 동안에도 묻도록.
- * @param onCopy 복사 버튼이 부르는 콜백 — 고른 항목을 꺼내 로컬 목록에서 목적지를 고르게 한다
- * @param onAddFiles 메뉴 줄의 압축 파일에 파일 추가가 부르는 콜백 — 넣을 로컬 항목을 고르는 화면을 연다
  */
 @Composable
 fun ArchiveViewFrag(
@@ -91,12 +84,9 @@ fun ArchiveViewFrag(
     val pendingRename by viewModel.edit.pendingRename.collectAsStateWithLifecycle()
     val infoSummary by viewModel.info.summary.collectAsStateWithLifecycle()
     val dialogState = rememberArchiveViewDialogState()
-    // 지금 폴더(이름 목록)를 키로 — 다른 폴더로 가면 맨 위부터 새로 시작한다(파일 목록의 rememberListingScrollState와 같은 규칙).
-    // rememberSaveable이라 화면 회전 뒤에도 같은 폴더의 위치가 복원된다
     val listState = rememberSaveable(uiState.folderNames, saver = LazyListState.Saver) { LazyListState() }
     /** 부를 때의 선택 목록을 읽는 함수. uiState State를 읽어, 모두 선택 바의 derivedStateOf가 선택 변경을 추적한다. */
     val selectedRows: () -> List<ArchiveEntryRow> = { selectedRowsOf(uiState.selection) }
-    /** 지금 폴더의 행들 — 모두 선택의 대상. 다 읽지 않았으면 빈 목록. */
     val rows = (uiState.content as? ArchiveViewContent.Loaded)?.rows.orEmpty()
     val isMultiSelect = uiState.selection is ArchiveViewSelection.MultiSelect
 
@@ -163,11 +153,6 @@ fun ArchiveViewFrag(
     ArchiveEntryDialogs(viewModel = viewModel, dialogState = dialogState, selectedList = selectedRowsOf(uiState.selection), pendingRename = pendingRename, infoSummary = infoSummary)
 }
 
-/**
- * 고른 항목의 정보 다이얼로그, 이름 변경 다이얼로그와 그 덮어쓰기 확인, 삭제 확인을 띄운다. 로컬·원격 목록과 같은 부품([InfoDialog], [SelectionRenameDialogs], [DeleteDialog])을 쓴다.
- * @param pendingRename 덮어쓰기 확인을 기다리는 이름 변경. null이면 확인 다이얼로그를 표시하지 않음
- * @param infoSummary 정보 다이얼로그에 표시할 요약. null이면 정보 다이얼로그를 표시하지 않음
- */
 @Composable
 private fun ArchiveEntryDialogs(
     viewModel: ArchiveViewViewModel,
@@ -213,11 +198,6 @@ private fun ArchiveEntryDialogs(
 private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
 
-/**
- * 고른 행들을 지울 수 있는지 판정한다.
- * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
- * @return 하나 이상 골랐으면 true
- */
 private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean = canEdit && selected.isNotEmpty()
 
 /**
@@ -228,7 +208,7 @@ private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolea
 private fun canMove(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.isNotEmpty() && selected.none { it.kind == ArchiveEntryRowKind.UNSAFE_PATH }
 
-/** 목록 읽기가 묻는 비밀번호 질문을 띄운다. 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다. */
+/** 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다. */
 @Composable
 fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
     val passwordRequest by viewModel.password.request.collectAsStateWithLifecycle()
@@ -245,10 +225,6 @@ fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
     }
 }
 
-/**
- * 압축 파일 이름과 지금 폴더.
- * @param folderNames 루트부터 들어간 폴더 이름들
- */
 @Composable
 private fun ArchiveHeader(modifier: Modifier, archiveName: String, folderNames: List<String>) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -271,8 +247,7 @@ private fun ArchiveHeader(modifier: Modifier, archiveName: String, folderNames: 
 }
 
 /**
- * 다중 선택이 아닐 때 목록 아래에 겹쳐 그리는 메뉴 줄. 높이는 [ArchiveSelectionButtons]([BottomButtons])와 같다 — 다중 선택으로 들어가도 목록 둘레가 움직이지 않도록.
- * @param canAdd 지금 이 압축 파일에 항목을 넣을 수 있으면 true. false면 항목을 비활성으로 보인다
+ * 높이는 [ArchiveSelectionButtons]([BottomButtons])와 같다 — 다중 선택으로 들어가도 목록 둘레가 움직이지 않도록.
  */
 @Composable
 private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -> Unit) {
@@ -287,13 +262,6 @@ private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -
     }
 }
 
-/**
- * 다중 선택 중 목록 아래에 겹쳐 그리는 작업 버튼. 로컬 목록과 같은 하단 버튼([BottomButtons])으로 그리며, 높이는 [ArchiveMenuBar]와 같다.
- * @param canRename 더보기에 이름 변경을 넣는지
- * @param canDelete 더보기에 삭제를 넣는지
- * @param canMove 더보기에 이동을 넣는지
- * @param onMove 고른 항목을 꺼내 이동 모드로 들어가는 콜백
- */
 @Composable
 private fun ArchiveSelectionButtons(
     modifier: Modifier,
@@ -320,10 +288,7 @@ private fun ArchiveSelectionButtons(
 }
 
 /**
- * 목록 영역. 읽는 중 표시, 읽기 실패 안내와 다시 시도 버튼, 빈 폴더 안내, 또는 항목 목록을 보인다.
- * @param contentPadding 항목 목록의 안쪽 여백. 겹쳐 그린 버튼 높이를 받아 마지막 행이 버튼에 가리지 않게 한다
- * @param startSelection 길게 누른 행으로 드래그 선택을 시작하는 함수
- * @param onReplaceSelection 드래그 범위를 반영한 선택 목록을 전달하는 콜백
+ * @param contentPadding 겹쳐 그린 버튼 높이를 받아 마지막 행이 버튼에 가리지 않게 한다
  */
 @Composable
 private fun ArchiveContent(
@@ -421,19 +386,11 @@ private fun ArchiveEntryList(
     }
 }
 
-/**
- * 선택 상태에서 선택된 행들을 꺼낸다.
- * @return 다중 선택이면 선택된 행들, 아니면 빈 목록
- */
 private fun selectedRowsOf(selection: ArchiveViewSelection): List<ArchiveEntryRow> = when (selection) {
     ArchiveViewSelection.None, ArchiveViewSelection.Moving -> emptyList()
     is ArchiveViewSelection.MultiSelect -> selection.selected
 }
 
-/**
- * 선택 상태에서 선택된 행의 키를 꺼낸다.
- * @return 다중 선택이면 선택된 행의 키, 아니면 빈 집합
- */
 private fun selectedKeysOf(selection: ArchiveViewSelection): Set<ArchiveEntryKey> = when (selection) {
     ArchiveViewSelection.None, ArchiveViewSelection.Moving -> emptySet()
     is ArchiveViewSelection.MultiSelect -> selection.keys

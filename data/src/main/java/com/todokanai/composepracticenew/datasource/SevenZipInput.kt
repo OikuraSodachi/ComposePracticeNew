@@ -9,9 +9,6 @@ import java.io.File
 import java.io.IOException
 import java.io.RandomAccessFile
 
-/**
- * 7-Zip이 아카이브를 열 때 다른 볼륨을 받는 통로. 열기 콜백([SevenZipOpenCallback])이 라이브러리의 볼륨 요청을 여기에 맡긴다.
- */
 internal interface SevenZipVolumeSource {
 
     /** 라이브러리가 다음 볼륨의 이름을 계산하는 데 쓰는, 마지막으로 연 볼륨의 경로. */
@@ -54,10 +51,8 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
      */
     abstract val missingVolume: String?
 
-    /** 시작 파일을 열고, 라이브러리가 다른 볼륨을 요청하면 같은 폴더에서 찾아 연다(RAR 분할, 단일 아카이브). */
     class SelfLocating(private val first: File) : SevenZipInput() {
 
-        /** 연 볼륨 스트림. 라이브러리가 같은 볼륨을 다시 요청하면 이것을 쓴다. */
         private val opened = LinkedHashMap<String, ConcatenatedInStream>()
 
         override var currentVolumeName: String = first.path
@@ -130,10 +125,8 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
  */
 internal class ConcatenatedInStream(files: List<File>, private val failures: StreamFailureLog) : IInStream {
 
-    /** 각 파일의 이름. 읽는 중에 줄어든 파일을 알릴 때 쓴다. */
     private val names: List<String> = files.map { it.name }
 
-    /** 연 파일들. 하나라도 열지 못하면 앞서 연 것을 닫고 실패한다. */
     private val parts: List<RandomAccessFile> = buildList {
         try {
             files.forEach { add(RandomAccessFile(it, "r")) }
@@ -200,7 +193,6 @@ internal class ConcatenatedInStream(files: List<File>, private val failures: Str
  */
 internal class StreamFailureLog {
 
-    /** 비운 뒤 스트림이 처음 던진 예외. 없으면 null. */
     var first: Throwable? = null
         private set
 

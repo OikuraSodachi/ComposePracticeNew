@@ -39,13 +39,6 @@ import com.todokanai.composepracticenew.ui.model.allowsPathBarNavigation
 import com.todokanai.composepracticenew.ui.model.pickerMode
 import com.todokanai.composepracticenew.viewmodel.ArchiveAddPickerViewModel
 
-/**
- * 압축 파일 내용 보기 안에서 압축 파일에 넣을 로컬 항목(파일·폴더, 여러 개)을 고르는 화면. 내용 보기 destination 안의 상태로, 내용 보기 대신 보인다.
- * 위에 제목과 경로 표시줄을, 아래에 지금 폴더의 목록과 취소·추가 버튼을 보인다. 폴더를 누르면 들어가고, 파일을 누르면 고른다.
- * 길게 눌러 끌면 폴더까지 고르며(다중 선택), 다중 선택 중에는 제목 자리에 모두 선택 바를 겹쳐 그리고 폴더를 옮기지 않는다(#519).
- * @param canAdd 지금 압축 파일에 항목을 넣을 수 있으면 true(내용 보기가 목록을 다 읽었을 때). false면 추가 버튼을 비활성으로 보인다
- * @param onConfirm 추가 버튼이 부르는 콜백 — 고른 항목을 꺼내 압축 파일에 넣는다
- */
 @Composable
 fun ArchiveAddPickerFrag(
     modifier: Modifier,
@@ -60,7 +53,6 @@ fun ArchiveAddPickerFrag(
     val selectMode by remember(selection) { derivedStateOf { selection.value.pickerMode() } }
     /** 부를 때의 선택 목록을 읽는 함수. selection State를 읽어, 목록 행과 모두 선택 바의 derivedStateOf가 선택 변경을 추적한다. */
     val selectedList: () -> List<FileHolderItem> = { selection.value.selected }
-    /** 폴더마다 맨 위부터 새로 시작한다. */
     val listState = rememberListingScrollState(listing)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -70,7 +62,6 @@ fun ArchiveAddPickerFrag(
                 modifier = if (selectMode == SelectMode.MultiSelect) Modifier.clearAndSetSemantics {} else Modifier,
                 archiveName = viewModel.archiveName,
                 dirTree = dirTree,
-                // 다중 선택 중에는 눌러도 이동하지 않는다(#519)
                 onDirClick = { entry -> if (selectMode.allowsPathBarNavigation) viewModel.dirTreeStateHolder.onDirClick(entry) }
             )
             if (selectMode == SelectMode.MultiSelect) {
@@ -126,17 +117,12 @@ fun ArchiveAddPickerFrag(
     }
 }
 
-/** 고르는 화면에서 [item]을 눌렀을 때 할 일을 정한다. 다중 선택 중에는 선택을 토글하고, 아니면 폴더는 들어가고 파일은 고른다. */
 internal fun pickerClickActionOf(isMultiSelect: Boolean, item: FileHolderItem): ItemClickAction = when {
     isMultiSelect -> ItemClickAction.TOGGLE
     item.isDirectory -> ItemClickAction.OPEN
     else -> ItemClickAction.TOGGLE
 }
 
-/**
- * 고르는 화면의 제목(넣을 압축 파일)과 지금 폴더의 경로 표시줄.
- * @param dirTree 저장소 볼륨 루트부터 지금 폴더까지
- */
 @Composable
 private fun PickerHeader(
     modifier: Modifier,
@@ -157,11 +143,6 @@ private fun PickerHeader(
     }
 }
 
-/**
- * 고르는 화면의 목록 아래에 겹쳐 그리는 취소·추가 버튼. 높이는 내용 보기의 메뉴 줄과 같다.
- * @param canAdd 지금 압축 파일에 항목을 넣을 수 있으면 true
- * @param onCancel 취소 버튼이 부르는 콜백 — 고르는 화면을 닫는다
- */
 @Composable
 private fun PickerButtons(
     modifier: Modifier,

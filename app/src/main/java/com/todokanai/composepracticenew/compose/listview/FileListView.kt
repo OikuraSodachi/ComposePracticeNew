@@ -40,17 +40,11 @@ private val ScrollbarTouchTargetWidth = 48.dp
 internal fun fileListKeyOf(item: FileHolderItem): Any = item.path
 
 /**
- * 보이는 목록의 경로마다 스크롤 위치를 하나씩 만든다. 목록(FileListView)을 화면에서 빼는 분기보다 위인 화면 단위에서 불러야 한다 —
- * 그래야 목록이 잠시 빠졌다 돌아와도 같은 경로면 위치가 남는다.
- * @param listing 지금 목록 상태. 항목을 보여 주는 상태가 아니면(조회 중·실패) 위치를 버린다
- * @return 지금 경로의 목록 스크롤 상태
+ * 목록(FileListView)을 화면에서 빼는 분기보다 위인 화면 단위에서 불러야 한다 — 그래야 목록이 잠시 빠졌다 돌아와도 같은 경로면 위치가 남는다.
  */
 @Composable
 fun rememberListingScrollState(listing: ListingUiState): LazyListState {
-    /** 지금 보이는 목록의 경로. 목록을 보여 주지 않는 상태(조회 중·실패)면 null. */
     val listedPath = (listing as? ListingUiState.Loaded)?.key?.path
-    // 보이는 목록의 경로를 키로 — 다른 경로가 되거나 목록이 없어지면 맨 위부터 새로 시작하고, 같은 경로를 다시 조회하는 동안(직전 목록 표시)은 위치를 유지한다.
-    // rememberSaveable이라 화면 회전 뒤에도 같은 경로의 위치가 복원된다
     return rememberSaveable(listedPath, saver = LazyListState.Saver) { LazyListState() }
 }
 
@@ -140,13 +134,6 @@ fun FileListView(
     }
 }
 
-/**
- * 선택 모드에 맞춰 드래그 선택을 시작하고 이번 드래그의 범위 선택 규칙을 정한다.
- * 기본 모드에서 시작하면 다중 선택으로 들어가 범위를 선택하고, 다중 선택 중에 시작하면 시작 항목의 선택 여부에 따라 범위를 선택하거나 해제한다.
- * @param selectMode 드래그를 시작할 때의 선택 모드
- * @param onStartMultiSelect anchor를 선택한 채로 다중 선택 모드로 전환을 요청하는 콜백 — 기본 모드에서만 부른다
- * @return 범위 선택 규칙. 목적지 확인 단계처럼 선택을 편집하지 않는 모드면 null이며 드래그 선택을 시작하지 않는다
- */
 private fun startDragSelection(
     selectMode: SelectMode,
     anchor: FileHolderItem,

@@ -7,7 +7,6 @@ import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import kotlinx.coroutines.flow.Flow
 
-/** 원격 스토리지 접속 정보의 조회·추가·수정·삭제를 담당하는 UseCase. */
 class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
     fun getAll(): Flow<List<RemoteStorageItem>> = repo.getAll()
 
@@ -34,23 +33,14 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
         repo.delete(item)
     }
 
-    /**
-     * [input]이 위반한 규칙을 모은다.
-     * @return 위반한 규칙의 집합. 비어 있으면 모든 규칙을 통과했다
-     */
     private fun violationsOf(input: RemoteStorageInput): Set<RemoteStorageInputError> = buildSet {
         if (input.name.isBlank()) add(RemoteStorageInputError.NAME_BLANK)
         if (input.address.isBlank()) add(RemoteStorageInputError.ADDRESS_BLANK)
         if (!isValidPort(input.port)) add(RemoteStorageInputError.PORT_OUT_OF_RANGE)
     }
 
-    /**
-     * [port]가 [RemoteStorageItem.PORT_RANGE] 안의 정수인지 판별한다.
-     * @param port 사용자가 입력한 포트 문자열
-     */
     private fun isValidPort(port: String): Boolean = port.toIntOrNull()?.let { it in RemoteStorageItem.PORT_RANGE } ?: false
 
-    /** 규칙을 통과한 입력값을 저장할 항목으로 바꾼다. */
     private fun itemOf(input: RemoteStorageInput) = RemoteStorageItem(
         id = input.id,
         name = input.name,

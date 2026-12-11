@@ -12,14 +12,9 @@ import kotlinx.coroutines.flow.StateFlow
  * 보이는 화면이 없어도 질문은 남아, 화면이 다시 보일 때 묻는다. 기다리는 코루틴이 취소되면 질문을 거둔다.
  */
 interface OperationQuestionAsker {
-    /**
-     * [request]를 묻고 답을 기다린다.
-     * @param request 묻는 내용. 받을 답의 타입을 정한다
-     */
     suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A
 }
 
-/** 화면이 답을 기다리는 작업 질문을 보고 답하는 쪽의 통로. */
 interface OperationQuestionRepository {
     /** 지금 물을 질문(가장 먼저 맡긴 것). 없으면 null. */
     val current: StateFlow<OperationQuestion?>

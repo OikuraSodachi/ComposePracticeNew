@@ -53,10 +53,7 @@ class RemoteFileOperationUseCase(
     }
 
     /**
-     * 로컬 항목 [items]를 [remoteDestPath]에 같은 이름으로 업로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
-     * (취소·진행률이 모두 이 묶음 전체에 걸리도록, #356).
-     * @param items 업로드할 로컬 파일 또는 디렉터리 항목
-     * @param remoteDestPath 업로드 대상 원격 디렉터리 경로
+     * 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다 (취소·진행률이 모두 이 묶음 전체에 걸리도록, #356).
      */
     fun upload(items: List<FileHolderItem>, remoteDestPath: String, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
@@ -101,12 +98,6 @@ class RemoteFileOperationUseCase(
         }
     }
 
-    /**
-     * 실행을 요청할 때 묶은 [session]으로 [run]을 실행한다.
-     * @param session 요청할 때 읽은 세션. 연결돼 있지 않았으면 null
-     * @param run 묶은 세션으로 저장소를 부르는 동작
-     * @return run의 결과. [session]이 null이면 연결 없음 실패
-     */
     private inline fun onSession(session: RemoteSession?, run: (RemoteSession) -> IoResult<Unit>): IoResult<Unit> =
         if (session == null) IoResult.ConnectionLost(FailureReason.NotConnected) else run(session)
 }

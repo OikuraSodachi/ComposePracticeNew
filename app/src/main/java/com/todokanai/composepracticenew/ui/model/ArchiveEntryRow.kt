@@ -20,10 +20,8 @@ data class ArchiveEntryRow(
     val lastModified: String,
     val key: ArchiveEntryKey,
 ) {
-    /** 아이콘을 고르는 항목 종류. 이름과 폴더 여부에서 생성 시 한 번 정한다. */
     val fileType: FileType = FileType.of(name, kind == ArchiveEntryRowKind.FOLDER)
 
-    /** 이름이 점으로 시작하는 숨김 항목인지 여부. */
     val isHidden: Boolean = FileNameParts.isHidden(name)
 
     companion object {
@@ -54,9 +52,7 @@ data class ArchiveEntryRow(
     }
 }
 
-/** 내용 보기 화면 행의 종류. 표시 문구와 누를 수 있는지를 정한다. */
 enum class ArchiveEntryRowKind {
-    /** 들어갈 수 있는 폴더. */
     FOLDER,
     FILE,
     ENCRYPTED_FILE,

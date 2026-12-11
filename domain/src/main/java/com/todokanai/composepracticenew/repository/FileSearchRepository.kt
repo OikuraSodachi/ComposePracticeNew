@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.model.SearchBatch
 import com.todokanai.composepracticenew.model.SearchQuery
 import kotlinx.coroutines.flow.Flow
 
-/** 저장소 아래를 훑어 이름이 검색어와 맞는 항목을 찾는 저장소. */
 interface FileSearchRepository {
 
     /**

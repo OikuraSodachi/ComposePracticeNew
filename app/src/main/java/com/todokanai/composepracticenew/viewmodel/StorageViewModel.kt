@@ -27,7 +27,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** 스토리지 선택 화면의 로컬·원격 스토리지 목록과 진입(로컬 경로 설정·원격 연결)을 담당하는 ViewModel. */
 @HiltViewModel
 class StorageViewModel @Inject constructor(
     storageVolumeUseCase: StorageVolumeUseCase,
@@ -38,19 +37,16 @@ class StorageViewModel @Inject constructor(
     connectFailureReportUseCase: ConnectFailureReportUseCase
 ) : ViewModel() {
 
-    /** 스토리지 선택 화면에 필요한 UI 상태를 담는 클래스. */
     data class UiState(
         val storageList: List<StorageHolderItem> = emptyList(),
         val remoteStorageList: List<RemoteStorageItem> = emptyList()
     )
 
     /**
-     * 저장소 열기 작업([openLocalStorage]의 경로 설정, [setPath]의 연결·루트 이동·마지막 연결 저장)을 하나만 실행하는 실행기. 작업이 끝나지 않았으면 `isRunning`이 true다.
-     * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 값으로 따로 표시한다.
+     * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 실행기의 `isRunning`으로 따로 표시한다.
      */
     private val opening = ExhaustLauncher(viewModelScope)
 
-    /** 저장소를 여는 중인지. 세션이 연결 중이거나 저장소 열기 작업이 끝나지 않았으면 true이며, 이 동안 목록 입력을 막는다. */
     val isOpening: StateFlow<Boolean> = combine(connectionStateUseCase.isConnecting, opening.isRunning) { session, task -> session || task }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
@@ -60,10 +56,8 @@ class StorageViewModel @Inject constructor(
      */
     private var visit = 0
 
-    /** 연결 실패를 이유에 맞는 알림(알림함·다이얼로그)으로 바꾼다. */
     private val connectFailureNotice = ConnectFailureNotice(connectFailureReportUseCase)
 
-    /** 보여야 할 연결 실패 다이얼로그. 없으면 null. */
     val connectFailureDialog: StateFlow<ConnectFailureDialog?> = connectFailureNotice.dialog
 
     fun dismissConnectFailureDialog() = connectFailureNotice.dismissDialog()
@@ -74,10 +68,6 @@ class StorageViewModel @Inject constructor(
     /** 고른 저장소를 연 뒤 넘어갈 목록 화면. 넘어갈 곳이 없으면 null. 로컬 이동이 거부되거나 원격 연결에 실패하면 요청하지 않는다. */
     val exitRequest: StateFlow<StorageExit?> = pendingExit.request
 
-    /**
-     * [exit]로 넘어갔다고 알린다.
-     * @param exit 처리한 요청
-     */
     fun onExitHandled(exit: StorageExit) = pendingExit.consume(exit)
 
     /**
@@ -89,7 +79,6 @@ class StorageViewModel @Inject constructor(
         pendingExit.clear()
     }
 
-    /** 로컬 저장소 볼륨 목록과 저장된 원격 서버 목록을 합친 UI 상태. */
     val uiState: StateFlow<UiState> = combine(
         storageVolumeUseCase.storageList,
         remoteStorageUseCase.getAll()
@@ -105,15 +94,12 @@ class StorageViewModel @Inject constructor(
     )
 
     /**
-     * 선택한 로컬 스토리지 루트([path])로 파일 탐색기의 현재 경로를 설정하고, 이동했을 때만 로컬 목록으로 넘어가라고 요청한다([exitRequest]) —
-     * 이동이 거부됐는데 목록 화면으로 넘어가 이전 폴더를 고른 저장소처럼 보이지 않도록. 거부는 탐색 저장소가 알린다.
-     * 이미 열기 작업이 진행 중이면 무시한다.
+     * 이동했을 때만 로컬 목록으로 넘어가라고 요청한다([exitRequest]) — 이동이 거부됐는데 목록 화면으로 넘어가 이전 폴더를 고른 저장소처럼 보이지 않도록. 거부는 탐색 저장소가 알린다.
      */
     fun openLocalStorage(path: String) = launchOpening {
         if (localNavigator.setPath(path) == NavigateResult.Navigated) StorageExit.LOCAL_LIST else null
     }
 
-    /** 원격 스토리지 추가·수정 입력값이 위반한 규칙을 돌려준다. 통과하면 빈 집합이다. */
     fun remoteStorageInputViolations(input: RemoteStorageInput): Set<RemoteStorageInputError> =
         when (val check = remoteStorageUseCase.validateInput(input.toDomain())) {
             is RemoteStorageInputCheck.Valid -> emptySet()
@@ -147,17 +133,12 @@ class StorageViewModel @Inject constructor(
             is RemoteStorageInputCheck.Invalid -> error("확인을 허용한 입력이 저장 직전 검증에 실패했다: ${check.errors}")
         }
 
-    /** 원격 스토리지 접속 정보를 삭제한다. 열기 작업이 진행 중이면 무시한다 — 삭제한 서버로 연결이 이어지거나 그 id가 마지막 연결 서버로 저장되지 않게 한다. */
+    /** 열기 작업이 진행 중이면 무시한다 — 삭제한 서버로 연결이 이어지거나 그 id가 마지막 연결 서버로 저장되지 않게 한다. */
     fun deleteRemoteStorage(item: RemoteStorageItem) {
         if (opening.isRunning.value) return
         viewModelScope.launch { remoteStorageUseCase.delete(item.toDomain()) }
     }
 
-    /**
-     * 원격 스토리지에 접속하여 파일 탐색기를 해당 스토리지 루트로 이동시킨다. 연결에 성공하면 원격 목록으로 넘어가라고 요청한다([exitRequest]).
-     * 실패하면 이유에 맞게 알림함에 맡기거나 [connectFailureDialog]를 띄운다.
-     * 이미 열기 작업이 진행 중이면 무시한다. 작업이 끝날 때까지 [isOpening]이 true로 유지된다.
-     */
     fun setPath(item: RemoteStorageItem) = launchOpening {
         when (val result = remoteConnectionUseCase.connectAndNavigate(item.toDomain())) {
             ConnectResult.Connected -> StorageExit.REMOTE_LIST
@@ -168,11 +149,6 @@ class StorageViewModel @Inject constructor(
         }
     }
 
-    /**
-     * 저장소 열기 작업 [task]를 하나만 실행하고, 끝나면 그 결과로 넘어갈 곳을 요청한다. 이미 열기 작업이 진행 중이면 무시한다.
-     * 작업 중에 화면을 떠났으면([onScreenLeft]) 요청하지 않는다.
-     * @param task 저장소를 열고 넘어갈 목록 화면을 돌려주는 작업. 넘어가지 않으면 null
-     */
     private fun launchOpening(task: suspend () -> StorageExit?) {
         val startedVisit = visit
         opening.launch {

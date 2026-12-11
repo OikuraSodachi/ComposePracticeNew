@@ -21,10 +21,8 @@ internal class WriteDeadline(
 
     /** 결과를 정한 쪽. 쓰기 스레드와 감시 스레드가 함께 바꾸므로 원자 값으로 두고, [State.PENDING]에서 먼저 바꾼 쪽만 이긴다. */
     private val state = AtomicReference(State.PENDING)
-    /** 제한 시간이 지나면 [expire]를 실행하는 예약. */
     private val expiry: ScheduledFuture<*> = scheduler.schedule(Runnable { expire() }, timeoutMillis, TimeUnit.MILLISECONDS)
 
-    /** 쓰기가 끝나기 전에 제한 시간이 지나 [onExpire]를 실행했는지. */
     val expired: Boolean
         get() = state.get() == State.EXPIRED
 
@@ -39,12 +37,9 @@ internal class WriteDeadline(
         if (state.compareAndSet(State.PENDING, State.EXPIRED)) onExpire()
     }
 
-    /** 쓰기 한 번의 결과를 정한 쪽. */
     private enum class State {
         PENDING,
-        /** 쓰기가 제한 시간 안에 끝났다. */
         FINISHED,
-        /** 제한 시간이 먼저 지났다. */
         EXPIRED
     }
 }

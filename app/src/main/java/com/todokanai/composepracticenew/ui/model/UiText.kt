@@ -5,7 +5,7 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-/** 화면에 보일 문구. 문자열 리소스와 그 인자로 두어, Context가 있는 곳(화면·알림)에서 그때의 언어로 만든다. */
+/** 문자열 리소스와 그 인자로 두어, Context가 있는 곳(화면·알림)에서 그때의 언어로 만든다. */
 sealed interface UiText {
 
     /**
@@ -14,7 +14,6 @@ sealed interface UiText {
      */
     data class Resource(@StringRes val resId: Int, val args: List<Any> = emptyList()) : UiText
 
-    /** 번역하지 않는 문구 그대로. */
     data class Raw(val text: String) : UiText
 
     fun resolve(context: Context): String = when (this) {
@@ -23,6 +22,5 @@ sealed interface UiText {
     }
 }
 
-/** 화면에서 이 문구를 지금 Context의 언어로 만든 문자열. */
 @Composable
 fun UiText.asString(): String = resolve(LocalContext.current)

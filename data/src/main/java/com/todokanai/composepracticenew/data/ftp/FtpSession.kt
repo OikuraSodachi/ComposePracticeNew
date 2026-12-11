@@ -47,17 +47,15 @@ internal class FtpSession(
         require(ioTimeoutMillis > 0) { "ioTimeoutMillis must be positive: $ioTimeoutMillis" }
     }
 
-    /** isLoggedIn, isClosed 갱신을 직렬화한다. */
     private val stateMutex = Mutex()
-    /** FTP 명령 I/O를 직렬화한다. [close]는 이 lock을 기다리지 않고 진행 중 I/O의 소켓을 닫아 즉시 중단한다. */
+    /** [close]는 이 lock을 기다리지 않고 진행 중 I/O의 소켓을 닫아 즉시 중단한다. */
     private val ioMutex = Mutex()
     /** 로그인까지 완료된 상태인지 여부. stateMutex로 보호한다. */
     private var isLoggedIn = false
     /** [close]가 요청됐는지 여부. 한 번 참이 되면 다시 거짓이 되지 않으며, 그 뒤로는 로그인 상태가 되지 않는다. stateMutex로 보호한다. */
     private var isClosed = false
-    /** [open]을 이미 불렀는지 여부. 세션은 한 번만 연다. */
     private val openRequested = AtomicBoolean(false)
-    /** [client]가 연 제어·데이터 소켓. [close]가 잠금 밖에서 FTPClient를 건드리지 않고 진행 중 I/O를 깨우려고 닫는다. */
+    /** [close]가 잠금 밖에서 FTPClient를 건드리지 않고 진행 중 I/O를 깨우려고 닫는다. */
     private val sockets = AbortableSocketFactory(writeTimeoutMillis = ioTimeoutMillis.toLong()).also { client.setSocketFactory(it) }
 
     init {
@@ -125,10 +123,7 @@ internal class FtpSession(
     }
 
     /**
-     * 데이터 스트림을 열다 난 실패가 데이터 소켓을 연결하기 전의 것인지 판별한다. 소켓을 만들기 전의 실패(PASV 응답을 읽지 못함)는 해당하지 않는다.
      * 한 번 연결된 소켓은 닫혀도 연결된 것으로 남으므로([java.net.Socket.isConnected]), 연결한 뒤의 실패와 섞이지 않는다.
-     * @param opened 실패한 명령이 그때까지 만든 데이터 소켓
-     * @return 데이터 소켓을 만들었으나 하나도 연결하지 못했으면 true
      */
     private fun isDataSocketUnconnected(opened: List<WriteBoundedSocket>): Boolean =
         opened.isNotEmpty() && opened.none { it.isConnected }
@@ -208,7 +203,7 @@ internal class FtpSession(
         else -> SessionOpening.Unreachable(cause)
     }
 
-    /** 쓰지 않을 연결을 로그아웃 후 닫는다. 이미 닫혔거나 응답이 없어도 실패를 알리지 않는다 — 연결을 남기지 않는 것이 목적이다. */
+    /** 이미 닫혔거나 응답이 없어도 실패를 알리지 않는다 — 연결을 남기지 않는 것이 목적이다. */
     private fun closeQuietly(client: SessionFtpClient) {
         if (client.isConnected) runCatching { client.logout() }
         runCatching { client.disconnect() }
@@ -267,15 +262,10 @@ internal class FtpSession(
     companion object {
         /** 소켓 읽기·쓰기 한 번을 기다리는 기본 상한(ms). FileZilla의 기본 무응답 제한(20초)과 비슷한 수준이다. */
         const val IO_TIMEOUT_MILLIS = 15_000
-        /** 서버에 접속(TCP 연결)하는 데 기다리는 상한(ms). */
         private const val CONNECT_TIMEOUT_MS = 10_000
     }
 }
 
-/**
- * 세션을 쓸 수 없게 한 IOException(서버가 닫음·응답을 읽지 못함·접속하지 못함)을 원인으로 바꾼다.
- * @param cause 세션을 쓸 수 없게 한 예외
- */
 internal fun connectionFailureReason(cause: IOException): FailureReason =
     if (cause is FTPConnectionClosedException) FailureReason.ConnectionClosed
     else FailureReason.NoResponse(cause.message ?: cause.javaClass.simpleName)

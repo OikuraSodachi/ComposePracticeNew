@@ -25,7 +25,6 @@ class LeftoverDiscarder internal constructor(
     private val delete: (File) -> Unit
 ) {
 
-    /** 실제 파일 시스템에서 지우는 정리 부품을 만든다. Hilt가 사용하는 생성자다. */
     @Inject constructor(notices: OperationNoticeReporter) : this(notices, { Files.deleteIfExists(it.toPath()) })
 
     /**

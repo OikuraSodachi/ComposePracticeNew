@@ -29,17 +29,14 @@ class ByteProgressTracker internal constructor(
         onProgress: (ProgressPhase) -> Unit
     ) : this(TransferTotal.Known(totalBytes), totalFileCount, onProgress)
 
-    /** 작업 전체의 크기에 맞는 계산 방식. */
     private val counting: ProgressCounting = when (total) {
         is TransferTotal.Known -> PercentCounting(total.bytes, throttle)
         is TransferTotal.Partial -> KnownSizeCounting(total, throttle)
     }
-    /** 지금까지 처리된 누적 바이트 수. */
     private var writtenBytes = 0L
     /** 현재 처리 중인 파일의 1-based 순번. */
     private var fileIndex = 0
 
-    /** 작업 시작 상태(처리한 바이트·파일 없음)를 [total]에 맞는 형식으로 보고한다 — 크기를 알면 0%, 모르면 퍼센트 없이 크기를 아는 부분의 진행. */
     fun reportStart() {
         onProgress(ProgressPhase.Bytes(counting.startReading(), writtenBytes = 0, fileIndex = 0, fileCount = totalFileCount, currentFile = null))
     }
@@ -49,7 +46,6 @@ class ByteProgressTracker internal constructor(
         counting.onFileStarted()
     }
 
-    /** 바이트 복사 없이 처리 완료된 파일 수를 누적한다(동일 파티션 rename 이동 등). */
     fun skipFiles(count: Int) { fileIndex += count }
 
     /** 지금까지 센 파일 순번과 누적 바이트를 기준점으로 돌려준다. 한 항목을 처리하기 전에 받아 두고 [catchUp]에 넘긴다. */
@@ -113,7 +109,6 @@ class ByteProgressTracker internal constructor(
         onProgress(ProgressPhase.Bytes(ByteAmount.Known(100, completed), writtenBytes = completed, fileIndex = totalFileCount, fileCount = totalFileCount, currentFile = null))
     }
 
-    /** 계산 결과와 현재 파일 순번으로 바이트 진행 단계를 만든다. */
     private fun stateOf(amount: ByteAmount, fileName: String, fileBytes: Long?) = ProgressPhase.Bytes(
         amount = amount,
         writtenBytes = writtenBytes,
@@ -123,8 +118,4 @@ class ByteProgressTracker internal constructor(
     )
 }
 
-/**
- * [ByteProgressTracker]가 어느 순간까지 센 몫. 그 뒤로 센 몫을 알아내는 기준점이다.
- * @param writtenBytes 그 순간의 누적 바이트 수
- */
 class ProgressMark internal constructor(internal val fileIndex: Int, internal val writtenBytes: Long)

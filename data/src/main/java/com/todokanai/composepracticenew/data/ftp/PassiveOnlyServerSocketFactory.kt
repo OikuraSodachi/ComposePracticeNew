@@ -20,10 +20,6 @@ internal class PassiveOnlyServerSocketFactory : ServerSocketFactory() {
 
     override fun createServerSocket(port: Int, backlog: Int, ifAddress: InetAddress?): ServerSocket = refuse()
 
-    /**
-     * 능동 모드 데이터 연결을 거부한다.
-     * @throws IllegalStateException 항상. 수동 모드로 바꾸지 않은 채 데이터 연결을 연 구현 오류다
-     */
     private fun refuse(): Nothing =
         throw IllegalStateException("Active-mode data connections are not supported; call enterLocalPassiveMode() first")
 }

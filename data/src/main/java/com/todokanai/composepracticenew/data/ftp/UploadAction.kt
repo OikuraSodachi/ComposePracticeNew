@@ -3,17 +3,13 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.datasource.LocalTreeEntryKind
 import com.todokanai.composepracticenew.model.FailureReason
 
-/** 폴더 업로드가 로컬 트리 항목 하나에 할 일. 업로드와 업로드 전 이름 읽기가 같은 규칙을 쓰도록 [uploadActionOf] 한 곳에서만 정한다. */
+/** 업로드와 업로드 전 이름 읽기가 같은 규칙을 쓰도록 [uploadActionOf] 한 곳에서만 정한다. */
 internal sealed interface UploadAction {
     /** 원격에 폴더를 만든다(이미 있으면 그대로 쓴다). */
     data object CreateDirectory : UploadAction
 
     data object UploadFile : UploadAction
 
-    /**
-     * 올리지 않고 실패로 집계한다.
-     * @param reason 올리지 않은 원인
-     */
     data class Skip(val reason: FailureReason) : UploadAction
 }
 

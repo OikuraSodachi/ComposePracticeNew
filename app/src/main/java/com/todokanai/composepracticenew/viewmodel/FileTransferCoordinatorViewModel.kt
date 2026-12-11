@@ -48,18 +48,13 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     archiveCopyUseCase: ArchiveCopyUseCase,
 ) : ViewModel() {
 
-    /** 로컬 화면의 선택 상태 — 다운로드 대기 목록과 압축 파일에서 고른 항목도 이 상태(목적지 확인)에만 있다. */
     private val local = SelectionStateHolder<SelectMode.LocalOperation, LocalTransferMode>()
-    /** 원격 화면의 선택 상태 — 업로드 대기 목록도 이 상태(업로드 목적지 확인)에만 있다. 원격 작업은 아직 없다. */
     private val remote = SelectionStateHolder<Nothing, SelectMode.Upload>()
 
-    /** 로컬 파일 목록 화면의 선택 상태(모드와 선택·다운로드 대기 목록·압축 파일에서 고른 항목). */
     val localSelection: StateFlow<SelectionState<SelectMode.LocalOperation, LocalTransferMode>> = local.state
 
-    /** 원격 파일 목록 화면의 선택 상태(모드와 선택·업로드 대기 목록). */
     val remoteSelection: StateFlow<SelectionState<Nothing, SelectMode.Upload>> = remote.state
 
-    /** 업로드 대기 목록을 확인할 때의 겹침 확인·충돌 확인 대기와 진행 중인 확인. */
     private val uploadConfirmation = UploadConfirmation(
         scope = viewModelScope,
         uploadConflictCheckUseCase = uploadConflictCheckUseCase,
@@ -68,7 +63,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         upload = ::upload,
     )
 
-    /** 로컬 화면이 받는 전송(다운로드·압축 파일 항목 복사)을 실행하는 실행기. */
     private val localTransfers = LocalTransferExecutor(remoteFileOperationUseCase, archiveCopyUseCase, refreshLocal = { localNavigator.refresh() })
 
     val uploadConflict: StateFlow<PendingConflict?> = uploadConfirmation.conflict
@@ -76,7 +70,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     /** 진행 중인 업로드 전 겹침 확인 중 가장 먼저 시작한 확인의 식별자. null이면 진행 중인 확인 없음. 표시와 멈출 확인 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
     val uploadCheckId: StateFlow<Long?> = uploadConfirmation.frontCheckId
 
-    /** 로컬 화면의 하단 원격 전환을 보일지. 연결된 원격 세션이 있을 때만 true이며, 화면에 있는 동안 연결 상태가 바뀌면 따라 바뀐다(#523·#559). */
     val remoteSwitchVisible: StateFlow<Boolean> = remoteSessionCheckUseCase.sessionPresence
         .stateIn(viewModelScope, SharingStarted.Eagerly, remoteSessionCheckUseCase.hasSession())
 
@@ -97,13 +90,10 @@ class FileTransferCoordinatorViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    /** first 하나를 선택한 채로 로컬 화면을 다중 선택 모드로 전환한다. */
     fun startLocalMultiSelect(first: FileHolderItem) = local.startMultiSelect(first)
 
-    /** 선택 목록을 유지한 채 로컬 작업(복사·이동·압축 해제)의 목적지 확인 단계로 전환한다. */
     fun enterLocalOperation(operation: SelectMode.LocalOperation) = local.enterOperation(operation)
 
-    /** first 하나를 선택한 채로 원격 화면을 다중 선택 모드로 전환한다. */
     fun startRemoteMultiSelect(first: FileHolderItem) = remote.startMultiSelect(first)
 
     /** 로컬 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
@@ -122,10 +112,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
      */
     fun submitLocalSelection(): SubmittedSelection? = local.submit()
 
-    /**
-     * 로컬 화면의 선택이 한 항목일 때만 그 항목을 작업 대상으로 꺼내고 로컬 화면을 기본 모드로 되돌린다. 이름 변경은 확인할 때 이것으로 대상을 받는다.
-     * @return 꺼낸 항목. 로컬 화면의 선택이 한 항목이 아니면 null
-     */
     fun submitLocalItem(): SubmittedItem? = local.submitSingle()
 
     /**
@@ -134,10 +120,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
      */
     fun submitRemoteSelection(): SubmittedSelection? = remote.submit()
 
-    /**
-     * 원격 화면의 선택이 한 항목일 때만 그 항목을 작업 대상으로 꺼내고 원격 화면을 기본 모드로 되돌린다. 원격 이름 변경은 확인할 때 이것으로 대상을 받는다.
-     * @return 꺼낸 항목. 원격 화면의 선택이 한 항목이 아니면 null
-     */
     fun submitRemoteItem(): SubmittedItem? = remote.submitSingle()
 
     /**
@@ -194,28 +176,19 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         uploadConfirmation.confirm(waiting)
     }
 
-    /**
-     * 사용자가 본 업로드 전 확인을 멈추고 그 대기 목록을 돌려놓는다. 이미 끝났거나 멈춘 확인이면 아무것도 하지 않는다([UploadConfirmation.cancelCheck]).
-     * @param checkId 멈출 확인의 식별자([uploadCheckId]가 보인 값)
-     */
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
     /**
-     * 연결된 원격 세션이 지금 있는지 판별한다. 하단 전환은 누른 순간 이것으로 다시 확인한다 —
-     * [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
-     * @return 연결된 원격 세션이 있으면 true
+     * 하단 전환은 누른 순간 이것으로 다시 확인한다 — [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
      */
     fun hasRemoteSession(): Boolean = remoteSessionCheckUseCase.hasSession()
 
-    /** 로컬 화면을 기본 모드로 되돌린다(취소·뒤로가기). 선택 목록·다운로드 대기 목록도 함께 사라진다. */
     fun resetLocalSelection() = local.reset()
 
-    /** 원격 화면을 기본 모드로 되돌린다(취소·뒤로가기). 선택 목록·업로드 대기 목록도 함께 사라진다. */
     fun resetRemoteSelection() = remote.reset()
 
     /**
-     * 끊긴 원격 세션에 기대는 상태를 버린다. 로컬의 다운로드 대기(원격 경로 목록)와 원격 화면의 선택·업로드 대기, 진행 중인 업로드 전 확인과 확인을 기다리는 충돌이 해당한다.
-     * 다시 연결하려면 저장소 선택을 거쳐 새 세션을 열어야 하므로 이 상태로는 어떤 전송도 성공할 수 없다. 로컬의 선택·작업 상태와 압축 파일 항목 복사 대기는 로컬 저장소만 쓰므로 그대로 둔다.
+     * 다시 연결하려면 저장소 선택을 거쳐 새 세션을 열어야 하므로 끊긴 원격 세션에 기대는 상태로는 어떤 전송도 성공할 수 없다. 로컬의 선택·작업 상태와 압축 파일 항목 복사 대기는 로컬 저장소만 쓰므로 그대로 둔다.
      */
     private fun discardRemoteSessionState() {
         local.discardReceiving(::dependsOnRemoteSession)
@@ -223,20 +196,11 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         remote.reset()
     }
 
-    /**
-     * 로컬 화면이 받는 [transfer]가 원격 세션에 기대는지 판별한다.
-     * @param transfer 로컬 화면이 받는 전송
-     * @return 다운로드(원격 경로 목록)면 true, 로컬 압축 파일만 읽는 압축 파일 항목 복사면 false
-     */
     private fun dependsOnRemoteSession(transfer: LocalTransferMode): Boolean = when (transfer) {
         is SelectMode.Download -> true
         is SelectMode.ArchiveCopy -> false
     }
 
-    /**
-     * 사용자가 본 업로드 충돌을 그 선택대로 처리한다. 이미 처리한 충돌이면 아무것도 하지 않는다.
-     * @param conflictId 선택한 충돌의 [PendingConflict.id]
-     */
     fun resolveUploadConflict(conflictId: Long, resolution: ConflictResolution) = uploadConfirmation.resolve(conflictId, resolution)
 
     private fun upload(items: List<FileHolderItem>, remoteDestPath: String) {

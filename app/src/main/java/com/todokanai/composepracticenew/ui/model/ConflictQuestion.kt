@@ -7,12 +7,6 @@ import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.model.ConflictAnswer as DomainConflictAnswer
 import com.todokanai.composepracticenew.model.ConflictQuestion as DomainConflictQuestion
 
-/**
- * 진행 중인 작업이 쓰려는 자리에 같은 이름의 항목이 있어 답을 기다리는 질문(표시용).
- * @param id 질문 식별자. 답할 때 어느 질문인지 가리킨다
- * @param folderPath 겹친 항목이 놓인 폴더의 표시용 경로
- * @param kind 쓰려던 항목과 이미 있는 항목의 종류 조합
- */
 @Immutable
 data class ConflictQuestion(
     override val id: Long,
@@ -32,9 +26,7 @@ data class ConflictQuestion(
     }
 }
 
-/** 사용자가 충돌 질문에 준 답. */
 sealed interface ConflictAnswer {
-    /** UseCase 호출 시 domain 답으로 바꾼다. */
     fun toDomain(): DomainConflictAnswer
 
     /**

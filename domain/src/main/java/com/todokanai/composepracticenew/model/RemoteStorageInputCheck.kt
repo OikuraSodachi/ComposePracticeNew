@@ -6,10 +6,6 @@ package com.todokanai.composepracticenew.model
  */
 sealed interface RemoteStorageInputCheck {
 
-    /**
-     * 모든 규칙을 통과한 입력. domain의 검증만 만들 수 있고, 저장할 항목은 domain 밖에 드러내지 않는다.
-     * @param item 입력을 바꾼 저장할 항목
-     */
     class Valid internal constructor(internal val item: RemoteStorageItem) : RemoteStorageInputCheck
 
     /**

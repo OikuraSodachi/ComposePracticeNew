@@ -13,7 +13,6 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/** 앱 전역 Preferences DataStore를 단일 인스턴스로 제공하는 Hilt 모듈. */
 @InstallIn(SingletonComponent::class)
 @Module
 object DataStoreModule {

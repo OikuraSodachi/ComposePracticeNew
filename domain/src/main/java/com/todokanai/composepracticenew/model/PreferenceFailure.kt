@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.model
 
-/** 앱 설정 저장소에서 일어난 실패. 설정이 바뀌지 않았거나 기본값으로 보이는 이유를 사용자에게 알리는 데 쓴다. */
 enum class PreferenceFailure {
     /** 설정을 읽지 못해 저장된 값 대신 기본값으로 동작한다. 저장소가 다시 읽히면 저장된 값으로 돌아오며, 그때까지 알리지 못했다면 알리지 않는다. 읽기 실패를 결과로 돌려받는 호출은 여기에 포함되지 않는다. */
     READ,

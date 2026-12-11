@@ -27,13 +27,8 @@ class DragSelection<T> private constructor(
     }
 
     companion object {
-        /** 선택이 없는 상태(기본 모드)에서 시작한 드래그 — 범위를 선택한다. */
         fun <T> fresh(keyOf: (T) -> Any): DragSelection<T> = DragSelection(emptySet(), select = true, keyOf)
 
-        /**
-         * 다중 선택 중 [anchor]에서 시작한 드래그. [anchor]가 선택돼 있었으면 범위를 해제하고, 아니면 범위를 선택한다.
-         * @param selected 드래그를 시작할 때의 선택 목록
-         */
         fun <T> startingAt(anchor: T, selected: List<T>, keyOf: (T) -> Any): DragSelection<T> {
             val keys = selected.mapTo(HashSet(), keyOf)
             return DragSelection(keys, select = keyOf(anchor) !in keys, keyOf)

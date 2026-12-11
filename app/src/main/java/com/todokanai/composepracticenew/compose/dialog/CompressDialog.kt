@@ -55,7 +55,6 @@ fun CompressDialog(
 }
 
 /**
- * 비밀번호 설정 체크박스와, 켰을 때 보이는 비밀번호·비밀번호 확인 입력란.
  * 확인 입력란은 입력이 있고 비밀번호와 다를 때만 불일치를 표시한다 — 입력하기 전부터 오류가 보이지 않도록.
  */
 @Composable
@@ -89,14 +88,9 @@ private fun PasswordSettingFields(
     }
 }
 
-/**
- * 비밀번호 설정을 켠 상태에서 확인할 수 있는 입력인지 판정한다.
- * @return 비밀번호가 비어 있지 않고 확인과 같으면 true
- */
 private fun isPasswordReady(password: String, confirmation: String): Boolean =
     password.isNotEmpty() && password == confirmation
 
-/** CompressDialog의 기본 이름을 채운 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun CompressDialogPreview(){

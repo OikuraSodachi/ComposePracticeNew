@@ -9,22 +9,18 @@ import java.io.IOException
  */
 internal class FtpEndpoint(val address: String, val port: Int, val userId: String, val password: String, val encoding: String)
 
-/** FTP 세션을 연 결과([FtpSession.open]). 연 쪽(탐색 연결·작업 연결)이 자기 결과 형식으로 바꾼다. */
 internal sealed interface SessionOpening {
 
-    /** 접속·로그인·목록 형식 확인을 마쳐 명령을 보낼 수 있다. */
     data object Opened : SessionOpening
 
     /** 서버가 세션 열기를 거부 응답으로 막았다. 작업 세션은 어느 거부든 그 응답으로 알린다. */
     sealed interface ServerRefusal : SessionOpening {
-        /** 서버가 보낸 거부 응답 원문. */
         val reply: String
     }
 
     /** 서버가 세션을 거부했다 — 접속 인사·응답의 421(RFC 959 §5.4). */
     data class Refused(override val reply: String) : ServerRefusal
 
-    /** 서버가 로그인을 거부했다(530 등). */
     data class LoginRefused(override val reply: String) : ServerRefusal
 
     /**
@@ -33,7 +29,6 @@ internal sealed interface SessionOpening {
      */
     data class BinaryTypeRefused(override val reply: String) : ServerRefusal
 
-    /** 로그인했지만 이 서버의 목록을 해석할 수 없다([FtpListingFormat.isReadable]). */
     data object ListingFormatUnknown : SessionOpening
 
     /** 서버에 접속하지 못했거나 응답을 읽지 못했다. */

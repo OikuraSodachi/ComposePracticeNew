@@ -12,17 +12,12 @@ class SearchQuery private constructor(val text: String) {
     /** NFC로 맞춘 [text]. 이름마다 다시 맞추지 않도록 한 번만 만든다. */
     private val normalizedText: String = normalized(text)
 
-    /**
-     * 이름 [name]이 이 검색어와 맞는지 판별한다.
-     * @return 이름에 검색어가 들어 있으면 true
-     */
     fun matches(name: String): Boolean = normalized(name).contains(normalizedText, ignoreCase = true)
 
     companion object {
 
         /**
-         * 입력한 검색어로 [SearchQuery]를 만든다.
-         * @return 검색어. 비어 있거나 공백뿐이면 null — 모든 항목과 맞는 검색이 시작되지 않도록 한다
+         * 비어 있거나 공백뿐이면 null을 돌려준다 — 모든 항목과 맞는 검색이 시작되지 않도록 한다
          */
         fun of(text: String): SearchQuery? = text.takeIf { it.isNotBlank() }?.let(::SearchQuery)
 

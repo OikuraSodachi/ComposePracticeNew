@@ -20,7 +20,6 @@ import dagger.Module
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** app 레이어 인프라 인터페이스를 Android 구현체에 바인딩한다. */
 @Module
 @InstallIn(SingletonComponent::class)
 abstract class AppBindingModule {

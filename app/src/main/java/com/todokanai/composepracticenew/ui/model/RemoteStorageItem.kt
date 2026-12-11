@@ -3,10 +3,6 @@ package com.todokanai.composepracticenew.ui.model
 import androidx.compose.runtime.Immutable
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
 
-/**
- * 원격 스토리지 접속 정보를 표현하는 앱 레이어 모델. domain 모듈의 RemoteStorageItem을 앱 레이어에서 격리한다.
- * @param settings 프로토콜과 그 프로토콜의 접속 설정
- */
 @Immutable
 data class RemoteStorageItem(
     val id: Long = 0,
@@ -29,7 +25,6 @@ data class RemoteStorageItem(
         )
     }
 
-    /** UseCase 호출 시 domain 모델로 역변환한다. */
     fun toDomain() = DomainRemoteStorageItem(
         id = id,
         name = name,

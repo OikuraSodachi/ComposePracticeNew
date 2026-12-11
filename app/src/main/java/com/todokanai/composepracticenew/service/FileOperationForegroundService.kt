@@ -18,13 +18,10 @@ import javax.inject.Inject
 @AndroidEntryPoint
 class FileOperationForegroundService : SelfStoppingForegroundService() {
 
-    /** 서비스가 멈출 때를 정하는 진행 상태 규칙. */
     @Inject lateinit var policy: FileOperationServicePolicy
 
-    /** 시작 요청의 결과를 받는 작업 보호. */
     @Inject lateinit var protection: FileOperationProtection
 
-    /** 포그라운드 알림을 시작하고, 그 시작 요청이 보호를 받았다고 알린다. */
     override fun enterForeground(intent: Intent?) {
         ServiceCompat.startForeground(
             this,
@@ -37,7 +34,6 @@ class FileOperationForegroundService : SelfStoppingForegroundService() {
 
     override suspend fun awaitStop() = policy.awaitStop()
 
-    /** 그 시작 요청이 보호를 받지 못했다고 알린다 — 요청한 작업은 시작하지 않는다. */
     override fun onStartRefused(intent: Intent?) = protection.report(requestId(intent), granted = false)
 
     private fun requestId(intent: Intent?): Int = intent?.getIntExtra(EXTRA_REQUEST_ID, NO_REQUEST_ID) ?: NO_REQUEST_ID
@@ -51,11 +47,8 @@ class FileOperationForegroundService : SelfStoppingForegroundService() {
             .build()
 
     companion object {
-        /** 파일 작업 보호 Foreground 알림의 id. */
         const val NOTIFICATION_ID = 1002
-        /** 파일 작업 보호 알림 채널의 id. */
         const val CHANNEL_ID = "file_operation"
-        /** 시작 요청의 id를 담는 Intent extra. */
         const val EXTRA_REQUEST_ID = "extra_request_id"
         /** id가 없는 시작 요청. 발급하는 id는 1부터라 기다리는 요청과 겹치지 않는다. */
         private const val NO_REQUEST_ID = 0

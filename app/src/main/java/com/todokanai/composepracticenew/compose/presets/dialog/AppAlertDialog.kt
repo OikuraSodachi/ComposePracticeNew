@@ -20,10 +20,8 @@ import androidx.compose.ui.Modifier
 @Stable
 class OpenDialogRegistry {
 
-    /** 지금 떠 있는, 진행률 다이얼로그를 뺀 다이얼로그 수. */
     private var openCount by mutableStateOf(0)
 
-    /** 진행률 다이얼로그를 뺀 다이얼로그가 하나라도 떠 있는지. */
     val hasOpenDialog: Boolean get() = openCount > 0
 
     internal fun open() {
@@ -69,7 +67,6 @@ fun AppAlertDialog(
     )
 }
 
-/** 다이얼로그 본문 [content]를 세로 스크롤 영역에 둔다. [AlertDialog]의 본문 슬롯처럼 Box로 감싸 본문의 배치는 그대로다. */
 @Composable
 private fun ScrollableText(content: @Composable () -> Unit) {
     // 키 없음 — 다이얼로그가 떠 있는 동안 스크롤 위치를 유지하고, 회전 후에도 보던 위치로 돌아오도록 saveable 상태를 쓴다
@@ -80,7 +77,6 @@ private fun ScrollableText(content: @Composable () -> Unit) {
     }
 }
 
-/** 이 composable이 composition에 있는 동안 다이얼로그가 떠 있다고 [LocalOpenDialogRegistry]에 알린다. */
 @Composable
 private fun RegisterOpenDialog() {
     val registry = LocalOpenDialogRegistry.current ?: return

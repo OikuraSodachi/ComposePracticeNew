@@ -22,26 +22,18 @@ private class DirectoryVisit(val listed: IdentifiedListing, val identity: String
  * @param limitBytes 수집이 쓸 수 있는 메모리의 추정 상한(바이트)
  */
 private class TreeMemoryBudget(private val limitBytes: Long) {
-    /** 지금까지 받은 항목의 추정 메모리(바이트). */
     private var usedBytes = 0L
 
-    /** 다음 목록을 받는 동안 쓸 수 있는 추정 메모리(바이트). [admit]이 상한을 넘기면 수집이 끝나므로 음수가 되지 않는다. */
+    /** [admit]이 상한을 넘기면 수집이 끝나므로 음수가 되지 않는다. */
     val remainingBytes: Long get() = limitBytes - usedBytes
 
-    /**
-     * 받은 목록의 추정 메모리를 더한다.
-     * @return 더한 뒤에도 상한 안이면 true
-     */
     fun admit(items: List<ListedItem>): Boolean {
         usedBytes += items.sumOf(::estimatedBytes)
         return usedBytes <= limitBytes
     }
 
     /**
-     * 항목 하나가 차지하는 메모리의 상한 추정치. 고정 부분([ENTRY_OVERHEAD_BYTES])에 경로·이름(해석하지 못한 줄은 그 줄)을 문자당 2바이트(UTF-16)로 더한다 —
-     * ASCII만인 문자열은 실제로 그 절반이므로, 어느 문자로 된 경로든 항목 자체의 실제 메모리가 추정치를 넘지 않는다(식별값은 세지 않는다 — [TreeMemoryBudget]).
-     * 해석하지 못한 줄의 디렉터리 경로는 그 디렉터리 항목과 같은 문자열을 가리키므로 세지 않는다.
-     * @return 추정 메모리(바이트)
+     * 문자당 2바이트(UTF-16)로 세면 ASCII만인 문자열은 실제로 그 절반이므로, 어느 문자로 된 경로든 항목 자체의 실제 메모리가 추정치를 넘지 않는다(식별값은 세지 않는다 — [TreeMemoryBudget]). 해석하지 못한 줄의 디렉터리 경로는 그 디렉터리 항목과 같은 문자열을 가리키므로 세지 않는다.
      */
     private fun estimatedBytes(item: ListedItem): Long = ENTRY_OVERHEAD_BYTES + 2L * when (item) {
         is ListedItem.Entry -> item.entry.path.length + item.entry.name.length
@@ -67,7 +59,6 @@ class FtpTreeCollector internal constructor(
     private val treeMemoryLimitBytes: Long
 ) {
 
-    /** 트리 수집 메모리 상한을 [TREE_MEMORY_LIMIT_BYTES]로 둔 수집기를 만든다. Hilt가 사용하는 생성자다. */
     internal constructor(listing: FtpListingReader) : this(listing, TREE_MEMORY_LIMIT_BYTES)
 
     init {
@@ -173,9 +164,7 @@ class FtpTreeCollector internal constructor(
     }
 
     /**
-     * [path]의 FTP 경로가 경로 한도([PATH_MAX_BYTES])에 이르는지 판별한다. 한도는 Android 파일 이름 인코딩(UTF-8) 기준이다.
-     * @param path 판별할 경로 (ftp://server/path 형식)
-     * @return 한도에 이르면 true
+     * 한도는 Android 파일 이름 인코딩(UTF-8) 기준이다.
      */
     private fun exceedsPathMax(path: String): Boolean = extractFtpPath(path).toByteArray(Charsets.UTF_8).size >= PATH_MAX_BYTES
 

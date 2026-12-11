@@ -12,7 +12,6 @@ interface PathHandlingFileSystem {
     fun handles(path: String): Boolean
 }
 
-/** 경로의 목록을 조회하고 이동할 경로를 정하는 역할. */
 interface NavigableFileSystem : PathHandlingFileSystem {
     /**
      * path 디렉터리의 파일 목록을 조회한다. 조회 실패는 빈 목록이 아니라 실패 결과로 돌려준다.
@@ -29,18 +28,13 @@ interface NavigableFileSystem : PathHandlingFileSystem {
     suspend fun resolveNavigationPath(path: String): String?
 }
 
-/** 경로의 부모와 표시 이름을 정하는 역할. */
 interface PathRuleFileSystem : PathHandlingFileSystem {
     /** path의 부모 경로를 반환한다. 루트이면 null을 반환한다. */
     fun getParent(path: String): String?
 
-    /**
-     * @return 경로 표시줄에 보여 줄 이름
-     */
     fun displayName(path: String): String
 }
 
-/** 이 파일 시스템이 받지 않는 이름 규칙을 판정하는 역할. */
 interface NameRuleFileSystem : PathHandlingFileSystem {
     /**
      * [fullName]을 [location]에 쓸 때 이 파일 시스템이 받지 않는 이름 규칙을 구한다.
@@ -51,7 +45,6 @@ interface NameRuleFileSystem : PathHandlingFileSystem {
     fun nameViolationsOf(fullName: String, location: String): Set<FileNameError>
 }
 
-/** 두 이름을 이 파일 시스템이 같은 항목으로 다룰 수 있는지 비교할 값을 구하는 역할. FileSystemNameMatching이 쓴다. */
 interface NameMatchFileSystem : PathHandlingFileSystem {
     /**
      * [location]에 놓인 [name]을 이 파일 시스템이 다른 이름과 같은 항목으로 다룰 수 있는지 비교할 값을 구한다.

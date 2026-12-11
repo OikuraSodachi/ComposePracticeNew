@@ -43,10 +43,8 @@ class ArchiveAddPickerViewModel @Inject constructor(
     @IoDispatcher ioDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
 
-    /** 항목을 넣을 압축 파일의 경로. 고르는 화면은 이 압축 파일이 있는 폴더에서 시작한다. */
     private val archivePath: String = checkNotNull(savedStateHandle[ArchiveViewViewModel.ARG_ARCHIVE_PATH]) { "압축 파일 경로 인자가 없다" }
 
-    /** 항목을 넣을 압축 파일의 표시 이름. 고르는 화면의 제목에 보인다. */
     val archiveName: String = navigator.displayNameOf(archivePath)
 
     /** 고른 항목을 넣을 압축 파일 안의 폴더(루트부터의 이름들). 고르는 화면이 열려 있을 때만 있고, 닫혀 있으면 null. */
@@ -56,12 +54,10 @@ class ArchiveAddPickerViewModel @Inject constructor(
         .map { it != null }
         .stateIn(viewModelScope, SharingStarted.Eagerly, false)
 
-    /** 선택 상태. 고르는 화면에는 작업·전송 상태가 없다. */
     private val selection = SelectionStateHolder<Nothing, Nothing>()
 
     val selectionState: StateFlow<SelectionState<Nothing, Nothing>> = selection.state
 
-    /** 지금 폴더의 목록 상태를 화면 표시용으로 바꾼 것. */
     val listing: StateFlow<ListingUiState> = flow {
         // 수집마다 변환기를 새로 만든다 — 변환기는 직전 변환 결과를 기억하므로 하나의 수집 코루틴 안에서만 써야 한다
         val mapper = ListingUiStateMapper(isLocalFile = true)
@@ -70,7 +66,6 @@ class ArchiveAddPickerViewModel @Inject constructor(
         .flowOn(ioDispatcher) // 항목마다 File().toUri() 문자열화 비용 → 메인 스레드 밖으로 오프로딩
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListingUiState.NoPath)
 
-    /** 경로 표시줄 상태와 그 항목으로의 이동. */
     val dirTreeStateHolder = DirTreeStateHolder(navigator, viewModelScope)
 
     init {
@@ -79,7 +74,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    /** 열기([open]의 시작 폴더 이동)를 하나만 실행하는 실행기. 이동을 기다리는 동안 들어온 열기를 거르려고 [targetFolder]와 따로 둔다. */
+    /** 이동을 기다리는 동안 들어온 열기를 거르려고 [targetFolder]와 따로 둔다. */
     private val opening = ExhaustLauncher(viewModelScope)
 
     /**
@@ -97,7 +92,6 @@ class ArchiveAddPickerViewModel @Inject constructor(
         }
     }
 
-    /** 고르는 화면을 닫는다. 선택은 버린다. */
     fun close() {
         selection.reset()
         targetFolder.value = null
@@ -114,30 +108,23 @@ class ArchiveAddPickerViewModel @Inject constructor(
         return PickedEntries(submitted, target)
     }
 
-    /** 항목을 선택에 넣는다. 기본 모드면 그 항목으로 다중 선택을 시작한다 — 고르는 화면에서는 파일을 누르면 바로 고른다. */
+    /** 기본 모드면 그 항목으로 다중 선택을 시작한다 — 고르는 화면에서는 파일을 누르면 바로 고른다. */
     fun select(item: FileHolderItem) {
         if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else selection.startMultiSelect(item)
     }
 
     fun deselect(item: FileHolderItem) = selection.remove(item)
 
-    /** [first]를 선택한 채로 다중 선택을 시작한다. 길게 눌러 드래그 선택을 시작할 때 부른다. */
     fun startMultiSelect(first: FileHolderItem) = selection.startMultiSelect(first)
 
-    /** 다중 선택 목록을 [items]로 바꾼다(드래그 범위 선택, 모두 선택). */
     fun replaceSelection(items: List<FileHolderItem>) = selection.replaceSelection(items)
 
     fun openFolder(folder: FileHolderItem) {
         viewModelScope.launch { navigator.setPath(folder.path) }
     }
 
-    /** 지금 폴더를 다시 조회한다. 목록 조회 실패 안내의 다시 시도에 쓴다. */
     fun retryListing() = navigator.refresh()
 
-    /**
-     * 뒤로가기를 처리한다. 다중 선택 중이면 선택을 비우고, 아니면 바깥 폴더로 가며, 저장소 볼륨 루트면 고르는 화면을 닫는다.
-     * 다중 선택 중에는 폴더를 옮기지 않는다(#519).
-     */
     fun onBackPressed() {
         if (selection.state.value is SelectionState.MultiSelect) {
             selection.reset()

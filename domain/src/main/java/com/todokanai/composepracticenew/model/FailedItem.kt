@@ -8,17 +8,8 @@ package com.todokanai.composepracticenew.model
  */
 data class FailedItem(val path: String, val reason: FailureReason?) {
 
-    /**
-     * 이 실패를 바깥 작업의 항목 [parentPath] 아래 경로로 옮긴다. 중첩된 부분 실패를 평탄화할 때 쓴다.
-     * @param parentPath 바깥 작업에서 이 실패를 품은 항목의 경로
-     * @return [parentPath] 기준 경로를 가진 같은 실패
-     */
     fun under(parentPath: String): FailedItem = copy(path = joinedPath(parentPath, path))
 
-    /**
-     * 바깥 경로와 안쪽 상대 경로를 '/'로 잇는다. 어느 쪽이 빈 문자열(작업 대상 자신)이면 다른 쪽을 그대로 쓴다.
-     * @param childPath 안쪽 상대 경로
-     */
     private fun joinedPath(parentPath: String, childPath: String): String = when {
         childPath.isEmpty() -> parentPath
         parentPath.isEmpty() -> childPath

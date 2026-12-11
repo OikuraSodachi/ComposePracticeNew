@@ -10,10 +10,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 
-/**
- * 압축 파일 비밀번호를 가려서 입력받는 한 줄 입력란.
- * @param error 입력란 아래에 보여 줄 오류 문구. null이면 오류를 표시하지 않는다
- */
 @Composable
 fun PasswordField(
     value: String,
@@ -35,7 +31,6 @@ fun PasswordField(
     )
 }
 
-/** PasswordField의 오류 표시 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun PasswordFieldPreview() {

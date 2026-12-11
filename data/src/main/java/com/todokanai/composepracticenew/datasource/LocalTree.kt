@@ -36,14 +36,9 @@ internal enum class LocalTreeEntryKind(val entryKind: LocalEntryKind) {
     UNLISTED_DIRECTORY(LocalEntryKind.DIRECTORY),
     /** 심볼릭 링크. 순회가 안으로 들어가지 않는다. */
     LINK(LocalEntryKind.LINK),
-    /** 그 밖의 항목(일반 파일, 특수 파일, 없는 항목). */
     FILE(LocalEntryKind.FILE)
 }
 
-/**
- * 로컬 트리를 훑어 나온 항목 하나.
- * @param kind 훑을 때 정한 항목의 종류
- */
 internal class LocalTreeEntry(val file: File, val kind: LocalTreeEntryKind)
 
 /**
@@ -72,31 +67,14 @@ private suspend fun SequenceScope<LocalTreeEntry>.visitTree(file: File, topDown:
     if (!topDown) yield(entry)
 }
 
-/**
- * 항목 종류와 나열 결과로 순회 항목의 종류를 정한다.
- * @param kind 링크를 따라가지 않고 정한 항목의 종류
- * @param listed 폴더의 안을 나열했는지. 폴더가 아니면 쓰지 않는다
- */
 private fun treeKindOf(kind: LocalEntryKind, listed: Boolean): LocalTreeEntryKind = when (kind) {
     LocalEntryKind.DIRECTORY -> if (listed) LocalTreeEntryKind.DIRECTORY else LocalTreeEntryKind.UNLISTED_DIRECTORY
     LocalEntryKind.LINK -> LocalTreeEntryKind.LINK
     LocalEntryKind.FILE -> LocalTreeEntryKind.FILE
 }
 
-/**
- * 작업 대상 [root] 아래에서 건너뛴 링크 [link]를 실패 항목으로 만든다.
- * @param root 사용자가 선택한 작업 대상
- * @param link [root] 자신 또는 그 아래의 링크
- * @return [root]의 이름부터 시작하는 표시 경로와 링크 미지원 원인을 담은 실패 항목
- */
 internal fun unsupportedLinkUnder(root: File, link: File): FailedItem = failedItemUnder(root, link, FailureReason.UnsupportedLink())
 
-/**
- * 작업 대상 [root] 아래에서 안을 나열하지 못해 건너뛴 폴더 [folder]를 실패 항목으로 만든다.
- * @param root 사용자가 선택한 작업 대상
- * @param folder [root] 자신 또는 그 아래의 나열하지 못한 폴더
- * @return [root]의 이름부터 시작하는 표시 경로와 폴더를 읽지 못한 원인을 담은 실패 항목
- */
 internal fun unlistedFolderUnder(root: File, folder: File): FailedItem = failedItemUnder(root, folder, FailureReason.FolderUnreadable())
 
 /**

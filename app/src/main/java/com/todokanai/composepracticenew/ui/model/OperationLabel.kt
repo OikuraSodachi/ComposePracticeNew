@@ -5,9 +5,7 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.FileOperationType
 
 /**
- * 진행 중인 작업의 이름 문구("복사 중" 등)를 작업 종류로 고른다. 진행 다이얼로그와 진행 알림이 같은 문구를 쓰도록 한 곳에서 정한다.
- * 작업 종류를 모두 나열해 새 종류가 생기면 컴파일 단계에서 드러나게 한다.
- * @param type 작업 종류. 모르면 null
+ * 진행 다이얼로그와 진행 알림이 같은 문구를 쓰도록 한 곳에서 정한다. / 작업 종류를 모두 나열해 새 종류가 생기면 컴파일 단계에서 드러나게 한다.
  */
 @StringRes
 fun operationLabelRes(type: FileOperationType?): Int = when (type) {

@@ -2,7 +2,7 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.RemoteSession
 
-/** 지금 연결된 원격 세션을 읽기만 하는 계약. 원격 작업이 실행 요청 때 자기 세션을 정하는 데 쓴다(#436). */
+/** 원격 작업이 실행 요청 때 자기 세션을 정하는 데 쓴다(#436). */
 interface RemoteSessionProvider {
 
     /**

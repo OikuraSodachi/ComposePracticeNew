@@ -7,10 +7,7 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.FileNameError
 
 /**
- * 파일·폴더의 새 이름을 입력받는 다이얼로그. 현재 이름을 채워 열고, 파일이면 확장자 앞까지만 선택한다. 이름 규칙은 [validate]로 주입받는다.
- * @param isDirectory 이름을 바꿀 항목이 폴더이면 true — 폴더 이름의 점은 확장자가 아니므로 전체를 선택한다
- * @param onConfirm 확인 시 입력 이름을 전달받는 콜백
- * @param validate 입력 이름을 검증해 위반한 규칙 집합을 반환하는 함수
+ * @param isDirectory 폴더 이름의 점은 확장자가 아니므로 폴더면 이름 전체를 선택한다
  */
 @Composable
 fun RenameDialog(
@@ -31,7 +28,6 @@ fun RenameDialog(
     )
 }
 
-/** RenameDialog의 현재 이름을 채운 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun RenameDialogPreview(){

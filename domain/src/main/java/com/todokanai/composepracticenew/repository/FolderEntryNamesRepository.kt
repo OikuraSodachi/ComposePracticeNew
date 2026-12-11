@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.FolderEntryNames
 
-/** 업로드 원본 저장소에서 올릴 폴더 안쪽의 항목 이름을 읽는다. */
 interface FolderEntryNamesRepository {
 
     /**

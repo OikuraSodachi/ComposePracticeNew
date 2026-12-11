@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 
-/** 압축 파일 내용 보기에서 고른 항목을 로컬 폴더로 복사(압축 해제)하는 UseCase. */
 class ArchiveCopyUseCase(
     private val orchestrator: FileOperationOrchestrator,
     private val repository: ArchiveEntryCopyRepository,

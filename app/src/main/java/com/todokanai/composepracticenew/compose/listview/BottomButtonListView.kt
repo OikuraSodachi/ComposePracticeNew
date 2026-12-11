@@ -48,12 +48,9 @@ fun BottomButtonListView(
     // rememberUpdatedState — 람다를 재생성하지 않고 실행 시점에 최신 선택 목록을 읽도록 보장
     val latestSelectedList by rememberUpdatedState(currentSelectedList)
 
-    /** 선택을 꺼내 작업을 확정해 넘긴다. 선택은 꺼낼 때 비워지고, 같은 이름의 항목은 작업이 쓰는 중에 묻는다. */
-    // 두 콜백을 키로 — 콜백이 바뀔 때만 람다를 새로 만든다
     val onConfirmOperation: (SelectMode.LocalOperation) -> Unit = remember(onRequestConfirm, onSubmitSelection) {
         { mode -> onSubmitSelection()?.let { onRequestConfirm(it, mode) } }
     }
-    /** 누른 시점의 선택 목록으로 정보 다이얼로그를 연다. */
     // info를 키로 — 선택 목록은 rememberUpdatedState로 실행 시점에 읽고, 콜백 묶음이 바뀔 때만 람다를 새로 만든다
     val onShowSelectedInfo: () -> Unit = remember(info) { { info.onShow(latestSelectedList) } }
 

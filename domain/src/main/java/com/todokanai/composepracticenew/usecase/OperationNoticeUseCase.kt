@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.usecase
 import com.todokanai.composepracticenew.model.OperationNotice
 import com.todokanai.composepracticenew.repository.OperationNoticeRepository
 
-/** 파일 작업의 실패·거부·완료 메시지를 화면에 알리기 위해 제공하는 UseCase. */
 class OperationNoticeUseCase(private val repo: OperationNoticeRepository) {
     /**
      * 알리기를 기다리는 메시지를 [show]로 넘긴다. 넘기는 규칙은 [deliverOneByOne]에 있다.

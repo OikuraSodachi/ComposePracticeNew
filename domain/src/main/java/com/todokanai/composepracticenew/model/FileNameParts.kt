@@ -1,11 +1,9 @@
 package com.todokanai.composepracticenew.model
 
-/** 파일 이름을 기본 이름과 확장자로 나누고, 같은 이름이 있을 때 번호를 붙이는 규칙. */
 object FileNameParts {
 
     private const val EXTENSION_SEPARATOR = '.'
 
-    /** 이름 첫 글자에 오면 숨김 항목을 뜻하는 글자. */
     private const val HIDDEN_MARK = '.'
 
     /**
@@ -17,22 +15,10 @@ object FileNameParts {
         return if (separator < 0 || isHiddenMark(name, separator)) name.length else separator
     }
 
-    /**
-     * [name]의 [index] 글자가 숨김 표시인지 판별한다. 숨김 표시는 확장자 구분자가 아니다.
-     * @return [index]가 숨김 항목 이름의 첫 글자이면 true
-     */
     private fun isHiddenMark(name: String, index: Int): Boolean = index == 0 && isHidden(name)
 
-    /**
-     * [name]의 확장자를 점 없이 반환한다. [baseNameEnd]와 같은 규칙이라 숨김 파일의 첫 점은 확장자가 아니다(예: `.bashrc`는 확장자 없음).
-     * @return 점을 뺀 확장자. 확장자가 없거나 이름이 점으로 끝나면 null
-     */
     fun extensionOf(name: String): String? = name.substring(baseNameEnd(name)).removePrefix(".").takeIf { it.isNotEmpty() }
 
-    /**
-     * [name]이 숨김 항목 이름인지 판별한다. [baseNameEnd]도 이 판별로 첫 글자의 점을 확장자에서 뺀다(예: `.bashrc`, `.thumbnails`).
-     * @return 이름이 점으로 시작하면 true
-     */
     fun isHidden(name: String): Boolean = name.startsWith(HIDDEN_MARK)
 
     /**

@@ -13,7 +13,6 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.transformWhile
 
-/** 모든 저장소 볼륨에서 이름으로 항목을 찾고, 찾은 항목이 들어 있는 폴더로 이동한다. */
 class FileSearchUseCase(
     private val repo: FileSearchRepository,
     private val storage: StorageVolumeRepository,
@@ -40,10 +39,6 @@ class FileSearchUseCase(
         return repo.search(roots, query).limitedTo(MAX_RESULTS)
     }
 
-    /**
-     * [item]이 들어 있는 폴더의 경로를 구한다.
-     * @return 상위 폴더의 경로. 상위가 없으면 null
-     */
     fun locationOf(item: FileHolderItem): String? = paths.getParentPath(item.path)
 
     /**
@@ -63,12 +58,6 @@ class FileSearchUseCase(
         return nav.navigate(location)
     }
 
-    /**
-     * 찾은 항목이 모두 [max]개까지만 지나가게 한다. 상한을 넘는 항목이 오면 넘는 부분을 버린 묶음을 상한 도달로 표시해 내보내고,
-     * 수집을 끝내 위쪽(저장소 훑기)을 취소한다. 맞는 항목이 정확히 [max]개면 상한을 넘지 않았으므로 끝까지 훑는다.
-     * @param max 지나가게 할 찾은 항목의 최대 수
-     * @return 상한을 적용한 결과 묶음 Flow
-     */
     private fun Flow<SearchBatch>.limitedTo(max: Int): Flow<SearchBatch> = flow {
         // 남은 수는 수집마다 새로 센다 — 같은 Flow를 다시 수집해도 이전 수집의 수가 이어지지 않도록
         var remaining = max

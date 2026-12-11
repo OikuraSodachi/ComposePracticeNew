@@ -31,11 +31,8 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 연결된 원격 세션이 없는 상태를 관찰해 콜백을 실행한다.
  * 끊김은 화면 호스트가 앱 전역에서 알리므로 여기서는 화면을 떠나는 콜백만 실행한다.
- *
- * @param noSession 연결된 원격 세션이 없는지 나타내는 StateFlow. 이 helper 안에서 읽어 값이 바뀌어도 화면 전체를 다시 그리지 않는다
- * @param onNoSession 세션이 없는 상태일 때(끊겼거나, 세션 없이 이 화면이 만들어진 경우) 실행할 콜백
+ * @param noSession 이 helper 안에서 읽어 값이 바뀌어도 화면 전체를 다시 그리지 않는다
  */
 @Composable
 private fun RemoteFileListConnectionEffects(
@@ -44,7 +41,6 @@ private fun RemoteFileListConnectionEffects(
 ) {
     val isWithoutSession by noSession.collectAsStateWithLifecycle()
 
-    // isWithoutSession을 키로 — 세션이 없어지거나 세션 없이 들어왔을 때 한 번 화면을 떠난다
     LaunchedEffect(isWithoutSession) {
         if (isWithoutSession) onNoSession()
     }
@@ -84,7 +80,6 @@ fun RemoteFileListFrag(
     val sortMode by viewModel.sortModeStateHolder.sortMode.collectAsStateWithLifecycle()
     /** 경로 breadcrumb 목록. 이 값이 바뀌어도 NavController 블록은 다시 실행하지 않고 이 화면만 갱신한다. */
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
-    /** 원격 새 폴더를 만들 현재 폴더. 없으면 새 폴더 메뉴를 두지 않는다. */
     val newFolderTarget by viewModel.entryNaming.newFolderTarget.collectAsStateWithLifecycle()
     val pendingRename by viewModel.entryNaming.pendingRename.collectAsStateWithLifecycle()
     /** 목록 스크롤 상태. 목록(FileListView)을 화면에서 빼는 분기보다 위에서 만든다 — 위치가 남는 기간을 목록의 컴포지션 여부가 아니라 경로로 정한다 */
@@ -113,7 +108,6 @@ fun RemoteFileListFrag(
             modifier = Modifier,
             navigateToStorage = navigateToStorage,
             dirTree = dirTree,
-            // 다중 선택 중에는 눌러도 이동하지 않는다(#519)
             onDirClick = { entry -> if (selectMode.allowsPathBarNavigation) viewModel.dirTreeStateHolder.onDirClick(entry) },
             sortMode = sortMode,
             onSortModeSelected = viewModel.sortModeStateHolder::onSortModeSelected,

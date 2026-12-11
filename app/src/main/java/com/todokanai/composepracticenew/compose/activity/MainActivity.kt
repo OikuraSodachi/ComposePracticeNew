@@ -21,13 +21,12 @@ import com.todokanai.composepracticenew.ui.theme.ComposePracticeTheme
 import com.todokanai.composepracticenew.viewmodel.ProgressDialogViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
-/** 앱의 유일한 Activity. Compose 화면을 띄우고, 시작 권한을 요청하며, 진행 알림 클릭으로 받은 intent의 작업 진행률을 띄운다. */
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    /** 알림 클릭으로 띄울 진행률 다이얼로그를 받는 ViewModel. AppNavHost가 이 Activity를 owner로 같은 인스턴스를 쓴다. */
+    /** AppNavHost가 이 Activity를 owner로 같은 인스턴스를 쓴다. */
     private val progressDialogViewModel: ProgressDialogViewModel by viewModels()
-    /** 시작 때 없는 권한을 요청한다. 런처 등록이 STARTED 전이어야 하므로 속성으로 만든다. */
+    /** 런처 등록이 STARTED 전이어야 하므로 속성으로 만든다. */
     private val permissions = StartupPermissionRequester(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,14 +50,12 @@ class MainActivity : ComponentActivity() {
         showProgressDialogOf(intent)
     }
 
-    /** [intent]가 진행 알림 클릭이면 그 작업의 진행률 다이얼로그를 띄운다. */
     private fun showProgressDialogOf(intent: Intent?) {
         val request = progressDialogRequestOf(intent) ?: return
         progressDialogViewModel.requestShowProgressDialog(request.operationTypeId, request.instanceId)
     }
 }
 
-/** 앱 테마를 적용하고 navigation host를 표시하는 루트 화면. */
 @Composable
 private fun HomeScreen(viewModelStoreOwner: ViewModelStoreOwner, onExitApp: () -> Unit) {
     ComposePracticeTheme {

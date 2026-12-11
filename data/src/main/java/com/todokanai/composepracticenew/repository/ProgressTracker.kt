@@ -8,7 +8,6 @@ import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 동시에 진행 중인 파일 작업들의 progress 상태를 instanceId별로 관리한다. */
 @Singleton
 class ProgressTracker @Inject constructor() : ProgressRepository, ProgressReporter {
     private val _progressMap = MutableStateFlow<Map<Int, ProgressState>>(emptyMap())

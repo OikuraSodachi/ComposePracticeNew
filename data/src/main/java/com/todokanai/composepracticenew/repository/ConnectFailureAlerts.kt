@@ -7,7 +7,6 @@ import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 연결 결과를 받은 화면이 연결 실패를 넣고, 화면 호스트가 꺼내 알리는 알림함. */
 @Singleton
 class ConnectFailureAlerts @Inject constructor() : ConnectFailureAlertRepository, ConnectFailureAlertReporter {
 

@@ -27,7 +27,6 @@ class LatestLauncher(private val scope: CoroutineScope) {
         next.start()
     }
 
-    /** 진행 중인 작업을 취소하고 새 작업은 시작하지 않는다. */
     fun cancel() {
         latest.getAndSet(null)?.cancel()
     }

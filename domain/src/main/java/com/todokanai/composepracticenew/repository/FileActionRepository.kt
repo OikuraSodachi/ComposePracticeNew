@@ -19,13 +19,8 @@ interface FileActionRepository {
      */
     suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
-    /** Returns the archive formats [compressAction] can create. */
     fun supportedArchiveFormats(): Set<ArchiveFormat>
 
-    /**
-     * Copies [targetFiles] into the directory at [targetPath], reporting progress via [onProgress].
-     * Name clashes are asked through [resolveConflict].
-     */
     suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
     /**

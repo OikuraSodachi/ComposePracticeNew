@@ -22,7 +22,6 @@ import javax.inject.Inject
  */
 class LocalEntryMutator internal constructor(private val removeEntry: (File) -> Boolean) {
 
-    /** 실제 파일시스템에서 삭제하는 mutator를 만든다. Hilt가 사용하는 생성자다. */
     @Inject constructor() : this(File::delete)
 
     /**
@@ -139,8 +138,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
     }
 
     /**
-     * 두 경로가 같은 항목(같은 inode)을 가리키는지 확인한다.
-     * @return 같은 항목이면 true
      * @throws IOException 판정하지 못했을 때(권한 거부 등). 다른 항목으로 보면 같은 항목을 덮어쓰거나 합칠 수 있으므로 [localIo]가 실패로 알리게 한다
      */
     private fun isSameEntry(a: File, b: File): Boolean =
@@ -194,11 +191,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
      */
     private fun deleteEntry(file: File): Boolean = removeEntry(file) || Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
 
-    /**
-     * 이 항목이 [entry]를 하위 항목으로 품는 폴더인지 판별한다.
-     * @param entry 하위 후보 항목
-     * @return [entry]가 이 항목 아래에 있으면 true
-     */
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 
     suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = withContext(Dispatchers.IO) {
@@ -209,15 +201,9 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
     }
 }
 
-/**
- * 삭제 작업 하나의 진행을 모든 대상의 항목 수 합계 기준으로 보고한다.
- * @param total 작업 전체에서 지울 항목 수. 0이면 1로 본다
- */
 private class LocalDeletionProgress(total: Int, private val onProgress: (ProgressPhase) -> Unit) {
-    /** 진행률을 나눌 항목 수. */
     private val total = total.coerceAtLeast(1)
 
-    /** 삭제를 시도한 항목 수. */
     private var processed = 0
 
     fun afterDeleting(name: String) {
@@ -226,7 +212,6 @@ private class LocalDeletionProgress(total: Int, private val onProgress: (Progres
     }
 }
 
-/** 이 항목의 합치기 규칙([mergeActionOf])상의 종류. */
 private val LocalEntryKind.mergeKind: MergeEntryKind
     get() = when (this) {
         LocalEntryKind.DIRECTORY -> MergeEntryKind.FOLDER

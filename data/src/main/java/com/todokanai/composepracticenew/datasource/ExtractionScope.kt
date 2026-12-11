@@ -20,15 +20,12 @@ sealed interface ExtractionScope {
      */
     fun pathOf(index: Int, entryPath: String): String?
 
-    /** 모든 항목을 아카이브 안의 경로 그대로 푼다(압축 해제). */
     data object Whole : ExtractionScope {
         override fun pathOf(index: Int, entryPath: String): String = entryPath
     }
 
-    /** 고른 항목만 정해 둔 경로로 푼다. */
     class Selected(private val paths: Map<Int, String>) : ExtractionScope {
 
-        /** 풀 항목 번호(오름차순). 항목 번호로 골라 푸는 라이브러리에 넘긴다. */
         val indices: IntArray get() = paths.keys.sorted().toIntArray()
 
         override fun pathOf(index: Int, entryPath: String): String? = paths[index]
@@ -77,10 +74,6 @@ private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String
     if (relative.size == 1 && kind != ArchiveEntryKind.FOLDER) ArchiveEntryKey.Item(index) in keys
     else ArchiveEntryKey.Folder(relative.first()) in keys
 
-/**
- * 항목 목록의 식별값을 계산한다. 항목의 순서나 경로·종류·크기·수정 시각·암호화 여부가 하나라도 다르면 다른 값이 된다.
- * @param entries [ArchiveExtractor.entries]가 읽은 항목 목록
- */
 internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
     val digest = MessageDigest.getInstance("SHA-256")
     // 목록 전체를 메모리에 모으지 않고 바로 해시에 흘려 넣는다
@@ -100,7 +93,6 @@ internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
     return ArchiveListingId(digest.digest().joinToString("") { "%02x".format(it) })
 }
 
-/** 받은 바이트를 버리는 출력. 해시 계산에서 바이트를 해시에만 흘려 넣는 데 쓴다. */
 private object DiscardingOutputStream : OutputStream() {
     override fun write(b: Int) {}
     override fun write(b: ByteArray, off: Int, len: Int) {}

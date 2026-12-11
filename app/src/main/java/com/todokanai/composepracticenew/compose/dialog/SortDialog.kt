@@ -23,10 +23,6 @@ import com.todokanai.composepracticenew.compose.presets.dialog.ConfirmCancelDial
 import com.todokanai.composepracticenew.model.SortMode
 
 /**
- * 정렬 기준을 라디오 버튼으로 고르는 다이얼로그.
- *
- * 선택지는 [SortMode] 선언 순서대로 표시한다.
- * 선택 상태는 호출부가 소유하며, 이 다이얼로그는 [selected]를 표시하고 선택 이벤트를 [onSelect]로만 올려보낸다.
  * 항목을 누르는 즉시 선택이 반영되므로 확정할 값이 없어 확인 버튼을 두지 않고, 하단 버튼은 닫기 하나뿐이다.
  */
 @Composable
@@ -56,11 +52,6 @@ fun SortDialog(
     }
 }
 
-/**
- * 라디오 버튼과 라벨로 이루어진 선택지 한 줄.
- *
- * 선택 여부와 클릭 처리는 호출부가 정해서 넘긴다.
- */
 @Composable
 private fun SortOptionRow(
     label: String,
@@ -89,8 +80,6 @@ private fun SortOptionRow(
 }
 
 /**
- * [SortMode]를 사용자 표시 문구로 바꾼다.
- *
  * 저장용 [SortMode.id]와 분리해 두어, 문구를 바꿔도 저장값 호환에 영향이 없다.
  */
 @Composable

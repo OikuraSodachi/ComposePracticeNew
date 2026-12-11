@@ -21,12 +21,6 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 
-/**
- * 다중 선택 중 목록 위에 모두 선택 체크박스와 선택한 항목 수를 보인다. 누르면 목록이 모두 선택돼 있을 때는 모두 해제하고, 아니면 목록 전체를 선택한다.
- * @param items 지금 보이는 목록의 항목 — 모두 선택의 대상
- * @param keyOf 항목의 목록 키 — 선택 여부를 이 키로 판단한다
- * @param onReplaceSelection 다중 선택 목록을 바꾸는 콜백
- */
 @Composable
 fun <T> SelectAllBar(
     modifier: Modifier,
@@ -63,18 +57,9 @@ fun <T> SelectAllBar(
     }
 }
 
-/**
- * 모두 선택의 대상인, 지금 보이는 목록의 항목.
- * @return 항목을 보여 주는 상태면 그 항목, 아니면(조회 중·실패) 빈 목록
- */
 internal fun selectAllTargetsOf(listing: ListingUiState): List<FileHolderItem> =
     (listing as? ListingUiState.Loaded)?.items.orEmpty()
 
-/**
- * 모두 선택 체크박스의 상태.
- * @param items 지금 보이는 목록의 항목
- * @return 목록이 비어 있지 않고 모두 선택돼 있으면 On, 하나도 선택되지 않았으면 Off, 일부만 선택돼 있으면 Indeterminate
- */
 internal fun <T> selectAllStateOf(items: List<T>, selected: List<T>, keyOf: (T) -> Any): ToggleableState {
     val selectedKeys = selected.mapTo(HashSet(), keyOf)
     val selectedInList = items.count { keyOf(it) in selectedKeys }
@@ -85,10 +70,5 @@ internal fun <T> selectAllStateOf(items: List<T>, selected: List<T>, keyOf: (T) 
     }
 }
 
-/**
- * 모두 선택 체크박스를 눌렀을 때의 새 선택 목록.
- * @param items 지금 보이는 목록의 항목
- * @return 목록이 모두 선택돼 있으면 빈 목록(모두 해제), 아니면 목록 전체
- */
 internal fun <T> selectionAfterSelectAllToggle(items: List<T>, selected: List<T>, keyOf: (T) -> Any): List<T> =
     if (selectAllStateOf(items, selected, keyOf) == ToggleableState.On) emptyList() else items

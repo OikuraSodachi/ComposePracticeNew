@@ -52,7 +52,6 @@ internal fun zipRenamePlanOf(
     return zipRelocationPlanOf(relocation, segments, infos, archiveName, OverwritingResolver)
 }
 
-/** 덮어쓰기를 확인한 이름 변경의 겹친 자리 처리. 파일은 교체하고, 종류가 엇갈리면 실패한다. */
 private object OverwritingResolver : ZipOverlapResolver {
     override fun replacesFile(place: List<String>): Boolean = true
     override fun skipsKindMismatch(place: List<String>): Boolean = false

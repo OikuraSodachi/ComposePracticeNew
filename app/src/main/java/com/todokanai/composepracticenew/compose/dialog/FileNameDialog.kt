@@ -49,13 +49,9 @@ fun FileNameDialog(
     )
 }
 
-/**
- * 다이얼로그를 열 때 선택해 둘 범위를 정한다.
- */
 private fun initialSelection(initialText: String, selectBaseNameOnly: Boolean): TextRange =
     TextRange(0, if (selectBaseNameOnly) FileNameParts.baseNameEnd(initialText) else initialText.length)
 
-/** [FileNameError]를 입력란 아래에 표시할 사유 문구로 바꾼다. 새 사유가 추가되면 when이 누락을 컴파일 단계에서 드러낸다. */
 @Composable
 private fun fileNameErrorMessage(error: FileNameError): String = when (error) {
     FileNameError.BLANK -> stringResource(R.string.error_file_name_blank)
@@ -68,7 +64,6 @@ private fun fileNameErrorMessage(error: FileNameError): String = when (error) {
     FileNameError.UNVERIFIABLE_LOCATION -> stringResource(R.string.error_file_name_unverifiable_location)
 }
 
-/** FileNameDialog의 빈 입력 모양을 확인하는 프리뷰. */
 @Preview
 @Composable
 private fun FileNameDialogPreview() {

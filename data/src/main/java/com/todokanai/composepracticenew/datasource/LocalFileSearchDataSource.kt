@@ -25,9 +25,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 로컬 디렉터리 트리를 훑어 이름이 검색어와 맞는 항목을 찾는 데이터 소스.
  * 링크는 따라가지 않는다(walkFileTree 기본값) — 링크가 가리키는 폴더 안은 훑지 않아 순환이 생기지 않으며, 링크 자신은 이름이 맞으면 결과에 든다.
- * @param localFiles 찾은 항목을 목록 조회와 같은 방식(종류·크기·수정 시각)으로 만드는 LocalFileDataSource
  */
 @Singleton
 class LocalFileSearchDataSource @Inject constructor(
@@ -102,7 +100,6 @@ class LocalFileSearchDataSource @Inject constructor(
             return FileVisitResult.CONTINUE
         }
 
-        /** [path]의 이름이 검색어와 맞으면 [attrs](훑으며 받은 속성, 없으면 null)로 항목을 만들어 찾은 항목으로 넘긴다. 맞지 않는 항목은 항목을 만들지 않는다. */
         private fun check(path: Path, attrs: BasicFileAttributes?) {
             val name = path.fileName?.toString() ?: return
             if (query.matches(name)) reporter.found(entryOf(path, attrs))
@@ -110,22 +107,15 @@ class LocalFileSearchDataSource @Inject constructor(
     }
 
     /**
-     * 찾은 항목과 읽지 못한 항목을 모았다가 [intervalNanos]가 지날 때마다 한 묶음으로 [report]에 넘긴다.
-     * 항목마다 보내면 받는 쪽이 결과 목록을 항목 수만큼 다시 만들게 되므로, 보내는 횟수를 검색 시간에 비례하게 묶는다.
-     * 테스트에서 검증할 수 있도록 internal로 둔다.
-     * @param intervalNanos 묶음을 보내는 최소 간격(나노초)
-     * @param nanoTime 지금 시각(나노초)을 읽는 함수
+     * 항목마다 보내면 받는 쪽이 결과 목록을 항목 수만큼 다시 만들게 되므로, 보내는 횟수를 검색 시간에 비례하게 묶는다. 테스트에서 검증할 수 있도록 internal로 둔다.
      */
     internal class SearchReporter(
         private val intervalNanos: Long,
         private val nanoTime: () -> Long,
         private val report: (LocalSearchBatch) -> Unit
     ) {
-        /** 지난 보고 이후 찾은 항목. */
         private val found = mutableListOf<FileEntry>()
-        /** 지난 보고 이후 읽지 못한 항목. */
         private val unreadable = mutableListOf<FailedItem>()
-        /** 마지막으로 보낸(또는 시작한) 시각. */
         private var lastReportNanos = nanoTime()
 
         fun found(entry: FileEntry) {
@@ -136,12 +126,10 @@ class LocalFileSearchDataSource @Inject constructor(
             unreadable += item
         }
 
-        /** 마지막 보고 뒤로 [intervalNanos]가 지났으면 모은 것을 보낸다. */
         fun reportIfDue() {
             if (nanoTime() - lastReportNanos >= intervalNanos) flush()
         }
 
-        /** 모은 것이 있으면 한 묶음으로 보낸다. */
         fun flush() {
             lastReportNanos = nanoTime()
             if (found.isEmpty() && unreadable.isEmpty()) return

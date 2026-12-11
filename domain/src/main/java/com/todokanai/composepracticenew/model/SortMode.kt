@@ -18,13 +18,8 @@ enum class SortMode(val id: String, val comparator: Comparator<SortableEntry>) {
     BY_DATE_DESCENDING("BY_DATE_DESCENDING", compareByDescending { it.lastModifiedMillis });
 
     companion object {
-        /**
-         * 저장된 [id]로부터 정렬 모드를 복원한다.
-         * @return 일치하는 정렬 모드, 알 수 없는 값이면 [BY_DEFAULT]
-         */
         fun fromId(id: String?): SortMode = entries.firstOrNull { it.id == id } ?: BY_DEFAULT
     }
 }
 
-/** '종류' 정렬에 쓰는 확장자. 확장자가 없는 항목은 빈 문자열이라 오름차순에서 앞에 온다. */
 private fun SortableEntry.extension(): String = FileNameParts.extensionOf(name) ?: ""

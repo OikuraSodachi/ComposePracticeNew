@@ -66,15 +66,6 @@ private fun StorageExitEffect(
     }
 }
 
-/**
- * dialogState 플래그에 따라 원격 스토리지 추가·편집·삭제 다이얼로그를 조건부 렌더링한다.
- *
- * @param onAdd 추가 확인 시 위반한 규칙이 없는 접속 정보를 전달하는 콜백
- * @param onUpdate 편집 확인 시 위반한 규칙이 없는 접속 정보를 전달하는 콜백
- * @param remoteStorageList deletingId로 삭제 대상을 찾을 원격 스토리지 목록
- * @param onDelete 삭제 확인 시 대상 RemoteStorageItem을 전달하는 콜백
- * @param violations 추가·편집 입력값이 위반한 규칙을 반환하는 함수. 통과하면 빈 집합
- */
 @Composable
 private fun StorageDialogHost(
     dialogState: StorageDialogState,
@@ -107,7 +98,6 @@ private fun StorageDialogHost(
     }
 }
 
-/** 다이얼로그 상태가 보관한 id로 대상 원격 스토리지를 찾는다. id가 null이거나 목록에 없으면 null. */
 private fun List<RemoteStorageItem>.findById(id: Long?): RemoteStorageItem? =
     id?.let { target -> find { it.id == target } }
 

@@ -21,16 +21,11 @@ internal object CommonNameRules {
         if (isReservedName(name)) add(FileNameError.RESERVED_NAME)
     }
 
-    /**
-     * 첫 글자나 마지막 글자가 공백 문자인지 판별한다. 공백뿐인 이름은 [FileNameError.BLANK]로 따로 다룬다.
-     * @param name 공백뿐이 아닌(비어 있지 않은) 검사 대상 이름
-     */
     private fun hasLeadingOrTrailingWhitespace(name: String): Boolean =
         name.first().isWhitespace() || name.last().isWhitespace()
 
     private fun isPathSeparator(c: Char): Boolean = c == '/' || c == '\\'
 
-    /** 화면에 보이지 않으면서 이름을 보이는 모습과 다르게 만들거나 줄을 바꾸는 제어 문자인지 판별한다. */
     private fun isControlChar(c: Char): Boolean {
         // 폭 없는 문자(ZWJ U+200D, ZWNJ U+200C 등)는 이모지·일부 문자 체계의 정상 이름에 쓰이므로 거부하지 않는다 — Unicode Cf 범주 전체를 거부하지 않는 이유다.
         return c.isISOControl() || c in Chars.BIDI_CONTROLS || c in Chars.LINE_SEPARATORS
@@ -38,7 +33,6 @@ internal object CommonNameRules {
 
     private fun isReservedName(name: String): Boolean = name == "." || name == ".."
 
-    /** 공통 규칙이 거부하는 문자 묶음. */
     private object Chars {
         /**
          * 글자 방향 제어 문자(Unicode PropList의 Bidi_Control 속성 전체).

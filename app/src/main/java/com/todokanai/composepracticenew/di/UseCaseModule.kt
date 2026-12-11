@@ -187,7 +187,6 @@ object UseCaseModule {
     fun provideCancelOperationUseCase(orchestrator: FileOperationOrchestrator) =
         CancelOperationUseCase(orchestrator)
 
-    /** 이름 규칙은 로컬 화면이 다루는 저장소의 제약으로 판정한다. */
     @Provides
     fun provideLocalFileOperationUseCase(
         orchestrator: FileOperationOrchestrator,
@@ -197,7 +196,6 @@ object UseCaseModule {
         paths: StoragePathRules
     ) = LocalFileOperationUseCase(orchestrator, notices, fileActionRepo, FileNameUseCase(nameRules), paths)
 
-    /** 이름 규칙은 원격 화면이 다루는 저장소의 제약으로 판정한다. */
     @Provides
     fun provideRemoteFileOperationUseCase(
         orchestrator: FileOperationOrchestrator,

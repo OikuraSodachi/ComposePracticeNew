@@ -64,11 +64,6 @@ internal fun appendPlanOf(
     return AppendPlan(writes, removals)
 }
 
-/**
- * 넣을 폴더의 항목 이름 앞부분을 만든다.
- * @param folderNames 압축 파일 루트부터의 폴더 이름들
- * @return 루트면 빈 문자열, 아니면 `a/b/`
- */
 private fun prefixOf(folderNames: List<String>): String = folderNames.joinToString("") { "$it/" }
 
 /**
@@ -81,7 +76,6 @@ internal fun zipWriteConflictOf(target: String, archiveName: String, kind: Write
     return WriteConflict(target.substringAfterLast('/'), if (parent.isEmpty()) archiveName else "$archiveName/$parent", kind)
 }
 
-/** 원본에 이미 있는 항목 종류. */
 private enum class ExistingKind { FILE, FOLDER }
 
 /**
@@ -92,7 +86,6 @@ private enum class ExistingKind { FILE, FOLDER }
  */
 private class ExistingNames(private val files: MutableMap<String, MutableList<String>>, private val folders: MutableSet<String>) {
 
-    /** [target] 자리에 있는 항목의 종류. 없으면 null. */
     fun kindOf(target: String): ExistingKind? = when {
         target in files -> ExistingKind.FILE
         target in folders -> ExistingKind.FOLDER
@@ -102,7 +95,6 @@ private class ExistingNames(private val files: MutableMap<String, MutableList<St
     /** [target] 자리 원본 파일 항목의 원래 이름 모두(덮어쓸 때 모두 지운다 — 하나라도 남으면 옛 내용이 같은 자리에 남는다). */
     fun fileHeaderNamesOf(target: String): List<String> = files[target].orEmpty()
 
-    /** 넣기로 정한 항목을 더한다. 그 경로의 상위 폴더도 함께 더한다. 원본에 없는 항목이라 지울 원래 이름은 없다. */
     fun add(target: String, isFolder: Boolean) {
         if (isFolder) folders += target else files.getOrPut(target) { mutableListOf() }
         folders += parentsOf(target)
@@ -120,7 +112,6 @@ private class ExistingNames(private val files: MutableMap<String, MutableList<St
             return names
         }
 
-        /** [path]의 상위 폴더 경로들. `a/b/c`면 `a`, `a/b`. */
         private fun parentsOf(path: String): List<String> {
             val segments = path.split('/')
             return (1 until segments.size).map { segments.subList(0, it).joinToString("/") }

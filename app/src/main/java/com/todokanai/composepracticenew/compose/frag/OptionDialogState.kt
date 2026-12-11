@@ -9,7 +9,6 @@ import com.todokanai.composepracticenew.compose.dialog.ScreenDialogState
 import com.todokanai.composepracticenew.compose.dialog.rememberScreenDialogState
 import com.todokanai.composepracticenew.viewmodel.OptionDialogViewModel
 
-/** OptionFrag의 새 폴더·정렬 다이얼로그 열림 상태를 보유한다. */
 class OptionDialogState : ScreenDialogState() {
     /** 열린 새 폴더 다이얼로그가 폴더를 만들 대상 폴더. null이면 닫혀 있다. 열 때 정해, 검증과 실행이 같은 폴더를 쓴다. */
     var newFolderTarget by mutableStateOf<String?>(null); private set
@@ -27,6 +26,5 @@ class OptionDialogState : ScreenDialogState() {
     }
 }
 
-/** 현재 화면의 [OptionDialogState]를 반환한다. 유지·닫힘 규칙은 [rememberScreenDialogState]를 따른다. */
 @Composable
 fun rememberOptionDialogState(): OptionDialogState = rememberScreenDialogState(hiltViewModel<OptionDialogViewModel>().state)

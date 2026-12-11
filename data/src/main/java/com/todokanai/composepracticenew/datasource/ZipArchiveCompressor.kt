@@ -26,16 +26,11 @@ class ZipArchiveCompressor @Inject constructor() : ArchiveCompressor {
         }
     }
 
-    /** 폴더 항목을 내용 없는 `이름/` 항목으로 쓴다. */
     private fun writeFolder(zos: ZipOutputStream, entry: ArchiveSource.Folder) {
         zos.putNextEntry(ZipParameters().apply { fileNameInZip = "${entry.name}/" })
         zos.closeEntry()
     }
 
-    /**
-     * 파일 항목의 내용을 쓰며 [tracker]로 진행을 보고한다.
-     * @param encrypt AES-256으로 암호화하는지
-     */
     private fun writeFile(zos: ZipOutputStream, entry: ArchiveSource.Regular, encrypt: Boolean, tracker: ByteProgressTracker) {
         tracker.startFile()
         zos.putNextEntry(fileParameters(entry.name, encrypt))
@@ -46,11 +41,6 @@ class ZipArchiveCompressor @Inject constructor() : ArchiveCompressor {
         tracker.onFileCompleted(entry.file.name, entry.bytes)
     }
 
-    /**
-     * 파일 항목의 쓰기 설정을 만든다.
-     * @param name 아카이브 안의 '/' 구분 경로
-     * @param encrypt AES-256으로 암호화하는지
-     */
     private fun fileParameters(name: String, encrypt: Boolean): ZipParameters = ZipParameters().apply {
         fileNameInZip = name
         if (encrypt) {

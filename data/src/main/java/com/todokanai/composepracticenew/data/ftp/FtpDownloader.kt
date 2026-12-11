@@ -66,9 +66,7 @@ class FtpDownloader internal constructor(
         }
 
     /**
-     * [source]를 받기 전에 크기를 구한다. 파일은 MLST로, 디렉터리는 원격 트리를 재귀 수집해 구한다.
      * 찾은 항목을 [preparation]에 알린다 — 수집이 오래 걸려도 진행이 보이고 취소가 듣도록(#284).
-     * @return 받을 계획, 또는 크기·트리를 구하지 못한 실패
      */
     private suspend fun planOf(source: DownloadSource, preparation: PreparationProgressReporter): IoResult<DownloadPlan> =
         if (source.isDirectory) {
@@ -79,9 +77,6 @@ class FtpDownloader internal constructor(
             session.withConnectedClient { client -> IoResult.Success(DownloadPlan.SingleFile(ftpPath, File(source.localPath), remoteFileSize(client, ftpPath))) }
         }
 
-    /**
-     * 원격 파일 하나를 [plan]의 로컬 파일로 다운로드한다. 진행률은 묶음 전체의 [progress]에 보고한다.
-     */
     private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val localFile = plan.localFile
         localFile.parentFile?.mkdirs()
@@ -206,13 +201,8 @@ class FtpDownloader internal constructor(
         }
     }
 
-    /**
-     * 다운로드가 받기로 확보한 로컬 파일 자리.
-     * @param createdHere 빈 파일을 이 다운로드가 만들었으면 true. 덮어쓰기로 한 기존 파일이면 false
-     */
     private class ClaimedFile(val file: File, val createdHere: Boolean)
 
-    /** 받기 전에 크기를 구해 둔 다운로드 항목 하나. */
     private sealed interface DownloadPlan {
         /** 받을 파일마다의 크기(모르면 null). 묶음 전체의 진행률 합계에 쓴다. */
         val fileSizes: List<Long?>
@@ -233,7 +223,6 @@ class FtpDownloader internal constructor(
         class Tree(val remotePath: String, val localRoot: File, val items: List<ListedItem>) : DownloadPlan {
             override val fileSizes: List<Long?> get() = fileEntries.map { it.size }
 
-            /** 트리 아래의 파일. */
             val fileEntries: List<FileEntry> get() = items.mapNotNull { (it as? ListedItem.Entry)?.entry?.takeUnless { entry -> entry.isDirectory } }
         }
     }
@@ -279,10 +268,7 @@ class FtpDownloader internal constructor(
     }
 
     /**
-     * 받을 파일들의 전체 크기를 구한다. 크기를 모르는 파일이 하나라도 있으면 전체 크기를 모른다 — 아는 크기만 더한 합계로 퍼센트를 내면
-     * 받는 바이트가 합계를 넘어 진행률이 거짓이 되므로, 아는 크기의 합은 따로 둔다. 0바이트 파일도 크기를 아는 파일이다.
-     * @param fileSizes 받을 파일마다의 크기. 모르면 null
-     * @return 모두 알면 크기 합, 아니면 아는 크기의 합과 모르는 파일 수
+     * 크기를 모르는 파일이 하나라도 있으면 전체 크기를 모른다 — 아는 크기만 더한 합계로 퍼센트를 내면 받는 바이트가 합계를 넘어 진행률이 거짓이 되므로, 아는 크기의 합은 따로 둔다. 0바이트 파일도 크기를 아는 파일이다.
      */
     private fun transferTotalOf(fileSizes: List<Long?>): TransferTotal {
         val knownSizes = fileSizes.filterNotNull()

@@ -20,7 +20,6 @@ data class RemoteStorageInput(
     val password: String,
     val settings: RemoteProtocolSettings
 ) {
-    /** UseCase 호출 시 domain 모델로 역변환한다. */
     fun toDomain() = DomainRemoteStorageInput(
         id = id,
         name = name,

@@ -9,18 +9,12 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 /**
- * 원격 화면으로 들어가기 전에 연결된 원격 세션이 있는지 확인하는 UseCase.
  * 원격 연결은 [RemoteConnectionUseCase]로만 시작하므로, 연결 없이 원격 화면으로 가는 진입은 여기서 막는다.
- * @param notices 업로드 진입 거부를 화면이 알릴 때까지 맡는 OperationNoticeReporter
  */
 class RemoteSessionCheckUseCase(
     private val connection: RemoteConnectionRepository,
     private val notices: OperationNoticeReporter
 ) {
-    /**
-     * 지금 연결된 원격 세션이 있는지 판별한다.
-     * @return 연결 상태가 [RemoteConnectionState.Connected]면 true. 연결한 적 없음·종료됨·끊김이면 false
-     */
     fun hasSession(): Boolean = isSession(connection.connectionState.value)
 
     /** 연결된 원격 세션이 있는지를 연결 상태가 바뀔 때마다 내보낸다. 구독하면 현재 값을 바로 내보낸다. */

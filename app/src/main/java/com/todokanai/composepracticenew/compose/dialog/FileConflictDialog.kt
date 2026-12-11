@@ -68,7 +68,6 @@ fun FileConflictDialog(
     )
 }
 
-/** 겹칠 수 있는 이름 묶음 한 줄. 폴더 안쪽이면 폴더의 표시용 경로를 앞에 붙인다. */
 @Composable
 private fun collisionLine(collision: NameCollisionGroup): String {
     val names = collision.names.joinToString(", ")

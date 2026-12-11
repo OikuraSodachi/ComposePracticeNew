@@ -37,10 +37,6 @@ class FtpRemoteDeletion internal constructor(
         }
     }
 
-    /**
-     * [target]을 지우기 전에 지울 항목을 정한다. 디렉터리는 원격 트리를 재귀 수집한다.
-     * @return 지울 항목, 트리를 모으지 못했으면 그 실패
-     */
     private suspend fun deletionPlanOf(target: RemoteDeletionTarget, preparation: PreparationProgressReporter): IoResult<DeletionPlan> =
         if (target.isDirectory) {
             treeCollector.collectRemoteTree(target.path, preparation).map { DeletionPlan.Tree(it) }
@@ -104,16 +100,13 @@ class FtpRemoteDeletion internal constructor(
  */
 class RemoteDeletionTarget(val path: String, val name: String, val isDirectory: Boolean)
 
-/** 삭제 대상 하나에서 지울 항목. */
 private sealed interface DeletionPlan {
-    /** 이 대상이 진행에서 차지하는 항목 수. */
     val itemCount: Int
 
     data object File : DeletionPlan {
         override val itemCount = 1
     }
 
-    /** 디렉터리와 그 아래에서 수집한 트리. */
     class Tree(val items: List<ListedItem>) : DeletionPlan {
         // 마지막에 지우는 디렉터리 자신도 센다
         override val itemCount = items.size + 1
@@ -126,10 +119,9 @@ private sealed interface DeletionPlan {
  * @param total 작업 전체에서 지울 항목 수(디렉터리 대상 자신 포함)
  */
 private class DeletionProgress(private val total: Int, private val onProgress: (ProgressPhase) -> Unit) {
-    /** 이미 명령을 보낸 항목 수. */
     private var processed = 0
 
-    /** [name]을 지우는 명령을 보내기 직전에 진행을 보고한다 — 보고가 취소를 확인하므로 명령마다 취소가 듣는다. */
+    /** 보고가 취소를 확인하므로 명령마다 취소가 듣는다. */
     fun beforeDeleting(name: String) {
         onProgress(ProgressPhase.Counted(processed, total, name))
         processed++

@@ -27,10 +27,7 @@ import com.todokanai.composepracticenew.ui.model.asString
 private val INFO_ROW_SPACING = 12.dp
 
 /**
- * 선택한 항목의 정보 다이얼로그. 항목이 하나면 이름·위치·종류·크기·수정 시각(폴더면 하위 항목 수)을, 여럿이면 개수와 전체 크기를 보여준다.
  * 확인할 동작이 없으므로 닫기 버튼만 둔다.
- *
- * 정보 계산은 ViewModel이 [summary]로 해 두고, 이 다이얼로그는 표시만 담당한다.
  */
 @Composable
 fun InfoDialog(
@@ -51,7 +48,6 @@ fun InfoDialog(
     }
 }
 
-/** 속성 하나를 이름(작고 흐린 글씨) 아래 값(본문 글씨)으로 표시한다. 둘 다 한 줄이며, 값은 잘리면 가로로 흐르고 이름은 잘리면 말줄임표로 끝난다. */
 @Composable
 private fun InfoColumn(
     modifier: Modifier,
@@ -77,7 +73,6 @@ private fun InfoColumn(
     }
 }
 
-/** 항목 하나의 상세(이름·위치·종류·크기·수정 시각, 폴더면 하위 항목 수)를 나열한다. */
 @Composable
 private fun SingleInfoChart(
     modifier: Modifier,
@@ -122,7 +117,6 @@ private fun SingleInfoChart(
     }
 }
 
-/** 여러 항목의 개수와 전체 크기를 나열한다. */
 @Composable
 private fun MultipleInfoChart(
     modifier: Modifier,
@@ -168,7 +162,6 @@ private fun modifiedText(attributes: AttributesInfo): String = when (attributes)
     is AttributesInfo.Failed -> failedText(attributes.message)
 }
 
-/** 크기 표시 상태의 표시 문구. 하한은 읽지 못했거나 크기를 모르는 항목 수와 함께 보여준다. */
 @Composable
 private fun sizeText(size: SizeInfo): String = when (size) {
     SizeInfo.Loading -> stringResource(R.string.dialog_info_loading)
@@ -186,7 +179,6 @@ private fun childCountText(childCount: ChildCountInfo): String = when (childCoun
     is ChildCountInfo.Failed -> failedText(childCount.message)
 }
 
-/** 읽기 실패의 표시 문구. 원인을 알면 함께 보여준다. */
 @Composable
 private fun failedText(message: UiText?): String =
     message?.let { stringResource(R.string.dialog_info_failed_reason, it.asString()) } ?: stringResource(R.string.read_failed)

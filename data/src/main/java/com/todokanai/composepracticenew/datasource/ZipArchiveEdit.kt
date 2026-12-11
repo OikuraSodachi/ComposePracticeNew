@@ -31,23 +31,16 @@ class ZipArchiveEdit @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
 ) {
 
-    /** [target] 항목의 이름을 [newName]으로 바꾼다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveEditRepository.rename]과 같다. */
     suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
         edit(target.archivePath, target.listing, onProgress) { entries, archiveName ->
             zipRenamePlanOf(entries, target.folderNames, target.key, newName, overwrite, archiveName)
         }
 
-    /** [selection]으로 고른 항목을 지운다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveEditRepository.delete]와 같다. */
     suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
         edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
             zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys, archiveName)
         }
 
-    /**
-     * [selection]으로 고른 항목을 [destination] 폴더로 옮긴다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveEditRepository.move]와 같다.
-     * @param destination 옮겨 갈 폴더의 이름들(루트부터)
-     * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     */
     suspend fun move(
         selection: ArchiveEntrySelection,
         destination: List<String>,
@@ -81,11 +74,6 @@ class ZipArchiveEdit @Inject constructor(
         }
     }
 
-    /**
-     * [archive]의 잠금을 쥔 채 [planOf]가 정한 계획대로 고친다.
-     * @param listing 고칠 항목을 고른 목록의 식별값
-     * @param planOf 압축 파일에 담긴 순서의 항목과 압축 파일 이름으로 고치기 계획을 정하는 함수
-     */
     private fun editLocked(
         archive: File,
         listing: ArchiveListingId,

@@ -6,10 +6,5 @@ package com.todokanai.composepracticenew.repository
  * 규칙을 알 수 없는 저장소는 같은 항목이 될 수 있는 이름을 넓게 묶는다 — 같은 항목을 다른 이름으로 잘못 보면 확인 없이 덮어쓰므로.
  */
 fun interface StorageNameMatching {
-    /**
-     * [location]의 저장소에서 [name]이 다른 이름과 같은 항목으로 다뤄질 수 있는지 비교할 값을 구한다.
-     * @param location 이름이 놓인 폴더의 경로
-     * @return 비교 값. 두 이름의 값이 같으면 저장소가 같은 항목으로 다룰 수 있다
-     */
     fun matchKeyOf(name: String, location: String): String
 }

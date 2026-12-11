@@ -6,9 +6,7 @@ import java.io.InputStream
 import java.io.OutputStream
 
 /**
- * 연결된 세션의 명령 블록([FtpCommandSession.withConnectedClient])이 쓸 수 있는 FTP 명령만 담은 표면.
- * 연결 수명(로그인·종료)과 기록 없는 디렉터리 이동을 FTPClient 원본처럼 부를 수 없게, 명령 블록에는 이 타입만 넘긴다.
- * 함수 이름은 구현([SessionFtpClient])이 commons-net에서 물려받는 함수와 같다.
+ * 연결 수명(로그인·종료)과 기록 없는 디렉터리 이동을 FTPClient 원본처럼 부를 수 없게, 명령 블록에는 이 타입만 넘긴다. 함수 이름은 구현([SessionFtpClient])이 commons-net에서 물려받는 함수와 같다.
  */
 internal interface FtpCommandClient {
 
@@ -43,13 +41,10 @@ internal interface FtpCommandClient {
 
     fun getControlEncoding(): String
 
-    /** 마지막 응답의 코드를 돌려준다. */
     fun getReplyCode(): Int
 
-    /** 마지막 응답 전체를 문자열로 돌려준다. */
     fun getReplyString(): String
 
-    /** 마지막 응답을 줄 단위로 돌려준다. */
     fun getReplyStrings(): Array<String>
 
     /**

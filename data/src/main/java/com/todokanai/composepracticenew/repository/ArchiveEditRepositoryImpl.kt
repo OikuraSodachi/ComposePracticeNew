@@ -7,7 +7,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import javax.inject.Inject
 
-/** 로컬 ZIP 압축 파일 안의 항목을 고치는 ArchiveEditRepository. 고칠 수 있는 형식은 ZIP뿐이라 [ZipArchiveEdit]에 바로 맡긴다. */
+/** 고칠 수 있는 형식은 ZIP뿐이라 [ZipArchiveEdit]에 바로 맡긴다. */
 class ArchiveEditRepositoryImpl @Inject constructor(
     private val zipEdit: ZipArchiveEdit,
 ) : ArchiveEditRepository {

@@ -29,9 +29,7 @@ fun AppNoticeHost(showNotices: suspend (suspend (AppNotice) -> Unit) -> Nothing)
     // 키 없음 — 호스트가 살아 있는 동안 하나만 둔다. 모든 알림이 한 Snackbar 대기열을 함께 써 한 번에 하나만 보이도록
     val hostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    // lifecycleOwner 키 — 소유자가 바뀌면 새 소유자의 수명으로 다시 시작.
-    // 화면이 보이는 동안만 꺼낸다 — 보이지 않는 Activity가 알림을 가져가지 않도록
-    // showSnackbar는 사라질 때까지 돌아오지 않으므로 다 보여 준 알림만 지운다
+    // 화면이 보이는 동안만 꺼낸다 — 보이지 않는 Activity가 알림을 가져가지 않도록 / showSnackbar는 사라질 때까지 돌아오지 않으므로 다 보여 준 알림만 지운다
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             showNotices { notice ->

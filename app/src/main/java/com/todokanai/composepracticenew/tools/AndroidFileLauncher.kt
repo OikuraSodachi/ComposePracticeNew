@@ -40,7 +40,6 @@ class AndroidFileLauncher @Inject constructor(
         }
     }
 
-    /** file의 확장자로 정한 MIME 형식. 확장자가 없거나 등록되지 않았으면 null. */
     private fun mimeTypeOf(file: File): String? =
         MimeTypeMap.getSingleton().getMimeTypeFromExtension(file.extension.lowercase())
 }

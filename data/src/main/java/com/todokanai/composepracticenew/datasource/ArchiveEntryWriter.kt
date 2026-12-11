@@ -120,16 +120,8 @@ class ArchiveEntryWriter(
         }
     }
 
-    /**
-     * 링크가 있어 풀지 않은 자리 [target]의 실패 항목을 만든다.
-     * @return 루트 기준 경로와 [FailureReason.UnsupportedLink]을 담은 실패
-     */
     private fun linkFailureAt(target: File): FailedItem = FailedItem(root.directory.slashRelativePathOf(target), FailureReason.UnsupportedLink())
 
-    /**
-     * 루트부터 [dir]까지의 폴더 자리를 위에서부터 차례로 돌려준다.
-     * @param dir 루트 아래(루트 포함)의 폴더 자리
-     */
     private fun foldersFromRootTo(dir: File): List<File> =
         generateSequence(dir) { if (it == root.directory) null else it.parentFile }.toList().asReversed()
 

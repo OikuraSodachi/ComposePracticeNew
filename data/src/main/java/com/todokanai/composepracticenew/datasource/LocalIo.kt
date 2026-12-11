@@ -47,10 +47,6 @@ internal fun ioFailureReasonOf(e: IOException): FailureReason? = when {
     else -> e.message?.let(FailureReason::IoFailed)
 }
 
-/**
- * 이유를 비워 둔 java.nio 예외의 이유를 예외 종류로 정한다.
- * @param e 이유가 없는 파일 시스템 예외
- */
 private fun missingReasonOf(e: FileSystemException): FileSystemRefusal = when (e) {
     is FileAlreadyExistsException -> FileSystemRefusal.AlreadyExists
     is AccessDeniedException -> FileSystemRefusal.AccessDenied

@@ -11,14 +11,11 @@ internal enum class MergeEntryKind {
     LINK,
 }
 
-/** 덮어쓰기·합치기에서 옮길 항목 하나를 그 자리에서 어떻게 다룰지. */
 internal sealed interface MergeAction {
-    /** 자리가 비어 있어 그대로 옮긴다. */
     data object Move : MergeAction
 
     data object Replace : MergeAction
 
-    /** 두 폴더를 합친다 — 안의 항목마다 다시 정한다. */
     data object MergeInto : MergeAction
 
     /** 합칠 수 없어 아무것도 바꾸지 않고 실패한다. */
@@ -30,7 +27,6 @@ internal sealed interface MergeAction {
         fun reasonAt(location: String): FailureReason
     }
 
-    /** 파일과 폴더가 같은 자리에 놓인다. */
     data object KindMismatch : Blocked {
         override fun reasonAt(location: String): FailureReason = FailureReason.KindConflict(location)
     }

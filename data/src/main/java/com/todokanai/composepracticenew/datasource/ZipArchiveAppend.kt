@@ -40,11 +40,6 @@ class ZipArchiveAppend @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
 ) {
 
-    /**
-     * [sources]를 [archivePath] 안의 [folderNames] 폴더에 넣는다. 규칙은 [com.todokanai.composepracticenew.repository.ArchiveAddRepository.addFiles]와 같다.
-     * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들
-     * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     */
     suspend fun addFiles(
         sources: Set<String>,
         archivePath: String,
@@ -63,10 +58,6 @@ class ZipArchiveAppend @Inject constructor(
         }
     }
 
-    /**
-     * [archive]의 잠금을 쥔 채 [sources]를 [folderNames] 폴더에 넣는다.
-     * @param job 비밀번호 답을 기다리는 동안 부모로 삼을 작업의 Job
-     */
     private fun addLocked(
         archive: File,
         sources: Set<String>,
@@ -98,8 +89,7 @@ class ZipArchiveAppend @Inject constructor(
     }
 
     /**
-     * 넣을 항목에 [archive] 자신이 있는지 판정한다. 같은 파일인지는 파일 시스템이 정한다(경로 표기가 달라도, 상위 폴더가 링크여도 가린다).
-     * @return [archive] 자신이 있으면 true
+     * 같은 파일인지는 파일 시스템이 정한다(경로 표기가 달라도, 상위 폴더가 링크여도 가린다).
      */
     private fun containsArchive(entries: List<ArchiveSource>, archive: File): Boolean {
         if (!archive.exists()) return false
@@ -141,11 +131,6 @@ class ZipArchiveAppend @Inject constructor(
         }
     }
 
-    /**
-     * 파일 항목의 쓰기 설정을 만든다. 압축([ZipArchiveCompressor])과 같은 암호화를 쓴다.
-     * @param name 압축 파일 안의 '/' 구분 경로
-     * @param encrypt AES-256으로 암호화하는지
-     */
     private fun fileParameters(name: String, encrypt: Boolean): ZipParameters = ZipParameters().apply {
         fileNameInZip = name
         if (encrypt) {
@@ -156,8 +141,7 @@ class ZipArchiveAppend @Inject constructor(
     }
 
     /**
-     * 읽은 바이트마다 [tracker]에 진행을 보고하는 입력. zip4j가 내용을 끌어 읽는 동안 진행을 보고하고 취소를 확인하려고 쓴다.
-     * @param fileName 보고에 보일 파일 이름
+     * zip4j가 내용을 끌어 읽는 동안 진행을 보고하고 취소를 확인하려고 쓴다.
      */
     private class ReportingInputStream(
         input: InputStream,

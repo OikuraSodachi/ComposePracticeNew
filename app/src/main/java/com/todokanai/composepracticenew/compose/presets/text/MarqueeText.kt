@@ -23,14 +23,10 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
-/** 잘린 텍스트의 끝쪽을 흐리게 그리는 폭. */
 private val END_FADE_WIDTH = 24.dp
 
 /**
- * 한 줄로 표시하고, 너비를 넘어 잘리면 가로로 계속 흐르며 끝쪽을 흐리게 그려 잘렸다는 것을 보여주는 텍스트.
- * 너비 안에 들어오는 텍스트는 움직이지도 흐려지지도 않는다.
  * 흐름은 시스템의 애니메이션 배율 설정과 무관하게 계속된다(basicMarquee의 동작).
- * @param color 글자색. [Color.Unspecified]면 [style]의 색을 쓴다
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -64,7 +60,7 @@ fun MarqueeText(
 /** 텍스트 전체 폭 [contentWidth]가 보이는 폭을 넘는지. 보이는 폭은 marquee가 너비 제한 안으로 줄인 이 그리기 영역의 폭이다. */
 private fun DrawScope.isOverflowing(contentWidth: Int): Boolean = contentWidth > size.width
 
-/** 읽는 방향의 끝쪽 [END_FADE_WIDTH]를 텍스트 쪽에서 투명 쪽으로 흐리게 지운다. 시작 쪽은 멈춘 상태의 첫 글자를 가리지 않도록 그대로 둔다. */
+/** 시작 쪽은 멈춘 상태의 첫 글자를 가리지 않도록 그대로 둔다. */
 private fun DrawScope.drawEndFade() {
     val fadeWidth = END_FADE_WIDTH.toPx().coerceAtMost(size.width)
     val isRtl = layoutDirection == LayoutDirection.Rtl

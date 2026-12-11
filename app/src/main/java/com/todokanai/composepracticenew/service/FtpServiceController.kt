@@ -7,9 +7,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * 원격 연결을 유지하는 FtpForegroundService를 시작한다.
  * 멈추는 쪽은 없다 — 서비스가 연결되지 않은 상태를 보고 스스로 멈춘다([SelfStoppingForegroundService]).
- * @param protectionLoss 시작이 거부됐을 때 연결을 끝내고 알리는 처리
  */
 @Singleton
 class FtpServiceController @Inject constructor(
