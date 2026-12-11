@@ -24,7 +24,7 @@ import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 
 @Composable
 fun RemoteStorageHolder(
-    modifier: Modifier,
+    modifier: Modifier = Modifier,
     item: RemoteStorageItem,
     enabled: Boolean = true,
     onClick: () -> Unit,
@@ -63,7 +63,6 @@ fun RemoteStorageHolder(
 @Composable
 private fun RemoteStorageHolderPreview() {
     RemoteStorageHolder(
-        modifier = Modifier,
         item = RemoteStorageItem(
             name = "내 NAS",
             address = "192.168.0.1",

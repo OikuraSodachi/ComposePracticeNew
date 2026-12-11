@@ -157,7 +157,6 @@ fun StorageFrag(
                 }
                 items(uiState.value.remoteStorageList, key = { it.id }) { remote ->
                     RemoteStorageHolder(
-                        modifier = Modifier,
                         item = remote,
                         enabled = listEnabled,
                         onClick = dropUnlessResumed { viewModel.setPath(remote) },
