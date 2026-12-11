@@ -24,6 +24,7 @@ import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
 import com.todokanai.composepracticenew.usecase.UploadConflictCheckUseCase
 import com.todokanai.composepracticenew.viewmodel.FileTransferCoordinatorViewModel
+import com.todokanai.composepracticenew.viewmodel.UploadConfirmation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -269,7 +270,7 @@ class TransferDestinationGuardTest {
     }
 
     @Test
-    fun `충돌 확인을 기다리는 동안 원격 세션이 끊기면 충돌을 버리고 대기 목록을 돌려놓지 않는다`() {
+    fun `충돌 확인을 기다리는 동안 원격 세션이 끊기면 충돌을 버리고 올리지 않는다`() {
         remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, listOf(domainItem("ftp://h/r/a.txt")), unreadableCount = 0)
         enterUpload()
         viewModel.confirmUpload()
@@ -279,7 +280,26 @@ class TransferDestinationGuardTest {
 
         assertNull(viewModel.uploadConflict.value)
         assertTrue(transferRepo.calls.isEmpty())
-        assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
+    }
+
+    @Test
+    fun `업로드 확인을 모두 버리면 충돌 확인을 기다리던 대기 목록을 돌려놓지 않는다`() {
+        remoteNav.directoryListing.value = DirectoryListing.Loaded(remoteRequest, listOf(domainItem("ftp://h/r/a.txt")), unreadableCount = 0)
+        val restored = mutableListOf<SelectionState.Receiving<SelectMode.Upload>>()
+        val confirmation = UploadConfirmation(
+            operationScope,
+            UploadConflictCheckUseCase(ConflictCheckUseCase(notices, ExactNameMatching), folderEntries, ExactNameMatching),
+            FileNavigatorUseCase(remoteNav, remoteNav),
+            restoreReceiving = { restored += it },
+            upload = { _, _ -> },
+        )
+        confirmation.confirm(SelectionState.Receiving(SelectMode.Upload(listOf(upload))))
+        assertNotNull(confirmation.conflict.value)
+
+        confirmation.discardAll()
+
+        assertNull(confirmation.conflict.value)
+        assertEquals(emptyList<Any>(), restored)
     }
 
     @Test

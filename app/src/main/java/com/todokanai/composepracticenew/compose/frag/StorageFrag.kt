@@ -44,11 +44,11 @@ private fun StorageExitEffect(
     exitToRemoteList: () -> Unit,
 ) {
     // RESUMED를 벗어날 때 맨 위가 다른 화면이면 떠난 것이다 — navigate()는 백스택을 먼저 바꾼 뒤 이 화면을 내린다.
-    // 백그라운드·회전은 이 화면이 맨 위에 남으므로 요청을 지키고, 떠났으면 진행 중인 열기 작업의 요청까지 버린다
+    // 백그라운드·회전은 이 화면이 맨 위에 남으므로 요청을 지키고, 떠났으면 진행 중인 열기 작업의 요청까지 버린다(#542)
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (!isCurrentScreen()) onScreenLeft()
     }
-    // RESUMED까지 기다린다 — 떠나는 중에 넘어가지 않고, 넘어가는 중에 누른 저장소는 클릭 시점에 버린다(dropUnlessResumed)
+    // RESUMED까지 기다린다 — 떠나는 중에 넘어가지 않고, 넘어가는 중에 누른 저장소는 클릭 시점에 버린다(dropUnlessResumed, #534)
     PendingRequestEffect(exitRequest, Lifecycle.State.RESUMED, onExitHandled) { exit ->
         when (exit) {
             StorageExit.LOCAL_LIST -> exitToLocalList()
