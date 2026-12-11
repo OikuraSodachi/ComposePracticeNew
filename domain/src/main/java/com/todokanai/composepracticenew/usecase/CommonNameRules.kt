@@ -36,7 +36,6 @@ internal object CommonNameRules {
         return c.isISOControl() || c in Chars.BIDI_CONTROLS || c in Chars.LINE_SEPARATORS
     }
 
-    /** 이름 전체가 '.' 또는 '..'인지 판별한다. */
     private fun isReservedName(name: String): Boolean = name == "." || name == ".."
 
     /** 공통 규칙이 거부하는 문자 묶음. */

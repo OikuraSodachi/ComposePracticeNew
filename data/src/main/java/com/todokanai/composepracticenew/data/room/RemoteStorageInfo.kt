@@ -16,8 +16,6 @@ internal const val PROTOCOL_FTP = "FTP"
 
 /**
  * 원격 스토리지 접속 정보를 저장하는 엔티티.
- * @param userId 로그인 아이디
- * @param password 로그인 비밀번호
  * @param protocol 이 항목이 쓰는 프로토콜. 나머지 프로토콜별 컬럼의 의미를 정한다
  */
 @Entity(tableName = "remote_storage_info")

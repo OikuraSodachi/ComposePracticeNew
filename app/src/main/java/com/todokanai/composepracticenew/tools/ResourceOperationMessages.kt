@@ -8,7 +8,6 @@ import javax.inject.Singleton
 
 /** 새 폴더 다이얼로그에 미리 채울 기본 이름을 제공하는 계약. */
 interface NewFolderNameDefaults {
-    /** 새 폴더 다이얼로그에 미리 채울 기본 폴더 이름. */
     val defaultNewFolderName: String
 }
 

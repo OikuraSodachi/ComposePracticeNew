@@ -5,8 +5,6 @@ import java.io.IOException
 /**
  * FTP 세션 하나를 열 때 쓰는 서버 접속 정보.
  * @param address 서버 호스트명 또는 IP (ftp:// 접두사 포함 가능)
- * @param userId FTP 로그인 아이디
- * @param password FTP 로그인 비밀번호
  * @param encoding 컨트롤 채널 문자 인코딩 (예: UTF-8, EUC-KR)
  */
 internal class FtpEndpoint(val address: String, val port: Int, val userId: String, val password: String, val encoding: String)

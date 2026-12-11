@@ -59,7 +59,6 @@ class ZipArchiveAppend @Inject constructor(
         localIo {
             val archive = File(archivePath)
             if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-            // 충돌 판정도 잠금 안에서 해, 뒤의 추가가 앞의 쓰기가 넣은 항목과의 겹침을 묻는다
             rewrite.withLock(archive) { addLocked(archive, sources, folderNames, ask, askPassword, job, onProgress) }
         }
     }

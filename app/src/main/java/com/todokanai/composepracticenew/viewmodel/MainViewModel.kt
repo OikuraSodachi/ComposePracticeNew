@@ -32,6 +32,6 @@ class MainViewModel @Inject constructor(
         viewModelScope.launch(ioDispatcher) { loadStorageListUseCase.execute() }
     }
 
-    /** 원격 연결 종료와 앱 종료를 요청한다. 연결 유지 서비스는 연결이 끊긴 상태를 보고 스스로 멈춘다. */
+    /** 원격 연결 종료와 앱 종료를 요청한다. */
     fun exit() = exitHandler.execute()
 }

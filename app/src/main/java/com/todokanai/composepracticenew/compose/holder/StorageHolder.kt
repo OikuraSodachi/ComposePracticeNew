@@ -25,7 +25,6 @@ fun StorageHolder(
     val total = storage.total
     val used = storage.used
 
-    // 단일 Column으로 구성 — 제약 없는 ConstraintLayout 래퍼는 레이아웃 패스만 추가하므로 제거
     Column(
         modifier = modifier
             .fillMaxWidth()

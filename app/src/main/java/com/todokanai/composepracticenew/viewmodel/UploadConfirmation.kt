@@ -39,7 +39,6 @@ class UploadConfirmation(
     private val upload: (items: List<FileHolderItem>, remoteDestPath: String) -> Unit,
 ) {
 
-    /** 업로드의 "충돌 검사 → 즉시 실행 / 사용자 확인 대기" 흐름을 관리한다. */
     private val gate = ConflictGate()
     /** 업로드 실행 전 사용자 확인을 기다리는 충돌. */
     val conflict: StateFlow<PendingConflict?> = gate.pending

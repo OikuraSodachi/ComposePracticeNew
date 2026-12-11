@@ -150,7 +150,6 @@ private fun SearchResultList(
     onResultClick: (FileHolderItem) -> Unit,
     onOpenLocation: (FileHolderItem) -> Unit
 ) {
-    // items{} 밖에서 한 번 만들어 모든 결과 행이 같은 인스턴스를 공유 — 행이 Strong Skipping의 인스턴스 비교로 생략된다
     val typeIcons = rememberTypeIcons()
     // 키를 주지 않는다(위치 키) — 결과는 뒤에 붙기만 해 위치가 바뀌지 않고, 저장소 루트가 겹치면 같은 경로가 두 번 나올 수 있어 경로 키는 중복될 수 있다
     LazyColumn(modifier = Modifier.fillMaxSize()) {

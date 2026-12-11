@@ -23,7 +23,7 @@ private fun FileType.iconRes(): Int = when (this) {
 }
 
 /**
- * 항목 종류별 placeholder 아이콘 묶음을 만든다. 목록 밖에서 한 번 불러 모든 행이 같은 인스턴스를 공유하게 한다.
+ * 항목 종류별 placeholder 아이콘 묶음을 만든다. 목록 밖에서 한 번 불러 모든 행이 같은 인스턴스를 공유하게 한다 — 행이 Strong Skipping의 인스턴스 비교로 생략되도록.
  * @return 종류별 아이콘. 테마·밀도가 바뀌지 않는 한 같은 인스턴스다
  */
 @Composable

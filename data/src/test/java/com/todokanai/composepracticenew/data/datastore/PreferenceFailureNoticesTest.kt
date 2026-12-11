@@ -21,7 +21,6 @@ class PreferenceFailureNoticesTest {
 
     @Test
     fun `여러 곳이 함께 받아도 각 실패는 한 곳에서만 알린다`() = runTest {
-        // receiveAsFlow로 나눠 주던 이전 구현에서는 알림이 어느 수집자로 갈지 정해지지 않았다 — 여기서는 합쳐 한 번씩만 알리는지를 본다
         val first = mutableListOf<PreferenceFailure>()
         val second = mutableListOf<PreferenceFailure>()
         backgroundScope.launch { PreferenceFailureUseCase(notices).deliver { first += it } }

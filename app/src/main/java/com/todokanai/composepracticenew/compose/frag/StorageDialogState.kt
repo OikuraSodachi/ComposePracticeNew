@@ -54,7 +54,7 @@ class StorageDialogState(
 }
 
 /**
- * StorageDialogState를 컴포지션에 기억한다. 구성 변경과 프로세스 종료 뒤에도 열려 있던 다이얼로그 상태를 복원한다 — 대상이 저장된 데이터(원격 서버 id)라 복원 뒤에도 대상이 있다.
+ * StorageDialogState를 컴포지션에 기억한다. 구성 변경과 프로세스 종료 뒤에도 열려 있던 다이얼로그 상태를 복원한다 — 대상이 저장된 데이터(원격 서버 id)라 복원 뒤에도 대상이 있다(#273).
  */
 @Composable
 fun rememberStorageDialogState() = rememberSaveable(saver = StorageDialogState.Saver) { StorageDialogState() }

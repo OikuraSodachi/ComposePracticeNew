@@ -239,7 +239,6 @@ class FtpOperationSessionTest {
 
     /**
      * [server]에 탐색 세션으로 접속하고 그 세션의 표지를 돌려준다.
-     * @return 연결된 세션의 표지
      */
     private fun connectedToken(server: ScriptedFtpServer): RemoteSession {
         assertEquals(ConnectResult.Connected, fixture.connect(server))

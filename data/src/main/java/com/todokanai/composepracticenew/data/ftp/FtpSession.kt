@@ -68,7 +68,6 @@ internal class FtpSession(
         client.setServerSocketFactory(PassiveOnlyServerSocketFactory())
     }
 
-    /** 소켓 연결과 로그인이 모두 유효하면 true를 반환한다. */
     override suspend fun isReady(): Boolean = stateMutex.withLock { client.isConnected && isLoggedIn }
 
     /**

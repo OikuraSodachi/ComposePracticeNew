@@ -108,7 +108,6 @@ class PreferencesStoreTest {
 
     @Test
     fun `알리기 전에 읽기가 회복하면 읽기 실패는 알리지 않는다`() = runTest {
-        // 사건 대기열에 쌓던 이전 구현에서는 화면이 나중에 수집할 때 이미 회복한 읽기 실패를 "기본값으로 보인다"고 알린다
         storeOf(FakePreferencesDataStore(stored, failingReads = 1))
         advanceTimeBy(1_000 + 1) // 화면이 수집하지 않는 동안 실패하고 1초 뒤 회복한다
         runCurrent()

@@ -8,7 +8,7 @@ import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Latest 프리셋: 새 입력이 오면 진행 중인 앞 작업을 취소하고 새 작업을 실행하는 실행기(RxJS `switchMap`).
- * 마지막 입력이 이긴다. 앞 작업이 멈추기를 기다리지 않으므로 앞 작업은 잠시 새 작업과 함께 돌 수 있다 — 상태를 쓰는 조건과 쓰지 않는 곳은 inputpolicy README의 프리셋 고르기 절.
+ * 마지막 입력이 이긴다. 앞 작업과 잠시 함께 도는 동안 지킬 조건과 쓰지 않는 곳은 inputpolicy README의 프리셋 고르기 절.
  * @param scope 작업을 실행할 코루틴 스코프(보통 viewModelScope)
  */
 class LatestLauncher(private val scope: CoroutineScope) {
@@ -27,7 +27,7 @@ class LatestLauncher(private val scope: CoroutineScope) {
         next.start()
     }
 
-    /** 진행 중인 작업을 취소하고 새 작업은 시작하지 않는다. 입력이 비거나 결과를 보일 곳이 닫힐 때 쓴다. */
+    /** 진행 중인 작업을 취소하고 새 작업은 시작하지 않는다. */
     fun cancel() {
         latest.getAndSet(null)?.cancel()
     }

@@ -226,7 +226,7 @@ class FtpListingReader internal constructor(
 
     /**
      * 끝까지 받은 목록의 줄을 받은 순서대로 해석해 항목으로 바꾸고, 서버가 알려준 식별값을 항목 경로에 묶는다.
-     * 해석하지 못한 줄은 버리지 않고 [ListedItem.Unreadable]로 남긴다 — 버리면 목록에서 항목이 말없이 빠진다(#255).
+     * 해석하지 못한 줄은 버리지 않고 [ListedItem.Unreadable]로 남긴다.
      * 이름이 항목 이름이 아닌 줄([FtpListingFormat.isEntryName] — `/`·`..` 등이 든 이름)도 해석하지 못한 줄이다 — 표준을 따르지 않는 서버의 이름을 받아들이면
      * 다운로드가 고른 폴더 밖에 쓰고 삭제가 엉뚱한 경로에 명령을 보낸다(#423).
      * 이름을 설정한 인코딩으로 읽지 못한 줄([FtpListingFormat.isDecodedName])과 다른 항목과 경로가 겹치는 줄도 해석하지 못한 줄로 남긴다 —

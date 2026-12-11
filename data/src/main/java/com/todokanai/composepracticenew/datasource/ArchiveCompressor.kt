@@ -5,7 +5,7 @@ import java.io.File
 
 /**
  * 아카이브 한 형식의 쓰기를 담당하는 전략 인터페이스.
- * 구현체는 Hilt `@IntoMap`에 쓰는 형식을 키(`ArchiveFormatKey`)로 등록한다 — 형식은 키 하나로만 정하며, 같은 형식을 두 번 등록하면 컴파일 오류다.
+ * 구현체는 Hilt `@IntoMap`에 쓰는 형식을 키(`ArchiveFormatKey`)로 등록한다.
  * 새 형식은 `ArchiveFormat` 항목과 이 인터페이스 구현, DI 등록만으로 추가된다.
  * 항목 수집·공간 검사·새 파일 확보·진행 시작/완료 보고는 호출부([LocalArchiveCompression])가 하고, 구현체는 받은 항목을 그 형식으로 쓰기만 한다.
  * 쓰기 실패는 IOException으로 알린다 — 호출부는 IOException만 실패 결과로 바꾼다(localIo).
