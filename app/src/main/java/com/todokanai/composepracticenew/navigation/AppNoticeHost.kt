@@ -18,18 +18,13 @@ import com.todokanai.composepracticenew.model.OperationNoticeKind
 import com.todokanai.composepracticenew.ui.model.AppNotice
 import com.todokanai.composepracticenew.ui.model.appNoticeTextOf
 
-/**
- * 앱 알림을 어느 화면에 있든 화면 하단 Snackbar로 하나씩 알린다. 화면 위에 겹쳐 두며, 터치는 아래 화면으로 그대로 간다.
- * 화면이 보이는 동안만 알림함에서 꺼내므로(#449), 보이는 화면이 없을 때 넣은 알림은 다시 보일 때 알린다.
- * @param showNotices 알림을 하나씩 받아 주어진 함수로 보여 주고, 취소될 때까지 돌아오지 않는 함수([com.todokanai.composepracticenew.viewmodel.AppNoticeViewModel.showNotices])
- */
 @Composable
 fun AppNoticeHost(showNotices: suspend (suspend (AppNotice) -> Unit) -> Nothing) {
     val context = LocalContext.current
     // 키 없음 — 호스트가 살아 있는 동안 하나만 둔다. 모든 알림이 한 Snackbar 대기열을 함께 써 한 번에 하나만 보이도록
     val hostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    // 화면이 보이는 동안만 꺼낸다 — 보이지 않는 Activity가 알림을 가져가지 않도록 / showSnackbar는 사라질 때까지 돌아오지 않으므로 다 보여 준 알림만 지운다
+    // 화면이 보이는 동안만 꺼낸다(#449) — 보이지 않는 Activity가 알림을 가져가지 않도록 / showSnackbar는 사라질 때까지 돌아오지 않으므로 다 보여 준 알림만 지운다
     LaunchedEffect(lifecycleOwner) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             showNotices { notice ->

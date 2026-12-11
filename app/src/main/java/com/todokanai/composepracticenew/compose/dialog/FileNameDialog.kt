@@ -11,16 +11,7 @@ import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileNameParts
 
 /**
- * 파일·폴더 이름을 입력받는 다이얼로그.
- *
- * 이름 규칙은 [validate]로 주입받고, 위반 사유는 [fileNameErrorMessage]로 표시 문구를 만들어 입력란 아래에 보여준다.
- * 열면 [initialText]를 선택해 두어, 바로 타이핑하면 기본값이 바뀐다.
- * @param hint 입력란이 비어 있을 때 보여줄 안내 문구
- * @param selectBaseNameOnly true면 [initialText]의 확장자 앞까지만 선택한다 — 파일 이름을 바꿀 때 확장자를 지키도록
- * @param validate 입력 이름을 검증해 위반한 규칙 집합을 반환하는 함수
- * @param onConfirm 확인 시 입력 이름을 전달받는 콜백
- * @param extraValid 이름 입력란 아래 입력이 확인할 수 있는 상태인지. false면 이름이 규칙을 지켜도 확인할 수 없다
- * @param extraContent 이름 입력란 아래에 둘 추가 입력
+ * @param selectBaseNameOnly 파일 이름을 바꿀 때 확장자를 지키도록 true로 준다
  */
 @Composable
 fun FileNameDialog(

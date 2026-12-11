@@ -248,10 +248,7 @@ class ArchiveViewViewModel @Inject constructor(
     private sealed interface ArchiveSelection {
         data object None : ArchiveSelection
 
-        /**
-         * 다중 선택. 지금 폴더 안의 항목만 담는다(다중 선택 중에는 폴더를 옮기지 않는다).
-         * @param keys 선택한 항목의 키. 비어 있어도 다중 선택이다
-         */
+        /** 지금 폴더 안의 항목만 담는다 — 대상을 꺼낼 때 키를 지금 폴더와 함께 담으므로 다중 선택 중에는 폴더를 옮기지 않는다. */
         data class MultiSelect(val keys: Set<ArchiveEntryKey>) : ArchiveSelection {
             fun toggled(key: ArchiveEntryKey): MultiSelect = MultiSelect(if (key in keys) keys - key else keys + key)
         }
@@ -266,12 +263,6 @@ class ArchiveViewViewModel @Inject constructor(
     }
 }
 
-/**
- * 내용 보기 화면의 표시 상태.
- * @param folderNames 루트부터 들어간 폴더 이름들
- * @param canAdd 지금 폴더에 로컬 항목을 넣을 수 있는지 — 넣을 수 있는 형식이고 목록을 다 읽었을 때만 true
- * @param canEdit 항목을 고칠 수 있는지 — 고칠 수 있는 형식이고 목록을 다 읽었을 때만 true
- */
 data class ArchiveViewUiState(
     val archiveName: String,
     val folderNames: List<String>,

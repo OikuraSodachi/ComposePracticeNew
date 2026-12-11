@@ -107,11 +107,6 @@ fun OptionFrag(
     }
 }
 
-/**
- * 저장소 이동 버튼, 검색 버튼, 더보기 메뉴(새 폴더·정렬·종료)를 보여주는 상단 버튼 바. 더보기 메뉴의 열림 상태는 이 컴포저블이 보유한다.
- * @param onNewFolderClick 더보기 메뉴의 새 폴더 항목 클릭 콜백. null이면 새 폴더 항목을 두지 않는다
- * @param onSearchClick 검색 버튼 클릭 콜백. null이면 검색 버튼을 두지 않는다
- */
 @Composable
 private fun OptionTopBar(
     navigateToStorage: () -> Unit,

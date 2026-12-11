@@ -47,7 +47,6 @@ class ArchiveAddPickerViewModel @Inject constructor(
 
     val archiveName: String = navigator.displayNameOf(archivePath)
 
-    /** 고른 항목을 넣을 압축 파일 안의 폴더(루트부터의 이름들). 고르는 화면이 열려 있을 때만 있고, 닫혀 있으면 null. */
     private val targetFolder = MutableStateFlow<List<String>?>(null)
 
     val isOpen: StateFlow<Boolean> = targetFolder
@@ -134,9 +133,4 @@ class ArchiveAddPickerViewModel @Inject constructor(
     }
 }
 
-/**
- * 고르는 화면에서 꺼낸, 압축 파일에 넣을 항목과 넣을 폴더.
- * @param selection 고른 로컬 항목. 꺼낼 때 고르는 화면의 선택은 이미 비어 있다
- * @param targetFolder 넣을 압축 파일 안의 폴더(루트부터의 이름들)
- */
 class PickedEntries(val selection: SubmittedSelection, val targetFolder: List<String>)

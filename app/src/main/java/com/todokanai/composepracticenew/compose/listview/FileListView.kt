@@ -49,14 +49,9 @@ fun rememberListingScrollState(listing: ListingUiState): LazyListState {
 }
 
 /**
- * 파일 목록을 스크롤바와 함께 표시하고, longPress 드래그 다중 선택을 지원한다. 길게 누르기는 행이 아니라 목록(dragSelectGesture)만 받는다.
- * @param listState 목록과 스크롤바가 함께 쓰는 스크롤 상태. 목록이 화면에서 빠져도 위치가 남도록 호출부가 [rememberListingScrollState]로 만들어 넘긴다
- * @param contentPadding 목록 안쪽 여백. 목록 위에 겹친 하단 버튼의 높이를 받아, 마지막 행과 스크롤바 끝이 버튼에 가리지 않게 한다
- * @param selectedList 선택 목록을 반환하는 함수 — 항목별 선택 여부를 derivedStateOf로 구독해, 선택이 바뀐 행만 리컴포지션한다
- * @param childCounts [fileHolderItemList]의 폴더별 하위 항목 수. 폴더 행이 화면에 있는 동안에만 센다. null이면 세지 않는다
- * @param clickActionOf 누른 항목에 할 일을 정하는 함수 — 화면의 선택 모드 규칙
- * @param onOpen 항목을 여는 콜백. [clickActionOf]가 열기로 정한 항목에만 부른다
- * @param onReplaceSelection 다중 선택 목록을 바꾸는 콜백 — 드래그 범위 선택에 쓴다
+ * 길게 누르기는 행이 아니라 목록(dragSelectGesture)만 받는다.
+ * @param listState 목록이 화면에서 빠져도 위치가 남도록 [rememberListingScrollState]로 만든 것을 받는다
+ * @param contentPadding 목록 위에 겹친 하단 버튼의 높이를 받아, 마지막 행과 스크롤바 끝이 버튼에 가리지 않게 한다
  */
 @Composable
 fun FileListView(
@@ -145,10 +140,6 @@ private fun startDragSelection(
     is SelectMode.LocalOperation, is SelectMode.Download, is SelectMode.ArchiveCopy, is SelectMode.Upload -> null
 }
 
-/**
- * 폴더 행 [directory]의 하위 항목 수를 [childCounts]에서 구독한다. 행이 composition을 벗어나거나(스크롤로 화면 밖) 화면이 STARTED 미만이면 세던 것을 멈춘다.
- * @param childCounts 행이 속한 목록 조회 결과의 하위 항목 수
- */
 @Composable
 private fun childCountOf(childCounts: ChildCountSource, directory: FileHolderItem): ChildCountInfo =
     // childCounts·directory 키(값 비교) — 정렬 변경 등으로 같은 조회 결과의 항목이 새로 만들어져도 키가 같아 구독을 이어 가고,

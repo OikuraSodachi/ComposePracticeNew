@@ -20,15 +20,6 @@ class ConflictGate {
 
     private var nextId = 0L
 
-    /**
-     * 충돌도 겹칠 수 있는 이름도 없으면 즉시 [execute]를 실행하고, 있으면 확인 대기 줄에 넣는다.
-     * @param targets 작업 대상 전체 항목
-     * @param conflicts 목적지와 이름이 겹치는 항목
-     * @param collisions 함께 보내는 항목끼리 목적지에서 같은 항목이 될 수 있는 이름 묶음
-     * @param onCancel 사용자가 확인을 취소했을 때 부르는 함수
-     * @param execute 건너뛸 항목 목록을 받아 작업을 실행하는 함수
-     * @return 즉시 실행했으면 true, 확인 대기 줄에 넣었으면 false
-     */
     fun request(
         targets: List<FileHolderItem>,
         conflicts: List<FileHolderItem>,
@@ -45,12 +36,7 @@ class ConflictGate {
         return false
     }
 
-    /**
-     * 사용자가 본 충돌 [conflictId]를 [resolution]대로 처리하고, 줄의 다음 요청을 보인다.
-     * 그 충돌이 지금 확인을 기다리는 충돌이 아니면(이미 처리함) 아무것도 하지 않는다 — 연타한 두 번째 선택이 줄의 다음 충돌에 적용되지 않도록.
-     * @param conflictId 선택한 충돌의 [PendingConflict.id]
-     * @return 작업을 실행했으면 true, 취소했거나 그 충돌이 확인을 기다리고 있지 않으면 false
-     */
+    /** 지금 확인을 기다리는 충돌이 아니면 무시한다 — 연타한 두 번째 선택이 줄의 다음 충돌에 적용되지 않도록. */
     fun resolve(conflictId: Long, resolution: ConflictResolution): Boolean {
         if (queue.firstOrNull()?.conflict?.id != conflictId) return false
         val front = queue.removeFirst()
@@ -62,7 +48,7 @@ class ConflictGate {
         }
     }
 
-    /** 확인을 기다리는 요청을 모두 실행하지도 취소 처리하지도 않고 버린다. 작업이 더는 성공할 수 없을 때(원격 세션 끊김) 쓴다. */
+    /** 작업이 더는 성공할 수 없을 때(원격 세션 끊김) 쓰므로 취소 처리도 하지 않는다. */
     fun discardAll() {
         queue.clear()
         showFront()

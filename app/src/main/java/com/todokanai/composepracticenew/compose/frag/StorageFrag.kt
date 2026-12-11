@@ -33,16 +33,7 @@ import com.todokanai.composepracticenew.ui.model.StorageExit
 import com.todokanai.composepracticenew.viewmodel.StorageViewModel
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * 고른 저장소를 연 뒤의 목록 화면 이동 요청을 이 화면이 입력을 받는 동안(RESUMED) 처리한다(#534).
- * 백그라운드에 있는 동안 연결에 성공해도 요청이 남아, 화면이 다시 RESUMED가 되면 넘어간다. 다른 화면으로 떠나면 요청을 버린다(#542).
- * 연결 실패는 화면 호스트가 앱 전역에서 알린다.
- *
- * @param exitRequest 넘어갈 목록 화면. 없으면 null
- * @param onExitHandled 넘어갔다고 알리는 콜백
- * @param isCurrentScreen 이 화면이 백스택 맨 위인지 판정하는 함수
- * @param onScreenLeft 이 화면이 다른 화면으로 떠났다고 알리는 콜백
- */
+/** 연결 실패는 여기서 다루지 않는다 — 화면 호스트가 앱 전역에서 알린다. */
 @Composable
 private fun StorageExitEffect(
     exitRequest: StateFlow<StorageExit?>,
@@ -53,11 +44,11 @@ private fun StorageExitEffect(
     exitToRemoteList: () -> Unit,
 ) {
     // RESUMED를 벗어날 때 맨 위가 다른 화면이면 떠난 것이다 — navigate()는 백스택을 먼저 바꾼 뒤 이 화면을 내린다.
-    // 백그라운드·회전은 이 화면이 맨 위에 남으므로 요청을 지키고, 떠났으면 진행 중인 열기 작업의 요청까지 버린다
+    // 백그라운드·회전은 이 화면이 맨 위에 남으므로 요청을 지키고, 떠났으면 진행 중인 열기 작업의 요청까지 버린다(#542)
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         if (!isCurrentScreen()) onScreenLeft()
     }
-    // RESUMED까지 기다린다 — 떠나는 중에 넘어가지 않고, 넘어가는 중에 누른 저장소는 클릭 시점에 버린다(dropUnlessResumed)
+    // RESUMED까지 기다린다 — 떠나는 중에 넘어가지 않고, 넘어가는 중에 누른 저장소는 클릭 시점에 버린다(dropUnlessResumed, #534)
     PendingRequestEffect(exitRequest, Lifecycle.State.RESUMED, onExitHandled) { exit ->
         when (exit) {
             StorageExit.LOCAL_LIST -> exitToLocalList()

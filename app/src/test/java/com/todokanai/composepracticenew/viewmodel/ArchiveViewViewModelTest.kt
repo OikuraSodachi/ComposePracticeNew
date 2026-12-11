@@ -19,6 +19,7 @@ import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FailureReason
@@ -600,6 +601,82 @@ class ArchiveViewViewModelTest {
         viewModel.startMove()
 
         assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+    }
+
+    @Test
+    fun `목록을 다 읽지 않았거나 다중 선택이 아니면 이름 변경·삭제·이동 대상을 꺼내지 않고 선택을 그대로 둔다`() {
+        archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
+        val unloaded = viewModel()
+        await(unloaded) { it.content is ArchiveViewContent.Failed }
+        unloaded.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)))
+        archives.contents = { IoResult.Success(tree) }
+        val notSelecting = viewModel()
+        loadedRows(notSelecting)
+
+        assertNull(unloaded.edit.submitRename())
+        assertNull(unloaded.edit.submitDelete())
+        unloaded.startMove()
+        assertTrue(unloaded.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+        assertNull(notSelecting.edit.submitRename())
+        assertNull(notSelecting.edit.submitDelete())
+        assertEquals(ArchiveViewSelection.None, notSelecting.uiState.value.selection)
+    }
+
+    @Test
+    fun `목록을 다 읽지 않았으면 이름 검증은 판정할 수 없다는 오류를 돌려준다`() {
+        archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
+        val viewModel = viewModel()
+        await(viewModel) { it.content is ArchiveViewContent.Failed }
+
+        val errors = viewModel.edit.validateRename(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)), "b.txt")
+
+        assertEquals(setOf(FileNameError.UNVERIFIABLE_LOCATION), errors)
+    }
+
+    @Test
+    fun `꺼낸 뒤 목록을 다시 읽었으면 같은 이름을 판정하지 않고 덮어쓰지 않는 실행을 한다`() {
+        val viewModel = viewModel()
+        loadedRows(viewModel)
+        val staleTarget = ArchiveEntryTarget("/s/a.zip", ArchiveListingId("old"), emptyList(), ArchiveEntryKey.Item(2))
+
+        viewModel.edit.rename(staleTarget, "b.txt")
+
+        assertEquals(listOf(Triple(staleTarget, "b.txt", false)), archiveEdits.renames)
+        assertNull(viewModel.edit.pendingRename.value)
+    }
+
+    @Test
+    fun `정보를 연 뒤 목록을 다시 읽어도 정보는 연 때의 목록 그대로다`() {
+        val viewModel = viewModel()
+        viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
+        viewModel.info.show()
+        val opened = runBlocking { withTimeout(5_000) { viewModel.info.summary.first { it?.size !is SizeInfo.Loading } } }
+
+        archives.contents = { IoResult.Success(ArchiveFolder(tree.entries.filterNot { it.name == "a.txt" })) }
+        viewModel.retry()
+        awaitRows(viewModel) { rows -> rows.none { it.name == "a.txt" } }
+
+        assertEquals(opened, viewModel.info.summary.value)
+    }
+
+    @Test
+    fun `이미 끝난 비밀번호 질문에 답하거나 취소해도 지금 질문에 적용하지 않는다`() {
+        archives.contents = { ask ->
+            ask.passwordFor("a.zip", ArchivePasswordPrompt.FIRST)
+            ask.passwordFor("a.zip", ArchivePasswordPrompt.WRONG)
+            IoResult.Success(tree)
+        }
+        val viewModel = viewModel()
+        val first = viewModel.password.request.value!!.id
+        viewModel.password.answer(first, "x")
+        val second = viewModel.password.request.value!!
+
+        viewModel.password.answer(first, "y")
+        viewModel.password.cancel(first)
+
+        assertEquals(second, viewModel.password.request.value)
+        assertEquals(ArchivePasswordPrompt.WRONG, second.prompt)
+        assertNull(viewModel.password.closeRequest.value)
     }
 
     /** [name] 행 하나를 골라 이름 변경 대상으로 꺼낸다. */

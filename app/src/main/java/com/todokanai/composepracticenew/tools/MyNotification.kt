@@ -222,10 +222,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         ids.release(instanceId)
     }
 
-    /**
-     * 남은 진행 알림의 작업을 실행하던 프로세스가 없어 알림을 지울 곳이 없으므로, 끝나지 않은 작업이 진행 중으로 보이거나 밀어서 지울 수 없는 채로 남지 않고 중단됐다고 알린다.
-     * 같은 알림 id를 쓰므로 그 id의 클릭 intent도 앱만 여는 intent로 바뀐다. 프로세스가 죽은 뒤 다시 시작되기 전까지 남은 진행 알림은 정리하지 못한다(지원 범위 밖).
-     */
+    /** 남은 진행 알림은 지울 프로세스가 없으므로, 끝나지 않은 작업이 진행 중으로 보이거나 밀어서 지울 수 없는 채로 남지 않게 중단 알림으로 바꾼다. */
     override fun interruptLeftoverProgress() {
         notificationManager.activeNotifications
             .filter { it.tag == PROGRESS_TAG }
@@ -246,7 +243,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             .setContentIntent(buildAppOnlyClickIntent(notificationId))
             .setAutoCancel(true)
 
-    /** [notification] 진행 알림이 extras에 남긴 작업 종류. 남기지 않은 알림(작업 종류가 없거나 이전 버전이 띄운 알림)이면 null이다. */
+    /** 이전 버전이 띄운 진행 알림에는 작업 종류가 없을 수 있다. */
     private fun operationTypeOf(notification: StatusBarNotification): FileOperationType? =
         FileOperationType.fromId(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
 

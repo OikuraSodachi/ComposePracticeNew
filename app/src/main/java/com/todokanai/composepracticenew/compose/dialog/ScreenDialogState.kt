@@ -14,6 +14,7 @@ import kotlin.random.Random
 /**
  * 화면(back stack 항목) 하나가 여는 다이얼로그의 열림 상태. 화면 단위 ViewModel에 보관해, 다이얼로그의 대상(ViewModel의 선택 등)과 수명을 맞춘다.
  * 다이얼로그를 열 때마다 새 [openId]를 발급해, 이전에 열었던 다이얼로그의 저장된 입력값이 새로 연 다이얼로그에 복원되지 않게 한다.
+ * 열림 상태는 저장 상태(SavedStateHandle)에 두지 않으므로, 프로세스가 종료된 뒤 돌아오면 닫힌 상태로 시작한다.
  */
 abstract class ScreenDialogState {
     /** 마지막으로 다이얼로그를 연 회차의 식별자. 다이얼로그를 key로 감싸 회차별로 입력 상태를 분리하는 데 쓴다. */
@@ -25,10 +26,6 @@ abstract class ScreenDialogState {
     abstract fun dismissAll()
 }
 
-/**
- * 화면 단위 ViewModel에 보관된 [state]를 이 화면의 다이얼로그 상태로 쓴다.
- * 화면 회전 등 구성 변경에는 열린 다이얼로그를 유지하고, 다른 화면으로 이동하거나 프로세스가 종료된 뒤 돌아오면 닫힌 상태로 시작한다.
- */
 @Composable
 fun <T : ScreenDialogState> rememberScreenDialogState(state: T): T {
     val activity = LocalContext.current.findActivity()

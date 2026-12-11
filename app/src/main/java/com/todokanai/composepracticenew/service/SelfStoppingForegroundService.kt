@@ -34,9 +34,7 @@ abstract class SelfStoppingForegroundService : Service() {
         stopWatch?.cancel()
         if (!enterForegroundUnlessRefused(intent)) {
             stopWatch = null
-            // 알려진 한계: 이미 포그라운드인 서비스에서 뒤 요청의 startForeground가 거부되면, 이 startId가 가장 최근 것이라
-            // 앞 요청으로 보호를 받아 진행 중인 작업이 있어도 서비스가 멈춰 그 작업은 알림 없이 보호를 잃는다.
-            // 재호출이 실제로 거부되는지는 확인하지 못했다(#298)
+            // 알려진 한계(#298): 뒤 요청의 startForeground가 거부되면 앞 요청으로 보호받던 작업도 알림 없이 보호를 잃는다.
             stopSelf(startId)
             onStartRefused(intent)
             return START_NOT_STICKY
@@ -75,7 +73,6 @@ abstract class SelfStoppingForegroundService : Service() {
      */
     protected abstract fun enterForeground(intent: Intent?)
 
-    /** 서비스를 멈춰야 할 때까지 기다린다. 이미 멈춰야 하면 바로 돌아온다. */
     protected abstract suspend fun awaitStop()
 
     protected open fun onTimeLimitReached() {}

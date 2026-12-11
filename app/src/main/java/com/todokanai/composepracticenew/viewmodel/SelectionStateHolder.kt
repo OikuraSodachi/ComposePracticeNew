@@ -10,12 +10,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/**
- * 파일 목록 화면 하나의 [SelectionState]를 보관하고, 아래 전환 함수로만 바꾼다.
- * 선택 편집과 작업 진입은 다중 선택 상태에서만 일어나며, 다른 상태에서 호출되면 상태를 바꾸지 않는다.
- * 선택을 비우는 시점은 작업 종류로 정한다(#226): 같은 저장소 작업은 확인을 누를 때 비우며 실행 중 질문에서 취소해도 선택은 돌아오지 않는다(확인으로 확정),
- * 이름 변경은 이름 입력 창에서 확인할 때 비운다(창을 취소하면 유지), 전송 진입은 보내는 화면의 선택을 꺼내 받는 화면의 대기로 넘긴다. [reset]은 취소·뒤로가기용이다.
- */
+/** 선택을 비우는 시점은 작업 종류로 정한다(#226) — 같은 저장소 작업은 확인으로 확정하므로, 실행 중 질문에서 취소해도 선택은 돌아오지 않는다. */
 class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
     private val _state = MutableStateFlow<SelectionState<Op, T>>(SelectionState.Default)
@@ -73,10 +68,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
     fun receive(transfer: T) { _state.value = SelectionState.Receiving(transfer) }
 
-    /**
-     * 이 화면의 선택을 작업 대상으로 꺼내고, 같은 갱신에서 기본 모드로 되돌린다.
-     * @return 다중 선택·같은 저장소 작업 상태에 항목이 있었으면 그 선택, 꺼낼 선택이 없으면(그 밖의 상태, 모두 해제한 다중 선택) 상태를 바꾸지 않고 null
-     */
     fun submit(): SubmittedSelection? {
         var submitted: SubmittedSelection? = null
         _state.update { current ->

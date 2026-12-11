@@ -156,6 +156,19 @@ class SelectionStateHolderTest {
     }
 
     @Test
+    fun `한 항목만 고른 선택은 그 항목으로 꺼내고 둘 이상이면 꺼내지 않고 선택을 그대로 둔다`() {
+        holder.startMultiSelect(a)
+        holder.add(b)
+
+        assertNull(holder.submitSingle())
+        assertEquals(SelectionState.MultiSelect(listOf(a, b)), holder.state.value)
+
+        holder.remove(b)
+        assertEquals(a, holder.submitSingle()?.item)
+        assertEquals(SelectionState.Default, holder.state.value)
+    }
+
+    @Test
     fun `한 번 꺼낸 선택은 다시 꺼낼 수 없다`() {
         holder.startMultiSelect(a)
         holder.submit()

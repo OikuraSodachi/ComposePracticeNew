@@ -42,17 +42,7 @@ private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): S
     return ScrollMetrics(itemHeight, scrollableHeight, thumbHeightFraction)
 }
 
-/**
- * LazyList 오른쪽 끝에 드래그 가능한 세로 스크롤바 thumb를 overlay로 그리는 Modifier.
- * Box 안에 align(Alignment.CenterEnd)로 배치된 좁은 Spacer에 적용해야 함 —
- * 스크롤바 전용 strip이 hit-testing을 담당하므로 LazyColumn 스크롤 제스처와 충돌하지 않음.
- *
- * 주의: 모든 아이템 높이가 균일하다고 가정함. 가변 높이 아이템 사용 시
- * thumb 위치·크기 및 드래그 변환 비율이 부정확해질 수 있음.
- *
- * @param minThumbHeightFraction 전체 높이 대비 thumb 최소 비율
- * @return 스크롤바 thumb가 오른쪽에 overlay로 그려진 Modifier
- */
+/** Box 안에 align(Alignment.CenterEnd)로 배치한 좁은 Spacer에 적용한다 — 스크롤바 전용 strip이 hit-testing을 맡아 LazyColumn 스크롤 제스처와 충돌하지 않는다. 지원: 항목 높이가 모두 같은 목록. 가변 높이 목록에서는 thumb 위치·크기와 드래그 변환 비율이 어긋난다. */
 fun Modifier.verticalScrollbar(
     state: LazyListState,
     thumbColor: Color = Color.Gray.copy(alpha = 0.6f),
