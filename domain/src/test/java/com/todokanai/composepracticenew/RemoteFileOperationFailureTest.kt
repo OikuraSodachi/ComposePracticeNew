@@ -141,7 +141,6 @@ class RemoteFileOperationFailureTest {
 
     @Test
     fun `원격 삭제는 진행 표시가 있는 삭제 작업으로 실행한다`() {
-        // 원격 삭제는 진행 표시·취소가 있는 작업이다(#334)
         remote.deleteRemote(targets = listOf(item("ftp://h/r/dir", true))) {}
 
         assertEquals(FileOperationType.REMOTE_DELETE, progressReporter.states.first().operationType)

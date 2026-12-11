@@ -106,7 +106,6 @@ class FtpDataConnectFailureTest {
 
     /**
      * [scripted]에 실제 클라이언트로 접속해 수동 모드로 로그인된 세션을 만든다.
-     * @return 로그인된 세션
      */
     private fun connectedSession(scripted: ScriptedFtpServer): FtpSession {
         client.connect(scripted.host, scripted.port)
@@ -117,7 +116,6 @@ class FtpDataConnectFailureTest {
 
     /**
      * 지금 아무도 받지 않는 루프백 포트를 고른다. 그 포트로의 연결은 거부된다.
-     * @return 받는 소켓이 없는 포트
      */
     private fun unusedPort(): Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
 

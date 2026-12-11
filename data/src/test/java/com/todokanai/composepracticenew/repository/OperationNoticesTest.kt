@@ -26,7 +26,6 @@ class OperationNoticesTest {
 
     @Test
     fun `받는 화면이 없을 때 넣은 메시지는 나중에 받기 시작하면 넣은 순서대로 알린다`() = runTest {
-        // replay 없는 SharedFlow로 흘려보내던 이전 구현에서는 수집자가 없는 동안의 메시지가 버려졌다 — 저장소 화면에 있을 때 끝난 작업의 실패가 그랬다
         notices.report(msg("복사 실패"))
         notices.report(completed(FileOperationType.DELETE))
 
@@ -57,7 +56,6 @@ class OperationNoticesTest {
 
     @Test
     fun `앞 메시지를 다 보여 주기 전에는 다음 메시지를 꺼내지 않는다`() = runTest {
-        // 쌓인 메시지를 한꺼번에 꺼내 Toast로 띄우던 이전 구현에서는 시스템 Toast 한도(패키지당 5개)를 넘은 메시지가 꺼낸 채로 버려졌다
         repeat(6) { notices.report(msg("전송 실패 $it")) }
         val shown = mutableListOf<NoticeMessage>()
         val dismissed = Channel<Unit>()

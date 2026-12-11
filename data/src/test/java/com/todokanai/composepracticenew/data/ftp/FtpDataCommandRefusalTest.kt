@@ -69,7 +69,6 @@ class FtpDataCommandRefusalTest {
 
     /**
      * [scripted]에 접속해 파일 하나를 내려받고, 그 파일의 실패 이유를 돌려준다.
-     * @return 내려받은 파일의 실패 이유
      */
     private fun downloadFailureReason(scripted: ScriptedFtpServer): FailureReason? {
         val session = connectedSession(scripted)
@@ -83,7 +82,6 @@ class FtpDataCommandRefusalTest {
 
     /**
      * [scripted]에 실제 클라이언트로 접속해 수동 모드로 로그인된 세션을 만든다.
-     * @return 로그인된 세션
      */
     private fun connectedSession(scripted: ScriptedFtpServer): FtpSession {
         client.connect(scripted.host, scripted.port)

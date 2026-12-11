@@ -38,6 +38,5 @@ class RemoteSessionCheckUseCase(
         return false
     }
 
-    /** [state]가 연결된 원격 세션인지 판별한다. */
     private fun isSession(state: RemoteConnectionState): Boolean = state is RemoteConnectionState.Connected
 }

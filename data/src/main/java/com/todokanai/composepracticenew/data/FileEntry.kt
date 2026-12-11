@@ -5,7 +5,6 @@ package com.todokanai.composepracticenew.data
  *
  * @param name Display name of the file or directory.
  * @param path Absolute local path, or a URI string for a remote entry (e.g. `ftp://host/dir`).
- * @param isDirectory True if this entry is a directory; false if it is a file.
  * @param size File size in bytes; null for directories (a directory has no size of its own) and for files whose size the storage did not report.
  * @param lastModified Last modification timestamp in milliseconds since epoch.
  */

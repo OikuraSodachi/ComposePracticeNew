@@ -20,7 +20,6 @@ class SettledInput internal constructor() {
     /** 지금 대상을 보인 뒤 더블탭 간격이 지나 입력을 받는지. 입력을 거르는 데만 쓰므로 화면에 알리지 않는다. */
     private var isSettled = false
 
-    /** 입력을 받기 시작한다. */
     internal fun settle() {
         isSettled = true
     }
