@@ -54,4 +54,4 @@ internal fun ftpServerOf(address: String): String = address.removePrefix(FTP_SCH
 
 internal fun parentFtpPath(ftpPath: String): String = ftpPath.trimEnd('/').substringBeforeLast('/', "").ifEmpty { "/" }
 
-private fun childPathPrefix(dirPath: String): String = dirPath.trimEnd('/') + "/"
+internal fun childPathPrefix(dirPath: String): String = dirPath.trimEnd('/') + "/"
