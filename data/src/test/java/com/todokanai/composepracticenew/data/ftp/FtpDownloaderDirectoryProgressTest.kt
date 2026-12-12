@@ -54,7 +54,7 @@ class FtpDownloaderDirectoryProgressTest {
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=4; a.txt"))
         val all = mutableListOf<ProgressPhase>()
 
-        runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver, onProgress = { all += it }) }
+        runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver, onProgress = { all += it }) }
 
         assertEquals(IndeterminatePhase.Preparing(1, "a.txt"), all.first())
         assertTrue(all.drop(1).all { it is ProgressPhase.Bytes })
@@ -82,6 +82,6 @@ class FtpDownloaderDirectoryProgressTest {
 
     private fun download(): IoResult<Unit> = runBlocking {
         // 받기 전 준비 단계(#284)는 빼고 전송 단계의 진행만 본다
-        downloader.download(sources = listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
+        downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
     }
 }

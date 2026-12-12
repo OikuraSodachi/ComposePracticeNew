@@ -2,10 +2,9 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.data.ftp.DownloadSource
 import com.todokanai.composepracticenew.data.ftp.FtpSessionManager
+import com.todokanai.composepracticenew.data.ftp.FtpUri
 import com.todokanai.composepracticenew.data.ftp.RemoteDeletionTarget
 import com.todokanai.composepracticenew.data.ftp.UploadSource
-import com.todokanai.composepracticenew.data.ftp.childFtpUri
-import com.todokanai.composepracticenew.data.ftp.siblingFtpUri
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.FileHolderItem
@@ -18,12 +17,6 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 원격 스토리지 역할 인터페이스(연결·세션·전송·변경)의 FTP 구현체.
- * 진행 표시가 있는 작업(다운로드·업로드·삭제)은 작업마다 자기 세션을 열어 실행하고, 이름 변경·폴더 생성은 탐색 세션에서 실행한다(#436).
- * @param notices 취소한 업로드의 정리 실패를 받을 알림함
- * @param leftovers 다운로드가 받지 못한 로컬 파일을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
- */
 @Singleton
 class FtpRepositoryImpl @Inject internal constructor(
     private val sessions: FtpSessionManager,
@@ -45,22 +38,22 @@ class FtpRepositoryImpl @Inject internal constructor(
 
     override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit) =
         sessions.withOperationSession(session) { parts ->
-            parts.downloader(leftovers).download(items.map { DownloadSource(it.path, File(localDirPath, it.name).path, it.isDirectory) }, resolveConflict, onProgress)
+            parts.downloader(leftovers).download(items.map { DownloadSource(FtpUri(it.path), File(localDirPath, it.name).path, it.isDirectory) }, resolveConflict, onProgress)
         }
 
     override suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: (ProgressPhase) -> Unit) =
         sessions.withOperationSession(session) { parts ->
-            parts.uploader(notices).upload(items.map { UploadSource(it.path, childFtpUri(remoteDirPath, it.name)) }, onProgress)
+            parts.uploader(notices).upload(items.map { UploadSource(it.path, FtpUri(remoteDirPath).child(it.name)) }, onProgress)
         }
 
     override suspend fun rename(session: RemoteSession, path: String, newName: String) =
-        sessions.withBrowsingSession(session) { parts -> parts.executor.rename(path, siblingFtpUri(path, newName)) }
+        sessions.withBrowsingSession(session) { parts -> FtpUri(path).let { from -> parts.executor.rename(from, from.sibling(newName)) } }
 
     override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit) =
         sessions.withOperationSession(session) { parts ->
-            parts.deletion.delete(items.map { RemoteDeletionTarget(it.path, it.name, it.isDirectory) }, onProgress)
+            parts.deletion.delete(items.map { RemoteDeletionTarget(FtpUri(it.path), it.name, it.isDirectory) }, onProgress)
         }
 
     override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) =
-        sessions.withBrowsingSession(session) { parts -> parts.executor.makeDirectory(childFtpUri(parentPath, name)) }
+        sessions.withBrowsingSession(session) { parts -> parts.executor.makeDirectory(FtpUri(parentPath).child(name)) }
 }

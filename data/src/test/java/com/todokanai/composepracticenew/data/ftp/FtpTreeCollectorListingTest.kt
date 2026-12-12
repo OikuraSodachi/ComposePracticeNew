@@ -36,7 +36,7 @@ class FtpTreeCollectorListingTest {
             "/r/empty" to listOf("type=cdir; /r/empty", "type=pdir; /r")
         )
 
-        val tree = (runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) } as IoResult.Success).value
+        val tree = (runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) } as IoResult.Success).value
 
         assertEquals(listOf("ftp://host/r/empty" to true, "ftp://host/r/a.txt" to false), tree.map { (it as ListedItem.Entry).entry.let { e -> e.path to e.isDirectory } })
         assertEquals(listOf("MLSD /r", "MLSD /r/empty"), client.listRequests)
@@ -48,7 +48,7 @@ class FtpTreeCollectorListingTest {
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to listOf("type=dir; locked"))
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "550 No such directory")), result)
         assertTrue("서버 오류 응답이므로 세션은 유지돼야 함", runBlocking { session.isReady() })
@@ -73,7 +73,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.serverBehaviors = mapOf("LIST" to ServerBehavior.Refuse(550, "550 No such directory"))
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "550 No such directory")), result)
         assertEquals(listOf("CWD /r", "LIST"), client.listRequests)
@@ -84,7 +84,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.serverBehaviors = mapOf("CWD" to ServerBehavior.Refuse(550, "550 No such directory"))
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.OPEN_FOLDER, "550 No such directory")), result)
         assertEquals(listOf("CWD /r"), client.listRequests)
@@ -100,7 +100,7 @@ class FtpTreeCollectorListingTest {
             "/r/a" to listOf("type=dir;unique=801U10; loop")
         )
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.FolderCycle("/r/a/loop")), result)
         assertEquals(listOf("MLSD /r", "MLSD /r/a"), client.listRequests)
@@ -117,7 +117,7 @@ class FtpTreeCollectorListingTest {
             "/r/b" to listOf("type=file;size=3;unique=801U11; x")
         )
 
-        val tree = (runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) } as IoResult.Success).value
+        val tree = (runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) } as IoResult.Success).value
 
         assertEquals(listOf("ftp://host/r/a", "ftp://host/r/a/x", "ftp://host/r/b", "ftp://host/r/b/x"), tree.map { (it as ListedItem.Entry).entry.path })
     }
@@ -132,7 +132,7 @@ class FtpTreeCollectorListingTest {
             "/r/a/b" to emptyList()
         )
 
-        val tree = (runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) } as IoResult.Success).value
+        val tree = (runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) } as IoResult.Success).value
 
         assertEquals(listOf("ftp://host/r/a", "ftp://host/r/a/b"), tree.map { (it as ListedItem.Entry).entry.path })
     }
@@ -144,7 +144,7 @@ class FtpTreeCollectorListingTest {
         // /r/self는 /r을 가리키는 링크 — 같은 목록이 돌아온다
         client.mlsdListingOf = { path -> if (path.startsWith("/r")) listOf("type=dir;unique=801U10; self") else null }
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.FolderCycle("/r/self/self")), result)
         assertEquals(listOf("MLSD /r", "MLSD /r/self"), client.listRequests)
@@ -156,7 +156,7 @@ class FtpTreeCollectorListingTest {
         // 서버 오류로 어느 하위 경로를 조회해도 같은 목록을 돌려준다 — 이름이 한 글자라 한도까지 가장 깊이 내려간다
         client.remoteDirectories = listOf("a")
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         // "/r" + "/a" × 2047 = 4096바이트 — 처음으로 한도에 이르는 경로
         val tooLong = "/r" + "/a".repeat(2047)
@@ -170,7 +170,7 @@ class FtpTreeCollectorListingTest {
         client.features = setOf("MLST")
         client.mlsdListingOf = { listOf("type=dir; a") }
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.PathTooLong("/r${"/a".repeat(2047)}", 4096, true)), result)
     }
@@ -182,7 +182,7 @@ class FtpTreeCollectorListingTest {
         // 실제로 아주 깊은 트리 — 순환이 아니므로 식별값만으로는 멈추지 않는다
         client.mlsdListingOf = { path -> listOf("type=dir;unique=$path/a; a") }
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.PathTooLong("/r${"/a".repeat(2047)}", 4096, false)), result)
     }
@@ -194,7 +194,7 @@ class FtpTreeCollectorListingTest {
         // 식별값 없는 링크 u와 식별값 있는 폴더 yy가 번갈아 나온다 — u가 순환하는지는 식별값으로 판별할 수 없다
         client.mlsdListingOf = { path -> if (path.endsWith("/u")) listOf("type=dir;unique=$path/yy; yy") else listOf("type=dir; u") }
 
-        val result = runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         // "/r" + "/u/yy" × 819 = 4097바이트 — 처음으로 한도에 이르는 경로이며, 마지막 폴더(yy)는 식별값이 있다
         assertEquals(IoResult.ItemFailed(FailureReason.PathTooLong("/r${"/u/yy".repeat(819)}", 4096, true)), result)
@@ -213,7 +213,7 @@ class FtpTreeCollectorListingTest {
         try {
             val target = File(dir, "r")
 
-            val result = runBlocking { commands.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource("ftp://host/r", target.path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+            val result = runBlocking { commands.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), target.path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
 
             assertEquals(IoResult.ItemFailed(FailureReason.FolderCycle("/r/a/loop")), result)
             assertTrue("전송을 시작하지 않아야 함", client.retrieveRequests.isEmpty())
@@ -235,7 +235,7 @@ class FtpTreeCollectorListingTest {
             "/r/b/c" to emptyList()
         )
 
-        val tree = (runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) } as IoResult.Success).value
+        val tree = (runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) } as IoResult.Success).value
 
         assertEquals(listOf("ftp://host/r/a", "ftp://host/r/b", "ftp://host/r/b/c"), tree.map { (it as ListedItem.Entry).entry.path })
     }
@@ -247,7 +247,7 @@ class FtpTreeCollectorListingTest {
         client.remoteDirectories = listOf("a", "b")
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
-        val result = runBlocking { limited.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         val reason = (result as IoResult.ItemFailed).reason as FailureReason.TooManyEntries
         assertTrue("$reason", reason.path.startsWith("/r/a"))
@@ -264,7 +264,7 @@ class FtpTreeCollectorListingTest {
         client.mlsdListingOf = { path -> (0 until 10).map { "type=dir;unique=$path/d$it; d$it" } }
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
-        val result = runBlocking { limited.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         val reason = (result as IoResult.ItemFailed).reason as FailureReason.TooManyEntries
         assertTrue("$reason", reason.path.startsWith("/r/d0"))
@@ -285,7 +285,7 @@ class FtpTreeCollectorListingTest {
         }
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
-        val result = runBlocking { limited.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         val reason = (result as IoResult.ItemFailed).reason as FailureReason.TooManyEntries
         assertTrue("$reason", reason.path.startsWith("/r/d"))
@@ -301,13 +301,38 @@ class FtpTreeCollectorListingTest {
         // (받은 뒤: 경로 513자, 이름 1자 → 170 + 2 × 514 = 1198바이트)
         val exact = FtpOperationParts(session, treeMemoryLimitBytes = 1358)
 
-        val tree = (runBlocking { exact.trees.collectRemoteTree(DEEP_PATH, PreparationProgressReporter({})) } as IoResult.Success).value
+        val tree = (runBlocking { exact.trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) } as IoResult.Success).value
 
         assertEquals(listOf("$DEEP_PATH/a"), tree.map { (it as ListedItem.Entry).entry.path })
         assertEquals(
             IoResult.ItemFailed(FailureReason.TooManyEntries("/$DEEP_NAME", false)),
-            runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = 1357).trees.collectRemoteTree(DEEP_PATH, PreparationProgressReporter({})) }
+            runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = 1357).trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
         )
+    }
+
+    @Test
+    fun `받는 동안의 추정치가 상한 안이면 이름 길이와 폴더 깊이와 무관하게 끝까지 수집한다`() {
+        loggedIn()
+        client.features = setOf("MLST")
+        // 폴더 이름 길이 10·500·4084자 → 항목 경로의 앞부분("ftp://host/" + 폴더 이름 + "/") 22·512·4096자
+        for (dirName in listOf(10, 500, 4084).map { "d".repeat(it) }) {
+            for (name in listOf(1, 40, 255).map { "n".repeat(it) }) {
+                val line = "type=file;size=1; $name"
+                client.mlsdListings = mapOf("/$dirName" to listOf(line))
+                val prefixLength = "ftp://host/$dirName/".length
+                // 받는 동안의 추정치: 250 + 2 × 앞부분 + 4 × 줄 바이트(CRLF 포함)
+                val receiving = 250L + 2L * prefixLength + 4L * (line.length + 2)
+                val case = "폴더 이름 ${dirName.length}자, 항목 이름 ${name.length}자"
+
+                val collected = runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = receiving).trees.collectRemoteTree(FtpUri("ftp://host/$dirName"), PreparationProgressReporter({})) }
+                assertTrue("$case: $collected", collected is IoResult.Success)
+                assertEquals(
+                    case,
+                    IoResult.ItemFailed(FailureReason.TooManyEntries("/$dirName", false)),
+                    runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = receiving - 1).trees.collectRemoteTree(FtpUri("ftp://host/$dirName"), PreparationProgressReporter({})) }
+                )
+            }
+        }
     }
 
     @Test
@@ -319,7 +344,7 @@ class FtpTreeCollectorListingTest {
         client.mlsdListings = mapOf("/$DEEP_NAME" to List(2000) { "type=file;size=1; a" })
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = 1024L * 1024)
 
-        val result = runBlocking { limited.trees.collectRemoteTree(DEEP_PATH, PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TooManyEntries("/$DEEP_NAME", false)), result)
         assertTrue("받는 동안 멈췄다면 목록이 남아 있어야 함", client.lastListingStream!!.available() > 0)
@@ -334,7 +359,7 @@ class FtpTreeCollectorListingTest {
         client.mlsdListings = mapOf("/$DEEP_NAME" to List(2000) { "type=file;size=1; a" })
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = 1024L * 1024)
 
-        val result = runBlocking { limited.trees.collectRemoteTree(DEEP_PATH, PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TooManyEntries("/$DEEP_NAME", false)), result)
         assertTrue("받는 동안 멈췄다면 목록이 남아 있어야 함", client.lastListingStream!!.available() > 0)
@@ -348,7 +373,7 @@ class FtpTreeCollectorListingTest {
         client.mlsdListings = mapOf("/r" to (0 until 1000).map { "type=file;size=1; f$it" })
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
-        val result = runBlocking { limited.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TooManyEntries("/r", false)), result)
         assertTrue("데이터 연결만 실패했으므로 세션은 유지돼야 함", runBlocking { session.isReady() })
@@ -367,7 +392,7 @@ class FtpTreeCollectorListingTest {
         // a의 목록 20개를 받은 뒤의 추정치는 약 4.6KiB, b를 받는 동안의 추정치는 약 7KiB
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = 10L * 1024)
 
-        val result = runBlocking { limited.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) }
+        val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TooManyEntries("/r/b", false)), result)
     }
@@ -385,7 +410,7 @@ class FtpTreeCollectorListingTest {
         client.mlsdListings = mapOf("/r" to (0 until 1000).map { "type=file;size=1; f$it" })
         val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
-        val listing = runBlocking { limited.listing.listFiles("ftp://host/r") }
+        val listing = runBlocking { limited.listing.listFiles(FtpUri("ftp://host/r")) }
 
         assertEquals(1000, (listing as IoResult.Success).value.size)
     }

@@ -27,14 +27,7 @@ import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 로컬 파일·폴더를 기존 ZIP 압축 파일 안의 폴더에 넣는다. 지원 형식과 원본을 사본으로 교체하는 방식은 [ZipArchiveRewrite]를 따른다.
- * 같은 이름의 항목은 쓰기 전에 모두 묻고(어떻게 할지는 [appendPlanOf]가 정한다), 덮어쓸 기존 항목은 사본에서 한 번에 지운 뒤 새 항목을 넣는다.
- * 같은 압축 파일을 바꾸는 앱의 쓰기는 차례로 실행한다. 기다리는 동안 진행 표시는 시작 상태에 머물고, 취소하면 기다림을 끝낸다.
- * 같은 이름 판정도 잠금 안에서 해, 뒤의 추가는 앞의 쓰기의 결과로 묻는다. 모두 건너뛰면 압축 파일을 다시 쓰지 않는다.
- * 압축 파일에 암호화된 항목이 없으면 비밀번호를 묻지 않고 새 항목도 암호화하지 않는다. 공간 검사는 원본 크기(덮어쓰면 두 배) + 넣을 크기다.
- * 기존 항목 지우기(zip4j가 사본 전체를 다시 쓴다)는 진행을 보고하지 않아, 그동안 진행 표시가 멈추고 취소는 지우기가 끝난 뒤 듣는다.
- */
+/** 같은 이름 판정도 잠금 안에서 한다 — 뒤의 추가가 앞의 쓰기의 결과로 묻도록. 기존 항목 지우기(zip4j가 사본 전체를 다시 쓴다)는 진행을 보고하지 않아, 그동안 진행 표시가 멈추고 취소는 지우기가 끝난 뒤 듣는다. */
 @Singleton
 class ZipArchiveAppend @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
@@ -54,12 +47,12 @@ class ZipArchiveAppend @Inject constructor(
         localIo {
             val archive = File(archivePath)
             if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-            rewrite.withLock(archive) { addLocked(archive, sources, folderNames, ask, askPassword, job, onProgress) }
+            rewrite.withLock(archive) { locked -> addLocked(locked, sources, folderNames, ask, askPassword, job, onProgress) }
         }
     }
 
     private fun addLocked(
-        archive: File,
+        locked: LockedZipArchive,
         sources: Set<String>,
         folderNames: List<String>,
         ask: (WriteConflict) -> ConflictChoice,
@@ -67,6 +60,7 @@ class ZipArchiveAppend @Inject constructor(
         job: Job,
         onProgress: (ProgressPhase) -> Unit
     ): IoResult<Unit> {
+        val archive = locked.file
         val collected = collectArchiveSources(sources)
         if (containsArchive(collected.entries, archive)) return IoResult.ItemFailed(FailureReason.ArchiveAddedIntoItself(archive.name))
         if (collected.entries.isEmpty()) {
@@ -74,7 +68,7 @@ class ZipArchiveAppend @Inject constructor(
         }
         val checking = IndeterminateProgressReporter(onProgress)
         val passwords = askingPasswordSession(archive.name, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archive.name) } }
-        val (plan, password) = rewrite.openOriginal(archive).use { original ->
+        val (plan, password) = rewrite.openOriginal(locked).use { original ->
             // 비밀번호는 쓰기 전에 기존 항목으로 확인한다 — 항목마다 다른 비밀번호는 지원 범위 밖이라, 틀린 비밀번호로 새 항목을 암호화하지 않도록
             val verified = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
                 passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
@@ -84,7 +78,7 @@ class ZipArchiveAppend @Inject constructor(
         if (plan.writes.isEmpty()) {
             return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
         }
-        writeAndReplace(archive, plan, password, onProgress).valueOr { return it }
+        writeAndReplace(locked, plan, password, onProgress).valueOr { return it }
         return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
     }
 
@@ -97,25 +91,16 @@ class ZipArchiveAppend @Inject constructor(
         return entries.any { it is ArchiveSource.Regular && it.bytes == size && Files.isSameFile(it.file.toPath(), archive.toPath()) }
     }
 
-    /**
-     * [plan]대로 사본에 쓰고 [archive] 자리로 교체한다([ZipArchiveRewrite.rewrite]).
-     * @param password 새 파일 항목을 AES-256으로 암호화할 비밀번호. null이면 암호화하지 않는다
-     * @return 결과. 공간이 부족하면 아무것도 쓰지 않고 실패한다
-     */
-    private fun writeAndReplace(archive: File, plan: AppendPlan, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    private fun writeAndReplace(archive: LockedZipArchive, plan: AppendPlan, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         val files = plan.writes.mapNotNull { it.source as? ArchiveSource.Regular }
         // 사본 하나에 기존 항목을 지우면 zip4j가 사본을 한 번 더 다시 쓴다
-        val copies = if (plan.removals.isEmpty()) 1 else 2
+        val copies = if (plan.replacedFileHeaderNames.isEmpty()) 1 else 2
         return rewrite.rewrite(archive, copies, files.sumOf { it.bytes }, files.size, password, onProgress) { zf, tracker ->
-            if (plan.removals.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.removals) }
+            if (plan.replacedFileHeaderNames.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.replacedFileHeaderNames) }
             plan.writes.forEach { write(zf, it, password != null, tracker) }
         }
     }
 
-    /**
-     * 정한 항목 하나를 [zf]에 넣는다. 폴더는 내용 없는 `이름/` 항목으로, 파일은 내용을 읽으며 진행을 보고한다.
-     * @param encrypt 파일 항목을 AES-256으로 암호화하는지
-     */
     private fun write(zf: ZipFile, write: PlannedWrite, encrypt: Boolean, tracker: ByteProgressTracker) {
         when (val source = write.source) {
             is ArchiveSource.Folder -> unwrappingZipTask {

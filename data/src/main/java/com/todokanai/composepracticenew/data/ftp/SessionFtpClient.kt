@@ -7,12 +7,7 @@ import org.apache.commons.net.ftp.FTPCmd
 import java.io.IOException
 import java.io.InputStream
 
-/**
- * 세션이 쓰는 FTPClient. 명령 블록이 쓰는 표면을 구현하고, 목록 조회의 데이터 스트림을 열어 주며, 이 연결의 현재 디렉터리와 마지막으로 보낸 명령을 기록한다.
- * 목록도 전송처럼 데이터 스트림을 직접 열어 [DataCommandRunner]로 다룬다 — 데이터 연결의 실패와 완료 응답의 실패를 구분하도록.
- * 현재 디렉터리는 이동을 보내는 이 객체가 기록하며, 세션의 ioMutex를 쥔 쪽만 읽고 쓴다.
- * 명령 블록에는 [FtpCommandClient]로만 넘긴다.
- */
+/** 목록도 전송처럼 데이터 스트림을 직접 열어 [DataCommandRunner]로 다룬다 — 데이터 연결의 실패와 완료 응답의 실패를 구분하도록. 기록하는 값은 세션의 ioMutex를 쥔 쪽만 읽고 쓴다. */
 internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
 
     final override var workingDirectory: String? = null
@@ -35,10 +30,6 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
         })
     }
 
-    /**
-     * 새 연결의 로그인 직후 디렉터리를 기록한다. 새 연결의 현재 디렉터리는 홈이다.
-     * @param home 로그인 직후의 현재 디렉터리(FTP 경로). 서버가 알려주지 않았으면 null
-     */
     fun recordLogin(home: String?) {
         homeDirectory = home
         workingDirectory = home
@@ -49,22 +40,11 @@ internal open class SessionFtpClient : FTPClient(), FtpCommandClient {
 
     override fun sendMlst(pathname: String): Int = sendCommand(FTPCmd.MLST, pathname)
 
-    /**
-     * 인자 없는 LIST를 보내 현재 디렉터리 목록의 데이터 스트림을 연다. 인자를 붙이지 않는 이유는 [FtpListingReader]의 LIST 조회에 있다.
-     * @return 서버가 전송을 시작(1xx)하면 데이터 스트림, 데이터 연결을 열기 전에 거부하면 null(거부 응답은 [getReplyCode]에 남는다)
-     */
     override fun openListStream(): InputStream? = openStream(FTPCmd.LIST, argument = null)
 
-    /**
-     * MLSD를 보내 [pathname] 목록의 데이터 스트림을 연다.
-     * @return 서버가 전송을 시작(1xx)하면 데이터 스트림, 데이터 연결을 열기 전에 거부하면 null(거부 응답은 [getReplyCode]에 남는다)
-     */
     override fun openMlsdStream(pathname: String): InputStream? = openStream(FTPCmd.MLSD, pathname)
 
-    /**
-     * [command]를 보내 데이터 연결을 열고 그 입력 스트림을 돌려준다. 스트림을 닫으면 데이터 소켓도 닫힌다.
-     * @param argument 명령 인자. 없으면 null
-     */
+    /** 스트림을 닫으면 데이터 소켓도 닫히므로 소켓은 따로 돌려주지 않는다. */
     private fun openStream(command: FTPCmd, argument: String?): InputStream? {
         val socket = _openDataConnection_(command, argument) ?: return null
         return try {

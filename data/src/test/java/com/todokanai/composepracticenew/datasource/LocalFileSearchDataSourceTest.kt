@@ -154,6 +154,44 @@ class LocalFileSearchDataSourceTest {
         assertEquals(listOf(LocalSearchBatch(listOf(a), emptyList())), reported)
     }
 
+    @Test
+    fun `읽을 수 없는 하위 폴더는 읽지 못한 항목으로 알리고 나머지를 계속 훑는다`() = runTest {
+        val root = temp.newFolder("root").apply { resolve("match.txt").writeText("x") }
+        val locked = root.resolve("locked").apply { mkdirs() }
+        assumeUnlistable(locked)
+        try {
+            val batches = search(listOf(root), "match")
+
+            assertEquals(listOf(locked.absolutePath), batches.flatMap { it.unreadable }.map { it.path })
+            assertEquals(listOf(root.resolve("match.txt").absolutePath), batches.flatMap { it.found }.map { it.path })
+        } finally {
+            restoreListable(locked)
+        }
+    }
+
+    @Test
+    fun `끊긴 링크인 루트는 읽지 못한 항목으로 알린다`() = runTest {
+        val broken = temp.root.resolve("broken")
+        assumeSymlink(broken, temp.root.resolve("gone"))
+
+        assertEquals(listOf(broken.absolutePath), search(listOf(broken), "match").flatMap { it.unreadable }.map { it.path })
+    }
+
+    @Test
+    fun `보낸 뒤에는 새로 모은 것만 다음 묶음에 담는다`() {
+        val reported = mutableListOf<LocalSearchBatch>()
+        val reporter = LocalFileSearchDataSource.SearchReporter(Long.MAX_VALUE, { 0L }) { reported += it }
+        val a = entry("a")
+        val b = entry("b")
+
+        reporter.found(a)
+        reporter.flush()
+        reporter.found(b)
+        reporter.flush()
+
+        assertEquals(listOf(LocalSearchBatch(listOf(a), emptyList()), LocalSearchBatch(listOf(b), emptyList())), reported)
+    }
+
     /** [roots] 아래에서 [text]를 찾은 결과 묶음을 모두 모은다. */
     private suspend fun search(roots: List<File>, text: String): List<LocalSearchBatch> =
         dataSource.search(roots.map { it.absolutePath }, SearchQuery.of(text)!!).toList()
@@ -167,5 +205,5 @@ class LocalFileSearchDataSourceTest {
     private fun entryOf(path: java.nio.file.Path, attrs: BasicFileAttributes?): FileEntry = entry(path.toString())
 
     /** 이름이 [name]인 파일 항목. */
-    private fun entry(name: String): FileEntry = FileEntry(name = name, path = "/$name", isDirectory = false, size = null, lastModified = 0L)
+    private fun entry(name: String): FileEntry = FileEntry(name = name, path = "/$name", isDirectory = false, size = null, lastModifiedMillis = 0L)
 }

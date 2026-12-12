@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
@@ -110,5 +111,22 @@ class ArchiveVolumeNamesTest {
 
     private fun assertNotSameSet(a: ArchiveNameRole, b: ArchiveNameRole) {
         assertNotEquals(a.set.id, b.set.id)
+    }
+
+    @Test
+    fun `속이 ZIP인 다른 확장자는 ZIP 이름으로 보지 않는다`() {
+        assertNull(zipNameRoleOf("a.apk"))
+        assertNull(zipNameRoleOf("a.jar"))
+        assertNull(zipNameRoleOf("a.docx"))
+    }
+
+    @Test
+    fun `등록한 추출기들은 한 이름에 역할을 하나만 준다`() {
+        val extractors = listOf(ZipArchiveExtractor(), SevenZipArchiveExtractor.rar(), SevenZipArchiveExtractor.sevenZip(), SevenZipArchiveExtractor.iso())
+        val names = listOf("a.zip", "a.zip.001", "a.z01", "a.7z", "a.7z.001", "a.002", "a.part1.rar", "a.rar", "a.r00", "a.iso")
+
+        names.forEach { name ->
+            assertTrue(name, extractors.count { it.nameRoleOf(name) != null } <= 1)
+        }
     }
 }

@@ -62,13 +62,13 @@ class FtpDataConnectFailureTest {
         val session = connectedSession(scripted)
         val executor = FtpOperationParts(session)
 
-        val failed = runBlocking { executor.listing.listFiles("ftp://host/r") }
+        val failed = runBlocking { executor.listing.listFiles(FtpUri("ftp://host/r")) }
 
         assertTrue("데이터 연결 실패로 알려야 함: $failed", ((failed as IoResult.ItemFailed).reason).let { it is FailureReason.RemoteStepFailed && it.step == RemoteStep.LIST_FOLDER && it.cause is FailureReason.DataConnectionFailed })
         assertFalse("데이터 소켓을 연결하지 못했으면 LIST를 보내지 않아야 함", "LIST" in scripted.received)
         assertTrue("세션이 유지돼야 함", runBlocking { session.isReady() })
 
-        val listed = runBlocking { executor.listing.listFiles("ftp://host/r") }
+        val listed = runBlocking { executor.listing.listFiles(FtpUri("ftp://host/r")) }
 
         assertEquals(listOf("ftp://host/r/a.txt"), (listed as IoResult.Success).value.map { (it as ListedItem.Entry).entry.path })
     }
@@ -84,7 +84,7 @@ class FtpDataConnectFailureTest {
         val localFile = File(dir, "a.txt")
 
         val result = runBlocking {
-            downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", localFile.path, false)), resolveConflict = UnexpectedConflictResolver)
+            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver)
         }
 
         val failure = (result as IoResult.PartiallyFailed).failures.single()
@@ -102,6 +102,25 @@ class FtpDataConnectFailureTest {
         val thrown = runCatching { runBlocking { runner.run(FakeFtpClient(), DataStreamRequest.List) {} } }.exceptionOrNull()
 
         assertEquals(cause, thrown)
+    }
+
+    @Test
+    fun `데이터 소켓을 연결한 뒤 명령의 응답을 읽지 못하면 세션을 끝내고 연결 끊김으로 알린다`() {
+        val scripted = ScriptedFtpServer(
+            mapOf("RETR" to { exchange ->
+                exchange.data.accept()
+                exchange.hangUp()
+            })
+        ).also { server = it }
+        val session = connectedSession(scripted)
+        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+
+        val result = runBlocking {
+            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver)
+        }
+
+        assertTrue("연결 끊김으로 알려야 함: $result", result is IoResult.ConnectionLost)
+        assertFalse(runBlocking { session.isReady() })
     }
 
     /**

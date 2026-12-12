@@ -250,6 +250,64 @@ class ZipArchiveAppendTest {
         assertEquals(listOf("a.zip"), archives.list()!!.toList())
     }
 
+    @Test
+    fun `폴더 자리에 파일을 넣으려 하면 건너뛰기만 묻고 넣지 않는다`() {
+        val zip = zipOf("a.zip", "x/inner.txt")
+        val before = zip.readBytes()
+        val asked = mutableListOf<WriteConflict>()
+
+        val result = add(setOf(localFile("x", "f").path), zip, resolver = answering(ConflictChoice.SKIP, asked))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf(WriteConflict("x", "a.zip", WriteConflictKind.TYPE_MISMATCH)), asked)
+        assertArrayEquals(before, zip.readBytes())
+    }
+
+    @Test
+    fun `넣는 항목끼리 이름이 겹치면 기존 항목과 같이 묻는다`() {
+        val zip = zipOf("a.zip", "b.txt")
+        val asked = mutableListOf<WriteConflict>()
+
+        val result = add(setOf(localFile("p/a.txt", "1").path, localFile("q/a.txt", "2").path), zip, resolver = answering(ConflictChoice.PROCEED, asked))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf(WriteConflict("a.txt", "a.zip", WriteConflictKind.FILE)), asked)
+        assertEquals(1, ZipFile(zip).use { zf -> zf.fileHeaders.count { it.fileName == "a.txt" } })
+    }
+
+    @Test
+    fun `풀 수 없는 경로의 기존 항목은 겹침으로 보지 않는다`() {
+        val zip = zipOf("a.zip", "../a.txt")
+
+        val result = add(setOf(localFile("a.txt", "new").path), zip)
+
+        assertEquals(IoResult.Done, result)
+        val contents = contentsOf(zip)
+        assertTrue(contents.containsKey("../a.txt"))
+        assertEquals("new", contents["a.txt"])
+    }
+
+    @Test
+    fun `암호화된 항목이 없으면 비밀번호를 묻지 않고 새 파일도 암호화하지 않는다`() {
+        val zip = zipOf("a.zip", "plain.txt")
+
+        assertEquals(IoResult.Done, add(setOf(localFile("new.txt", "new").path), zip))
+
+        ZipFile(zip).use { assertFalse(it.getFileHeader("new.txt").isEncrypted) }
+    }
+
+    @Test
+    fun `덮어쓰면 공간 검사에 원본 크기를 두 번 센다`() {
+        val zip = zipOf("a.zip", "a.txt")
+        val before = zip.readBytes()
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder))
+
+        val result = add(setOf(localFile("a.txt", "new").path), zip, resolver = answering(ConflictChoice.PROCEED), append = append)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.NotEnoughSpace(2 * zip.length() + 3, 0)), result)
+        assertArrayEquals(before, zip.readBytes())
+    }
+
     /** [sources]를 [zip]의 [folderNames] 폴더에 넣는다. 질문은 기본적으로 오면 테스트가 실패한다. */
     private fun add(
         sources: Set<String>,

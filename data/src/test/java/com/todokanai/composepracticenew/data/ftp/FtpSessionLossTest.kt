@@ -2,9 +2,15 @@ package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -73,5 +79,50 @@ class FtpSessionLossTest {
 
         assertEquals(IoResult.ConnectionLost(FailureReason.NotConnected), result)
         assertFalse(sent)
+    }
+
+    @Test
+    fun `끊긴 세션의 Keep-Alive는 끝난다`() = runBlocking {
+        val job = launch { session.keepAlive(10) }
+        delay(30) // NOOP을 보내며 도는 중에 끊기게 한다
+
+        session.endUnusableSession()
+
+        withTimeout(1_000) { job.join() }
+        // 취소가 아니라 루프 조건으로 끝났다
+        assertFalse(job.isCancelled)
+    }
+
+    @Test
+    fun `취소된 코루틴에서 세션이 끊겨도 끊김 알림은 끝까지 실행된다`() = runBlocking {
+        var lost = false
+        val slowNotifying = FtpSession(FakeFtpClient(), onLost = { delay(1); lost = true })
+        slowNotifying.markLoggedIn(home = null)
+
+        launch {
+            coroutineContext.job.cancel()
+            slowNotifying.endUnusableSession()
+        }.join()
+
+        assertTrue(lost)
+    }
+
+    @Test
+    fun `명령이 취소되면 세션을 끝내지 않고 취소를 전파한다`() {
+        assertThrows(CancellationException::class.java) {
+            runBlocking { session.withConnectedClient<Unit> { throw CancellationException("x") } }
+        }
+
+        assertTrue(runBlocking { session.isReady() })
+        assertEquals(0, lostCount)
+    }
+
+    @Test
+    fun `세션을 두 번 닫아도 실패하지 않는다`() = runBlocking {
+        session.close()
+        session.close()
+
+        assertFalse(session.isReady())
+        assertEquals(0, lostCount)
     }
 }

@@ -53,7 +53,7 @@ class ArchiveTreeTest {
 
     @Test
     fun `압축 해제 위치 밖을 가리키는 항목도 압축 파일이 알려준 크기를 갖는다`() {
-        val root = archiveTreeOf(listOf(ArchiveEntryInfo("../evil.txt", ArchiveEntryKind.FILE, size = 5, lastModifiedMillis = 7L, isEncrypted = false)))
+        val root = archiveTreeOf(listOf(ArchiveEntryInfo("../evil.txt", ArchiveEntryKind.FILE, sizeBytes = 5, lastModifiedMillis = 7L, isEncrypted = false)))
 
         assertEquals(ArchiveEntry.UnsafePath("../evil.txt", 5, 7L, ArchiveEntryKey.Item(0)), root.entries[0])
     }
@@ -68,8 +68,8 @@ class ArchiveTreeTest {
     @Test
     fun `링크와 암호화된 파일은 그 종류로 압축 파일이 알려준 크기와 함께 둔다`() {
         val root = archiveTreeOf(listOf(
-            ArchiveEntryInfo("link", ArchiveEntryKind.LINK, size = 10, lastModifiedMillis = null, isEncrypted = false),
-            ArchiveEntryInfo("secret.txt", ArchiveEntryKind.FILE, size = 3, lastModifiedMillis = 7L, isEncrypted = true),
+            ArchiveEntryInfo("link", ArchiveEntryKind.LINK, sizeBytes = 10, lastModifiedMillis = null, isEncrypted = false),
+            ArchiveEntryInfo("secret.txt", ArchiveEntryKind.FILE, sizeBytes = 3, lastModifiedMillis = 7L, isEncrypted = true),
         ))
 
         assertEquals(ArchiveEntry.Link("link", 10, null, ArchiveEntryKey.Item(0)), root.entries[0])
@@ -113,9 +113,9 @@ class ArchiveTreeTest {
     }
 
     /** 크기·시각이 없는 파일 항목. */
-    private fun file(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, size = null, lastModifiedMillis = null, isEncrypted = false)
+    private fun file(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, sizeBytes = null, lastModifiedMillis = null, isEncrypted = false)
 
-    private fun folder(path: String, lastModified: Long? = null) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, size = null, lastModifiedMillis = lastModified, isEncrypted = false)
+    private fun folder(path: String, lastModified: Long? = null) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, sizeBytes = null, lastModifiedMillis = lastModified, isEncrypted = false)
 
     /**
      * 트리를 "종류 경로" 줄로 펼친다(폴더 D, 파일 F, 링크 L, 위험한 경로 U). 폴더는 자기 줄 바로 뒤에 안쪽 항목이 온다.

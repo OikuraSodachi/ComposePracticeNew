@@ -48,7 +48,7 @@ class FtpUploaderSymlinkUploadTest {
         val link = File(dir, "link")
         assumeSymlink(link, File(source, "a.txt").absoluteFile)
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(link.path, "ftp://host/r/link"))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(link.path, FtpUri("ftp://host/r/link")))).singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink()), result)
         assertEquals(emptyList<String>(), client.storeRequests)
@@ -58,7 +58,7 @@ class FtpUploaderSymlinkUploadTest {
     fun `폴더 안의 순환 링크는 따라가지 않고 나머지만 올린 뒤 실패로 알린다`() {
         assumeSymlink(File(source, "loop"), source)
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(source.path, "ftp://host/r"))) }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(source.path, FtpUri("ftp://host/r")))) }
 
         // 폴더 안쪽 실패는 바깥 묶음이 올린 항목 이름 아래로 옮긴다
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("${source.name}/loop", FailureReason.UnsupportedLink()))), result)

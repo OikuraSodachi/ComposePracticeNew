@@ -20,14 +20,6 @@ class LocalArchiveCompression @Inject constructor(
 
     fun supportedFormats(): Set<ArchiveFormat> = compressors.keys
 
-    /**
-     * [targetFiles]를 [parentPath] 아래 `[baseName][ArchiveFormat.extension]` 아카이브로 압축한다. 그 이름이 이미 있으면 덮어쓰지 않고 `이름 (n).확장자` 형태의 새 이름으로 만든다.
-     * @param parentPath 아카이브를 만들 디렉터리 경로
-     * @param baseName 만들 아카이브 이름(확장자 제외)
-     * @param format 만들 아카이브 형식
-     * @param password 파일 항목을 AES-256으로 암호화할 비밀번호(비어 있지 않다). null이면 암호화하지 않는다
-     * @return 압축 결과. [format]을 쓰는 구현이 없으면 아무것도 만들지 않고 실패한다
-     */
     suspend fun compress(
         targetFiles: Set<String>,
         parentPath: String,

@@ -74,7 +74,7 @@ class FtpSessionListingFormatTest {
 
         val result = connectTo(scripted)
         val systSentOnConnect = server.received.count { it == "SYST" }
-        val listing = runBlocking { fixture.manager.withBrowsingSession { it.listing.listFiles("ftp://host/r") } }
+        val listing = runBlocking { fixture.manager.withBrowsingSession { it.listing.listFiles(FtpUri("ftp://host/r")) } }
 
         assertEquals(ConnectResult.Connected, result)
         assertEquals(listOf("ftp://host/r/a.txt"), (listing as IoResult.Success).value.map { (it as ListedItem.Entry).entry.path })
@@ -119,8 +119,18 @@ class FtpSessionListingFormatTest {
 
         val opening = runBlocking { session.open(FtpEndpoint(server.host, server.port, "user", "password", "UTF-8")) }
 
-        assertEquals(SessionOpening.Closed, opening)
+        assertEquals(SessionOpening.ClosedWhileOpening, opening)
         assertEquals(0, server.connectionCount)
+    }
+
+    @Test
+    fun `SYST 응답을 읽지 못하면 연결 실패로 알리고 연결을 남기지 않는다`() {
+        val result = connectTo(mapOf("SYST" to { it.hangUp() }))
+
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), result)
+        // 서버가 먼저 끊었으므로 QUIT은 닿지 않는다
+        assertNull(fixture.manager.current())
+        assertFalse(fixture.clients.single().isConnected)
     }
 
     /**

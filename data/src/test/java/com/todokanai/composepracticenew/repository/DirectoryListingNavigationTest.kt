@@ -49,12 +49,12 @@ class DirectoryListingNavigationTest {
     fun `연결이 끊겨 실패한 경로로 다시 이동하면 다시 조회해 실패 상태가 풀린다`() = runTest {
         val navigation = navigationIn(this)
         disconnected = true
-        navigation.navigateTo("/root")
+        navigation.navigateToResolved("/root")
         runCurrent()
         assertEquals(ListingFailureReason.CONNECTION_LOST, (navigation.directoryListing.value as DirectoryListing.Failed).reason)
 
         disconnected = false
-        navigation.navigateTo("/root")
+        navigation.navigateToResolved("/root")
         runCurrent()
 
         assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadableCount = 0), navigation.directoryListing.value)
@@ -64,7 +64,7 @@ class DirectoryListingNavigationTest {
     @Test
     fun `새로고침은 같은 경로의 새 요청이다`() = runTest {
         val navigation = navigationIn(this)
-        navigation.navigateTo("/root")
+        navigation.navigateToResolved("/root")
         runCurrent()
         val before = navigation.listingRequest.value!!
 
@@ -81,7 +81,7 @@ class DirectoryListingNavigationTest {
     fun `공유가 멈추면 요청이 바뀌어 남아 있는 목록이 현재 요청의 목록이 아니게 된다`() = runTest {
         val navigation = navigationIn(this, SharingStarted.WhileSubscribed())
         val subscriber = launch { navigation.directoryListing.collect {} }
-        navigation.navigateTo("/root")
+        navigation.navigateToResolved("/root")
         runCurrent()
         val loaded = navigation.directoryListing.value as DirectoryListing.Loaded
         assertEquals(navigation.listingRequest.value, loaded.request)

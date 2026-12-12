@@ -53,7 +53,7 @@ class FtpDownloaderSymlinkDownloadTest {
         val link = File(dir, "a.txt")
         assumeSymlink(link, outsideFile.absoluteFile)
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", link.path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), link.path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink()), result)
         assertEquals(emptyList<String>(), client.retrieveRequests)
@@ -67,11 +67,25 @@ class FtpDownloaderSymlinkDownloadTest {
         val localRoot = File(dir, "r").apply { mkdirs() }
         assumeSymlink(File(localRoot, "a.txt"), outsideFile.absoluteFile)
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r", localRoot.path, true)), resolveConflict = ProceedingConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = ProceedingConflictResolver) }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r/a.txt", FailureReason.UnsupportedLink()))), result)
         assertEquals(listOf("/r/b.txt"), client.retrieveRequests)
         assertEquals("K", outsideFile.readText())
+    }
+
+    @Test
+    fun `받을 폴더 자리가 링크면 묻지 않고 그 안을 받지 않는다`() {
+        client.remoteFiles = listOf("a.txt")
+        val outside = File(dir, "outside").apply { mkdirs(); File(this, "keep.txt").writeText("K") }
+        val localRoot = File(dir, "r")
+        assumeSymlink(localRoot, outside.absoluteFile)
+
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink()), result)
+        assertEquals(emptyList<String>(), client.retrieveRequests)
+        assertEquals(listOf("keep.txt"), outside.list()!!.toList())
     }
 
     /** 같은 이름의 항목을 만나면 언제나 진행(폴더는 합치기)을 고르는 충돌 판정자. */

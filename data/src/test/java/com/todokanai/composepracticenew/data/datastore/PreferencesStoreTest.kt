@@ -178,6 +178,22 @@ class PreferencesStoreTest {
     }
 
     @Test
+    fun `소비자가 끝나기 전에 넣은 편집은 반영되지 않는다`() = runTest {
+        val fake = FakePreferencesDataStore(stored)
+        val store = storeOf(fake)
+
+        // 둘 다 대기열에 들어간 뒤 소비자가 첫 편집에서 끝난다
+        store.launchEdit { throw IllegalStateException("x") }
+        store.launchEdit { it[key] = "w" }
+        runCurrent()
+
+        assertTrue(storeScopes.takeUncaught().single() is IllegalStateException)
+        assertEquals(stored, fake.state.value)
+        // 끝난 첫 편집의 쓰기만 불렸다
+        assertEquals(1, fake.writeCount)
+    }
+
+    @Test
     fun `저장 IOException이면 기존 값이 유지되고 저장 실패를 알린다`() = runTest {
         val fake = FakePreferencesDataStore(stored, writeError = IOException("write"))
         val store = storeOf(fake)

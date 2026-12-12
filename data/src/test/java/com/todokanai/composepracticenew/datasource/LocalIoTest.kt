@@ -3,7 +3,9 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.IOException
@@ -66,5 +68,15 @@ class LocalIoTest {
     @Test
     fun `입출력 실패가 아닌 예외는 결과로 바꾸지 않고 전파한다`() {
         assertThrows(IllegalStateException::class.java) { localIo<Unit> { throw IllegalStateException("구현 오류") } }
+    }
+
+    @Test
+    fun `취소는 결과로 바꾸지 않고 전파한다`() {
+        assertThrows(CancellationException::class.java) { localIo<Unit> { throw CancellationException("취소") } }
+    }
+
+    @Test
+    fun `메시지가 없는 입출력 실패는 원인 없음이다`() {
+        assertNull(ioFailureReasonOf(IOException()))
     }
 }

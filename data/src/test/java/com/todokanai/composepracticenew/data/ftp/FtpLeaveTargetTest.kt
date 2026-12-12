@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
@@ -84,9 +85,9 @@ class FtpLeaveTargetTest {
     @Test
     fun `방금 연 폴더의 이름을 바꾸면 상위 폴더로 나간 뒤 RENAME을 보낸다`() {
         loggedIn()
-        runBlocking { commands.listing.listFiles("ftp://host/r/x") }
+        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
-        val result = runBlocking { commands.executor.rename("ftp://host/r/x", "ftp://host/r/y") }
+        val result = runBlocking { commands.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
         assertEquals(IoResult.Done, result)
         assertEquals("CWD /r", client.listRequests.last())
@@ -96,9 +97,9 @@ class FtpLeaveTargetTest {
     @Test
     fun `세션이 대상 밖에 있으면 이름을 바꿀 때 디렉터리를 옮기지 않는다`() {
         loggedIn()
-        runBlocking { commands.listing.listFiles("ftp://host/r") }
+        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
 
-        runBlocking { commands.executor.rename("ftp://host/r/a.txt", "ftp://host/r/b.txt") }
+        runBlocking { commands.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) }
 
         assertEquals(listOf("CWD /r", "LIST"), client.listRequests)
     }
@@ -119,4 +120,10 @@ class FtpLeaveTargetTest {
      * @param home 서버가 알려준 로그인 홈. null이면 서버가 알려주지 않은 경우다
      */
     private fun loggedIn(home: String? = null) = runBlocking { session.markLoggedIn(home) }
+
+
+    @Test
+    fun `나갈 곳이 대상 안이면 구현 오류로 실패한다`() {
+        assertThrows(IllegalArgumentException::class.java) { FtpCommandRunner(session).leavingTarget("/r/x", outside = "/r/x/y") }
+    }
 }

@@ -2,15 +2,19 @@ package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.datasource.UNDELETABLE_MESSAGE
 import com.todokanai.composepracticenew.datasource.UndeletableLeftoverDiscarder
+import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.UnexpectedLeftoverDiscarder
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
+import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,6 +22,7 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /**
@@ -89,7 +94,7 @@ class FtpDownloaderDownloadConflictTest {
         val undeletable = FtpOperationParts(session).downloader(UndeletableLeftoverDiscarder)
 
         val result = runBlocking {
-            undeletable.download(listOf(DownloadSource("ftp://host/r/a.txt", local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }).singleItemResult()
+            undeletable.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }).singleItemResult()
         }
 
         val reason = (result as IoResult.ItemFailed).reason
@@ -104,7 +109,7 @@ class FtpDownloaderDownloadConflictTest {
         client.remoteFiles = listOf("a.txt")
         client.streamContent = "new".toByteArray()
 
-        val result = runBlocking { downloader.download(listOf(DownloadSource("ftp://host/r", File(dir, "r").path, isDirectory = true)), answering(ConflictChoice.SKIP)) }
+        val result = runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, isDirectory = true)), answering(ConflictChoice.SKIP)) }
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf(WriteConflictKind.FOLDER), asked.map { it.kind })
@@ -118,8 +123,8 @@ class FtpDownloaderDownloadConflictTest {
         local.writeText("old")
         client.streamContent = "new".toByteArray()
         val sources = listOf(
-            DownloadSource("ftp://host/r/a.txt", local.path, isDirectory = false),
-            DownloadSource("ftp://host/r/b.txt", File(dir, "b.txt").path, isDirectory = false),
+            DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false),
+            DownloadSource(FtpUri("ftp://host/r/b.txt"), File(dir, "b.txt").path, isDirectory = false),
         )
 
         assertThrows(CancellationException::class.java) {
@@ -131,11 +136,43 @@ class FtpDownloaderDownloadConflictTest {
         assertFalse(File(dir, "b.txt").exists())
     }
 
+    @Test
+    fun `받기 시작하기 전에 구현 오류로 멈추면 새로 만든 자리를 지우고 지우지 못한 사실을 알린다`() {
+        loggedIn()
+        client.serverBehaviors = mapOf("RETR" to ServerBehavior.Fail(IllegalStateException("구현 오류")))
+        val reported = mutableListOf<NoticeMessage>()
+        val discarder = LeftoverDiscarder(object : OperationNoticeReporter {
+            override fun report(message: NoticeMessage) { reported += message }
+        }) { throw IOException(UNDELETABLE_MESSAGE) }
+        val failing = FtpOperationParts(session).downloader(discarder)
+
+        assertThrows(IllegalStateException::class.java) {
+            runBlocking { failing.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) }
+        }
+
+        assertEquals(listOf(local.path), reported.filterIsInstance<NoticeMessage.Leftover>().map { it.path })
+    }
+
+    @Test
+    fun `같은 이름을 묻는 동안 세션 잠금을 쥐지 않는다`() {
+        loggedIn()
+        local.writeText("old")
+        var sessionFree = false
+
+        download(answering {
+            // 잠금을 쥐고 물으면 시간 초과로 null이 된다
+            sessionFree = runBlocking { withTimeoutOrNull(1_000) { session.withClient { } } } != null
+            ConflictChoice.SKIP
+        })
+
+        assertTrue(sessionFree)
+    }
+
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
     /** 원격 a.txt를 [local]로 받는다. */
     private fun download(resolver: WriteConflictResolver): IoResult<Unit> =
-        runBlocking { downloader.download(listOf(DownloadSource("ftp://host/r/a.txt", local.path, isDirectory = false)), resolver).singleItemResult() }
+        runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), resolver).singleItemResult() }
 
     /** 받은 겹침을 [asked]에 기록하고 [choice]로 답하는 resolver. */
     private fun answering(choice: ConflictChoice) = answering { choice }

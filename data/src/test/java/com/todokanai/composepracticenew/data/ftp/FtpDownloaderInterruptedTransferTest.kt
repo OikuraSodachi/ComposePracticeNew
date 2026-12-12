@@ -69,5 +69,5 @@ class FtpDownloaderInterruptedTransferTest {
     }
 
     /** 원격 파일 하나를 [localFile]로 받는다. */
-    private suspend fun download() = downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", localFile.path, false)), resolveConflict = UnexpectedConflictResolver)
+    private suspend fun download() = downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver)
 }

@@ -36,7 +36,7 @@ class FtpTransferTransientRefusalTest {
         ).forEach { refusal ->
             val (client, session, parts) = connectedParts(refusal)
 
-            val result = runBlocking { parts.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+            val result = runBlocking { parts.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
 
             assertEquals("${refusal.code}", IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.DOWNLOAD, refusal.text)), result)
             assertTrue("${refusal.code}: 세션이 유지돼야 함", runBlocking { session.isReady() })
@@ -49,7 +49,7 @@ class FtpTransferTransientRefusalTest {
         val (client, session, parts) = connectedParts(ServerBehavior.Refuse(452, "452 Insufficient storage"))
         val local = File(dir, "a.txt").apply { writeText("A") }
 
-        val result = runBlocking { parts.uploader(OperationNotices()).upload(listOf(UploadSource(local.path, "ftp://host/r/a.txt"))).singleItemResult() }
+        val result = runBlocking { parts.uploader(OperationNotices()).upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))).singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.UPLOAD, "452 Insufficient storage")), result)
         assertTrue(runBlocking { session.isReady() })
@@ -61,7 +61,7 @@ class FtpTransferTransientRefusalTest {
         val (client, session, parts) = connectedParts(ServerBehavior.Refuse(425, "425 Can't open data connection"))
         client.remoteFiles = listOf("a.txt", "b.txt")
 
-        val result = runBlocking { parts.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { parts.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
 
         assertEquals(setOf("r/a.txt", "r/b.txt"), (result as IoResult.PartiallyFailed).failures.map { it.path }.toSet())
         assertEquals(listOf("/r/a.txt", "/r/b.txt"), client.retrieveRequests)
@@ -75,7 +75,7 @@ class FtpTransferTransientRefusalTest {
         client.streamContent = "data".toByteArray()
         client.serverBehaviors = mapOf("LIST" to ServerBehavior.Refuse(450, "450 File busy"))
 
-        val result = runBlocking { parts.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { parts.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 File busy")), result)
         assertTrue(runBlocking { session.isReady() })

@@ -25,20 +25,10 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 
-/**
- * 로컬 항목의 정보(속성, 하위 항목을 포함한 크기, 하위 항목 수)를 읽는다.
- *
- * 크기는 일반 파일 내용의 바이트 합이다. 특수 파일(FIFO, 장치 파일, 소켓)은 디스크에 내용이 없어 0으로 친다 — stat이 보고하는 크기도 0이며,
- * 읽지 못한 항목이 아니므로 하한으로 알리지 않는다. 트리 안의 심볼릭 링크는 따라가지 않고 크기에도 넣지 않는다 — 링크 대상은 이 폴더의 내용이 아니며,
- * 따라가지 않으므로 링크 순환이 있어도 측정이 끝난다. 측정 대상 자신이 링크면 그 대상을 잰다.
- */
+/** 특수 파일(FIFO, 장치 파일, 소켓)은 디스크에 내용이 없어 0으로 친다 — stat이 보고하는 크기도 0이며, 읽지 못한 항목이 아니므로 하한으로 알리지 않는다. 트리 안의 링크는 따라가지 않는다 — 링크 대상은 이 폴더의 내용이 아니며, 따라가지 않으므로 링크 순환이 있어도 측정이 끝난다. */
 class LocalFileInfoDataSource @Inject constructor() {
 
-    /**
-     * 항목 [path]의 속성을 읽는다. 항목이 심볼릭 링크면 링크가 가리키는 대상의 속성이다(크기 측정과 같은 대상).
-     * @param path 항목의 절대 경로
-     * @return 항목 속성, 또는 항목을 읽지 못한 실패(없어진 항목, 끊긴 링크 등)
-     */
+    /** 링크는 따라가 대상의 속성을 읽는다 — 크기 측정([measureSize])과 같은 대상을 보이도록. */
     suspend fun readAttributes(path: String): IoResult<ItemAttributes> = withContext(Dispatchers.IO) {
         localIo {
             val attrs = Files.readAttributes(Paths.get(path), BasicFileAttributes::class.java)
@@ -46,10 +36,6 @@ class LocalFileInfoDataSource @Inject constructor() {
         }
     }
 
-    /**
-     * [paths]의 크기를 하위 항목까지 더해 측정한다. 읽지 못한 항목은 건너뛰고 모으며, 코루틴이 취소되면 측정을 멈춘다.
-     * @param paths 측정할 항목의 절대 경로 목록
-     */
     suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = withContext(Dispatchers.IO) {
         val visitor = SizeVisitor(coroutineContext.job)
         paths.forEach { measureRoot(Paths.get(it), visitor) }
@@ -73,7 +59,6 @@ class LocalFileInfoDataSource @Inject constructor() {
         else -> ioFailureReasonOf(e)
     }
 
-    /** 측정 대상 하나를 [visitor]로 훑는다. 대상 자신의 링크를 풀지 못하면(끊긴 링크 등) 그 대상을 읽지 못한 항목으로 남긴다. */
     private fun measureRoot(root: Path, visitor: SizeVisitor) {
         val walked = localIo {
             Files.walkFileTree(walkRootOf(root), visitor)

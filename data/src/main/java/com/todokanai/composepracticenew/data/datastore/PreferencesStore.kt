@@ -51,14 +51,7 @@ class PreferencesStore @Inject constructor(
      */
     private val accessSuccesses = MutableStateFlow(0L)
 
-    /**
-     * 설정 값의 Flow. 앱 수명 동안 DataStore를 한 곳에서 수집해 모든 소비자가 나눠 받으며, 새 소비자는 마지막 값을 바로 받는다.
-     * DataStore의 읽기 실패는 소비자마다가 아니라 저장소 하나의 상태(캐시)이므로, 실패 처리도 이 수집 하나에서 한다 — 소비자 수와 관계없이 실패를 실패 구간마다 한 번 알린다.
-     * 읽기 IOException 시 실패 구간의 첫 실패에만 빈 Preferences(= 기본값)를 방출하고 [PreferenceFailure.READ]를 알린 뒤 다시 수집해, 회복하면 실제 값을 계속 방출하고 아직 알리지 않은 [PreferenceFailure.READ]를 뺀다.
-     * 다시 수집은 지수 백오프 타이머가 끝나거나, 그 전에 편집이 성공하면 바로 한다.
-     * 실패 구간은 마지막 읽기 성공부터 센다. 회복한 뒤 다시 실패하면 첫 실패와 같이 처리하고 대기도 처음부터 한다.
-     * IOException이 아닌 예외는 구현 오류로 보고 공유 수집을 끝내 [appScope]로 전파한다.
-     */
+    /** DataStore의 읽기 실패는 소비자마다가 아니라 저장소 하나의 상태(캐시)이므로, 실패 처리도 이 수집 하나에서 한다. */
     val data: Flow<Preferences> = flow {
         /** retryWhen의 attempt는 수집 전체에서 세어 회복해도 0으로 돌아가지 않으므로 따로 센다. */
         var failuresSinceSuccess = 0L
@@ -70,7 +63,7 @@ class PreferencesStore @Inject constructor(
                     failuresSinceSuccess = 0L
                     seenSuccesses = accessSuccesses.value
                     failures.readRecovered()
-                    corruptionReset.confirmIfReplaced()
+                    corruptionReset.onDataStoreAccessSucceeded()
                 }
                 .retryWhen { cause, _ ->
                     if (cause !is IOException) return@retryWhen false
@@ -85,11 +78,7 @@ class PreferencesStore @Inject constructor(
         )
     }.shareIn(appScope, SharingStarted.Eagerly, replay = 1)
 
-    /**
-     * 반영을 기다리는 편집 대기열. [launchEdit]가 호출 스레드에서 바로 넣고, [appScope]의 소비자 코루틴 하나가 넣은 순서대로 꺼내 반영한다.
-     * 용량 제한이 없어 소비자가 살아 있는 동안 넣기가 일시 중단되거나 실패하지 않는다.
-     * 소비자가 끝나면 그 원인으로 닫혀(#211) 이후 [launchEdit]가 넣기에서 그 원인으로 실패한다 — 받기만 하고 반영되지 않는 저장이 남지 않도록. 이미 넣었지만 처리하지 못한 편집은 반영되지 않는다.
-     */
+    /** [launchEdit]가 일시 중단·실패 없이 호출 스레드에서 넣도록 용량을 두지 않는다. 소비자가 끝나면 그 원인으로 닫아(#211), 받기만 하고 반영되지 않는 저장이 남지 않게 한다. */
     private val pendingEdits = Channel<(MutablePreferences) -> Unit>(Channel.UNLIMITED)
 
     init {
@@ -104,13 +93,7 @@ class PreferencesStore @Inject constructor(
         }
     }
 
-    /**
-     * [transform]을 DataStore에 비동기로 반영한다(fire-and-forget). 반영 순서는 호출 순서와 같다.
-     * 호출 스레드에서 즉시 대기열에 넣으므로, 먼저 호출한 편집이 나중 편집을 덮어쓰지 않는다.
-     * 조건에 따라 값을 바꾸는 편집은 [transform] 안에서 현재 값을 확인해야 한다 — 그래야 직전 편집이 반영된 값을 기준으로 판단한다.
-     * 저장 실패(IOException) 시 이 편집만 반영되지 않고 이전 값이 남으며, [PreferenceFailure.SAVE]를 알린다.
-     * IOException이 아닌 예외(구현 오류)는 소비자를 끝내 [appScope]로 전파되며, 그 뒤의 호출은 그 예외를 던진다([pendingEdits]).
-     */
+    /** 반영이 비동기이므로, 조건에 따라 값을 바꾸는 편집은 [transform] 안에서 현재 값을 확인한다 — 그래야 직전 편집이 반영된 값을 기준으로 판단한다. */
     fun launchEdit(transform: (MutablePreferences) -> Unit) {
         pendingEdits.trySend(transform).getOrThrow()
     }
@@ -127,7 +110,7 @@ class PreferencesStore @Inject constructor(
 
     private fun onAccessSucceeded() {
         accessSuccesses.update { it + 1 }
-        corruptionReset.confirmIfReplaced()
+        corruptionReset.onDataStoreAccessSucceeded()
     }
 
     private suspend fun awaitRetry(delayMillis: Long, seen: Long) {

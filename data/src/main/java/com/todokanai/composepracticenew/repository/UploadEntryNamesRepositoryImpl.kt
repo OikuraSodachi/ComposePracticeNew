@@ -20,20 +20,11 @@ import javax.inject.Inject
  */
 class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRepository {
 
-    /**
-     * 업로드가 건너뛰는 항목(링크, 나열하지 못한 폴더)은 이름에 넣지 않는다. 경로 자신이 링크면 읽지 않는다.
-     * @param paths 항목의 절대 경로 목록
-     */
     override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> = withContext(Dispatchers.IO) {
         val job = coroutineContext.job
         paths.map(::File).filter { it.entryKind == LocalEntryKind.DIRECTORY }.flatMap { root -> entryNamesUnder(root, job) }
     }
 
-    /**
-     * [root] 아래 폴더마다 바로 안 항목 이름을 모은다.
-     * @param job 취소를 확인할 작업
-     * @return 폴더별 항목 이름(처음 나온 순서)
-     */
     private fun entryNamesUnder(root: File, job: Job): List<FolderEntryNames> {
         val namesByFolder = LinkedHashMap<File, MutableList<String>>()
         root.localTreeTopDown().drop(1).forEach { entry ->
@@ -43,11 +34,6 @@ class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRep
         return namesByFolder.map { (folder, names) -> FolderEntryNames(folderLabelOf(root, folder), names) }
     }
 
-    /**
-     * [folder]의 표시용 경로를 [root]의 이름부터 '/'로 이어 만든다.
-     * @param folder [root] 자신 또는 그 아래 폴더
-     * @return 표시용 경로
-     */
     private fun folderLabelOf(root: File, folder: File): String =
         root.slashRelativePathOf(folder).let { relative -> if (relative.isEmpty()) root.name else "${root.name}/$relative" }
 }

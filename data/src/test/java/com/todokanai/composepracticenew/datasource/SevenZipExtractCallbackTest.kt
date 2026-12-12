@@ -143,6 +143,23 @@ class SevenZipExtractCallbackTest {
         assertSame(cancelled, callback.failure)
     }
 
+    @Test
+    fun `확인된 비밀번호가 없으면 비밀번호 요청을 실패로 멈춘다`() {
+        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("a.txt") }, { "a.txt" }, { null }, { null }, writer, tracker())
+
+        val thrown = assertThrows(LocalFailureException::class.java) { callback.cryptoGetTextPassword() }
+
+        assertEquals(FailureReason.ArchivePasswordUnverifiable, thrown.reason)
+        assertSame(thrown, callback.failure)
+    }
+
+    @Test
+    fun `확인된 비밀번호가 있으면 그 비밀번호를 준다`() {
+        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("a.txt") }, { "a.txt" }, { null }, { "pw" }, writer, tracker())
+
+        assertEquals("pw", callback.cryptoGetTextPassword())
+    }
+
     /** [entries]를 순서대로 항목 번호에 둔 콜백을 만든다. 크기는 모두 모름(null)으로 둔다. */
     private fun callbackOf(vararg entries: SevenZipEntryKind) = SevenZipExtractCallback({ entries[it] }, { entries[it].path }, { null }, { null }, writer, tracker())
 

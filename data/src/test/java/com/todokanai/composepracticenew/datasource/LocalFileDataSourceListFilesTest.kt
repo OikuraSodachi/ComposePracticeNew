@@ -2,6 +2,8 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.IoResult
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -53,5 +55,28 @@ class LocalFileDataSourceListFilesTest {
         val file = temp.newFile("f.txt")
 
         assertTrue(dataSource.listFiles(file.absolutePath) is IoResult.ItemFailed)
+    }
+
+    @Test
+    fun `읽을 수 없는 디렉터리는 빈 목록 대신 실패다`() {
+        val locked = temp.newFolder("locked").apply { resolve("a.txt").writeText("a") }
+        assumeUnlistable(locked)
+        try {
+            assertTrue(dataSource.listFiles(locked.absolutePath) is IoResult.ItemFailed)
+        } finally {
+            restoreListable(locked)
+        }
+    }
+
+    @Test
+    fun `끊긴 링크는 목록에서 빠지지 않고 크기와 수정 시각 없는 파일로 남는다`() {
+        val d = temp.newFolder("d")
+        assumeSymlink(d.resolve("broken"), d.resolve("gone"))
+
+        val entry = (dataSource.listFiles(d.absolutePath) as IoResult.Success).value.single()
+
+        assertFalse(entry.isDirectory)
+        assertNull(entry.size)
+        assertEquals(0L, entry.lastModifiedMillis)
     }
 }

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
@@ -38,5 +39,14 @@ class FtpSessionIoTimeoutTest {
     private companion object {
         /** 데이터 연결을 거부하지 못했을 때 테스트를 실패로 끝내는 상한(ms). */
         const val TEST_TIMEOUT_MILLIS = 10_000L
+    }
+
+    @Test
+    fun `세션은 클라이언트에 먼저 정해 둔 소켓 상한을 자기 상한으로 덮어쓴다`() {
+        val client = SessionFtpClient().apply { defaultTimeout = 1 }
+
+        FtpSession(client, ioTimeoutMillis = 5_000)
+
+        assertEquals(5_000, client.defaultTimeout)
     }
 }

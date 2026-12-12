@@ -37,7 +37,7 @@ class FtpTransferConnectionLostTest {
         loggedIn()
         client.onCompletePending = { throw FTPConnectionClosedException("Connection closed without indication.") }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertFalse(runBlocking { session.isReady() })
@@ -49,7 +49,7 @@ class FtpTransferConnectionLostTest {
         client.onCompletePending = { throw FTPConnectionClosedException("FTP response 421 received.  Server closed connection.") }
         val local = File(dir, "a.txt").apply { writeText("A") }
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(local.path, "ftp://host/r/a.txt"))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))).singleItemResult() }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertFalse(runBlocking { session.isReady() })
@@ -61,7 +61,7 @@ class FtpTransferConnectionLostTest {
         client.remoteFiles = listOf("a.txt", "b.txt")
         client.onCompletePending = { throw FTPConnectionClosedException("Connection closed without indication.") }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertEquals(listOf("/r/a.txt"), client.retrieveRequests)
@@ -84,7 +84,7 @@ class FtpTransferConnectionLostTest {
         val dataCommands = DataCommandRunner(session)
         val observed = FtpOperationParts(session).let { parts -> FtpUploader(counting, parts.executor, DataCommandRunner(session), OperationNotices()) }
 
-        val result = runBlocking { observed.upload(listOf(UploadSource(first.path, "ftp://host/r/a.txt"), UploadSource(second.path, "ftp://host/r/b.txt"))) }
+        val result = runBlocking { observed.upload(listOf(UploadSource(first.path, FtpUri("ftp://host/r/a.txt")), UploadSource(second.path, FtpUri("ftp://host/r/b.txt")))) }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertEquals("남은 항목은 세션을 쓰지 않아야 함", 1, sessionUses)
@@ -95,7 +95,7 @@ class FtpTransferConnectionLostTest {
         loggedIn()
         client.onMlst = { throw FTPConnectionClosedException("Connection closed without indication.") }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertTrue("전송을 시작하지 않아야 함", client.retrieveRequests.isEmpty())
@@ -107,7 +107,7 @@ class FtpTransferConnectionLostTest {
         loggedIn()
         client.onCompletePending = { false }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
 
         assertTrue("$result", (result as IoResult.ItemFailed).reason is FailureReason.TransferUnconfirmed)
         assertTrue(runBlocking { session.isReady() })

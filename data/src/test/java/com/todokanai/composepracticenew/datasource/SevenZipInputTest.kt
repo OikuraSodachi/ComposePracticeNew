@@ -107,6 +107,36 @@ class SevenZipInputTest {
         assertEquals(listOf(third), e.suppressed.toList())
     }
 
+    @Test
+    fun `닫기 전까지 연 볼륨을 열어 두고 닫으면 모두 닫는다`() {
+        val first = volumes("a.part1.rar", "a.part2.rar")
+        val input = SevenZipInput.SelfLocating(first)
+        val s1 = input.stream()
+        val s2 = input.open("a.part2.rar")!!
+
+        input.stream()
+        assertEquals(1, s2.read(ByteArray(1)))
+
+        input.close()
+        assertThrows(SevenZipException::class.java) { s1.read(ByteArray(1)) }
+        // s2는 위에서 끝까지 읽었으므로 처음으로 돌려 파일을 다시 읽게 한다
+        s2.seek(0, ISeekableStream.SEEK_SET)
+        assertThrows(SevenZipException::class.java) { s2.read(ByteArray(1)) }
+    }
+
+    @Test
+    fun `번호 볼륨도 닫기 전까지 열어 두고 닫으면 모두 닫는다`() {
+        volumes("a.7z.001", "a.7z.002")
+        val input = SevenZipInput.Numbered(listOf(File(dir, "a.7z.001"), File(dir, "a.7z.002")))
+        val stream = input.stream()
+
+        input.stream()
+        assertEquals(1, stream.read(ByteArray(1)))
+
+        input.close()
+        assertThrows(SevenZipException::class.java) { stream.read(ByteArray(1)) }
+    }
+
     /**
      * [names]의 파일을 만든다.
      * @return 첫 파일

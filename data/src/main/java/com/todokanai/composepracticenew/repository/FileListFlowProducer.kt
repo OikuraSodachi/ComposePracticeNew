@@ -31,14 +31,7 @@ class FileListFlowProducer @Inject constructor(
     private val converter: DataConverter,
     private val sortPreference: SortPreferenceRepository
 ) {
-    /**
-     * 요청마다 목록을 조회해 정렬 기준과 결합한 목록 조회 상태 StateFlow를 반환한다.
-     * 새 요청을 조회하는 동안은 항상 [DirectoryListing.Loading]이므로, 이전 요청의 목록이 현재 요청의 확인된 목록으로 보이지 않는다.
-     * @param requests 현재 목록 조회 요청 StateFlow. 경로가 없으면 null
-     * @param onStopped 공유가 멈췄을 때 호출된다. 멈춘 동안 남아 있는 마지막 목록이 현재 요청의 목록으로 쓰이지 않도록 요청을 새로 바꾸는 데 쓴다
-     * @param onUnexpectedFailure 조회 중 던져진 예외(구현 오류)를 기록하는 함수
-     * @param listFiles 경로를 받아 해당 디렉터리의 FileEntry 목록 조회 결과를 반환하는 suspend 함수. 조회 실패는 실패 결과로 돌려준다
-     */
+    /** [onSharingStopped]는 멈춘 동안 남아 있는 마지막 목록이 현재 요청의 목록으로 쓰이지 않도록 보유자가 요청을 새로 바꾸는 데 쓴다. */
     fun produce(
         requests: StateFlow<ListingRequest?>,
         appScope: CoroutineScope,
@@ -52,12 +45,7 @@ class FileListFlowProducer @Inject constructor(
             .stateIn(scope = appScope, started = started, initialValue = DirectoryListing.NoPath)
     }
 
-    /**
-     * 조회 상태를 정렬 기준과 결합해 목록 조회 상태로 바꾼다.
-     * 같은 조회 결과를 같은 기준으로 이미 정렬했으면 그 결과를 재사용하므로, 다시 조회하는 동안 직전 목록을 다시 정렬하지 않고
-     * 직전 목록이 이미 방출한 [DirectoryListing.Loaded]와 같은 인스턴스가 되어 하위 소비자도 변환을 건너뛸 수 있다.
-     * 캐시는 하나의 수집 코루틴 안에서만 읽고 쓴다.
-     */
+    /** 같은 조회 결과를 같은 기준으로 이미 정렬했으면 그 결과를 재사용한다 — 다시 조회하는 동안 직전 목록을 다시 정렬하지 않고, 이미 방출한 [DirectoryListing.Loaded]와 같은 인스턴스가 되어 하위 소비자도 변환을 건너뛸 수 있도록. */
     private fun sortedListingsOf(fetchStates: Flow<FetchState>): Flow<DirectoryListing> = flow {
         var lastSorted: SortedFetch? = null
         combine(fetchStates, sortPreference.sortBy) { state, sortMode -> state to sortMode }.collect { (state, sortMode) ->
@@ -69,12 +57,7 @@ class FileListFlowProducer @Inject constructor(
         }
     }
 
-    /**
-     * 요청마다 조회해 거치는 상태를 방출한다. 조회 중 상태에는 같은 경로의 직전 목록을 표시용으로 붙인다.
-     * 직전 상태는 방출 순서대로 하나의 수집 코루틴에서만 누적하므로 스레드 사이에 공유되지 않는다.
-     * 공유가 다시 시작되면 멈추기 전 마지막 상태부터 이어 누적해, 같은 경로를 다시 조회하는 동안에도 직전 목록을 표시할 수 있게 한다.
-     * @param onUnexpectedFailure 조회 중 던져진 예외(구현 오류)를 기록하는 함수
-     */
+    /** 공유가 다시 시작되면 멈추기 전 마지막 상태부터 이어 누적한다 — 같은 경로를 다시 조회하는 동안에도 직전 목록을 표시하도록. */
     @Suppress("OPT_IN_USAGE")
     private fun fetchStatesOf(
         requests: StateFlow<ListingRequest?>,
@@ -93,11 +76,6 @@ class FileListFlowProducer @Inject constructor(
         }
     }
 
-    /**
-     * [request]의 목록을 조회하며 조회 중·조회 결과 상태를 차례로 방출한다.
-     * @param request 조회할 요청. null이면 탐색 경로가 없는 상태다
-     * @param onUnexpectedFailure 조회 중 던져진 예외(구현 오류)를 기록하는 함수
-     */
     private fun fetch(
         request: ListingRequest?,
         onUnexpectedFailure: (Throwable) -> Unit,
@@ -172,23 +150,10 @@ class FileListFlowProducer @Inject constructor(
 
         data object NoPath : FetchState
 
-        /**
-         * [request]를 조회하는 중인 상태.
-         * @param stale 같은 경로의 직전 조회 결과. 표시용이며 없으면 null
-         */
         data class Fetching(val request: ListingRequest, val stale: Fetched? = null) : FetchState
 
-        /**
-         * [request]의 조회를 마친 상태.
-         * @param entries 정렬하지 않은 디렉터리 항목
-         * @param unreadableCount 저장소가 보냈지만 읽지 못해 [entries]에서 뺀 항목 수
-         */
         data class Fetched(val request: ListingRequest, val entries: List<FileEntry>, val unreadableCount: Int) : FetchState
 
-        /**
-         * [request]의 조회에 실패한 상태.
-         * @param failure 저장소가 돌려준 실패. 조회가 결과 대신 예외로 끝났으면 null
-         */
         data class FetchFailed(val request: ListingRequest, val reason: ListingFailureReason, val failure: IoResult.Failure?) : FetchState
     }
 }

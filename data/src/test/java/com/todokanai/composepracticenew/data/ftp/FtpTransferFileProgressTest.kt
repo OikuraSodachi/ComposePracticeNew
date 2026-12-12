@@ -68,7 +68,7 @@ class FtpTransferFileProgressTest {
     fun `0바이트 파일을 올려도 완료 응답 뒤에 100%를 보고한다`() {
         val empty = File(dir, "empty.txt").apply { writeBytes(ByteArray(0)) }
 
-        assertEquals(IoResult.Done, runBlocking { uploader.upload(listOf(UploadSource(empty.path, "ftp://host/r/empty.txt")), onProgress = { reports += it }) })
+        assertEquals(IoResult.Done, runBlocking { uploader.upload(listOf(UploadSource(empty.path, FtpUri("ftp://host/r/empty.txt"))), onProgress = { reports += it }) })
 
         assertEquals(ByteAmount.Known(100, 0), reports.single().asBytes().amount)
     }
@@ -80,7 +80,7 @@ class FtpTransferFileProgressTest {
         val second = File(dir, "b.txt").apply { writeBytes(ByteArray(4)) }
 
         val result = runBlocking {
-            uploader.upload(listOf(UploadSource(first.path, "ftp://host/r/a.txt"), UploadSource(second.path, "ftp://host/r/b.txt")), onProgress = { reports += it })
+            uploader.upload(listOf(UploadSource(first.path, FtpUri("ftp://host/r/a.txt")), UploadSource(second.path, FtpUri("ftp://host/r/b.txt"))), onProgress = { reports += it })
         }
 
         assertEquals(IoResult.Done, result)
@@ -97,12 +97,29 @@ class FtpTransferFileProgressTest {
         val second = File(dir, "b.txt").apply { writeBytes(ByteArray(4)) }
 
         runBlocking {
-            uploader.upload(listOf(UploadSource(missing.path, "ftp://host/r/missing.txt"), UploadSource(second.path, "ftp://host/r/b.txt")), onProgress = { reports += it })
+            uploader.upload(listOf(UploadSource(missing.path, FtpUri("ftp://host/r/missing.txt")), UploadSource(second.path, FtpUri("ftp://host/r/b.txt"))), onProgress = { reports += it })
         }
 
         val secondReports = reports.filter { it.asBytes().currentFile?.name == "b.txt" }
         assertTrue(reports.toString(), secondReports.isNotEmpty())
         assertTrue(reports.toString(), secondReports.all { it.asBytes().fileIndex == 2 && it.asBytes().fileCount == 2 })
+    }
+
+    @Test
+    fun `여러 항목을 받으면 진행률을 묶음 전체로 보고하고 항목마다 처음으로 돌아가지 않는다`() {
+        client.onMlst = { mlstReply(size = 4) }
+        val sources = listOf("a.txt", "b.txt").map { DownloadSource(FtpUri("ftp://host/r/$it"), File(dir, it).path, false) }
+
+        val result = runBlocking {
+            downloader.download(sources = sources, resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
+        }
+
+        assertEquals(IoResult.Done, result)
+        assertTrue(reports.toString(), reports.all { it.asKnown().totalBytes == 8L && it.asBytes().fileCount == 2 })
+        val progresses = reports.map { it.asKnown().percent }
+        assertEquals("진행률이 줄어들면 안 됨: $progresses", progresses.sorted(), progresses)
+        assertEquals(listOf(100), progresses.filter { it == 100 })
+        assertEquals(100, progresses.last())
     }
 
     /** [size] 바이트 파일을 알리는 MLST 응답 줄을 만든다. */
@@ -111,6 +128,6 @@ class FtpTransferFileProgressTest {
     /** 원격 파일 하나를 받는다. */
     private fun download(): IoResult<Unit> = runBlocking {
         // 받기 전 준비 단계(#284)는 빼고 전송 단계의 진행만 본다
-        downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
+        downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
     }
 }

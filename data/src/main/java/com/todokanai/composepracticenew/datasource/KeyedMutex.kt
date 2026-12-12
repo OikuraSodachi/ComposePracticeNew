@@ -10,20 +10,20 @@ import kotlinx.coroutines.sync.withLock
 internal class KeyedMutex<K : Any> {
 
     private class Entry(val mutex: Mutex = Mutex()) {
-        /** 이 잠금을 쥐었거나 기다리는 호출 수. 0이 되면 키를 지운다. [entries]의 잠금 안에서만 바꾼다. */
-        var users = 0
+        /** [entries]의 잠금 안에서만 바꾼다. */
+        var holdersAndWaiters = 0
     }
 
-    /** 쓰는 곳이 있는 키의 잠금. 이 맵 자신을 잠그고 다룬다. */
+    /** 이 맵 자신을 잠그고(`synchronized(entries)`) 다룬다. */
     private val entries = HashMap<K, Entry>()
 
     suspend fun <T> withLock(key: K, block: suspend () -> T): T {
         // 기다리기 전에 수를 센다 — 기다리는 호출이 있는 동안 다른 호출이 키를 지우고 새 잠금을 만들지 않도록
-        val entry = synchronized(entries) { entries.getOrPut(key) { Entry() }.also { it.users++ } }
+        val entry = synchronized(entries) { entries.getOrPut(key) { Entry() }.also { it.holdersAndWaiters++ } }
         try {
             return entry.mutex.withLock { block() }
         } finally {
-            synchronized(entries) { if (--entry.users == 0) entries.remove(key) }
+            synchronized(entries) { if (--entry.holdersAndWaiters == 0) entries.remove(key) }
         }
     }
 }

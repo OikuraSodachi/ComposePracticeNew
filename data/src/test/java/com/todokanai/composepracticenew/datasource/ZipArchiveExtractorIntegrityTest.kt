@@ -66,19 +66,33 @@ class ZipArchiveExtractorIntegrityTest {
         assertEquals(emptyList<File>(), out.listFiles().orEmpty().toList())
     }
 
+    @Test
+    fun `CRC가 맞지 않는 항목에서 멈춰도 앞서 만든 항목은 남긴다`() {
+        val zip = storedZipOf("good.txt" to "good", "bad.txt" to CONTENT).also { corrupt(it) }
+
+        assertThrows(IOException::class.java) { extract(zip) }
+
+        assertEquals("good", File(out, "good.txt").readText())
+    }
+
     /** [zip]을 [out]에 푼다. */
     private fun extract(zip: File) = ByteProgressTracker(1, 1, onProgress = {}).let { tracker ->
         ZipArchiveExtractor().extract(zip.path, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder), unexpectedPasswordSession(), tracker, ExtractionScope.Whole)
     }
 
     /** [content]를 압축하지 않고(STORED) 담은 항목 `a.txt` 하나짜리 ZIP 파일을 만든다. */
-    private fun storedZipOf(content: String): File =
+    private fun storedZipOf(content: String): File = storedZipOf("a.txt" to content)
+
+    /** [entries]의 이름과 내용을 압축하지 않고(STORED) 그 순서로 담은 ZIP 파일을 만든다. */
+    private fun storedZipOf(vararg entries: Pair<String, String>): File =
         File(dir, "test.zip").also { file ->
-            val bytes = content.toByteArray()
             ZipOutputStream(file.outputStream()).use { zos ->
-                zos.putNextEntry(ZipEntry("a.txt").apply { method = ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = size; crc = crcOf(content) })
-                zos.write(bytes)
-                zos.closeEntry()
+                entries.forEach { (name, content) ->
+                    val bytes = content.toByteArray()
+                    zos.putNextEntry(ZipEntry(name).apply { method = ZipEntry.STORED; size = bytes.size.toLong(); compressedSize = size; crc = crcOf(content) })
+                    zos.write(bytes)
+                    zos.closeEntry()
+                }
             }
         }
 

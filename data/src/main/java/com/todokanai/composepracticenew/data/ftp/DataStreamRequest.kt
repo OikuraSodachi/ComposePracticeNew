@@ -9,11 +9,6 @@ import java.io.OutputStream
  */
 internal sealed class DataStreamRequest<S : Closeable>(val command: FtpDataCommand) {
 
-    /**
-     * [command]를 보내 데이터 스트림을 연다.
-     * @param client 잠금을 확보한 FTP 클라이언트
-     * @return 열린 데이터 스트림. 서버가 거부하면 null
-     */
     abstract fun open(client: FtpCommandClient): S?
 
     data object List : DataStreamRequest<InputStream>(FtpDataCommand.LIST) {

@@ -56,6 +56,16 @@ class ZipSymlinkEntryTest {
         assertFalse(isZipSymlink(byteArrayOf(0, 0)))
     }
 
+    @Test
+    fun `산정은 링크 항목을 파일로 세고 폴더는 세지 않는다`() {
+        val zip = zipOf("d/" to DIRECTORY_MODE, "d/a.txt" to REGULAR_FILE_MODE, "d/l" to SYMLINK_MODE)
+
+        val size = ZipArchiveExtractor().measure(zip.path, unexpectedPasswordSession(), ExtractionScope.Whole)
+
+        // 항목 내용은 항목 이름이다(zipOf)
+        assertEquals(ArchiveSize(knownBytes = "d/a.txt".length + "d/l".length.toLong(), fileCount = 2, unknownSizeCount = 0), size)
+    }
+
     /**
      * 항목 이름을 내용으로 한 항목들을 담은 ZIP을 만들고, 중앙 디렉터리의 외부 속성을 항목마다 [entries]의 Unix 모드로 바꾼다.
      * java.util.zip은 외부 속성을 정할 수 없어 쓴 뒤에 바꾼다.

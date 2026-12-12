@@ -253,7 +253,7 @@ class FileListFlowProducerTest {
 
     /** [path]의 1바이트 파일 항목을 만든다. */
     private fun entry(path: String) =
-        FileEntry(name = path.substringAfterLast('/'), path = path, isDirectory = false, size = 1L, lastModified = 0L)
+        FileEntry(name = path.substringAfterLast('/'), path = path, isDirectory = false, size = 1L, lastModifiedMillis = 0L)
 
     /** [entries]를 담은 조회 성공 결과를 만든다. */
     private fun ok(vararg entries: FileEntry): IoResult<ListedDirectory> = IoResult.Success(ListedDirectory(entries.toList(), unreadableCount = 0))

@@ -106,6 +106,16 @@ class LeftoverDiscarderTest {
     }
 
     @Test
+    fun `구현 오류로 멈춘 쓰기는 파일을 지우고 예외를 그대로 전파한다`() {
+        val file = tmp.newFile("a.zip")
+
+        assertThrows(IllegalStateException::class.java) { discarder.deletingUnlessCompleted<Unit>(file) { error("구현 오류") } }
+
+        assertFalse(file.exists())
+        assertEquals(emptyList<NoticeMessage>(), reported)
+    }
+
+    @Test
     fun `입출력 실패로 멈춘 쓰기의 파일을 지우지 못하면 그 사실을 결과에 담는다`() {
         val left = undeletable()
 

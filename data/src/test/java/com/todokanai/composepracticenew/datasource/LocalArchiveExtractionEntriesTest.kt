@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
@@ -90,6 +91,20 @@ class LocalArchiveExtractionEntriesTest {
         assertEquals(IoResult.Done, result)
         assertEquals("plain.txt", File(dest, "plain.txt").readText())
         assertFalse(File(dest, "secret.txt").exists())
+    }
+
+    @Test
+    fun `내용을 볼 수 없는 압축 파일이면 아무것도 풀지 않고 지원하지 않는 형식으로 실패한다`() {
+        val allFormats = LocalArchiveExtraction(
+            setOf(ZipArchiveExtractor(), SevenZipArchiveExtractor.rar(), SevenZipArchiveExtractor.sevenZip(), SevenZipArchiveExtractor.iso()),
+            UnexpectedLeftoverDiscarder,
+        )
+        val selection = ArchiveEntrySelection(File(dir, "a.part2.rar").path, ArchiveListingId("x"), emptyList(), setOf(ArchiveEntryKey.Item(0)))
+
+        val result = runBlocking { allFormats.extractEntries(selection, dest.path, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("a.part2.rar")), result)
+        assertEquals(0, dest.list()!!.size)
     }
 
     /** [selection]을 [dest]에 묻지 않고 푼다(충돌·비밀번호 질문이 오면 테스트가 실패한다). */

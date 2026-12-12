@@ -128,6 +128,10 @@ internal class FakeFtpClient : SessionFtpClient() {
     }
 
     override fun sendCommand(command: FTPCmd, args: String?): Int {
+        if (command == FTPCmd.NOOP) {
+            reply(200, "200 OK")
+            return 200
+        }
         check(command == FTPCmd.MLST) { "가짜 클라이언트가 처리하지 않는 명령: $command" }
         return respond("MLST", refused = {
             lastReplyLines = listOf(lastReplyString)

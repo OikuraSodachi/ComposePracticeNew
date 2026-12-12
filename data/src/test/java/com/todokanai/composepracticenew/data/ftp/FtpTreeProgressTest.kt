@@ -38,7 +38,7 @@ class FtpTreeProgressTest {
         )
         val reported = mutableListOf<ProgressPhase>()
 
-        runBlocking { commands.trees.collectRemoteTree("ftp://host/r", everyEntry { reported += it }) }
+        runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), everyEntry { reported += it }) }
 
         assertEquals(
             listOf(IndeterminatePhase.Preparing(1, "sub"), IndeterminatePhase.Preparing(2, "b.txt"), IndeterminatePhase.Preparing(3, "a.txt")),
@@ -57,7 +57,7 @@ class FtpTreeProgressTest {
         )
 
         assertThrows(CancellationException::class.java) {
-            runBlocking { commands.trees.collectRemoteTree("ftp://host/r", everyEntry { throw CancellationException("cancelled") }) }
+            runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), everyEntry { throw CancellationException("cancelled") }) }
         }
         assertEquals(listOf("MLSD /r"), client.listRequests)
     }
@@ -143,6 +143,20 @@ class FtpTreeProgressTest {
             runBlocking { commands.deletion.delete(listOf(fileTarget("ftp://host/r/a.txt")), reporter) }
         }
         assertEquals(emptyList<String>(), client.deleteRequests)
+    }
+
+    @Test
+    fun `여러 파일을 지우는 중 취소하면 지운 파일은 그대로 두고 남은 파일에 명령을 보내지 않는다`() {
+        loggedIn()
+        var counted = 0
+        // 파일마다 명령을 보내기 전에 진행을 알리므로, 두 번째 보고는 첫 파일을 지운 뒤 둘째 파일 앞이다
+        val reporter: (ProgressPhase) -> Unit = { if (it !is IndeterminatePhase && ++counted == 2) throw CancellationException("cancelled") }
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking { commands.deletion.delete(listOf(fileTarget("ftp://host/r/a.txt"), fileTarget("ftp://host/r/b.txt")), reporter) }
+        }
+        assertEquals(listOf("/r/a.txt"), client.deleteRequests)
+        assertEquals(emptyList<String>(), client.storeRequests)
     }
 
     /** 찾은 항목마다 [onProgress]로 알리는 준비 단계 보고기 — 기본 보고 간격이면 테스트가 시간에 기대게 된다. */

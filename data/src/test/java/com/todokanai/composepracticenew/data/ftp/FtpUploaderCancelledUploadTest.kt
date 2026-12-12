@@ -92,9 +92,26 @@ class FtpUploaderCancelledUploadTest {
         assertFalse(runBlocking { session.isReady() })
     }
 
+    @Test
+    fun `여러 파일 중 올리던 파일을 취소하면 다 올린 파일은 지우지 않는다`() {
+        val second = File(dir, "b.bin").apply { writeText("data") }
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                uploader.upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")), UploadSource(second.path, FtpUri("ftp://host/b.bin")))) { state: ProgressPhase ->
+                    val bytes = state as? ProgressPhase.Bytes
+                    if (bytes?.currentFile?.name?.endsWith("b.bin") == true && bytes.writtenBytes > localFile.length()) throw CancellationException("취소")
+                }
+            }
+        }
+
+        assertEquals(listOf("/a.bin", "/b.bin"), client.storeRequests)
+        assertEquals(listOf("/b.bin"), client.deleteRequests)
+    }
+
     /** [localFile]을 올리다 첫 진행 보고에서 취소한다. */
     private suspend fun uploadCancelledMidway() =
-        uploader.upload(listOf(UploadSource(localFile.path, "ftp://host/a.bin"))) { state: ProgressPhase ->
+        uploader.upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { state: ProgressPhase ->
             if (((state as? ProgressPhase.Bytes)?.writtenBytes ?: 0) > 0) throw CancellationException("취소")
         }
 

@@ -8,16 +8,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * 주입된 NavigableFileSystem 집합이 다루는 경로를 탐색하는 FileNavigatorRepository 구현체.
- * 경로 종류별 처리는 파일 시스템에 위임하므로, 화면마다 다루는 스토리지는 넘기는 집합으로 정하고
- * 새 스토리지 타입은 이 클래스 수정 없이 DI 등록만으로 추가된다. 서버 연결은 다루지 않는다.
- * @param listingProducer 목록 조회 요청으로 목록 조회 상태 StateFlow를 만드는 FileListFlowProducer
- * @param fileSystems 이 저장소가 다루는 경로 종류별 NavigableFileSystem 집합 — 각 handles()는 서로 배타적이다
- * @param pathRules 거부한 이동을 알릴 때 경로의 표시 이름을 구하는 같은 화면의 StoragePathRules
- * @param notices 거부한 이동을 알리는 OperationNoticeReporter — 부르는 곳마다 결과를 확인하지 않아도 거부가 알려지도록 여기서 직접 알린다
- * @param initialPath 초기 탐색 경로; null이면 설정하지 않는다
- */
+/** 경로 종류별 처리를 주입된 파일 시스템 집합에 맡겨, 새 스토리지 타입은 이 클래스를 고치지 않고 DI 등록만으로 더한다. 거부한 이동은 여기서 직접 알린다([notices]) — 부르는 곳마다 결과를 확인하지 않아도 거부가 알려지도록. */
 class FileExplorerRepositoryImpl(
     listingProducer: FileListFlowProducer,
     appScope: CoroutineScope,
@@ -47,7 +38,7 @@ class FileExplorerRepositoryImpl(
             notices.report(NoticeMessage.FolderUnreadable(pathRules.displayNameOf(path)))
             return NavigateResult.Rejected
         }
-        navigation.navigateTo(resolved)
+        navigation.navigateToResolved(resolved)
         return NavigateResult.Navigated
     }
 }

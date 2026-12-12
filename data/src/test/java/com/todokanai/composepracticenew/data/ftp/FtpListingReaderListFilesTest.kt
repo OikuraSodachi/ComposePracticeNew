@@ -29,7 +29,7 @@ class FtpListingReaderListFilesTest {
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to listOf("type=cdir; /r", "type=file;size=3; .hidden", "type=dir; sub"))
 
-        val entries = runBlocking { commands.listing.listFiles("ftp://host/r") } as IoResult.Success
+        val entries = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success
 
         assertEquals(listOf("ftp://host/r/.hidden", "ftp://host/r/sub"), entries.value.map { (it as ListedItem.Entry).entry.path })
         assertEquals(listOf("MLSD /r"), client.listRequests)
@@ -41,7 +41,7 @@ class FtpListingReaderListFilesTest {
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to emptyList())
 
-        assertEquals(IoResult.Success(emptyList<FileEntry>()), runBlocking { commands.listing.listFiles("ftp://host/r") })
+        assertEquals(IoResult.Success(emptyList<FileEntry>()), runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) })
     }
 
     @Test
@@ -49,14 +49,14 @@ class FtpListingReaderListFilesTest {
         loggedIn()
         client.serverBehaviors = mapOf("LIST" to ServerBehavior.Refuse(450, "450 No files found"))
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 No files found")), runBlocking { commands.listing.listFiles("ftp://host/r") })
+        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 No files found")), runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) })
     }
 
     @Test
     fun `LIST가 빈 목록을 보내고 226으로 끝나면 빈 목록이다`() {
         loggedIn()
 
-        assertEquals(IoResult.Success(emptyList<FileEntry>()), runBlocking { commands.listing.listFiles("ftp://host/r") })
+        assertEquals(IoResult.Success(emptyList<FileEntry>()), runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) })
     }
 
     @Test
@@ -65,7 +65,7 @@ class FtpListingReaderListFilesTest {
         client.remoteFiles = listOf("a.txt")
         client.serverBehaviors = mapOf("LIST" to ServerBehavior.RefuseAfterData(450, "450 Transfer aborted"))
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 Transfer aborted")), runBlocking { commands.listing.listFiles("ftp://host/r") })
+        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 Transfer aborted")), runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) })
     }
 
     @Test
@@ -73,7 +73,7 @@ class FtpListingReaderListFilesTest {
         loggedIn()
         client.serverBehaviors = mapOf("LIST" to ServerBehavior.Refuse(450, "450 File busy"))
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 File busy")), runBlocking { commands.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) })
+        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "450 File busy")), runBlocking { commands.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) })
     }
 
     @Test
@@ -81,7 +81,7 @@ class FtpListingReaderListFilesTest {
         loggedIn()
         client.serverBehaviors = mapOf("LIST" to ServerBehavior.Refuse(550, "550 No files found"))
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "550 No files found")), runBlocking { commands.listing.listFiles("ftp://host/r") })
+        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "550 No files found")), runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) })
     }
 
     @Test
@@ -91,7 +91,7 @@ class FtpListingReaderListFilesTest {
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; a.txt"))
         client.listingReadFailure = SocketTimeoutException("Read timed out")
 
-        val result = runBlocking { commands.listing.listFiles("ftp://host/r") }
+        val result = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, FailureReason.IoFailed("Read timed out"))), result)
         assertEquals(1, client.listingCompletionCalls)
@@ -104,10 +104,21 @@ class FtpListingReaderListFilesTest {
         client.remoteFiles = listOf("a.txt")
         client.listingCompletionFailure = SocketTimeoutException("Read timed out")
 
-        val result = runBlocking { commands.listing.listFiles("ftp://host/r") }
+        val result = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
 
         assertTrue(result is IoResult.ConnectionLost)
         assertEquals(1, client.disconnectCalls)
+    }
+
+    @Test
+    fun `MLSD 폴더와 크기를 알리지 않은 파일은 크기 없음이다`() {
+        loggedIn()
+        client.features = setOf("MLST")
+        client.mlsdListings = mapOf("/r" to listOf("type=dir; sub", "type=file; a.txt", "type=file;size=3; b.txt"))
+
+        val entries = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success
+
+        assertEquals(listOf(null, null, 3L), entries.value.map { (it as ListedItem.Entry).entry.size })
     }
 
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }

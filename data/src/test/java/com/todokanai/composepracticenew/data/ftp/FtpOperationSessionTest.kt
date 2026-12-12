@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.repository.OperationNotices
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -210,6 +211,31 @@ class FtpOperationSessionTest {
     }
 
     @Test
+    fun `작업이 실패하면 작업 세션을 닫는다`() {
+        val server = fixture.server()
+        val token = connectedToken(server)
+
+        runBlocking { manager.withOperationSession(token) { IoResult.ItemFailed(FailureReason.TransferFailed("x")) } }
+
+        assertFalse(fixture.clients[1].isConnected)
+    }
+
+    @Test
+    fun `작업이 실행 중에 취소되면 작업 세션을 닫는다`() {
+        val server = fixture.server()
+        val token = connectedToken(server)
+
+        runBlocking(Dispatchers.IO) {
+            val operation = async { manager.withOperationSession<Unit>(token) { awaitCancellation() } }
+            awaitUntil("작업용 연결을 받지") { server.connectionCount == 2 }
+            operation.cancel()
+            operation.join()
+        }
+
+        assertFalse(fixture.clients[1].isConnected)
+    }
+
+    @Test
     fun `작업 세션은 작업이 명령 없이 기다리는 동안 Keep-Alive를 보낸다`() {
         // 탐색 세션 없이 작업 세션만 열어, 받은 NOOP이 작업 세션의 것이게 한다
         val server = fixture.server(mapOf("NOOP" to { it.send("200 NOOP ok") }))
@@ -230,7 +256,7 @@ class FtpOperationSessionTest {
         fixture.connect(other, name = "other")
         var ran = false
 
-        val result = runBlocking { manager.withBrowsingSession(token) { parts -> ran = true; parts.executor.makeDirectory("ftp://host/new") } }
+        val result = runBlocking { manager.withBrowsingSession(token) { parts -> ran = true; parts.executor.makeDirectory(FtpUri("ftp://host/new")) } }
 
         assertEquals(IoResult.ConnectionLost(FailureReason.NotConnected), result)
         assertFalse(ran)
@@ -247,7 +273,7 @@ class FtpOperationSessionTest {
 
     /** [token]의 작업 세션으로 [names] 파일을 올린다. */
     private fun upload(token: RemoteSession, vararg names: String): IoResult<Unit> {
-        val sources = names.map { UploadSource(localFile(it).path, "ftp://host/$it") }
+        val sources = names.map { UploadSource(localFile(it).path, FtpUri("ftp://host/$it")) }
         return runBlocking { manager.withOperationSession(token) { it.uploader(OperationNotices()).upload(sources) } }
     }
 

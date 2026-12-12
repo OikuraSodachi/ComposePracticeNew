@@ -18,12 +18,7 @@ internal enum class FtpCommand(val step: RemoteStep) {
     RMD(RemoteStep.REMOVE_FOLDER),
 }
 
-/**
- * 이 앱이 보내는, 데이터 연결을 쓰는 FTP 명령. [DataCommandRunner]는 이 명령만 실행한다.
- * 데이터 연결을 열기 전의 거부가 이 명령의 거부인지 그 앞의 준비 명령의 거부인지 판정하려면([FtpReplyRules.refusedDataStepOf]) 보낸 명령을 알아야 하기 때문이다.
- * 이름은 서버에 보내는 명령 이름과 같다.
- * @param step 이 명령이 하는 원격 작업 단계(실패 원인에 담는다)
- */
+/** 데이터 연결을 열기 전의 거부가 이 명령의 거부인지 그 앞의 준비 명령의 거부인지 판정하려면([FtpReplyRules.refusedDataStepOf]) 보낸 명령을 알아야 한다. 그래서 이름은 서버에 보내는 명령 이름과 같다. */
 internal enum class FtpDataCommand(val step: RemoteStep) {
     LIST(RemoteStep.LIST_FOLDER),
     MLSD(RemoteStep.LIST_FOLDER),
@@ -31,22 +26,10 @@ internal enum class FtpDataCommand(val step: RemoteStep) {
     STOR(RemoteStep.UPLOAD),
 }
 
-/**
- * FTP 서버 응답을 결과로 해석하는 단일 규칙표. 응답 코드 해석과 명령별 예외 규칙은 여기에만 둔다(RFC 959 응답 분류 기준).
- * 서버가 보낸 거부 응답(4xx·5xx)은 응답을 끝까지 읽은 것이므로 제어 채널이 살아 있다 — 이 항목만 실패([IoResult.ItemFailed])이고 세션은 유지한다.
- * 응답을 읽지 못한 실패(연결 닫힘·421·타임아웃)는 commons-net이 예외로 던지며, [FtpSession.withConnectedClient] 한 곳이 연결 끊김으로 분류한다.
- */
+/** 응답 코드 해석과 명령별 예외 규칙은 여기에만 둔다(RFC 959 응답 분류 기준). 서버가 보낸 거부 응답(4xx·5xx)은 응답을 끝까지 읽은 것이므로 제어 채널이 살아 있다. */
 internal object FtpReplyRules {
 
-    /**
-     * 목록 조회 명령(LIST·MLSD)의 마지막 응답이 목록을 끝까지 보냈다는 뜻인지 판별한다.
-     * 거부 응답(4xx·5xx)은 명령과 무관하게 이 조회의 실패다 — 빈 목록으로 보면 조회 실패가 빈 폴더로 보인다.
-     * 지원 범위는 빈 디렉터리에 빈 목록과 226으로 답하는 서버다. RFC 959에서 450은 "file unavailable" 일시 거부이며 빈 목록이라는 뜻이 없다(#259).
-     * 2xx로 끝난 빈 목록은 빈 폴더로 본다. 열지 못한 폴더를 2xx로 답하는 서버(vsftpd의 "226 Transfer done (but failed to open directory)")는
-     * 응답 코드로 구분할 수 없다(#266).
-     * 판별 기준(2xx)은 [isSystemTypeReply]와 같지만, 명령마다 해석을 따로 정하는 규칙표이므로 별도 규칙으로 둔다.
-     * @return 목록을 끝까지 보냈으면(2xx) true
-     */
+    /** 거부 응답(4xx·5xx)을 빈 목록으로 보면 조회 실패가 빈 폴더로 보인다. RFC 959에서 450은 "file unavailable" 일시 거부이며 빈 목록이라는 뜻이 없다(#259). 열지 못한 폴더를 2xx로 답하는 서버(vsftpd의 "226 Transfer done (but failed to open directory)")는 응답 코드로 구분할 수 없다(#266). 판별 기준(2xx)은 [isSystemTypeReply]와 같지만, 명령마다 해석을 따로 정하는 규칙표이므로 별도 규칙으로 둔다. */
     fun isListingCompleted(replyCode: Int): Boolean = FTPReply.isPositiveCompletion(replyCode)
 
     /**
@@ -71,23 +54,13 @@ internal object FtpReplyRules {
 
     fun unacknowledgedTransfer(reply: String): IoResult.ItemFailed = IoResult.ItemFailed(FailureReason.TransferUnconfirmed(reply.trim()))
 
-    /**
-     * MLST 응답에서 파일 크기를 읽는다. 항목 줄은 응답의 둘째 줄이며 공백으로 시작한다(RFC 3659 §7.2).
-     * 서버가 거부했거나 항목 줄이 없거나 해석할 수 없는 값(숫자가 아닌 size, 짧은 unix.mode 등 commons-net 해석기가 예외를 던지는 값)이면 크기를 모른다.
-     * @param replyLines 응답을 끝까지 읽은 MLST 응답 줄
-     * @return 파일 크기(bytes), 알 수 없으면 -1
-     */
-    fun mlstEntrySize(replyCode: Int, replyLines: Array<String>): Long {
-        if (!FTPReply.isPositiveCompletion(replyCode)) return -1L
-        val entryLine = replyLines.getOrNull(1)?.trimStart()?.takeIf { it.isNotEmpty() } ?: return -1L
-        return parseMlstEntry(entryLine)?.size?.takeIf { it >= 0 } ?: -1L
+    /** 항목 줄은 응답의 둘째 줄이며 공백으로 시작한다(RFC 3659 §7.2). */
+    fun mlstEntrySize(replyCode: Int, replyLines: Array<String>): Long? {
+        if (!FTPReply.isPositiveCompletion(replyCode)) return null
+        val entryLine = replyLines.getOrNull(1)?.trimStart()?.takeIf { it.isNotEmpty() } ?: return null
+        return parseMlstEntry(entryLine)?.size?.takeIf { it >= 0 }
     }
 
-    /**
-     * MLST 항목 줄을 해석한다.
-     * @param entryLine 앞 공백을 뗀 항목 줄
-     * @return 해석한 항목. commons-net 해석기가 해석하지 못하면 null
-     */
     private fun parseMlstEntry(entryLine: String): FTPFile? = try {
         MLSxEntryParser.parseEntry(entryLine)
     } catch (e: NumberFormatException) {
