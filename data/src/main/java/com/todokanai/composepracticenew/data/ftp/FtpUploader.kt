@@ -130,7 +130,7 @@ class FtpUploader internal constructor(
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {
-        // (그대로) STOR는 같은 이름의 파일을 덮어쓴다. 알려진 한계: 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing])
+        // STOR는 같은 이름의 파일을 덮어쓴다. 알려진 한계: 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing])
         val outcome = try {
             dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, onChunk) }
         } catch (e: CancellationException) {

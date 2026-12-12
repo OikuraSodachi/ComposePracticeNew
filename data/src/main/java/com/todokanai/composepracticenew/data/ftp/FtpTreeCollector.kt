@@ -45,7 +45,7 @@ class FtpTreeCollector internal constructor(
         require(treeMemoryLimitBytes > 0) { "treeMemoryLimitBytes must be positive: $treeMemoryLimitBytes" }
     }
 
-    /** 끝나는지를 목록의 정확성에 맡기지 않는다 — 서버가 무엇을 보여주든(디렉터리로 보고된 링크, 서버 오류) 받은 목록의 추정 메모리가 [treeMemoryLimitBytes]를 넘으면 멈춘다([TreeMemoryBudget]). 방문한 디렉터리도 모두 받은 항목이므로 이 상한이 방문 수(목록 조회 횟수)도 막는다(#257). 순환과 큰 트리를 구분할 수 없어 시간 상한을 두지 않으므로, 받은 항목마다 [preparation]에 알려 진행을 보이고 그 보고에서 취소를 받는다(#284). */
+    /** 끝나는지를 목록의 정확성에 맡기지 않는다 — 서버가 무엇을 보여주든(디렉터리로 보고된 링크, 서버 오류) 받은 목록의 추정 메모리가 [treeMemoryLimitBytes]를 넘으면 멈춘다([TreeMemoryBudget]). 방문한 디렉터리도 모두 받은 항목이므로 이 상한이 방문 수(목록 조회 횟수)도 막는다(#257). 순환과 큰 트리를 구분할 수 없어 시간 상한을 두지 않으므로, 받은 항목마다 [preparation]에 알려 진행을 보이고 그 보고에서 취소를 받는다(#284). 지원: 받은 목록의 추정 메모리가 상한 안인 트리 — 넘는 트리는 일부만 처리하지 않고 실패로 알린다. 순환 감지는 같은 대상에 어느 경로로든 같은 식별값을 주는 서버(RFC 3659 §7.5.2)만 지원한다 — 경로마다 다른 값을 주는 서버의 순환은 큰 트리와 구분할 수 없어 상한·경로 한도의 실패로 끝난다. 알려진 한계: 서버가 목록에서 숨긴 항목([FtpListingReader.identifiedListing])은 트리에서도 빠지지만 수집은 성공으로 끝난다. */
     internal suspend fun collectRemoteTree(remoteDirPath: FtpUri, preparation: PreparationProgressReporter): IoResult<List<ListedItem>> {
         val result = mutableListOf<ListedItem>()
         val budget = TreeMemoryBudget(treeMemoryLimitBytes)

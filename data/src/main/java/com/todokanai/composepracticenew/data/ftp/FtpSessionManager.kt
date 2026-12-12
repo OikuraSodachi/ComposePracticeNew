@@ -189,6 +189,7 @@ internal class FtpSessionManager(
         return block(current.parts)
     }
 
+    /** 지원: 탐색 세션 하나와 진행 중인 작업 수만큼의 동시 접속을 허용하는 서버. */
     suspend fun <T> withOperationSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> {
         val session = newSession()
         try {

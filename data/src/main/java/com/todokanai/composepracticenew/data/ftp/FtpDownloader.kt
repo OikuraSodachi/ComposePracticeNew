@@ -84,6 +84,7 @@ class FtpDownloader internal constructor(
         }
     }
 
+    /** 알려진 한계: 서버가 목록에서 숨긴 항목([FtpListingReader.identifiedListing])은 받지 않으며, 누락을 알리지 않고 완료로 보고한다. */
     private suspend fun downloadDirectory(plan: DownloadPlan.Tree, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val remotePath = plan.remotePath
         val localRoot = plan.localRoot

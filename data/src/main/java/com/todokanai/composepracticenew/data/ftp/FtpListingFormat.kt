@@ -11,7 +11,7 @@ import java.io.InputStreamReader
 import java.nio.charset.Charset
 import java.util.Locale
 
-/** 세션을 열 때의 확인과 목록 조회가 같은 판정을 써서, 연결 확인을 통과한 서버는 어느 폴더든 해석할 수 있다. 링크는 지원 범위 밖이라 따로 알아보지 않는다. */
+/** 세션을 열 때의 확인과 목록 조회가 같은 판정을 써서, 연결 확인을 통과한 서버는 어느 폴더든 해석할 수 있다. 지원: MLSD는 RFC 3659 §7.2 형식, LIST는 commons-net 해석기가 읽는 영어 출력. 그 밖의 줄은 해석하지 못한 줄로 남는다(#255). 링크는 지원 범위 밖이라 따로 알아보지 않는다. */
 internal object FtpListingFormat {
 
     /**
@@ -54,6 +54,7 @@ internal object FtpListingFormat {
     /** 이름은 항목 경로·다운로드할 로컬 위치를 만드는 데 그대로 쓰여, 받아들이면 고른 폴더 밖을 가리킨다(#423). `\`는 보통 문자로 받는다 — 로컬에 쓸 때도 구분자가 아니어서 폴더 밖을 가리키지 않고, 거부하면 `\`가 든 정상 이름을 읽지 못한다. */
     fun isEntryName(name: String): Boolean = name.isNotEmpty() && '/' !in name && name != "." && name != ".."
 
+    /** 알려진 한계: 서버의 실제 이름에 U+FFFD가 있어도 읽지 못한 이름으로 판정한다. */
     fun isDecodedName(name: String): Boolean = UNDECODABLE_MARK !in name
 
     /**
