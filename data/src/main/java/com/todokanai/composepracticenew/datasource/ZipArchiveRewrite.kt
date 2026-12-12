@@ -13,13 +13,13 @@ import java.nio.file.NoSuchFileException
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 사본을 장치에 기록한 뒤 원본 자리로 원자 교체한다([replaceFileAtomically]) — 교체 도중 전원이 끊겨도 원본이나 다 쓴 사본 중 하나가 남도록. 사본을 만든 뒤 교체하기 전에 다른 앱이 원본을 바꾸면 그 변경은 교체로 사라진다(지원 범위 밖 — 파일 시스템에 잠금이 없다). [freeSpaceOf]·[syncToDisk]는 테스트가 공간 부족과 기록 실패를 재현하도록 받는다. */
-@Singleton
 /** [ZipArchiveRewrite.withLock]이 잠금을 쥔 블록에만 넘긴다 — 잠그지 않고 원본을 열거나 고치는 코드가 컴파일되지 않도록. */
 sealed interface LockedZipArchive {
     val file: File
 }
 
+/** 사본을 장치에 기록한 뒤 원본 자리로 원자 교체한다([replaceFileAtomically]) — 교체 도중 전원이 끊겨도 원본이나 다 쓴 사본 중 하나가 남도록. 사본을 만든 뒤 교체하기 전에 다른 앱이 원본을 바꾸면 그 변경은 교체로 사라진다(지원 범위 밖 — 파일 시스템에 잠금이 없다). [freeSpaceOf]·[syncToDisk]는 테스트가 공간 부족과 기록 실패를 재현하도록 받는다. */
+@Singleton
 class ZipArchiveRewrite internal constructor(
     private val freeSpaceOf: (File) -> Long,
     private val syncToDisk: (File) -> Unit,
