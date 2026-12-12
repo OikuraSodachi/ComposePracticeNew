@@ -63,6 +63,14 @@ class FtpPathCompositionTest {
     }
 
     @Test
+    fun `하위 경로만 상위로 판별하고 이름이 같은 앞부분인 형제는 하위로 보지 않는다`() {
+        assertTrue(FtpUri("ftp://host/dir").isAncestorOf(FtpUri("ftp://host/dir/a.txt")))
+        assertTrue(FtpUri("ftp://host/dir/").isAncestorOf(FtpUri("ftp://host/dir/a.txt")))
+        assertFalse(FtpUri("ftp://host/dir").isAncestorOf(FtpUri("ftp://host/dir2/a.txt")))
+        assertFalse(FtpUri("ftp://host/dir").isAncestorOf(FtpUri("ftp://host/dir")))
+    }
+
+    @Test
     fun `서버 루트의 부모는 없다`() {
         assertEquals(null, FtpUri("ftp://host").parent?.value)
         assertEquals("ftp://host", FtpUri("ftp://host/a.txt").parent?.value)

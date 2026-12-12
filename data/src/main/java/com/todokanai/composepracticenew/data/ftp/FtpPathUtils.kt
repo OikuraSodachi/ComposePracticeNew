@@ -38,6 +38,8 @@ internal value class FtpUri(val value: String) {
 
     fun relativeTo(root: FtpUri): String = value.removePrefix(root.value).trimStart('/')
 
+    fun isAncestorOf(other: FtpUri): Boolean = other.value.startsWith(childPrefix)
+
     // 문자열 템플릿·실패 메시지에 감싼 형태가 아니라 경로가 보이도록
     override fun toString(): String = value
 
@@ -49,8 +51,6 @@ internal value class FtpUri(val value: String) {
 internal fun isFtpUri(path: String): Boolean = path.startsWith(FTP_SCHEME)
 
 internal fun ftpServerOf(address: String): String = address.removePrefix(FTP_SCHEME)
-
-internal fun isRemoteAncestorOf(ancestorPath: String, path: String): Boolean = path.startsWith(childPathPrefix(ancestorPath))
 
 internal fun parentFtpPath(ftpPath: String): String = ftpPath.trimEnd('/').substringBeforeLast('/', "").ifEmpty { "/" }
 

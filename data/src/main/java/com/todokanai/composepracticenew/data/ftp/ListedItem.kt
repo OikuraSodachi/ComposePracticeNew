@@ -10,7 +10,7 @@ internal sealed interface ListedItem {
 
     val locationPath: FtpUri
 
-    val occupiedPath: String
+    val occupiedPath: FtpUri
 
     val isDirectoryEntry: Boolean get() = this is Entry && entry.isDirectory
 
@@ -23,7 +23,7 @@ internal sealed interface ListedItem {
 
     data class Entry(val entry: FileEntry) : ListedItem {
         override val locationPath: FtpUri get() = FtpUri(entry.path)
-        override val occupiedPath: String get() = entry.path
+        override val occupiedPath: FtpUri get() = locationPath
         override fun failureName(rootPath: FtpUri): String = locationPath.relativeTo(rootPath)
     }
 
@@ -41,7 +41,7 @@ internal sealed interface ListedItem {
         }
 
         override val locationPath: FtpUri get() = dirPath
-        override val occupiedPath: String get() = dirPath.childPrefix
+        override val occupiedPath: FtpUri get() = FtpUri(dirPath.childPrefix)
         override fun failureName(rootPath: FtpUri): String =
             dirPath.relativeTo(rootPath).let { dir -> if (dir.isEmpty()) shownLine else "$dir/$shownLine" }
 

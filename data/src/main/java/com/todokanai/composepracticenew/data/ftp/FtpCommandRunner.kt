@@ -43,5 +43,5 @@ class FtpCommandRunner internal constructor(
     }
 
     private fun isSameOrInside(path: String, directoryPath: String): Boolean =
-        path.trimEnd('/') == directoryPath.trimEnd('/') || isRemoteAncestorOf(directoryPath, path)
+        path.trimEnd('/') == directoryPath.trimEnd('/') || path.startsWith(directoryPath.trimEnd('/') + "/")
 }

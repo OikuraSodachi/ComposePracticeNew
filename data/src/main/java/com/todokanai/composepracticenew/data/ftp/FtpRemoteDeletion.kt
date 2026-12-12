@@ -48,7 +48,7 @@ class FtpRemoteDeletion internal constructor(
         forEachCollectingFailures(
             allItems.reversed(),
             nameOf = { it.failureName(path) },
-            isBlockedBy = { item, failed -> item.isDirectoryEntry && isRemoteAncestorOf(item.occupiedPath, failed.occupiedPath) }
+            isBlockedBy = { item, failed -> item.isDirectoryEntry && item.occupiedPath.isAncestorOf(failed.occupiedPath) }
         ) { item ->
             progress.beforeDeleting(item.progressName)
             when (item) {
