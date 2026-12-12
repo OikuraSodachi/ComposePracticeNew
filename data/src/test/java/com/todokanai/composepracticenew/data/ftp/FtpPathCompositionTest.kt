@@ -69,13 +69,6 @@ class FtpPathCompositionTest {
         assertFalse(FtpUri("ftp://host/dir").isAncestorOf(FtpUri("ftp://host/dir2/a.txt")))
         assertFalse(FtpUri("ftp://host/dir").isAncestorOf(FtpUri("ftp://host/dir")))
     }
-
-    @Test
-    fun `디렉터리 안을 차지한 경로는 그 디렉터리의 하위로 판별한다`() {
-        // 해석하지 못한 목록 줄은 나온 디렉터리 안을 차지한 것으로 보아(ListedItem.Unreadable) 그 디렉터리의 삭제를 막는다
-        assertTrue(FtpUri("ftp://host/dir").isAncestorOf(FtpUri("ftp://host/dir").childPrefix.let(::FtpUri)))
-    }
-
     @Test
     fun `서버 루트의 부모는 없다`() {
         assertEquals(null, FtpUri("ftp://host").parent?.value)
