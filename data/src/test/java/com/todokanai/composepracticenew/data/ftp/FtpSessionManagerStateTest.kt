@@ -163,6 +163,28 @@ class FtpSessionManagerStateTest {
         assertEquals(RemoteConnectionState.Connected("other"), manager.connectionState.value)
     }
 
+    @Test
+    fun `끊긴 세션에 종료를 요청하면 끊김 기록을 지운다`() {
+        fixture.connect(hangingUpOnList)
+        list()
+
+        runBlocking { manager.disconnect() }
+
+        assertEquals(RemoteConnectionState.Disconnected, manager.connectionState.value)
+    }
+
+    @Test
+    fun `끊긴 뒤 새 연결을 시작하면 접속하는 동안 연결 상태는 끊김이 아니다`() {
+        fixture.connect(hangingUpOnList)
+        list()
+        val seen = AtomicReference<RemoteConnectionState>()
+        val next = fixture.server(greeting = { seen.set(manager.connectionState.value); "220 ready" })
+
+        fixture.connect(next, name = "next")
+
+        assertEquals(RemoteConnectionState.Disconnected, seen.get())
+    }
+
     /** 탐색 세션으로 목록을 조회한다. */
-    private fun list(): IoResult<*> = runBlocking { manager.withBrowsingSession { it.listing.listFiles("ftp://host/r") } }
+    private fun list(): IoResult<*> = runBlocking { manager.withBrowsingSession { it.listing.listFiles(FtpUri("ftp://host/r")) } }
 }

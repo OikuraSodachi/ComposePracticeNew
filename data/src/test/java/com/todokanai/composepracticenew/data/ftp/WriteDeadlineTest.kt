@@ -47,6 +47,25 @@ class WriteDeadlineTest {
         assertFalse(deadline.expired)
     }
 
+    @Test
+    fun `finish를 여러 번 불러도 먼저 정한 결과가 바뀌지 않는다`() {
+        val finishedFirst = WriteDeadline(scheduler, TIMEOUT_MILLIS) { expiredCount++ }
+        finishedFirst.finish()
+        finishedFirst.finish()
+        scheduler.runScheduled()
+
+        assertEquals(0, expiredCount)
+        assertFalse(finishedFirst.expired)
+
+        val expiredFirst = WriteDeadline(scheduler, TIMEOUT_MILLIS) { expiredCount++ }
+        scheduler.runScheduled()
+        expiredFirst.finish()
+        expiredFirst.finish()
+
+        assertEquals(1, expiredCount)
+        assertTrue(expiredFirst.expired)
+    }
+
     /**
      * 예약한 동작을 기억해 두고, 실제로는 아무 일도 하지 않는 동작을 예약하는 실행기.
      * 기억한 동작은 [runScheduled]로 원하는 순간에 실행한다 — 취소해도 지워지지 않아, 취소 전에 이미 실행되기 시작한 경우를 만든다.

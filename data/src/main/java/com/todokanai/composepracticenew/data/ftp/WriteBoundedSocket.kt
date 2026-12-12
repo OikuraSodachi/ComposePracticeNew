@@ -34,11 +34,7 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
         override fun close() = out.close()
     }
 
-    /**
-     * [write]를 실행하는 동안 제한 시간을 건다. 시간 안에 끝나지 않으면 감시 스레드가 소켓을 닫아 [write]를 깨운다.
-     * [write]가 돌아왔어도 제한 시간이 먼저 지났으면 실패다 — 소켓은 중단으로 닫혀 보낸 데이터가 버려진다.
-     * @throws SocketTimeoutException 제한 시간이 지나 소켓을 닫았거나 이미 그렇게 닫힌 경우
-     */
+    /** [write]가 돌아왔어도 제한 시간이 먼저 지났으면 실패로 본다 — 소켓이 중단으로 닫혀 보낸 데이터가 버려졌다. */
     private inline fun bounded(write: () -> Unit) {
         val deadline = WriteDeadline(watchdog, writeTimeoutMillis) { closeForTimeout() }
         val failure = try {
@@ -63,7 +59,6 @@ internal class WriteBoundedSocket(private val writeTimeoutMillis: Long) : Socket
         runCatching { close() }
     }
 
-    /** 제한 시간을 넘긴 쓰기를 끝내려고 소켓을 중단으로 닫는다. 감시 스레드에서 실행된다. */
     private fun closeForTimeout() {
         writeTimedOut = true
         abort()

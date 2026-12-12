@@ -3,18 +3,9 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.FailedItem
 import java.io.File
 
-/**
- * 압축 파일에 넣을 로컬 항목을 모은 결과.
- * @param entries 넣을 항목. 폴더 항목은 언제나 그 하위 항목보다 앞에 온다
- * @param skipped 넣지 않고 실패로 알릴 항목(링크, 안을 나열하지 못한 폴더)
- */
 internal class CollectedArchiveSources(val entries: List<ArchiveSource>, val skipped: List<FailedItem>)
 
-/**
- * [targetFiles]를 압축 파일에 넣을 항목으로 모은다. 압축과 압축 파일에 추가가 같은 규칙으로 모으도록 한 곳에 둔다.
- * 링크는 따라가지 않고 넣지 않으며, 안을 나열하지 못한 폴더도 빈 폴더로 넣지 않는다(#422).
- * 항목 이름은 선택 항목의 부모 폴더 기준 상대 경로다 — 선택한 파일은 `a.txt`, 선택한 폴더의 하위 파일은 `src/a.txt`.
- */
+/** 압축과 압축 파일에 추가가 같은 규칙으로 모으도록 한 곳에 둔다. */
 internal fun collectArchiveSources(targetFiles: Collection<String>): CollectedArchiveSources {
     val entries = mutableListOf<ArchiveSource>()
     val skipped = mutableListOf<FailedItem>()

@@ -129,6 +129,15 @@ class ByteProgressTrackerTest {
     }
 
     @Test
+    fun `처리할 파일이 없는 작업도 작업 완료 때 100%를 보고한다`() {
+        val tracker = ByteProgressTracker(totalBytes = 0, totalFileCount = 0, onProgress = { reports += it })
+
+        tracker.reportComplete()
+
+        assertEquals(ProgressPhase.Bytes(ByteAmount.Known(100, 0), writtenBytes = 0, fileIndex = 0, fileCount = 0, currentFile = null), reports.single())
+    }
+
+    @Test
     fun `전체 크기를 알면 마지막 파일을 마쳐도 100%를 보고하지 않고 작업 완료 때 보고한다`() {
         val tracker = knownTotalTracker(totalBytes = 10, totalFileCount = 1)
 

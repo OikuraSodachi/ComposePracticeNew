@@ -6,9 +6,12 @@ import com.todokanai.composepracticenew.model.FailureReason
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 
 /** [ArchiveEntryWriter]가 폴더·파일 항목을 루트 아래에 만들고, 만들지 못하면 알리며, 루트 밖 항목과 링크 항목만 실패 항목으로 남기는지 검증하는 단위 테스트(#235, #317, #424). */
@@ -68,4 +71,24 @@ class ArchiveEntryWriterTest {
         assertEquals(1, mark.fileIndex)
         assertEquals(6L, mark.writtenBytes)
     }
+
+    @Test
+    fun `폴더나 파일을 만들지 못하면 IOException으로 알린다`() {
+        // 디렉터리 쓰기를 막을 수 없는 환경(Windows, root 계정)에서는 재현할 수 없다
+        assumeTrue(root.setWritable(false) && !canCreateIn(root))
+        try {
+            assertThrows(IOException::class.java) { writer.createFolder("a/") }
+            assertThrows(IOException::class.java) { writer.openFile("b.txt", null) }
+        } finally {
+            root.setWritable(true)
+        }
+    }
+
+    /** [folder] 안에 파일을 만들 수 있는지 시험하고, 만들었으면 지운다. */
+    private fun canCreateIn(folder: File): Boolean =
+        try {
+            File(folder, "probe").let { it.createNewFile() && it.delete() }
+        } catch (e: IOException) {
+            false
+        }
 }

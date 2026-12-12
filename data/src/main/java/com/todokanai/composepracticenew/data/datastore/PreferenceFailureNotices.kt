@@ -19,7 +19,6 @@ class PreferenceFailureNotices @Inject constructor() : PreferenceFailureReposito
 
     override val claimedIds: Flow<Set<Long>> get() = box.claimedIds
 
-    /** 실패 [failure]를 알림 목록에 넣는다. 호출 스레드에서 바로 반환한다. */
     fun report(failure: PreferenceFailure) = box.report(failure)
 
     /** 이제 저장된 값이 보이므로 "기본값으로 보인다"는 알림은 사실이 아니다. */

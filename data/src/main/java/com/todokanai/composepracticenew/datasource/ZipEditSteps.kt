@@ -19,11 +19,7 @@ internal class ZipEditPlan(val steps: List<ZipEditStep>) {
     val isEmpty: Boolean get() = steps.isEmpty()
 }
 
-/**
- * zip4j 규칙으로 [steps]를 [infos]에 차례로 실행한 결과를 구한다.
- * @param steps 실행할 고치기
- * @return 항목 번호별 결과 이름(지워졌으면 null). 이름 바꾸기에서 한 항목이 결과가 다른 둘 이상의 키로 시작하면(zip4j가 어느 쪽을 고를지 정해지지 않는다) null
- */
+/** 본문 `if (results.size > 1) return null` 옆에 "// zip4j가 어느 키를 고를지 정해지지 않아 결과를 정할 수 없다" */
 internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntryInfo>): List<String?>? {
     val names = infos.mapTo(ArrayList<String?>()) { it.path }
     for (step in steps) {

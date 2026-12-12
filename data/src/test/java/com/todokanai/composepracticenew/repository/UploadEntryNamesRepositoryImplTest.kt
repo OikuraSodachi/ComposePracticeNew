@@ -27,4 +27,16 @@ class UploadEntryNamesRepositoryImplTest {
             result.associate { it.folderLabel to it.names.toSet() },
         )
     }
+
+    @Test
+    fun `위 폴더부터 돌려준다`() = runTest {
+        val root = temp.newFolder("photos")
+        root.resolve("sub/deeper").mkdirs()
+        root.resolve("sub/deeper/z.txt").writeText("z")
+        root.resolve("x.jpg").writeText("x")
+
+        val result = UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(root.absolutePath))
+
+        assertEquals(listOf("photos", "photos/sub", "photos/sub/deeper"), result.map { it.folderLabel })
+    }
 }

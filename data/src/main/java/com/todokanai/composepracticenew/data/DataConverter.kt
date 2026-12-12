@@ -14,7 +14,7 @@ class DataConverter @Inject constructor() {
             isDirectory = isDirectory,
             name = name,
             sizeBytes = size,
-            lastModifiedMillis = lastModified
+            lastModifiedMillis = lastModifiedMillis
         )
 
     fun fileHolderItemList(files: List<FileEntry>, sortBy: SortMode): List<FileHolderItem> {

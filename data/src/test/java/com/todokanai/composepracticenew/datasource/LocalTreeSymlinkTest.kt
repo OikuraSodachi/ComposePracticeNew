@@ -369,6 +369,36 @@ class LocalTreeSymlinkTest {
         assertCompleted(states)
     }
 
+    @Test
+    fun `링크로 들어온 목적지 폴더에는 그대로 복사한다`() = runBlocking {
+        val linkedDest = File(dir, "linkedDest")
+        assumeSymlink(linkedDest, target.absoluteFile)
+
+        val result = transfer(samePartition = false).copy(setOf(File(source, "a.txt").path), linkedDest.path, UnexpectedConflictResolver) {}
+
+        assertEquals(IoResult.Done, result)
+        assertEquals("A", File(target, "a.txt").readText())
+    }
+
+    @Test
+    fun `같은 파티션에서 겹치지 않는 폴더를 옮기면 안쪽 링크도 링크 그대로 함께 옮긴다`() = runBlocking {
+        assumeSymlink(File(source, "link"), outside)
+
+        val result = transfer(samePartition = true).move(setOf(source.path), target.path, UnexpectedConflictResolver) {}
+
+        assertEquals(IoResult.Done, result)
+        assertTrue(Files.isSymbolicLink(File(target, "src/link").toPath()))
+        assertEquals("K", File(outside, "keep.txt").readText())
+    }
+
+    @Test
+    fun `업로드 전 이름 읽기는 경로 자신이 폴더 링크면 읽지 않는다`() = runBlocking {
+        val link = File(dir, "lnk")
+        assumeSymlink(link, source)
+
+        assertEquals(emptyList<Any>(), UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(link.path)))
+    }
+
     /** 마지막 진행 상태가 모든 파일을 처리한 100%인지 확인한다. */
     private fun assertCompleted(states: List<ProgressPhase>) {
         val last = states.last().asBytes()

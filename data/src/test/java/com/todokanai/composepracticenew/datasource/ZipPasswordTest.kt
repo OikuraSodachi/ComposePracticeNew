@@ -18,6 +18,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 
 /**
@@ -163,6 +165,30 @@ class ZipPasswordTest {
         assertFalse(File(out, "empty.txt").exists())
     }
 
+    @Test
+    fun `항목을 열다 실패하면 다시 묻지 않고 작업이 실패한다`() {
+        val zip = compressedZip(password = "secret")
+        corruptLastLocalHeaderSignature(zip)
+        val asked = mutableListOf<ArchivePasswordPrompt>()
+
+        assertThrows(IOException::class.java) { extract(zip, session(asked, "secret", "secret")) }
+
+        assertEquals(listOf(ArchivePasswordPrompt.FIRST), asked)
+        assertFalse(File(out, "dir/a.txt").exists())
+    }
+
+    @Test
+    fun `ASCII 밖의 이름은 UTF-8로 쓰고 UTF-8 표시를 붙인다`() {
+        val file = File(dir, "src/한글.txt").apply { parentFile!!.mkdirs(); writeText(CONTENT) }
+        val zip = File(dir, "test.zip")
+
+        ZipArchiveCompressor().write(listOf(ArchiveSource.Regular("한글.txt", file, file.length())), zip, null, ByteProgressTracker(file.length(), 1, onProgress = {}))
+
+        val header = ZipFile(zip).use { it.fileHeaders.single() }
+        assertTrue(header.isFileNameUTF8Encoded)
+        assertEquals("한글.txt", header.fileName)
+    }
+
     /**
      * 폴더 `dir` 아래 `a.txt`를 담은 ZIP을 [ZipArchiveCompressor]로 만든다.
      * @param password 걸 비밀번호. null이면 암호화하지 않는다
@@ -258,6 +284,15 @@ class ZipPasswordTest {
         )
     }
 
+    /** 마지막 지역 헤더(내용이 있는 파일 항목)의 서명을 바꿔, 중앙 디렉터리로 찾은 항목을 열 때 지역 헤더를 읽지 못하게 한다. */
+    private fun corruptLastLocalHeaderSignature(zip: File) {
+        val bytes = zip.readBytes()
+        val buffer = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        val at = (0..bytes.size - 4).last { buffer.getInt(it) == LOCAL_HEADER_SIGNATURE }
+        bytes[at] = 0
+        zip.writeBytes(bytes)
+    }
+
     /** [zip]을 [out]에 [passwords] 세션으로 푼다. */
     private fun extract(zip: File, passwords: ArchivePasswordSession) = ByteProgressTracker(1, 2, onProgress = {}).let { tracker ->
         ZipArchiveExtractor().extract(zip.path, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder), passwords, tracker, ExtractionScope.Whole)
@@ -275,5 +310,6 @@ class ZipPasswordTest {
         val LONG_CONTENT = "password-protected-content ".repeat(2000)
         /** [LONG_CONTENT]를 압축한 첫 블록의 종류(BTYPE 10, 동적 허프만)를 11로 바꾸는 비트(첫 바이트의 둘째 비트). */
         const val FIRST_BLOCK_TYPE_FLIP = 0x02
+        const val LOCAL_HEADER_SIGNATURE = 0x04034b50
     }
 }

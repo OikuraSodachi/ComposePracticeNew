@@ -6,9 +6,11 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.repository.OperationNotices
 import com.todokanai.composepracticenew.data.ftp.ScriptedFtpServer.Companion.TIMEOUT_MILLIS
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -16,6 +18,8 @@ import java.io.IOException
 import java.net.Socket
 import java.net.SocketException
 import java.nio.file.Files
+import java.util.concurrent.CompletableFuture
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -54,7 +58,7 @@ class FtpTransferStalledTransferTest {
             exchange.send("426 Transfer aborted")
         })
 
-        val result = runBlocking { FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource("ftp://host/a.bin", File(dir, "a.bin").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/a.bin"), File(dir, "a.bin").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed("Read timed out")), result)
         assertEquals(DataEnd.RESET, serverEnd.get())
@@ -76,7 +80,7 @@ class FtpTransferStalledTransferTest {
             exchange.send("426 Transfer aborted")
         })
 
-        val result = runBlocking { FtpOperationParts(session).uploader(OperationNotices()).upload(listOf(UploadSource(localFile.path, "ftp://host/a.bin"))).singleItemResult() }
+        val result = runBlocking { FtpOperationParts(session).uploader(OperationNotices()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))).singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed("Write timed out")), result)
         assertEquals(DataEnd.RESET, serverEnd.get())
@@ -97,12 +101,70 @@ class FtpTransferStalledTransferTest {
 
         // 첫 진행률 보고에서 실패시켜, 쓰기 상한이 아닌 실패(로컬 파일 읽기 실패 등)로 전송이 멈춘 경우를 만든다
         val result = runBlocking {
-            FtpOperationParts(session).uploader(OperationNotices()).upload(listOf(UploadSource(localFile.path, "ftp://host/a.bin"))) { throw IOException(LOCAL_FAILURE) }.singleItemResult()
+            FtpOperationParts(session).uploader(OperationNotices()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw IOException(LOCAL_FAILURE) }.singleItemResult()
         }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed(LOCAL_FAILURE)), result)
         assertEquals(DataEnd.RESET, serverEnd.get())
         assertTrue(runBlocking { session.isReady() })
+    }
+
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun `업로드를 끝까지 보내면 서버는 연결 리셋이 아니라 파일 끝을 받는다`() {
+        val localFile = File(dir, "a.bin").apply { writeBytes(ByteArray(SMALL_BUFFER)) }
+        val serverEnd = AtomicReference<DataEnd>()
+        connect("STOR" to { exchange ->
+            exchange.data.accept().use { socket ->
+                exchange.send("150 Ok to send data")
+                serverEnd.set(readToEnd(socket))
+            }
+            exchange.send("226 Transfer complete")
+        })
+
+        val result = runBlocking { FtpOperationParts(session).uploader(OperationNotices()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))).singleItemResult() }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(DataEnd.EOF, serverEnd.get())
+    }
+
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun `업로드 중 취소되면 서버는 파일 끝이 아니라 연결 리셋을 받는다`() {
+        val localFile = File(dir, "a.bin").apply { writeBytes(ByteArray(STALL_BYTES)) }
+        val serverEnd = CompletableFuture<DataEnd>()
+        connect("STOR" to { exchange ->
+            exchange.data.accept().use { socket ->
+                exchange.send("150 Ok to send data")
+                serverEnd.complete(readToEnd(socket))
+            }
+            exchange.send("426 Transfer aborted")
+        })
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking { FtpOperationParts(session).uploader(OperationNotices()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw CancellationException("취소") } }
+        }
+
+        assertEquals(DataEnd.RESET, serverEnd.get(TIMEOUT_MILLIS.toLong(), TimeUnit.MILLISECONDS))
+    }
+
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun `데이터가 상한보다 짧은 간격으로 계속 오면 전체 시간이 상한을 넘어도 받는다`() {
+        val chunks = listOf("aa", "bb", "cc", "dd")
+        connect("RETR" to { exchange ->
+            exchange.data.accept().use { socket ->
+                exchange.send("150 Opening data connection")
+                chunks.forEach { chunk ->
+                    Thread.sleep(IO_TIMEOUT_MILLIS / 2L)
+                    socket.getOutputStream().apply { write(chunk.toByteArray()); flush() }
+                }
+            }
+            exchange.send("226 Transfer complete")
+        })
+        val localFile = File(dir, "a.bin")
+
+        val result = runBlocking { FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/a.bin"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(chunks.joinToString(""), localFile.readText())
     }
 
     /**

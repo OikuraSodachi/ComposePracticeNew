@@ -8,11 +8,9 @@ import com.todokanai.composepracticenew.model.FailureReason
  */
 internal sealed interface ListedItem {
 
-    /** 이 항목이 있는 자리의 경로. 항목은 그 경로, 해석하지 못한 줄은 무엇인지 몰라 그 줄이 나온 디렉터리다. 표시 이름으로는 쓰지 않는다([failureName]). */
-    val locationPath: String
+    val locationPath: FtpUri
 
-    /** 이 항목이 실패하면 지울 수 없게 되는 디렉터리를 가리는 데 쓰는 경로. 이 경로를 하위로 품은 디렉터리는 비울 수 없다. */
-    val occupiedPath: String
+    val occupiedPath: FtpUri
 
     val isDirectoryEntry: Boolean get() = this is Entry && entry.isDirectory
 
@@ -21,26 +19,16 @@ internal sealed interface ListedItem {
         is Unreadable -> shownLine
     }
 
-    /**
-     * 실패 메시지에 쓸, [rootPath] 아래에서의 이름을 만든다.
-     * @param rootPath 이 항목을 수집한 트리의 루트 경로 (ftp://server/path 형식)
-     * @return [rootPath] 기준의 상대 이름
-     */
-    fun failureName(rootPath: String): String
+    fun failureName(rootPath: FtpUri): String
 
     data class Entry(val entry: FileEntry) : ListedItem {
-        override val locationPath: String get() = entry.path
-        override val occupiedPath: String get() = entry.path
-        override fun failureName(rootPath: String): String = relativeRemotePath(entry.path, rootPath)
+        override val locationPath: FtpUri get() = FtpUri(entry.path)
+        override val occupiedPath: FtpUri get() = locationPath
+        override fun failureName(rootPath: FtpUri): String = locationPath.relativeTo(rootPath)
     }
 
-    /**
-     * 항목으로 받아들이지 못한 목록 줄. 무엇인지 모르므로 그 줄이 나온 디렉터리 안을 차지한 것으로 본다.
-     * MLSD의 심볼릭 링크 줄(`type=OS.unix=symlink`, `type=OS.unix=slink:<대상>`)도 여기에 든다 — 링크는 지원 범위 밖이다.
-     * @param dirPath 그 줄을 받은 디렉터리의 경로 (ftp://server/path 형식)
-     * @param cause 받아들이지 못한 까닭
-     */
-    data class Unreadable(val dirPath: String, val line: String, val cause: Cause) : ListedItem {
+    /** 무엇인지 모르므로 그 줄이 나온 디렉터리 안을 차지한 것으로 본다. */
+    data class Unreadable(val dirPath: FtpUri, val line: String, val cause: Cause) : ListedItem {
         /**
          * 이름 대신 보여 줄 받은 줄. 이름을 모르므로 줄 자체로 어느 항목인지 알아보게 한다(#347).
          * 빈 줄·공백뿐인 줄은 [BLANK_LINE_LABEL]로 보인다 — 비워 두면 실패 이름이 줄이 나온 폴더 자신을 가리킨다.
@@ -52,13 +40,12 @@ internal sealed interface ListedItem {
             Cause.UNDECODABLE -> FailureReason.UndecodableListingEntry(shownLine)
         }
 
-        override val locationPath: String get() = dirPath
-        override val occupiedPath: String get() = childFtpUriPrefix(dirPath)
-        override fun failureName(rootPath: String): String =
-            relativeRemotePath(dirPath, rootPath).let { dir -> if (dir.isEmpty()) shownLine else "$dir/$shownLine" }
+        override val locationPath: FtpUri get() = dirPath
+        override val occupiedPath: FtpUri get() = FtpUri(dirPath.childPrefix)
+        override fun failureName(rootPath: FtpUri): String =
+            dirPath.relativeTo(rootPath).let { dir -> if (dir.isEmpty()) shownLine else "$dir/$shownLine" }
 
         enum class Cause {
-            /** 해석하지 못했거나, 해석한 이름이 항목 이름이 아니거나, 다른 항목과 경로가 겹쳐 어느 항목인지 정할 수 없다. */
             UNINTERPRETABLE,
             UNDECODABLE
         }

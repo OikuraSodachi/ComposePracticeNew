@@ -109,7 +109,7 @@ class FtpSessionManagerCloseTest {
             }
         }
 
-        val listing = runBlocking { manager.withBrowsingSession { it.listing.listFiles("ftp://host/r") } }
+        val listing = runBlocking { manager.withBrowsingSession { it.listing.listFiles(FtpUri("ftp://host/r")) } }
         closer.get()?.join(ScriptedFtpServer.TIMEOUT_MILLIS.toLong())
 
         assertTrue(listing.toString(), listing is IoResult.ConnectionLost)
@@ -195,7 +195,7 @@ class FtpSessionManagerCloseTest {
      * @param path ftp://server/path 형식의 디렉터리 경로
      */
     private fun listedNamesOf(path: String): Set<String> {
-        val listing = runBlocking { manager.withBrowsingSession { it.listing.listFiles(path) } }
+        val listing = runBlocking { manager.withBrowsingSession { it.listing.listFiles(FtpUri(path)) } }
         return (listing as IoResult.Success).value.mapTo(HashSet()) { (it as ListedItem.Entry).entry.name }
     }
 

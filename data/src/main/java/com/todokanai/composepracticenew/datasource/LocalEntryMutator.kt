@@ -24,13 +24,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     @Inject constructor() : this(File::delete)
 
-    /**
-     * [targetFile]의 이름을 [newName]으로 변경한다.
-     * 같은 이름의 다른 항목이 있으면 [overwrite]가 false일 때 실패한다. true면 파일은 기존 파일을 교체하고,
-     * 폴더는 기존 폴더에 합친다(겹치는 항목은 덮어쓰고 나머지는 유지, 옮기지 못한 항목은 나머지를 끝까지 옮긴 뒤 모아 알린다). 파일↔폴더처럼 종류가 다르면 항상 실패한다.
-     * @param targetFile 이름을 변경할 파일의 절대 경로
-     * @param overwrite 같은 이름의 항목을 덮어쓸지 여부
-     */
     suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = withContext(Dispatchers.IO) {
         val source = File(targetFile)
         localIo { renameEntry(source, newName, overwrite) }
@@ -68,13 +61,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         }
     }
 
-    /**
-     * [source] 폴더의 내용을 [dest] 폴더에 합친 뒤 비게 된 [source]를 지운다. 겹치는 파일은 덮어쓰고 겹치지 않는 [dest]의 항목은 유지한다.
-     * 하위 어디에서든 파일↔폴더 종류가 겹치거나, 링크가 있거나, 안을 나열하지 못한 폴더를 같은 이름의 폴더에 합쳐야 하면 아무것도 바꾸기 전에 실패한다.
-     * 합치는 중에 옮기지 못한 항목은 나머지를 끝까지 옮긴 뒤 모아 알린다.
-     * @param dest 같은 이름의 기존 폴더
-     * @return 합치기 결과. 옮기지 못한 항목은 [source]의 이름부터 시작하는 경로로 모은 [IoResult.PartiallyFailed] — 순간 작업의 부분 실패 문구에는 대상 이름이 없으므로
-     */
+    /** 옮기지 못한 항목의 경로는 [source]의 이름부터 쓴다 — 순간 작업의 부분 실패 문구에는 대상 이름이 없으므로. */
     private suspend fun mergeDirectory(source: File, dest: File): IoResult<Unit> {
         findMergeBlocker(source, dest)?.let { reason -> return IoResult.ItemFailed(reason) }
         return when (val merged = mergeInto(source, dest)) {
@@ -83,12 +70,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         }
     }
 
-    /**
-     * [source] 트리를 [dest]에 겹쳐 보았을 때 합칠 수 없는 첫 항목을 찾는다. 항목마다 합치기 규칙([mergeActionOf])이 막는지(링크, 종류가 다른 자리) 본다.
-     * 안을 나열하지 못한 [source]의 폴더도 겹치는 자리에 [dest]의 폴더가 있으면 합칠 수 없다(#422).
-     * 겹치는 폴더가 없으면 안을 읽지 않고 통째로 옮기므로 막지 않는다. [source] 자신도 따진다.
-     * @return 합칠 수 없는 원인과 그 항목의 경로, 없으면 null
-     */
+    /** 안을 나열하지 못한 폴더는 겹치는 자리에 폴더가 있을 때만 막는다 — 겹치는 폴더가 없으면 안을 읽지 않고 통째로 옮기므로(#422). */
     private fun findMergeBlocker(source: File, dest: File): FailureReason? =
         source.localTreeTopDown().firstNotNullOfOrNull { entry ->
             val counterpart = dest.toPath().resolve(source.toPath().relativize(entry.file.toPath()))
@@ -101,20 +83,10 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             }
         }
 
-    /**
-     * 합칠 항목 [file]이 [dest]에 놓일 자리를 실패 표시용으로 만든다.
-     * @param file [source] 자신 또는 그 아래 항목
-     * @return [dest]의 이름부터 시작하는 '/' 구분 경로. [file]이 [source] 자신이면 [dest]의 이름
-     */
     private fun mergeLocationOf(source: File, dest: File, file: File): String =
         source.slashRelativePathOf(file).let { relative -> if (relative.isEmpty()) dest.name else "${dest.name}/$relative" }
 
-    /**
-     * [source]의 각 항목을 [dest]로 옮긴 뒤 비게 된 [source]를 지운다. 옮기지 못한 항목이 있어도 나머지를 끝까지 옮기고 실패한 항목을 모아 알린다 —
-     * 항목을 하나씩 옮기는 작업이라 중간에 멈추면 일부만 옮겨진 상태가 되는데, 하나의 실패로 알리면 그 상태를 설명하지 못하므로(#426).
-     * 옮기지 못한 항목이 남은 [source]는 비울 수 없으므로 지우지 않고, 실패로 세지도 않는다(삭제와 같은 방식).
-     * @return 합치기 결과. 옮기지 못한 항목은 [source] 기준 상대 경로로 모은 [IoResult.PartiallyFailed]
-     */
+    /** 옮기지 못한 항목이 있어도 나머지를 끝까지 옮긴다 — 하나씩 옮기는 작업이라 중간에 멈추면 일부만 옮겨진 상태가 되는데, 하나의 실패로 알리면 그 상태를 설명하지 못하므로(#426). 옮기지 못한 항목이 남은 [source]는 비울 수 없으므로 지우지 않고 실패로 세지도 않는다(삭제와 같은 방식). */
     private suspend fun mergeInto(source: File, dest: File): IoResult<Unit> {
         // 나열하지 못한 폴더를 빈 폴더로 보면 아무것도 옮기지 않고 원래 폴더를 지우지 못한 실패로 잘못 알린다
         val children = source.listFiles() ?: return IoResult.ItemFailed(FailureReason.FolderUnreadable())
@@ -125,12 +97,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
                else IoResult.ItemFailed(FailureReason.MergedSourceNotRemoved(source.name))
     }
 
-    /**
-     * 합칠 항목 하나를 [target] 자리로 옮긴다. 없는 자리면 그대로 옮기고, 겹치는 폴더는 [mergeInto]로 합치며, 겹치는 파일은 교체한다.
-     * @param child [mergeInto]가 비우는 폴더의 항목
-     * @param target [child]가 놓일 자리
-     * @return 옮긴 결과. 입출력 실패는 IOException으로 전파한다
-     */
     private suspend fun mergeEntry(child: File, target: File): IoResult<Unit> = when {
         !target.exists() -> { Files.move(child.toPath(), target.toPath()); IoResult.Done }
         child.entryKind == LocalEntryKind.DIRECTORY -> mergeInto(child, target)
@@ -148,14 +114,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             false
         }
 
-    /**
-     * [targetFiles]와 각 하위 항목을 하나의 작업으로 리프부터 삭제하며, 모든 대상의 항목 수 합계 기준으로 진행률을 보고한다.
-     * 지우지 못한 항목이 있어도 나머지를 끝까지 삭제한 뒤 지우지 못한 항목을 모아 알린다.
-     * 지우지 못한 항목을 품은 상위 폴더는 비울 수 없으므로 시도하지도, 실패로 세지도 않는다(GNU rm과 같은 방식).
-     * 링크는 따라가지 않고 링크 자신만 지운다 — 링크가 가리키는 대상은 선택한 항목이 아니다(대상 자신이 링크여도 같다).
-     * @param targetFiles 삭제할 파일 또는 디렉터리의 절대 경로
-     * @return 삭제 결과. 일부 항목을 지우지 못하면 대상 이름 아래 실패를 모은 [IoResult.PartiallyFailed]
-     */
+    /** 지우지 못한 항목을 품은 상위 폴더는 비울 수 없으므로 시도하지도 실패로 세지도 않는다(GNU rm과 같은 방식). 링크는 따라가지 않는다 — 링크가 가리키는 대상은 선택한 항목이 아니다(대상 자신이 링크여도 같다). */
     suspend fun delete(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
         onProgress(ProgressPhase.Starting)
         val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().map { entry -> entry.file }.toList() } }
@@ -165,14 +124,9 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         }
     }
 
-    /**
-     * [root]의 트리 항목 [files]를 리프부터 삭제한다. 지우지 못한 항목을 품은 상위 폴더는 시도하지 않는다.
-     * @param files [root]와 하위 항목, 리프부터의 순서
-     * @return 삭제 결과. 지우지 못한 항목은 [root] 기준 상대 경로로 모은다(대상 자신은 빈 경로)
-     */
-    private suspend fun deleteTree(root: File, files: List<File>, progress: LocalDeletionProgress): IoResult<Unit> =
+    private suspend fun deleteTree(root: File, leafFirstFiles: List<File>, progress: LocalDeletionProgress): IoResult<Unit> =
         forEachCollectingFailures(
-            files,
+            leafFirstFiles,
             // 대상 자신은 빈 경로 — 바깥 작업이 실패를 평탄화할 때 대상 이름 아래로 옮기므로 대상 이름 그대로 표시된다
             nameOf = { root.slashRelativePathOf(it) },
             isBlockedBy = { file, failed -> file.isAncestorOf(failed) }

@@ -32,12 +32,6 @@ class LocalFileSearchDataSource @Inject constructor(
     private val localFiles: LocalFileDataSource
 ) {
 
-    /**
-     * [roots] 각각의 아래를 차례로 모두 훑어 이름이 [query]와 맞는 항목을 찾는다. 루트 자신은 결과에 넣지 않는다.
-     * 읽지 못한 항목(나열하지 못한 폴더, 풀지 못한 루트 링크 등)은 읽지 못한 항목으로 알리고 나머지를 계속 훑는다.
-     * @param roots 훑을 루트의 절대 경로 목록
-     * @return 찾은 항목과 읽지 못한 항목을 [REPORT_INTERVAL_NANOS]마다 묶어 내보내는 Flow. 모두 훑으면 남은 것을 내보내고 완료된다
-     */
     fun search(roots: List<String>, query: SearchQuery): Flow<LocalSearchBatch> = channelFlow {
         // 버퍼가 무제한이라 trySend는 채널이 닫혔을 때(수집 취소)만 실패한다 — 그때는 다음 방문의 취소 확인이 훑기를 멈춘다
         val reporter = SearchReporter(REPORT_INTERVAL_NANOS, System::nanoTime) { trySend(it) }
@@ -48,7 +42,6 @@ class LocalFileSearchDataSource @Inject constructor(
         .buffer(Channel.UNLIMITED)
         .flowOn(Dispatchers.IO)
 
-    /** 루트 하나의 아래를 훑는다. 루트 자신의 링크를 풀지 못하면(끊긴 링크 등) 그 루트를 읽지 못한 항목으로 남긴다. */
     private fun searchRoot(root: Path, query: SearchQuery, job: Job, reporter: SearchReporter) {
         val walked = localIo {
             val walkRoot = walkRootOf(root)
@@ -58,13 +51,7 @@ class LocalFileSearchDataSource @Inject constructor(
         if (walked is IoResult.Failure) walked.failedItemsAt(root.toString()).forEach(reporter::unreadable)
     }
 
-    /**
-     * 루트 하나의 아래에서 이름이 검색어와 맞는 항목을 [reporter]에 넘기고 읽지 못한 항목을 알리는 방문자. 방문할 때마다 [job]의 취소를 확인한다.
-     * walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]·[postVisitDirectory]로만 알린다.
-     * 테스트에서 검증할 수 있도록 internal로 둔다.
-     * @param root 훑는 루트. 루트 자신은 결과에 넣지 않는다
-     * @param entryOf 찾은 경로와 훑으며 받은 그 속성(받지 못했으면 null)으로 목록 항목을 만드는 함수
-     */
+    /** walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]·[postVisitDirectory]로만 알린다. 테스트에서 검증할 수 있도록 internal로 둔다. */
     internal class SearchVisitor(
         private val root: Path,
         private val query: SearchQuery,
@@ -145,9 +132,4 @@ class LocalFileSearchDataSource @Inject constructor(
     }
 }
 
-/**
- * 로컬 검색이 지난 보고 이후 새로 찾은 항목과 읽지 못한 항목의 묶음.
- * @param found 이름이 검색어와 맞는 항목. 찾은 순서다
- * @param unreadable 읽지 못한 항목. 이 아래는 훑지 못했다
- */
 data class LocalSearchBatch(val found: List<FileEntry>, val unreadable: List<FailedItem>)

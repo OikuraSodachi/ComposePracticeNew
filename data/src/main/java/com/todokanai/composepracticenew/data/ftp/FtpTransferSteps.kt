@@ -7,11 +7,7 @@ import java.io.OutputStream
 
 internal const val TRANSFER_BUFFER_SIZE = 128 * 1024
 
-/**
- * 전송 명령의 결과([DataCommandRunner.run])를 이 항목의 결과로 만든다. 서버가 전송 완료를 확인해야 성공이다.
- * 전송(데이터 스트림·로컬 파일) 중 실패는 제어 채널과 무관하고 완료 응답까지 읽었으므로 이 항목만의 실패다.
- * @param onAcked 서버가 전송 완료를 확인한 뒤 호출되는 콜백
- */
+/** 전송(데이터 스트림·로컬 파일) 중 실패는 제어 채널과 무관하고 완료 응답까지 읽었으므로 이 항목만의 실패다. */
 internal suspend fun transferResult(
     client: FtpCommandClient,
     outcome: DataCommandOutcome,

@@ -3,26 +3,16 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.FailureReason
 import java.io.File
 
-/**
- * 파일 이름이 압축 해제에서 맡는 역할. 이름만으로 정하며 파일을 읽지 않는다.
- * 분할 압축은 시작 볼륨으로만 풀고, 다른 볼륨은 같은 폴더·같은 세트의 시작 볼륨과 함께 받았을 때 그 시작 볼륨에 합친다.
- * 지원하는 이름은 아래 형식별 함수가 역할을 주는 이름뿐이며 그 밖은 범위 밖이다(예: 대소문자만 다른 볼륨 이름 — 같은 세트로 묶지 않는다).
- */
+/** 지원하는 이름은 아래 형식별 함수가 역할을 주는 이름뿐이며 그 밖은 범위 밖이다. */
 sealed interface ArchiveNameRole {
 
     val set: VolumeSet
 
     data class Entry(override val set: VolumeSet) : ArchiveNameRole
 
-    /** 분할 압축의 시작 볼륨이 아닌 볼륨. 혼자서는 풀지 않는다. */
     data class LaterVolume(override val set: VolumeSet) : ArchiveNameRole
 }
 
-/**
- * 한 아카이브를 이루는 볼륨들의 세트.
- * @param id 같은 폴더 안에서 세트를 가리는 값. 같은 이름의 다른 분할 방식(`x.zip`+`x.z01`과 `x.zip.001`)은 다른 값이다
- * @param folderName 아카이브 폴더에 풀 때 쓰는 폴더 이름(볼륨 번호와 확장자를 뺀 이름)
- */
 data class VolumeSet(val id: String, val folderName: String, val layout: VolumeLayout)
 
 enum class VolumeLayout {
@@ -42,12 +32,7 @@ private val RAR_OLD_VOLUME = Regex("""(.*)\.r(\d{2})""", RegexOption.IGNORE_CASE
 
 private val ZIP_SPLIT_VOLUME = Regex("""(.*)\.z(\d{2,})""", RegexOption.IGNORE_CASE)
 
-/**
- * RAR 파일 이름의 역할을 정한다. `이름.part1.rar`(`part01` 등 0을 앞에 붙인 번호 포함)과 옛 방식의 `이름.rar`이 시작 볼륨이고,
- * `이름.partN.rar`(N ≥ 2)과 `이름.r00`·`이름.r01` …이 다른 볼륨이다. 단일 아카이브도 `이름.rar`이나 `이름.part1.rar`로 시작 볼륨과 같게 다룬다.
- * 이름이 `*.part2.rar`인 단일 아카이브, `.r99` 다음의 `.s00` 볼륨은 지원 범위 밖이다.
- * @return 역할. RAR 이름이 아니면 null
- */
+/** `.r99` 다음의 `.s00` 볼륨은 지원 범위 밖이다. */
 internal fun rarNameRoleOf(fileName: String): ArchiveNameRole? {
     RAR_PART.matchEntire(fileName)?.let { match ->
         val (base, number) = match.destructured
@@ -60,11 +45,7 @@ internal fun rarNameRoleOf(fileName: String): ArchiveNameRole? {
     return singleFileRoleOf(fileName, ".rar")
 }
 
-/**
- * ZIP 파일 이름의 역할을 정한다. `이름.zip`이 시작 파일이고(PKWARE 분할이면 내용 목록이 이 마지막 볼륨에 있다) `이름.z01` …이 다른 볼륨이다.
- * 번호 분할은 `이름.zip.001`이 시작 볼륨이고 `.002` …이 다른 볼륨이다. 번호 분할의 확장자는 zip4j가 알아보는 소문자 `.zip.###`만 받는다.
- * @return 역할. ZIP 이름이 아니면 null
- */
+/** `.zip`은 PKWARE 분할이면 내용 목록을 담은 마지막 볼륨이라 시작 파일로 연다. 번호 분할은 zip4j가 소문자 `.zip.###`만 알아보므로 소문자만 받는다. */
 internal fun zipNameRoleOf(fileName: String): ArchiveNameRole? {
     numberedRoleOf(fileName, ".zip", ignoreCase = false)?.let { return it }
     ZIP_SPLIT_VOLUME.matchEntire(fileName)?.let { match ->
@@ -74,30 +55,15 @@ internal fun zipNameRoleOf(fileName: String): ArchiveNameRole? {
     return singleFileRoleOf(fileName, ".zip")
 }
 
-/**
- * 7z 파일 이름의 역할을 정한다. `이름.7z`는 단일 아카이브, 번호 분할은 `이름.7z.001`이 시작 볼륨이고 `.002` …이 다른 볼륨이다.
- * @return 역할. 7z 이름이 아니면 null
- */
 internal fun sevenZipNameRoleOf(fileName: String): ArchiveNameRole? =
     numberedRoleOf(fileName, ".7z", ignoreCase = true) ?: singleFileRoleOf(fileName, ".7z")
 
-/**
- * 분할하지 않는 형식의 이름 역할을 정한다.
- * @param extension 형식의 확장자(점 포함, 대소문자 구분 없음)
- * @return 이름이 [extension]으로 끝나면 시작 파일 역할, 아니면 null
- */
 internal fun singleFileRoleOf(fileName: String, extension: String): ArchiveNameRole? {
     if (!fileName.endsWith(extension, ignoreCase = true)) return null
     val base = fileName.dropLast(extension.length)
     return ArchiveNameRole.Entry(VolumeSet("$base${extension.lowercase()}", folderNameOf(base, fileName), VolumeLayout.SELF_LOCATING))
 }
 
-/**
- * `이름[extension].###` 번호 볼륨 이름의 역할을 정한다. `.001`이 시작 볼륨이다.
- * @param extension 자르기 전 아카이브의 확장자(점 포함)
- * @param ignoreCase 확장자의 대소문자를 구분하지 않을지
- * @return 역할. 번호 볼륨 이름이 아니면 null
- */
 private fun numberedRoleOf(fileName: String, extension: String, ignoreCase: Boolean): ArchiveNameRole? {
     val number = numberedVolumeNumberOf(fileName) ?: return null
     val archiveName = fileName.dropLast(NUMBER_SUFFIX_LENGTH)
@@ -106,10 +72,6 @@ private fun numberedRoleOf(fileName: String, extension: String, ignoreCase: Bool
     return roleOf(VolumeSet("$base${extension.lowercase()}.###", folderNameOf(base, fileName), VolumeLayout.NUMBERED), number == 1)
 }
 
-/**
- * 번호 볼륨 이름의 번호를 읽는다.
- * @return `.` 뒤 세 자리 숫자의 번호. 그런 이름이 아니면 null
- */
 private fun numberedVolumeNumberOf(fileName: String): Int? {
     if (fileName.length <= NUMBER_SUFFIX_LENGTH || fileName[fileName.length - NUMBER_SUFFIX_LENGTH] != '.') return null
     val digits = fileName.takeLast(NUMBER_SUFFIX_LENGTH - 1)
@@ -124,13 +86,6 @@ private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
  */
 private fun folderNameOf(base: String, fileName: String): String = base.ifEmpty { fileName }
 
-/**
- * 번호 볼륨 세트의 볼륨 파일을 차례로 찾는다. `.001` 다음 번호가 없는 곳을 세트의 끝으로 보며, 그 뒤 번호의 볼륨이 폴더에 있으면 가운데가 빠진 것으로 알린다.
- * 마지막 볼륨이 빠진 세트는 이름으로 알아낼 수 없어 읽는 쪽이 손상된 아카이브로 알린다(지원 범위 밖).
- * @param first 시작 볼륨(`.001`) 파일
- * @return 번호 순서의 볼륨 파일들([first] 포함)
- * @throws MissingArchiveVolumeException 가운데 볼륨이 없을 때
- */
 internal fun numberedVolumesOf(first: File): List<File> {
     val prefix = first.name.dropLast(NUMBER_SUFFIX_LENGTH - 1)
     val volumes = generateSequence(1) { it + 1 }

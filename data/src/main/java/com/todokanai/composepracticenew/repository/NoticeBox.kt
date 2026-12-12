@@ -17,28 +17,23 @@ class NoticeBox<T> : NoticeInbox<T> {
     /** [_pending]과 [claimed]를 함께 바꾸는 잠금. 알림은 한 곳에만 있어야 하므로 두 목록을 한 번에 바꾼다. */
     private val lock = Any()
 
-    /** 다음 알림에 붙일 id. 알림마다 다르게 해 꺼낼 때 어느 알림인지 가리고, 돌려놓을 때 넣은 순서를 지킨다. [lock] 안에서만 바꾼다. */
+    /** 알림마다 다르게 해 꺼낼 때 어느 알림인지 가리고, 돌려놓을 때 넣은 순서를 지킨다. [lock] 안에서만 바꾼다. */
     private var nextId = 0L
 
     /** 아직 아무도 꺼내지 않은 알림. 알림은 사용자 동작마다 하나라 사용자 동작 수를 넘지 않는다. */
     private val _pending = MutableStateFlow<List<PendingNotice<T>>>(emptyList())
 
-    /** 꺼냈지만 아직 다 알리지 않은 알림(id별). [lock] 안에서만 바꾼다. */
+    /** [lock] 안에서만 바꾼다. */
     private val claimed = MutableStateFlow<Map<Long, PendingNotice<T>>>(emptyMap())
 
     override val pending: StateFlow<List<PendingNotice<T>>> = _pending.asStateFlow()
 
     override val claimedIds: Flow<Set<Long>> = claimed.map { it.keys }
 
-    /** 알림 [content]를 넣는다. 호출 스레드에서 바로 반환한다. */
     fun report(content: T) {
         synchronized(lock) { _pending.value += PendingNotice(nextId++, content) }
     }
 
-    /**
-     * [obsolete]인 알림을 꺼냈든 아니든 모두 뺀다. 꺼낸 알림이라면 알리지 못해도 돌려놓지 않으며, 꺼낸 쪽은 [claimedIds]로 보여 주기를 멈춘다.
-     * @param obsolete 더는 사실이 아니어서 알리면 안 되는 알림인지
-     */
     fun discard(obsolete: (T) -> Boolean) {
         synchronized(lock) {
             _pending.value = _pending.value.filterNot { obsolete(it.content) }

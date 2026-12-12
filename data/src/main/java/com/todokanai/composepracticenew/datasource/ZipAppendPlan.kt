@@ -5,25 +5,12 @@ import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 import net.lingala.zip4j.model.FileHeader
 
-/**
- * 사본에 넣을 항목 하나.
- * @param target 압축 파일 안의 '/' 구분 경로(폴더도 끝에 '/'를 붙이지 않는다)
- */
 internal data class PlannedWrite(val target: String, val source: ArchiveSource)
 
-/**
- * 사본에 할 일.
- * @param writes 넣을 항목. 폴더 항목은 그 하위 항목보다 앞에 온다
- * @param removals 새 항목으로 바꾸려고 지울 기존 파일 항목의 이름
- */
-internal data class AppendPlan(val writes: List<PlannedWrite>, val removals: List<String>)
+internal data class AppendPlan(val writes: List<PlannedWrite>, val replacedFileHeaderNames: List<String>)
 
 /**
- * ZIP에 넣을 항목마다 쓸지, 덮어쓸지, 건너뛸지를 정한다. 겹치면 [ask]에 묻는다: 폴더끼리는 묻지 않고 합치고, 파일끼리는 묻고, 종류가 엇갈리면 건너뛰기만 할 수 있다.
- * 건너뛴 폴더의 안쪽 항목은 묻지 않고 함께 건너뛴다. 정한 항목도 이름 목록에 더해, 넣는 항목끼리 이름이 겹쳐도 같은 길로 묻는다.
- * @param entries 넣을 항목. 폴더 항목은 그 하위 항목보다 앞에 온다
- * @param folderNames 압축 파일 루트부터 넣을 폴더까지의 폴더 이름들
- * @param archiveName 질문에 보일 압축 파일 이름
+ * @param entries 넣을 항목. 폴더 항목이 그 하위 항목보다 앞에 와야 한다 — 건너뛴 폴더의 안쪽을 앞에서 모은 폴더 이름으로 가린다.
  */
 internal fun appendPlanOf(
     entries: List<ArchiveSource>,
@@ -66,11 +53,6 @@ internal fun appendPlanOf(
 
 private fun prefixOf(folderNames: List<String>): String = folderNames.joinToString("") { "$it/" }
 
-/**
- * 겹친 자리의 질문을 만든다.
- * @param target 겹친 항목의 압축 파일 안 경로
- * @return 질문. 폴더 경로는 압축 파일 이름부터 보인다
- */
 internal fun zipWriteConflictOf(target: String, archiveName: String, kind: WriteConflictKind): WriteConflict {
     val parent = target.substringBeforeLast('/', missingDelimiterValue = "")
     return WriteConflict(target.substringAfterLast('/'), if (parent.isEmpty()) archiveName else "$archiveName/$parent", kind)
@@ -78,12 +60,7 @@ internal fun zipWriteConflictOf(target: String, archiveName: String, kind: Write
 
 private enum class ExistingKind { FILE, FOLDER }
 
-/**
- * 원본 항목의 자리. 자리는 내용 보기·압축 해제와 같은 판정([extractionSegmentsOf])으로 정해, 화면에 보인 폴더·이름과 같은 자리에서 겹침을 찾는다(`./a/b`도 `a` 폴더의 `b`).
- * 폴더는 폴더 항목(`a/`)뿐 아니라 다른 항목의 경로에만 나타나는 폴더도 담는다 — 폴더 항목 없이 만든 ZIP도 많기 때문이다.
- * @param files 파일 자리와 그 자리에 놓인 원본 항목의 원래 이름들 — 한 자리에 항목이 여럿일 수 있다(같은 이름의 항목, 표기만 다른 이름)
- * @param folders 폴더 자리(끝의 '/' 없이)
- */
+/** 자리는 내용 보기·압축 해제와 같은 판정([extractionSegmentsOf])으로 정한다 — 화면에 보인 폴더·이름과 같은 자리에서 겹침을 찾도록(`./a/b`도 `a` 폴더의 `b`). 다른 항목의 경로에만 나타나는 폴더도 담는다 — 폴더 항목 없이 만든 ZIP도 많기 때문이다. */
 private class ExistingNames(private val files: MutableMap<String, MutableList<String>>, private val folders: MutableSet<String>) {
 
     fun kindOf(target: String): ExistingKind? = when {
@@ -101,7 +78,6 @@ private class ExistingNames(private val files: MutableMap<String, MutableList<St
     }
 
     companion object {
-        /** [headers]의 자리를 모은다. 풀 수 없는 경로(절대 경로, 루트 위로 올라가는 경로)는 내용 보기처럼 어느 폴더에도 두지 않는다. */
         fun of(headers: List<FileHeader>): ExistingNames {
             val names = ExistingNames(HashMap(), HashSet())
             headers.forEach { header ->

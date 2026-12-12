@@ -135,17 +135,17 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
 
     companion object {
         private val commands = listOf(
-            CommandRow("LIST", step = RemoteStep.LIST_FOLDER) { it.parts.listing.listFiles("ftp://host/r") },
-            CommandRow("LIST", step = RemoteStep.LIST_FOLDER, name = "LIST(트리 수집)") { it.parts.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) },
+            CommandRow("LIST", step = RemoteStep.LIST_FOLDER) { it.parts.listing.listFiles(FtpUri("ftp://host/r")) },
+            CommandRow("LIST", step = RemoteStep.LIST_FOLDER, name = "LIST(트리 수집)") { it.parts.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) },
             // LIST 서버는 디렉터리로 이동한 뒤 LIST를 보낸다
-            CommandRow("CWD", step = RemoteStep.OPEN_FOLDER, name = "CWD(화면 목록)") { it.parts.listing.listFiles("ftp://host/r") },
-            CommandRow("CWD", step = RemoteStep.OPEN_FOLDER, name = "CWD(트리 수집)") { it.parts.trees.collectRemoteTree("ftp://host/r", PreparationProgressReporter({})) },
+            CommandRow("CWD", step = RemoteStep.OPEN_FOLDER, name = "CWD(화면 목록)") { it.parts.listing.listFiles(FtpUri("ftp://host/r")) },
+            CommandRow("CWD", step = RemoteStep.OPEN_FOLDER, name = "CWD(트리 수집)") { it.parts.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) },
             CommandRow("MLSD", step = RemoteStep.LIST_FOLDER, prepare = { it.features = setOf("MLST"); it.mlsdListings = mapOf("/r" to emptyList()) }) {
-                it.parts.listing.listFiles("ftp://host/r")
+                it.parts.listing.listFiles(FtpUri("ftp://host/r"))
             },
-            CommandRow("RENAME", step = RemoteStep.RENAME) { it.parts.executor.rename("ftp://host/r/a.txt", "ftp://host/r/b.txt") },
+            CommandRow("RENAME", step = RemoteStep.RENAME) { it.parts.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) },
             CommandRow("DELE", step = RemoteStep.DELETE_FILE) { it.parts.deletion.delete(listOf(fileTarget("ftp://host/r/a.txt"))) {}.singleItemResult() },
-            CommandRow("MKD", step = RemoteStep.MAKE_FOLDER) { it.parts.executor.makeDirectory("ftp://host/r/new") },
+            CommandRow("MKD", step = RemoteStep.MAKE_FOLDER) { it.parts.executor.makeDirectory(FtpUri("ftp://host/r/new")) },
             // MLSD 목록은 숨김 항목을 빠뜨릴 수 있어, 그 항목이 남아 거부됐을 가능성을 덧붙인다
             CommandRow(
                 "RMD",
@@ -157,14 +157,14 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
             },
             // 크기 조회는 진행률에만 쓰므로, 거부되면 크기를 모르는 채로 전송을 이어 간다
             CommandRow("MLST", refused = Outcome.CONTINUES, prepare = { it.streamContent = "data".toByteArray() }) {
-                it.downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult()
+                it.downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult()
             },
             CommandRow("RETR", step = RemoteStep.DOWNLOAD, prepare = { it.streamContent = "data".toByteArray() }) {
-                it.downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult()
+                it.downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult()
             },
             CommandRow("STOR", step = RemoteStep.UPLOAD, prepare = { it.streamContent = "data".toByteArray() }) {
                 val local = File(it.dir, "a.txt").apply { writeText("A") }
-                it.uploader.upload(listOf(UploadSource(local.path, "ftp://host/r/a.txt"))).singleItemResult()
+                it.uploader.upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))).singleItemResult()
             },
         )
 

@@ -12,11 +12,7 @@ class IndeterminateProgressReporter internal constructor(
     private val onProgress: (ProgressPhase) -> Unit,
     private val throttle: ProgressThrottle = ProgressThrottle()
 ) {
-    /**
-     * 보고할 때가 됐으면 [phase]로 만든 단계를 보고한다.
-     * @param phase 보고할 단계를 만드는 함수. 보고할 때만 부른다
-     */
     fun report(phase: () -> IndeterminatePhase) {
-        if (throttle.shouldReport(null)) onProgress(phase())
+        if (throttle.markReportIfDue(null)) onProgress(phase())
     }
 }

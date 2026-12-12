@@ -3,15 +3,10 @@ package com.todokanai.composepracticenew.data.ftp
 import java.io.Closeable
 import java.io.IOException
 
-/**
- * 데이터 연결을 쓰는 명령의 데이터 스트림을 열어 본 결과([FtpSession.openDataConnection]). 어느 결과든 제어 채널의 응답은 끝까지 읽은 것이다.
- * 응답을 읽지 못했거나 명령을 보낸 뒤에 실패한 것은 결과가 아니라 예외로 전파된다.
- */
 internal sealed interface DataConnectionOpening<out S : Closeable> {
 
     data class Opened<S : Closeable>(val connection: DataConnection<S>) : DataConnectionOpening<S>
 
-    /** 서버가 데이터 연결을 열기 전에 명령을 거부했다(PASV·REST 실패, 명령의 1xx 아닌 응답). 거부 응답은 FTPClient에 남아 있다. */
     data object Refused : DataConnectionOpening<Nothing>
 
     /**
@@ -26,10 +21,6 @@ internal sealed interface DataConnectionOpening<out S : Closeable> {
  */
 internal class DataConnection<S : Closeable>(val stream: S, private val sockets: List<WriteBoundedSocket>) {
 
-    /**
-     * 전송을 끝까지 마친 데이터 연결을 닫는다. 남은 데이터를 다 보낸 뒤 연결을 닫아 파일 끝을 알린다.
-     * @throws java.io.IOException 남은 데이터를 보내지 못한 경우 — 파일 끝을 알리지 못했으므로 전송 실패다
-     */
     fun finish() = stream.close()
 
     /** 보내지 못한 데이터를 버리고 연결을 리셋해, 서버가 중단을 파일 끝과 구분하게 한다. */

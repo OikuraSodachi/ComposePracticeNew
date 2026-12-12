@@ -30,6 +30,15 @@ class ExtractionScopeTest {
     }
 
     @Test
+    fun `안쪽 폴더에서 고르면 그 폴더 자신의 항목은 고르지 않는다`() {
+        val entries = listOf(folder("d/"), file("d/x.txt"))
+
+        val paths = selectedEntryPathsOf(entries, listOf("d"), setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(1)))
+
+        assertEquals(mapOf(1 to "x.txt"), paths)
+    }
+
+    @Test
     fun `폴더 키는 이름이 같은 파일을 고르지 않고 순번 키는 같은 이름의 다른 파일을 고르지 않는다`() {
         val entries = listOf(file("a"), file("a/inner.txt"), file("dup.txt"), file("dup.txt"))
 
@@ -67,5 +76,5 @@ class ExtractionScopeTest {
 
     private fun file(path: String, size: Long = 1) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, size, lastModifiedMillis = null, isEncrypted = false)
 
-    private fun folder(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, size = null, lastModifiedMillis = null, isEncrypted = false)
+    private fun folder(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, sizeBytes = null, lastModifiedMillis = null, isEncrypted = false)
 }

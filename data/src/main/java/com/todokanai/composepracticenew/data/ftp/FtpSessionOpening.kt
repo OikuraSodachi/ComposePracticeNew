@@ -2,12 +2,7 @@ package com.todokanai.composepracticenew.data.ftp
 
 import java.io.IOException
 
-/**
- * FTP 세션 하나를 열 때 쓰는 서버 접속 정보.
- * @param address 서버 호스트명 또는 IP (ftp:// 접두사 포함 가능)
- * @param encoding 컨트롤 채널 문자 인코딩 (예: UTF-8, EUC-KR)
- */
-internal class FtpEndpoint(val address: String, val port: Int, val userId: String, val password: String, val encoding: String)
+internal class FtpEndpoint(val address: String, val port: Int, val userId: String, val password: String, val controlEncoding: String)
 
 internal sealed interface SessionOpening {
 
@@ -18,8 +13,7 @@ internal sealed interface SessionOpening {
         val reply: String
     }
 
-    /** 서버가 세션을 거부했다 — 접속 인사·응답의 421(RFC 959 §5.4). */
-    data class Refused(override val reply: String) : ServerRefusal
+    data class ServiceUnavailable(override val reply: String) : ServerRefusal
 
     data class LoginRefused(override val reply: String) : ServerRefusal
 
@@ -31,9 +25,7 @@ internal sealed interface SessionOpening {
 
     data object ListingFormatUnknown : SessionOpening
 
-    /** 서버에 접속하지 못했거나 응답을 읽지 못했다. */
-    data class Unreachable(val cause: IOException) : SessionOpening
+    data class IoFailed(val cause: IOException) : SessionOpening
 
-    /** 여는 동안 세션 종료([FtpSession.close])가 요청됐다. 어느 단계에서 끝났든 열린 것으로 보지 않는다. */
-    data object Closed : SessionOpening
+    data object ClosedWhileOpening : SessionOpening
 }

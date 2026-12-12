@@ -48,18 +48,18 @@ class FtpReplyRulesTest {
 
     @Test
     fun `MLST 거부 응답은 크기를 모른다`() {
-        assertEquals(-1L, FtpReplyRules.mlstEntrySize(550, arrayOf("550-Denied", " size=12;type=file; a.txt", "550 End")))
+        assertEquals(null, FtpReplyRules.mlstEntrySize(550, arrayOf("550-Denied", " size=12;type=file; a.txt", "550 End")))
     }
 
     @Test
     fun `MLST 성공 응답에 항목 줄이 없으면 크기를 모른다`() {
-        assertEquals(-1L, FtpReplyRules.mlstEntrySize(250, arrayOf("250 End")))
+        assertEquals(null, FtpReplyRules.mlstEntrySize(250, arrayOf("250 End")))
     }
 
     @Test
     fun `MLST 항목 줄을 해석할 수 없으면 크기를 모른다`() {
         listOf(" size=abc;type=file; a.txt", " type=file;unix.mode=7; a.txt").forEach { entryLine ->
-            assertEquals(entryLine, -1L, FtpReplyRules.mlstEntrySize(250, arrayOf("250-Listing a.txt", entryLine, "250 End")))
+            assertEquals(entryLine, null, FtpReplyRules.mlstEntrySize(250, arrayOf("250-Listing a.txt", entryLine, "250 End")))
         }
     }
 }

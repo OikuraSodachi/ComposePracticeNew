@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 /** [isolatedResultOf]가 zip4j의 이름 기준 고치기와 같은 결과를 구하는지 검증하는 단위 테스트. */
@@ -35,6 +36,13 @@ class ZipEditStepsTest {
 
         assertEquals(listOf("e", "e"), isolatedResultOf(listOf(rename("d" to "e")), fileFirst))
         assertEquals(listOf("e/", "e/"), isolatedResultOf(listOf(rename("d" to "e")), folderFirst))
+    }
+
+    @Test
+    fun `한 항목이 결과가 다른 두 키로 시작하면 결과를 정할 수 없어 null이다`() {
+        val infos = listOf(entryInfo("x/", ArchiveEntryKind.FOLDER), entryInfo("x/s"), entryInfo("x/sub/a"))
+
+        assertNull(isolatedResultOf(listOf(rename("x/" to "y/", "x/s" to "z/s")), infos))
     }
 
     private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())

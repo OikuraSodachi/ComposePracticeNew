@@ -21,7 +21,7 @@ class ConnectionLossNotices @Inject constructor() : ConnectionLossNoticeReposito
 
     override val claimedIds: Flow<Set<Long>> get() = box.claimedIds
 
-    override fun report() = box.report(ConnectionLossNotice)
+    override fun connectedSessionLost() = box.report(ConnectionLossNotice)
 
     override fun connectionStarted() = box.discard { true }
 

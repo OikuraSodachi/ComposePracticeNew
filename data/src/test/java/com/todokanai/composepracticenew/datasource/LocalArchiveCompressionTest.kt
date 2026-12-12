@@ -225,6 +225,20 @@ class LocalArchiveCompressionTest {
         assertEquals("original", existing.readText())
     }
 
+    @Test
+    fun `형식별 구현에는 새로 만든 빈 파일을 넘긴다`() = runBlocking {
+        File(dir, "out.zip").writeText("original")
+        val src = folderWith("a.txt", "hello")
+        var outputLength: Long? = null
+        lateinit var recorder: RecordingCompressor
+        recorder = RecordingCompressor { outputLength = recorder.output!!.takeIf { it.exists() }?.length() }
+
+        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
+
+        assertEquals(File(dir, "out (1).zip"), recorder.output)
+        assertEquals(0L, outputLength)
+    }
+
     /**
      * 받은 항목과 출력 파일을 기록하고, 받은 뒤 [onWrite]를 실행하는 테스트용 ArchiveCompressor.
      * @param onWrite 기록한 뒤 실행할 동작 — 쓰기 시점 확인이나 실패 흉내에 쓴다

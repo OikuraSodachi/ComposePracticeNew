@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.FailureReason
 
 /** 업로드와 업로드 전 이름 읽기가 같은 규칙을 쓰도록 [uploadActionOf] 한 곳에서만 정한다. */
 internal sealed interface UploadAction {
-    /** 원격에 폴더를 만든다(이미 있으면 그대로 쓴다). */
     data object CreateDirectory : UploadAction
 
     data object UploadFile : UploadAction

@@ -1,8 +1,10 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
@@ -220,6 +222,24 @@ class LocalTreeTransferConflictTest {
 
         val reason = (result as IoResult.PartiallyFailed).failures.single().reason
         assertTrue("남은 빈 파일을 원인에 담아야 함: $result", reason is FailureReason.LeftoverNotRemoved && reason.removal == FailureReason.IoFailed(UNDELETABLE_MESSAGE))
+    }
+
+    @Test
+    fun `복사에서 건너뛴 폴더의 안쪽 몫도 완료 전에 진행률에 넘긴다`() {
+        File(src, "dir").mkdir()
+        File(src, "dir/same.txt").writeText("new")
+        File(src, "dir/x.txt").writeText("XX")
+        File(dest, "dir").mkdir()
+        val reports = mutableListOf<ProgressPhase>()
+
+        val result = runBlocking {
+            transfer(samePartition = false).copy(setOf(File(src, "dir").path), dest.path, AnsweringResolver { ConflictChoice.SKIP }) { reports += it }
+        }
+
+        assertEquals(IoResult.Done, result)
+        val beforeComplete = reports.dropLast(1).last().asBytes()
+        assertEquals(5L, beforeComplete.writtenBytes)
+        assertEquals(2, beforeComplete.fileIndex)
     }
 
     /** src의 [names] 항목을 dest로 복사한다. */

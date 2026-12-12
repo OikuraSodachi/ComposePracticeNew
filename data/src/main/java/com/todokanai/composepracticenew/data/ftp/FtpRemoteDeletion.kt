@@ -9,23 +9,12 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.fileexplorer.defaultDisplayName
 
-/**
- * 고른 원격 파일·디렉터리를 하나의 작업으로 지운다. 디렉터리는 트리를 모아 리프부터 지우고, 진행을 작업 전체 기준으로 보고한다.
- * 실패는 결과로 알리며, 연결이 없거나 끊기면 [IoResult.ConnectionLost]를 돌려준다.
- * @param commands 삭제 명령(DELE·RMD)과 대상 밖으로 나가는 이동을 실행하는 FtpCommandRunner
- */
 class FtpRemoteDeletion internal constructor(
     private val treeCollector: FtpTreeCollector,
     private val commands: FtpCommandRunner
 ) {
 
-    /**
-     * 먼저 디렉터리 대상의 트리를 모두 모은 뒤(찾은 항목 수는 작업 하나의 [PreparationProgressReporter]로 보고), 모은 항목 전체를 기준으로 지운 항목 수를 보고한다(#284).
-     * 일부 대상이 실패해도 나머지를 끝까지 지운 뒤 실패를 모아 알리며, 연결이 끊기면 즉시 중단한다. 트리를 모으지 못한 디렉터리는 지우지 않고 실패로 알린다.
-     * 취소하면 이미 지운 항목은 그대로 둔다.
-     * @return 삭제 결과. 실패한 대상이 있으면 대상 이름 아래 실패를 모은 [IoResult.PartiallyFailed]
-     */
-    suspend fun delete(targets: List<RemoteDeletionTarget>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    internal suspend fun delete(targets: List<RemoteDeletionTarget>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         val preparation = PreparationProgressReporter(onProgress)
         val plans = targets.map { target -> target to deletionPlanOf(target, preparation).also { if (it is IoResult.ConnectionLost) return it } }
         val progress = DeletionProgress(plans.sumOf { (_, plan) -> (plan as? IoResult.Success)?.value?.itemCount ?: 0 }, onProgress)
@@ -45,60 +34,38 @@ class FtpRemoteDeletion internal constructor(
             IoResult.Success(DeletionPlan.File)
         }
 
-    /**
-     * path의 파일을 원격 서버에서 삭제한다. 명령을 보내기 전에 진행을 보고한다 — 여러 파일을 지우는 작업이 파일마다 취소를 확인하도록.
-     * @param path 삭제할 원격 파일의 절대 경로 (ftp://server/path 형식)
-     */
-    private suspend fun deleteFile(path: String, progress: DeletionProgress): IoResult<Unit> {
-        progress.beforeDeleting(defaultDisplayName(path))
-        val ftpPath = extractFtpPath(path)
+    /** 명령을 보내기 전에 진행을 보고한다 — 여러 파일을 지우는 작업이 파일마다 취소를 확인하도록. */
+    private suspend fun deleteFile(path: FtpUri, progress: DeletionProgress): IoResult<Unit> {
+        progress.beforeDeleting(defaultDisplayName(path.value))
+        val ftpPath = path.serverPath
         return commands.run(FtpCommand.DELE) { it.deleteFile(ftpPath) }
     }
 
-    /**
-     * path의 디렉터리와 모든 하위 항목을 재귀적으로 삭제한다.
-     * collectRemoteTree로 수집한 트리([allItems])를 reversed()로 리프부터 삭제해 RMD 빈 디렉터리 조건을 충족한다.
-     * 일부 하위 항목이 실패해도 나머지를 끝까지 삭제한 뒤 실패를 모아 알리며, 이때 path 자체는 지우지 않는다.
-     * 실패한 항목을 품은 상위 디렉터리는 비울 수 없으므로 RMD를 보내지도, 실패로 세지도 않는다(GNU rm과 같은 방식).
-     * 트리 수집이 세션을 하위 폴더 안에 남기므로, RMD는 세션이 지울 폴더 안에 있으면 먼저 [path]의 상위 폴더로 나간 뒤 보낸다.
-     * 알려진 한계: 서버가 숨긴 항목이 남으면([FtpTreeCollector.collectRemoteTree]) 보이는 항목을 모두 지운 뒤에야
-     * RMD 거부로 실패를 알게 된다. 이 경우 거부 원인에 숨긴 항목이 남았을 가능성을 표시한다([FailureReason.ServerRefused.mayHaveHiddenEntries]).
-     * 해석하지 못한 목록 줄은 무엇인지 몰라 지우지 못한 항목으로 알리고, 그 줄이 나온 디렉터리는 지우지 않는다(#255).
-     * 항목마다 명령을 보내기 전에 진행을 보고한다 — 보고가 취소를 확인하므로 지우는 동안에도 취소가 듣는다.
-     * @param path 삭제할 디렉터리의 절대 경로 (ftp://server/path 형식)
-     * @param allItems [path] 아래에서 수집한 트리
-     * @return 삭제 결과. 하위 항목 일부가 실패하면 [IoResult.PartiallyFailed]
-     */
-    private suspend fun removeDirectoryRecursive(path: String, allItems: List<ListedItem>, progress: DeletionProgress): IoResult<Unit> {
-        val ftpPath = extractFtpPath(path)
+    /** 리프부터(reversed) 지워 RMD의 빈 디렉터리 조건을 충족한다. 실패한 항목을 품은 상위 디렉터리는 비울 수 없으므로 RMD를 보내지도, 실패로 세지도 않는다(GNU rm과 같은 방식). 트리 수집이 세션을 하위 폴더 안에 남기므로, RMD는 먼저 [path]의 상위 폴더로 나간 뒤 보낸다. 항목마다 명령을 보내기 전에 진행을 보고한다 — 보고가 취소를 확인하므로 지우는 동안에도 취소가 듣는다. */
+    private suspend fun removeDirectoryRecursive(path: FtpUri, allItems: List<ListedItem>, progress: DeletionProgress): IoResult<Unit> {
+        val ftpPath = path.serverPath
         val outside = parentFtpPath(ftpPath)
         forEachCollectingFailures(
             allItems.reversed(),
             nameOf = { it.failureName(path) },
-            isBlockedBy = { item, failed -> item.isDirectoryEntry && isRemoteAncestorOf(item.occupiedPath, failed.occupiedPath) }
+            isBlockedBy = { item, failed -> item.isDirectoryEntry && item.occupiedPath.isAncestorOf(failed.occupiedPath) }
         ) { item ->
             progress.beforeDeleting(item.progressName)
             when (item) {
                 is ListedItem.Unreadable -> IoResult.ItemFailed(item.failureReason)
                 is ListedItem.Entry -> {
-                    val entryFtpPath = extractFtpPath(item.entry.path)
+                    val entryFtpPath = item.locationPath.serverPath
                     if (item.isDirectoryEntry) commands.run(FtpCommand.RMD, commands.leavingTarget(entryFtpPath, outside)) { it.removeDirectory(entryFtpPath) }
                     else commands.run(FtpCommand.DELE) { it.deleteFile(entryFtpPath) }
                 }
             }
         }.valueOr { return it }
-        progress.beforeDeleting(defaultDisplayName(path))
+        progress.beforeDeleting(defaultDisplayName(path.value))
         return commands.run(FtpCommand.RMD, commands.leavingTarget(ftpPath, outside)) { it.removeDirectory(ftpPath) }
     }
 }
 
-/**
- * [FtpRemoteDeletion.delete]로 지울 원격 항목 하나.
- * @param path ftp://server/path 형식의 원격 절대 경로
- * @param name 실패를 알릴 때 쓰는 항목 이름
- * @param isDirectory path가 디렉터리인 경우 true
- */
-class RemoteDeletionTarget(val path: String, val name: String, val isDirectory: Boolean)
+internal class RemoteDeletionTarget(val path: FtpUri, val name: String, val isDirectory: Boolean)
 
 private sealed interface DeletionPlan {
     val itemCount: Int

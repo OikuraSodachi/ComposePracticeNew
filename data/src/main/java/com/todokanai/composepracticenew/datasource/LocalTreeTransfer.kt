@@ -20,17 +20,7 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.Files
 import javax.inject.Inject
 
-/**
- * 로컬 파일 트리의 복사와 이동(동일 파티션 rename / 교차 파티션 copy+delete)을 수행한다. 실패는 결과로 알린다.
- * 목적지가 원본 자신이거나 그 안쪽인 요청은 받지 않는다 — 이 위치 관계는 `LocalFileOperationUseCase`가 실행 전에 거부한다.
- * 같은 이름의 항목은 쓰는 시점에 파일 시스템이 알려 줄 때만 묻는다(`LocalConflictWrites.kt`). 폴더끼리 겹쳐 합치면 안쪽 항목을 다시 하나씩 판정한다.
- * @param isSamePartition 두 경로가 같은 파티션에 있는지 판별하는 함수. 앱에서는 OS 디바이스 ID로,
- * 테스트에서는 Android 프레임워크 없이 두 이동 경로를 고르도록 넘긴다
- * @param freeSpaceOf 경로가 속한 파티션의 여유 공간(bytes)을 돌려주는 함수. 테스트에서는 공간 부족을 재현하도록 넘긴다
- * @param syncToDisk 파일이나 폴더에 쓰인 내용을 장치에 기록하는 함수. 교차 파티션 이동이 원본을 지우기 전에 부른다.
- * 테스트에서는 폴더를 열 수 없는 OS(Windows)에서도 돌고 기록 순서를 확인하도록 넘긴다
- * @param leftovers 취소·실패로 멈춘 쓰기가 남긴 파일을 지우고, 지우지 못하면 알리는 LeftoverDiscarder
- */
+/** 목적지가 원본 자신이거나 그 안쪽인지는 확인하지 않는다 — `LocalFileOperationUseCase`가 실행 전에 거부한다. 파티션 판별·여유 공간·장치 기록을 주입받는 것은 테스트가 Android 프레임워크와 폴더를 열 수 없는 OS(Windows) 없이 두 이동 경로·공간 부족·기록 순서를 재현하도록 하기 위해서다. */
 class LocalTreeTransfer internal constructor(
     private val isSamePartition: (File, File) -> Boolean,
     private val freeSpaceOf: (File) -> Long,
@@ -40,11 +30,6 @@ class LocalTreeTransfer internal constructor(
 
     @Inject constructor(leftovers: LeftoverDiscarder) : this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers)
 
-    /**
-     * [targetFiles]를 [targetPath] 디렉터리 아래로 복사한다.
-     * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     * @return 복사 결과. 한 항목(폴더 안쪽 항목 포함)이 입출력 실패로 멈춰도 나머지 항목은 복사하고, 실패와 건너뛴 링크를 모아 알린다
-     */
     suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo copy@{
             val roots = targetFiles.map(::File)
@@ -60,11 +45,6 @@ class LocalTreeTransfer internal constructor(
         }
     }
 
-    /**
-     * [targetFiles]를 [targetPath] 디렉터리 아래로 이동한다. 건너뛴 항목은 원래 자리에 남는다.
-     * @param resolveConflict 같은 이름의 항목을 만났을 때 처리 방법을 묻는 통로
-     * @return 이동 결과. 한 항목(폴더 안쪽 항목 포함)이 입출력 실패로 멈춰도 나머지 항목은 옮기고, 실패와 건너뛴 링크를 모아 알린다. 실패한 항목과 그것을 품은 폴더는 원래 자리에 남는다
-     */
     suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo move@{
             val roots = targetFiles.map(::File)
@@ -95,12 +75,6 @@ class LocalTreeTransfer internal constructor(
         }
     }
 
-    /**
-     * 선택 항목 [root]를 [transfer]로 옮기고, 옮기지 못한 항목을 [root] 기준 상대 경로의 실패로 모아 돌려준다(대상 자신은 빈 경로).
-     * @param root 사용자가 선택한 대상
-     * @param transfer 옮기지 못한 항목을 받은 목록에 넣으며 [root]를 옮기는 작업
-     * @return 옮기지 못한 항목이 있으면 그 목록을 담은 실패, 없으면 성공
-     */
     private inline fun transferRoot(root: File, transfer: (MutableList<EntryFailure>) -> Unit): IoResult<Unit> {
         val failures = mutableListOf<EntryFailure>()
         transfer(failures)
@@ -108,13 +82,7 @@ class LocalTreeTransfer internal constructor(
         else IoResult.PartiallyFailed(failures.flatMap { it.failure.failedItemsAt(root.slashRelativePathOf(it.file)) })
     }
 
-    /**
-     * 항목 [src] 하나를 옮기는 [step]을 실행하고, 입출력 실패면 [src]의 실패로 [failures]에 넣는다 —
-     * 한 항목의 실패가 형제 항목과 다른 선택 항목을 멈추지 않도록, 실패를 항목마다 결과로 바꾼다(#502, #504).
-     * 실패하면 [src]에서 아직 세지 않은 몫을 진행률에 넘긴다 — 건너뛴 항목처럼 처리한 것으로 세어, 진행이 멈춰 있다가 끝에 뛰지 않도록.
-     * @param step [src]를 옮기는 작업. 입출력 실패는 IOException으로 던진다
-     * @return [step]의 결과. 실패했으면 false — [src]가 원래 자리에 남으므로 그것을 품은 폴더를 지우지 않도록
-     */
+    /** 실패를 항목마다 결과로 바꾼다 — 한 항목의 실패가 형제 항목과 다른 선택 항목을 멈추지 않도록(#502, #504). 실패한 항목의 남은 몫은 건너뛴 항목처럼 처리한 것으로 센다 — 진행이 멈춰 있다가 끝에 뛰지 않도록. 실패하면 false — [src]가 원래 자리에 남으므로 그것을 품은 폴더를 지우지 않도록. */
     private inline fun attempting(src: File, progress: TreeProgress, failures: MutableList<EntryFailure>, step: () -> Boolean): Boolean {
         val mark = progress.mark()
         return localIo { IoResult.Success(step()) }.valueOr { failure ->
@@ -124,14 +92,6 @@ class LocalTreeTransfer internal constructor(
         }
     }
 
-    /**
-     * [src]를 [target] 자리로 복사한다. 폴더는 안쪽 항목을 하나씩 복사하고, [deleteSource]면 다 옮긴 항목의 원본을 복사본과 그 이름을 장치에 기록한 뒤 지운다(교차 파티션 이동, #430).
-     * 같은 이름의 항목이 있으면 [resolveConflict]에 묻는다. 건너뛴 항목(폴더면 그 안쪽 전체)은 진행률에서 처리한 것으로 넘기고 원본을 남긴다.
-     * 링크는 따라가지 않고 건너뛰어 [failures]에 넣으며, 원본에 남는다. 목적지 자리에 링크가 있는 원본도 같이 건너뛴다.
-     * 항목 하나가 입출력 실패로 멈추면 그 항목을 [failures]에 넣고 형제 항목을 계속 복사한다. 실패한 항목과 그것을 품은 폴더의 원본은 남는다.
-     * 취소되면 쓰던 파일만 지우고, 이미 다 쓴 파일은 남긴다.
-     * @return [src]의 모든 항목을 옮겼으면 true. 건너뛰거나 실패한 항목이 있으면 false
-     */
     private suspend fun copyEntry(
         src: File,
         target: File,
@@ -141,9 +101,6 @@ class LocalTreeTransfer internal constructor(
         failures: MutableList<EntryFailure>
     ): Boolean = attempting(src, progress, failures) { copyEntryOrThrow(src, target, progress, resolveConflict, deleteSource, failures) }
 
-    /**
-     * [copyEntry]의 본문. [src] 자신의 입출력 실패는 IOException으로 던져 [copyEntry]가 [src]의 실패로 바꾼다.
-     */
     private suspend fun copyEntryOrThrow(
         src: File,
         target: File,
@@ -198,13 +155,7 @@ class LocalTreeTransfer internal constructor(
         syncToDisk(copy.parentFile!!)
     }
 
-    /**
-     * 같은 파티션 안에서 [src]를 [target] 자리로 rename한다. 같은 이름의 항목이 있으면 [resolveConflict]에 묻는다.
-     * 폴더끼리 겹쳐 합치면 안쪽 항목을 하나씩 옮기고, 다 옮긴 원본 폴더만 지운다. 건너뛴 항목은 원래 자리에 남는다.
-     * 항목을 하나씩 다룰 때 만난 링크(목적지 자리의 링크 포함)는 건너뛰어 [failures]에 넣는다. 폴더를 통째로 rename하면 안쪽은 훑지 않으므로 안쪽 링크도 링크 그대로 함께 옮겨진다.
-     * 항목 하나가 입출력 실패로 멈추면 그 항목을 [failures]에 넣고 형제 항목을 계속 옮긴다. 실패한 항목과 그것을 품은 폴더는 원래 자리에 남는다.
-     * @return [src]의 모든 항목을 옮겼으면 true. 건너뛰거나 실패한 항목이 있으면 false
-     */
+    /** 폴더를 통째로 rename할 때는 안쪽을 훑지 않으므로 안쪽 링크도 링크 그대로 함께 옮겨진다 — 링크 자신을 옮길 뿐 따라가지 않는다. */
     private suspend fun renameEntry(
         src: File,
         target: File,
@@ -213,9 +164,6 @@ class LocalTreeTransfer internal constructor(
         failures: MutableList<EntryFailure>
     ): Boolean = attempting(src, progress, failures) { renameEntryOrThrow(src, target, progress, resolveConflict, failures) }
 
-    /**
-     * [renameEntry]의 본문. [src] 자신의 입출력 실패는 IOException으로 던져 [renameEntry]가 [src]의 실패로 바꾼다.
-     */
     private suspend fun renameEntryOrThrow(
         src: File,
         target: File,
@@ -282,11 +230,7 @@ class LocalTreeTransfer internal constructor(
      */
     private fun childrenOf(dir: File): List<File> = dir.listFiles()?.toList() ?: throw LocalFailureException(FailureReason.FolderUnreadable())
 
-    /**
-     * [roots] 트리를 한 번 훑어 항목(파일·폴더)마다 파일 수와 바이트 합을 센다. 폴더의 몫은 그 안쪽 전체의 합이다.
-     * 링크는 옮기지 않으므로, 나열하지 못한 폴더의 안쪽은 순회에 나오지 않으므로 세지 않는다.
-     * @param roots 사용자가 선택한 대상
-     */
+    /** 링크는 옮기지 않으므로 세지 않는다. 나열하지 못한 폴더의 안쪽은 순회에 나오지 않으므로 세지 못한다. */
     private fun treeTotalsOf(roots: List<File>): TreeTotals {
         val byEntry = HashMap<File, TreeTotal>()
         for (root in roots) for (entry in root.localTreeTopDown()) {
@@ -313,10 +257,7 @@ class LocalTreeTransfer internal constructor(
         }
     }
 
-    /**
-     * 작업 전에 센 항목별 몫. 처리하는 동안 원본이 옮겨지거나 지워져 다시 훑을 수 없으므로, 처리하지 않은 항목의 몫은 여기서 찾는다.
-     * @param byEntry 항목별 몫. 링크는 옮기지 않으므로 없다
-     */
+    /** 처리하는 동안 원본이 옮겨지거나 지워져 다시 훑을 수 없으므로, 처리하지 않은 항목의 몫은 작업 전에 센 이 값에서 찾는다. */
     private class TreeTotals(private val byEntry: Map<File, TreeTotal>) {
         fun of(entry: File): TreeTotal = byEntry[entry] ?: TreeTotal.NONE
     }
@@ -331,7 +272,6 @@ class LocalTreeTransfer internal constructor(
 
         fun reportComplete() = tracker.reportComplete()
 
-        /** 지금까지 센 몫을 기준점으로 돌려준다. 한 항목을 처리하기 전에 받아 두고 [passOverRest]에 넘긴다. */
         fun mark(): ProgressMark = tracker.mark()
 
         fun startFile() = tracker.startFile()

@@ -63,13 +63,7 @@ internal class SevenZipOpenCallback(
     override fun setCompleted(files: Long?, bytes: Long?) {}
 }
 
-/**
- * 암호화된 항목 하나를 출력 없이 풀어 후보 비밀번호를 확인하는 추출 콜백. 실제 추출과 같은 길로 풀어(시험 모드가 아님) 내용 검증까지 거친다.
- * 받은 내용은 버린다. 내용을 받을 때와 라이브러리가 진행을 알릴 때마다 비밀번호 확인 단계의 진행을 보고한다 — 진행 보고가 작업 취소를 확인하므로.
- * solid RAR은 확인할 항목에 닿기까지 앞 항목을 출력 없이 모두 푸는데, 그동안 라이브러리는 내용을 넘기지 않고 진행([setCompleted])만 알린다(#418).
- * 결과의 해석: OK면 통과, WRONG_PASSWORD(검증값이 있는 형식)면 틀림, 데이터·CRC 오류면 틀렸거나 손상(RAR4는 검증값이 없다). 그 밖의 결과는 비밀번호와 무관한 실패라 [FailureReason.UnreadableArchiveEntry]로 멈춘다.
- * @param reportChecking 비밀번호 확인 단계의 진행 보고. 취소됐으면 CancellationException을 던진다
- */
+/** 실제 추출과 같은 길로 풀어(시험 모드가 아님) 내용 검증까지 거친다. 라이브러리가 진행을 알릴 때도 비밀번호 확인 단계의 진행을 보고한다 — 진행 보고가 작업 취소를 확인하는데, solid RAR은 확인할 항목에 닿기까지 앞 항목을 출력 없이 모두 풀며 그동안 내용 없이 진행([setCompleted])만 알리므로(#418). */
 internal class SevenZipPasswordCheckCallback(
     private val candidate: String,
     private val reportChecking: () -> Unit,
@@ -79,7 +73,6 @@ internal class SevenZipPasswordCheckCallback(
 
     override val failure: Throwable? get() = recorder.failure
 
-    /** 확인 결과. 항목을 끝까지 풀기 전에는 null. */
     var result: PasswordCheck? = null
         private set
 
@@ -100,11 +93,7 @@ internal class SevenZipPasswordCheckCallback(
     override fun setCompleted(complete: Long) = recorder.record { reportChecking() }
 }
 
-/**
- * 암호화된 항목을 풀어 본 결과를 비밀번호 확인 결과로 바꾼다.
- * @param result 라이브러리가 알린 항목 결과
- * @return 확인 결과. 비밀번호와 무관한 실패면 null
- */
+/** 데이터·CRC 오류는 틀렸거나 손상으로 본다 — RAR4는 비밀번호 검증값이 없어 틀린 비밀번호가 이 오류로만 드러난다. */
 internal fun passwordCheckOf(result: ExtractOperationResult): PasswordCheck? = when (result) {
     ExtractOperationResult.OK -> PasswordCheck.ACCEPTED
     ExtractOperationResult.WRONG_PASSWORD -> PasswordCheck.WRONG

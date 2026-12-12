@@ -8,11 +8,7 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 import java.io.File
 import javax.inject.Inject
 
-/**
- * zip4j로 ZIP 아카이브를 쓰는 ArchiveCompressor. 폴더는 `이름/` 항목으로 담아, 빈 폴더도 압축 해제 시 그대로 복원된다.
- * 비밀번호를 받으면 파일 항목을 AES-256으로 암호화한다. 폴더 항목은 내용이 없어 암호화하지 않는다(ZIP은 이름을 암호화하지 않으므로 파일 이름도 보인다).
- * 이름은 UTF-8로 쓰고 UTF-8 표시를 붙인다.
- */
+/** 폴더도 `이름/` 항목으로 담는다 — 빈 폴더도 압축 해제 시 복원되도록. ZIP은 이름을 암호화하지 않으므로 비밀번호를 받아도 파일 이름은 보인다. */
 class ZipArchiveCompressor @Inject constructor() : ArchiveCompressor {
 
     override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {

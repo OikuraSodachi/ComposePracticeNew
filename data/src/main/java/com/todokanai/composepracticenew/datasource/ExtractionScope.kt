@@ -7,17 +7,9 @@ import java.io.OutputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
-/**
- * 추출할 항목과 그 항목을 풀 경로. 항목 번호는 [ArchiveExtractor.entries]가 읽는 순서다.
- * 풀 경로는 [ArchiveEntryWriter]에 넘기는 경로라, 위치 검증(루트 밖·루트 자신)은 지금처럼 쓰기 도우미가 한다.
- */
+/** 위치 검증(루트 밖·루트 자신)은 풀 경로를 받는 [ArchiveEntryWriter]가 한다 — 압축 해제와 같은 판정·실패로 알리도록 여기서는 검증하지 않는다. */
 sealed interface ExtractionScope {
 
-    /**
-     * [index] 항목을 풀 경로를 정한다.
-     * @param entryPath 아카이브 안의 '/' 구분 항목 경로
-     * @return 추출 루트 기준의 '/' 구분 경로. 풀지 않는 항목이면 null
-     */
     fun pathOf(index: Int, entryPath: String): String?
 
     data object Whole : ExtractionScope {
@@ -32,15 +24,7 @@ sealed interface ExtractionScope {
     }
 }
 
-/**
- * 내용 보기의 [folderNames] 폴더에서 [keys]로 고른 항목을 [entries]에서 찾아, 그 폴더 기준의 상대 경로를 정한다.
- * 위치는 내용 보기의 트리([archiveTreeOf])와 같은 판정([extractionSegmentsOf])으로 정해, 화면에서 고른 항목과 푸는 항목이 어긋나지 않는다:
- * 폴더가 아닌 항목은 순번 키로, 폴더는 이름 키로 그 아래 항목(폴더 항목 자신 포함) 전체를 고른다.
- * 루트의 풀 수 없는 경로 항목을 고르면 원래 경로를 그대로 돌려준다 — 쓰기 도우미가 압축 해제와 같이 풀 수 없는 경로로 실패에 넣도록.
- * @param entries [ArchiveExtractor.entries]가 읽은 항목 목록
- * @param folderNames 고른 폴더의 이름들(루트부터)
- * @return 항목 번호별 풀 경로(고른 폴더 기준)
- */
+/** 위치는 내용 보기의 트리([archiveTreeOf])와 같은 판정([extractionSegmentsOf])으로 정해, 화면에서 고른 항목과 푸는 항목이 어긋나지 않게 한다. 루트의 풀 수 없는 경로 항목은 원래 경로를 그대로 넘긴다 — 쓰기 도우미가 압축 해제와 같이 풀 수 없는 경로로 실패에 넣도록. */
 internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): Map<Int, String> {
     val paths = HashMap<Int, String>()
     entries.forEachIndexed { index, entry ->
@@ -55,21 +39,9 @@ internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: 
     return paths
 }
 
-/**
- * [segments]가 [folderNames] 폴더 안쪽이면 그 폴더 기준의 세그먼트를 돌려준다.
- * @param segments 루트부터의 항목 세그먼트
- * @param folderNames 폴더 이름들(루트부터)
- * @return 폴더 기준 세그먼트(비어 있지 않음). 폴더 안쪽이 아니면 null
- */
 private fun relativeSegmentsOf(segments: List<String>, folderNames: List<String>): List<String>? =
     segments.takeIf { it.size > folderNames.size && it.subList(0, folderNames.size) == folderNames }?.drop(folderNames.size)
 
-/**
- * 폴더 기준 위치가 [relative]인 항목이 [keys]로 고른 것인지 판별한다. 내용 보기 트리의 키 규칙을 따른다 —
- * 폴더 바로 아래의 폴더가 아닌 항목은 순번 키, 폴더 항목과 하위 폴더 안쪽 항목은 맨 위 폴더의 이름 키를 갖는다.
- * @param relative 폴더 기준 세그먼트
- * @return 고른 항목이면 true
- */
 private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String>, keys: Set<ArchiveEntryKey>): Boolean =
     if (relative.size == 1 && kind != ArchiveEntryKind.FOLDER) ArchiveEntryKey.Item(index) in keys
     else ArchiveEntryKey.Folder(relative.first()) in keys
@@ -85,7 +57,7 @@ internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
             out.writeInt(path.size)
             out.write(path)
             out.writeInt(entry.kind.ordinal)
-            out.writeLong(entry.size ?: -1L)
+            out.writeLong(entry.sizeBytes ?: -1L)
             out.writeLong(entry.lastModifiedMillis ?: Long.MIN_VALUE)
             out.writeBoolean(entry.isEncrypted)
         }

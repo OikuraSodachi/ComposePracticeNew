@@ -11,15 +11,7 @@ import java.io.InputStream
 import java.nio.file.NoSuchFileException
 import javax.inject.Inject
 
-/**
- * zip4j로 ZIP 아카이브의 항목을 읽고 추출하는 ArchiveExtractor. 이름이 `.zip`인 파일만 다루며, 속이 ZIP인 다른 형식(.apk, .jar, .docx 등)은 지원 범위 밖이다.
- * 항목 내용은 zip4j가 끝에서 검증한다(CRC, AES는 HMAC) — 손상된 항목을 성공으로 풀지 않는다.
- * 암호화된 항목(AES, ZipCrypto)은 출력을 만들기 전에 비밀번호를 확인한다. 확인은 내용이 있는 가장 작은 암호화 항목([passwordCheckEntryOf])을 끝까지 풀어 보는 것이다 —
- * 비밀번호 검증값(AES 2바이트, ZipCrypto 1바이트)만으로는 틀린 비밀번호가 통과할 수 있고, 그때는 내용 검증에서야 드러나기 때문이다.
- * 심볼릭 링크 항목([isZipSymlink])은 풀지 않고 실패로 알린다(지원 범위 밖, #424).
- * 항목 이름은 UTF-8로만 읽는다. UTF-8이 아닌 이름은 풀지 않고 실패로 알린다(지원 범위 밖). 이름에 원래 U+FFFD가 든 항목도 같은 실패가 된다.
- * 분할 압축(이름 규칙은 [zipNameRoleOf])은 zip4j가 시작 파일에서 다른 볼륨을 찾아 읽는다: PKWARE 분할(`.z01` …)은 내용 목록이 있는 `.zip`에서, 번호 분할은 `.zip.001`에서.
- */
+/** 비밀번호는 내용이 있는 암호화 항목 하나를 끝까지 풀어 보아 확인한다 — 비밀번호 검증값(AES 2바이트, ZipCrypto 1바이트)만으로는 틀린 비밀번호가 통과할 수 있고, 그때는 내용 검증에서야 드러나기 때문이다. */
 class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
     override fun nameRoleOf(fileName: String): ArchiveNameRole? = zipNameRoleOf(fileName)
@@ -28,7 +20,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         openZip(path).use { zf ->
             val files = scopedHeadersOf(zf, scope).map { it.header }.filter { !it.isDirectory }
             val knownSizes = files.mapNotNull(::zipEntrySizeOf)
-            ArchiveSize(knownBytes = knownSizes.sum(), fileCount = files.size, unknownSizeCount = files.size - knownSizes.size)
+            ArchiveSize(knownBytes = knownBytesSumOf(knownSizes, File(path).name),fileCount = files.size, unknownSizeCount = files.size - knownSizes.size)
         }
 
     override fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo> =
@@ -63,24 +55,12 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         }
     }
 
-    /**
-     * 아카이브의 항목 중 [scope] 안의 것을 풀 경로와 함께 담긴 순서대로 고른다. 이름 검증([zipHeadersOf])은 고르기 전에 모든 항목에 한다.
-     * @return [scope] 안의 항목과 풀 경로
-     */
     private fun scopedHeadersOf(zf: ZipFile, scope: ExtractionScope): List<ScopedHeader> =
         zipHeadersOf(zf).mapIndexedNotNull { index, header -> scope.pathOf(index, header.fileName)?.let { ScopedHeader(header, it) } }
 
     private data class ScopedHeader(val header: FileHeader, val entryPath: String)
 
-    /**
-     * [path]를 zip4j로 연다. zip4j는 읽기·쓰기 겸용이라 없는 파일과 0바이트 파일을 새로 만들 빈 아카이브로 열므로(그 밖의 손상은 예외로 알린다),
-     * 이 두 경우가 항목 없는 성공으로 끝나지 않도록 먼저 확인한다. 분할 압축은 빠진 볼륨이 없는지도 확인한다.
-     * @param path 아카이브 파일(분할 압축이면 시작 파일) 경로
-     * @return 이름을 UTF-8로 읽도록 연 ZipFile
-     * @throws NoSuchFileException [path]가 없을 때
-     * @throws LocalFailureException [path]가 파일이 아니거나 0바이트 파일일 때([FailureReason.UnreadableArchive])
-     * @throws MissingArchiveVolumeException 분할 압축의 볼륨이 빠졌을 때
-     */
+    /** zip4j는 읽기·쓰기 겸용이라 없는 파일과 0바이트 파일을 새로 만들 빈 아카이브로 연다(그 밖의 손상은 예외로 알린다) — 이 두 경우가 항목 없는 성공으로 끝나지 않도록 먼저 확인한다. */
     private fun openZip(path: String): ZipFile {
         val file = File(path)
         if (!file.exists()) throw NoSuchFileException(file.path)
@@ -99,24 +79,12 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         return zf
     }
 
-    /**
-     * PKWARE 분할 ZIP이면 zip4j가 내용 목록으로 계산한 볼륨이 모두 있는지 확인한다.
-     * @param name 실패 메시지에 쓰는 시작 파일 이름
-     * @throws MissingArchiveVolumeException 볼륨이 빠졌을 때
-     */
     private fun checkSplitVolumes(zf: ZipFile, name: String) {
         if (!zf.isSplitArchive) return
         zf.splitZipFiles.firstOrNull { !it.isFile }?.let { throw MissingArchiveVolumeException(name, it.name) }
     }
 
-    /**
-     * 항목의 내용 스트림을 연다. 암호화된 항목은 확인된 비밀번호로 열고, 아직 없으면 [checkEntry]를 끝까지 풀어 보아 확인받는다.
-     * 한 아카이브 안에서 항목마다 다른 비밀번호를 쓴 경우는 지원 범위 밖이므로, 확인한 비밀번호가 이 항목의 검증값과 맞지 않으면
-     * 다시 묻지 않고 풀 수 없는 항목으로 실패한다.
-     * @param checkEntry 비밀번호 확인에 쓸 항목([passwordCheckEntryOf]). 암호화된 파일 항목이 있으면 null이 아니다
-     * @return 항목 내용 스트림. 끝까지 읽으면 zip4j가 내용을 검증한다
-     * @throws LocalFailureException 확인한 비밀번호가 이 항목에 맞지 않을 때([FailureReason.ArchiveEntryPasswordMismatch])
-     */
+    /** 확인한 비밀번호가 이 항목에 맞지 않으면 다시 묻지 않는다 — 한 아카이브 안에서 항목마다 다른 비밀번호를 쓴 경우는 지원 범위 밖이다. */
     private fun openEntry(zf: ZipFile, header: FileHeader, checkEntry: FileHeader?, passwords: ArchivePasswordSession): InputStream {
         if (!header.isEncrypted) return zf.getInputStream(header)
         val password = passwords.verifiedPassword { candidate -> checkZipPassword(zf, checkNotNull(checkEntry), candidate, passwords.reportChecking) }
@@ -138,21 +106,13 @@ internal fun isZipSymlink(externalAttributes: ByteArray?): Boolean {
     return isSymlinkMode(unixMode)
 }
 
-/**
- * 아카이브의 항목을 모두 읽는다. 이름을 해석하지 못한 항목이 있으면 아무것도 풀기 전에 실패한다 —
- * 목록 읽기·크기 측정·풀기·고치기가 같은 실패로 알리고, 일부만 풀린 채 끝나지 않도록.
- * @return 아카이브에 담긴 순서의 항목 목록
- * @throws LocalFailureException 항목 이름을 UTF-8로 해석하지 못했을 때([FailureReason.ArchiveEntryNameUnreadable])
- */
+/** 이름을 해석하지 못한 항목이 하나라도 있으면 아무것도 풀기 전에 실패한다 — 목록 읽기·크기 측정·풀기·고치기가 같은 실패로 알리고, 일부만 풀린 채 끝나지 않도록. */
 internal fun zipHeadersOf(zf: ZipFile): List<FileHeader> =
     zf.fileHeaders.also { headers ->
         if (headers.any { UNDECODABLE_MARK in it.fileName }) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
     }
 
-/**
- * 항목의 목록 정보를 만든다. 종류는 [ZipArchiveExtractor.extract]가 항목을 가르는 순서(폴더 → 링크 → 파일)와 같다.
- * @return 목록 정보. 수정 시각은 zip4j가 DOS 시각을 바꾼 값이다
- */
+/** 종류는 [ZipArchiveExtractor.extract]가 항목을 가르는 순서(폴더 → 링크 → 파일)로 정한다 — 목록과 추출이 한 항목을 같은 종류로 보도록. */
 internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntryInfo(
     path = header.fileName,
     kind = when {
@@ -160,7 +120,7 @@ internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntry
         isZipLinkEntry(header) -> ArchiveEntryKind.LINK
         else -> ArchiveEntryKind.FILE
     },
-    size = zipEntrySizeOf(header),
+    sizeBytes = zipEntrySizeOf(header),
     lastModifiedMillis = header.lastModifiedTimeEpoch,
     isEncrypted = header.isEncrypted,
 )

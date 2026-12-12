@@ -54,6 +54,18 @@ class WriteBoundedSocketTest {
         }
     }
 
+    @Test(timeout = TEST_TIMEOUT_MILLIS)
+    fun `제한 시간에 닫힌 뒤의 쓰기도 제한 시간 초과로 알린다`() {
+        val peer = connect()
+        // 닫힌 소켓에서는 스트림을 새로 얻지 못하므로, 닫히기 전에 얻은 스트림으로 다시 쓴다
+        val output = socket.getOutputStream()
+
+        peer.use {
+            assertThrows(SocketTimeoutException::class.java) { writeRepeatedly(STALL_BYTES) }
+            assertThrows(SocketTimeoutException::class.java) { output.write(ByteArray(1)) }
+        }
+    }
+
     @Test
     fun `받는 쪽이 계속 읽으면 제한 시간보다 오래 걸리는 전송도 끊지 않는다`() {
         val peer = connect()

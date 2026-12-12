@@ -33,7 +33,7 @@ class FtpDownloaderStreamOpenFailureTest {
         runBlocking { session.markLoggedIn(home = null) }
         client.remoteFiles = listOf("a.txt", "b.txt")
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource("ftp://host/r", File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
 
         assertEquals(listOf("r/a.txt", "r/b.txt"), (result as IoResult.PartiallyFailed).failures.map { it.path })
         assertEquals(listOf("/r/a.txt", "/r/b.txt"), client.retrieveRequests)

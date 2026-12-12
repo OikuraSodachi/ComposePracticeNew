@@ -19,13 +19,7 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * ZIP 압축 파일 안의 기존 항목을 고친다. 지원 형식과 원본을 사본으로 교체하는 방식은 [ZipArchiveRewrite]를 따르고, 같은 압축 파일의 추가와 차례로 실행한다.
- * 압축된 내용은 zip4j가 그대로 옮기므로 비밀번호를 묻지 않는다. 고칠 항목과 덮어쓸 항목은 작업마다 계획([zipRenamePlanOf]·[zipDeletePlanOf]·[zipMovePlanOf])이 정한다.
- * 같은 이름의 항목을 묻는 고치기(이동)는 압축 파일에 추가와 같이 잠금 안에서 묻는다 — 뒤의 쓰기가 앞의 쓰기의 결과로 묻도록.
- * zip4j의 지우기·이름 바꾸기는 진행을 보고하지 않아, 사본을 만든 뒤에는 진행 표시가 멈추고 취소는 고치기가 끝난 뒤 듣는다.
- * 지우기·이름 바꾸기는 단계마다 압축 파일 전체를 다시 쓰고, 합치기는 합치며 지울 폴더 항목 가운데 가장 깊은 것까지의 깊이만큼 단계가 늘어나 이 시간도 그만큼 길어진다.
- */
+/** 압축된 내용은 zip4j가 그대로 옮기므로 비밀번호를 묻지 않는다. 같은 이름의 항목을 묻는 고치기(이동)는 압축 파일에 추가와 같이 잠금 안에서 묻는다 — 뒤의 쓰기가 앞의 쓰기의 결과로 묻도록. zip4j의 지우기·이름 바꾸기는 진행을 보고하지 않아, 사본을 만든 뒤에는 진행 표시가 멈추고 취소는 고치기가 끝난 뒤 듣는다. 지우기·이름 바꾸기는 단계마다 압축 파일 전체를 다시 쓰고, 합치기는 합치며 지울 폴더 항목 가운데 가장 깊은 것까지의 깊이만큼 단계가 늘어나 이 시간도 그만큼 길어진다. */
 @Singleton
 class ZipArchiveEdit @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
@@ -55,11 +49,6 @@ class ZipArchiveEdit @Inject constructor(
         }
     }
 
-    /**
-     * [archivePath]의 압축 파일을 [planOf]가 정한 계획대로 고친다. 고칠 수 없는 형식이거나 목록이 [listing]과 다르면 바꾸지 않고 실패한다.
-     * @param listing 고칠 항목을 고른 목록의 식별값
-     * @param planOf 압축 파일에 담긴 순서의 항목과 압축 파일 이름으로 고치기 계획을 정하는 함수
-     */
     private suspend fun edit(
         archivePath: String,
         listing: ArchiveListingId,
@@ -70,24 +59,25 @@ class ZipArchiveEdit @Inject constructor(
             val archive = File(archivePath)
             if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
             // 목록 확인부터 교체까지 잠금 안에서 한다 — 확인한 목록과 고치는 사본이 같은 압축 파일에서 나오도록
-            rewrite.withLock(archive) { editLocked(archive, listing, onProgress, planOf) }
+            rewrite.withLock(archive) { locked -> editLocked(locked, listing, onProgress, planOf) }
         }
     }
 
     private fun editLocked(
-        archive: File,
+        locked: LockedZipArchive,
         listing: ArchiveListingId,
         onProgress: (ProgressPhase) -> Unit,
         planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
     ): IoResult<Unit> {
-        val entries = rewrite.openOriginal(archive).use { zf ->
+        val archive = locked.file
+        val entries = rewrite.openOriginal(locked).use { zf ->
             zipHeadersOf(zf).map { ZipRenameEntry(zipEntryInfoOf(it), it.isFileNameUTF8Encoded) }
         }
         if (listingIdOf(entries.map { it.info }) != listing) return IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(archive.name))
         val plan = planOf(entries, archive.name).valueOr { return it }
         if (plan.isEmpty) return IoResult.Done
         // zip4j의 지우기·이름 바꾸기는 각각 사본 옆에 새 파일을 다 쓴 뒤 사본과 바꾼다 — 사본과 그 새 파일이 함께 있는 동안이 가장 크다
-        return rewrite.rewrite(archive, copies = 2, addedBytes = 0, addedFiles = 0, password = null, onProgress) { zf, _ ->
+        return rewrite.rewrite(locked, archiveSizeMultiple = 2, addedBytes = 0, addedFiles = 0, newEntryPassword = null, onProgress) { zf, _ ->
             plan.steps.forEach { step ->
                 when (step) {
                     is ZipEditStep.Remove -> unwrappingZipTask { zf.removeFiles(step.names) }

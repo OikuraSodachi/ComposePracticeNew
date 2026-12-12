@@ -41,7 +41,7 @@ class FtpDataCommandRefusalTest {
         val session = connectedSession(scripted)
         val executor = FtpOperationParts(session)
 
-        val result = runBlocking { executor.listing.listFiles("ftp://host/r") }
+        val result = runBlocking { executor.listing.listFiles(FtpUri("ftp://host/r")) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.PREPARE_TRANSFER, "500 PASV not understood")), result)
         assertFalse("준비 명령이 거부되면 LIST를 보내지 않아야 함", "LIST" in scripted.received)
@@ -74,7 +74,7 @@ class FtpDataCommandRefusalTest {
         val session = connectedSession(scripted)
         val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
         val result = runBlocking {
-            downloader.download(sources = listOf(DownloadSource("ftp://host/r/a.txt", File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver)
+            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver)
         }
         assertTrue("세션이 유지돼야 함", runBlocking { session.isReady() })
         return (result as IoResult.PartiallyFailed).failures.single().reason

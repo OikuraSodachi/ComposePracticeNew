@@ -22,18 +22,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/**
- * 로컬 파일·디렉터리를 FTP 원격으로 스트리밍 업로드하며 진행률을 보고한다.
- * 전송의 한쪽 끝이 로컬 파일이므로 로컬 스트림 개폐는 이 클래스가 담당하고,
- * 데이터 연결의 개폐·전송 완료 확인은 목록 조회와 같은 [DataCommandRunner]로, 진행률은 로컬 작업과 공유하는 [ByteProgressTracker]로 계산한다(단일 파일은 파일 하나짜리 작업).
- * 실패는 결과로 알리며, 연결이 없거나 전송 중 끊기면 [IoResult.ConnectionLost]를 돌려준다.
- * 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다.
- * 로컬 파일은 STOR 전에([uploadingFrom]) 연다.
- * @param session 전송에 사용할 FTPClient와 잠금을 소유한 FTP 세션
- * @param cmd 폴더 업로드 시 원격 폴더를 만드는 FtpCommandExecutor
- * @param dataCommands 전송 명령(STOR)을 목록 조회와 같은 규칙으로 실행하는 실행기
- * @param notices 취소한 업로드가 서버에 남겼을 수 있는 파일을 알리는 OperationNoticeReporter — 취소는 결과로 돌려줄 수 없으므로 직접 알린다
- */
+/** 전송의 한쪽 끝이 로컬 파일이므로 로컬 스트림 개폐는 이 클래스가 담당한다. 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다. */
 class FtpUploader internal constructor(
     private val session: FtpCommandSession,
     private val cmd: FtpCommandExecutor,
@@ -41,13 +30,7 @@ class FtpUploader internal constructor(
     private val notices: OperationNoticeReporter
 ) {
 
-    /**
-     * [sources]를 차례로 원격에 스트리밍 업로드한다. 올리기 전에 모든 항목의 로컬 트리를 링크를 따라가지 않고 수집해, 진행률을 묶음 전체로 보고한다.
-     * 일부 항목이 실패해도 끝까지 진행한 뒤 실패를 모아 알리며, 연결이 끊기면 남은 항목을 시도하지 않는다.
-     * 링크(고른 항목 자신 포함)는 올리지 않고 실패로 알린다.
-     * 취소되면 올리던 파일을 서버에서 지우기를 시도하고, 이미 다 올린 파일은 남긴다.
-     */
-    suspend fun upload(sources: List<UploadSource>, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit> =
+    internal suspend fun upload(sources: List<UploadSource>, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit> =
         withContext(Dispatchers.IO) {
             val plans = sources.map { uploadPlanOf(it) }
             val files = plans.flatMap { it.files }
@@ -63,7 +46,7 @@ class FtpUploader internal constructor(
 
     private fun uploadPlanOf(source: UploadSource): UploadPlan {
         val localFile = File(source.localPath)
-        val ftpPath = extractFtpPath(source.remotePath)
+        val ftpPath = source.remotePath.serverPath
         return when (localFile.entryKind) {
             LocalEntryKind.LINK -> UploadPlan.Link(localFile)
             LocalEntryKind.DIRECTORY -> UploadPlan.Tree(localFile, ftpPath, localFile.localTreeTopDown().toList())
@@ -84,10 +67,6 @@ class FtpUploader internal constructor(
             override val files: List<File> get() = listOf(localFile)
         }
 
-        /**
-         * 링크를 따라가지 않고 수집한 로컬 디렉터리 트리.
-         * @param entries 디렉터리 자신부터 위에서 아래로 수집한 모든 항목(폴더·링크·나열하지 못한 폴더 포함)
-         */
         class Tree(override val localFile: File, val ftpPath: String, val entries: List<LocalTreeEntry>) : UploadPlan {
             override val files: List<File> get() = entries.filter { uploadActionOf(it.kind) == UploadAction.UploadFile && it.file.isFile }.map { it.file }
         }
@@ -114,11 +93,6 @@ class FtpUploader internal constructor(
         }
     }
 
-    /**
-     * 로컬 디렉터리 트리를 [plan]의 원격 폴더 아래로 업로드한다. 실패한 파일은 모아서 마지막에 알린다. 진행률은 묶음 전체의 [progress]에 보고한다.
-     * 원격 폴더는 이미 있어도 되며, 만들 수도 없고 있지도 않으면 그 폴더의 실패로 집계된다([FtpCommandExecutor.ensureDirectory]).
-     * 항목마다 할 일은 [uploadActionOf]가 정한다 — 링크와 안을 나열하지 못한 로컬 폴더는 원격에 만들지 않고 실패로 집계한다(#422).
-     */
     private suspend fun uploadDirectory(plan: UploadPlan.Tree, progress: ByteProgressTracker): IoResult<Unit> {
         val localDir = plan.localFile
         val ftpPath = plan.ftpPath
@@ -148,16 +122,7 @@ class FtpUploader internal constructor(
         }
     }
 
-    /**
-     * 세션 잠금 안에서 열어 둔 로컬 파일 하나를 원격으로 올린다. 단일 파일·디렉터리 업로드가 공유하며,
-     * 진행률 보고 규칙은 호출부가 [onChunk]·[onAcked]로 결정한다.
-     * 취소로 멈추면 받다 만 파일을 지우기를 시도하지만([discardCancelledUpload]), 취소가 아닌 실패로 멈추면 남은 파일을 지우지 않는다 —
-     * 실패는 결과로 알리며 남은 파일의 정리는 지원 범위 밖이다(#428).
-     * @param client 잠금을 확보한 FTP 클라이언트
-     * @param input 업로드할 로컬 파일의 스트림([uploadingFrom])
-     * @param onChunk 버퍼마다 쓴 바이트 수를 받는 콜백
-     * @param onAcked 서버가 전송 완료를 확인한 뒤 호출되는 콜백
-     */
+    /** 취소가 아닌 실패로 멈추면 남은 파일을 지우지 않는다 — 실패는 결과로 알리며 남은 파일의 정리는 지원 범위 밖이다(#428). */
     private suspend fun uploadOne(
         client: FtpCommandClient,
         ftpPath: String,
@@ -165,8 +130,7 @@ class FtpUploader internal constructor(
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {
-        // STOR는 같은 이름의 파일을 덮어쓴다. 알려진 한계: 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다
-        // ([FtpListingReader.identifiedListing])
+        // STOR는 같은 이름의 파일을 덮어쓴다. 알려진 한계: 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing])
         val outcome = try {
             dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, onChunk) }
         } catch (e: CancellationException) {
@@ -196,6 +160,6 @@ class FtpUploader internal constructor(
 /**
  * [FtpUploader.upload]로 올릴 로컬 항목 하나와 저장할 원격 자리.
  * @param localPath 올릴 로컬 파일 또는 디렉터리의 절대 경로
- * @param remotePath 저장될 원격 파일 또는 디렉터리의 절대 경로 (ftp://server/path 형식)
+ * @param remotePath 저장될 원격 파일 또는 디렉터리의 절대 경로
  */
-class UploadSource(val localPath: String, val remotePath: String)
+internal class UploadSource(val localPath: String, val remotePath: FtpUri)

@@ -17,6 +17,8 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 
 /** [LocalFileInfoDataSource]가 위치·속성을 구하고, 하위 항목까지 크기를 더하며, 읽지 못한 항목을 하한으로 구분하고, 링크 순환에서도 끝나는지 검증하는 단위 테스트. */
 class LocalFileInfoDataSourceTest {
@@ -150,5 +152,44 @@ class LocalFileInfoDataSourceTest {
         val file = temp.newFile("a.txt")
 
         assertEquals(IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.NOT_FOLDER)), dataSource.countChildren(file.absolutePath))
+    }
+
+    @Test
+    fun `특수 파일은 크기 0으로 치고 하한으로 알리지 않는다`() {
+        val visitor = LocalFileInfoDataSource.SizeVisitor(Job())
+
+        visitor.visitFile(temp.root.toPath().resolve("fifo"), SpecialFileAttributes)
+
+        assertEquals(SizeMeasurement.Complete(0), visitor.result())
+    }
+
+    @Test
+    fun `링크의 속성은 링크가 가리키는 대상의 것이다`() = runTest {
+        val target = temp.newFolder("target")
+        val link = temp.root.resolve("link")
+        assumeSymlink(link, target)
+
+        assertEquals(true, (dataSource.readAttributes(link.absolutePath) as IoResult.Success).value.isDirectory)
+    }
+
+    @Test
+    fun `끊긴 링크의 속성은 실패다`() = runTest {
+        val broken = temp.root.resolve("broken")
+        assumeSymlink(broken, temp.root.resolve("gone"))
+
+        assertTrue(dataSource.readAttributes(broken.absolutePath) is IoResult.ItemFailed)
+    }
+
+    /** 크기를 보고하지만 일반 파일이 아닌 특수 파일(FIFO 등)의 속성. */
+    private object SpecialFileAttributes : BasicFileAttributes {
+        override fun lastModifiedTime(): FileTime = FileTime.fromMillis(0)
+        override fun lastAccessTime(): FileTime = FileTime.fromMillis(0)
+        override fun creationTime(): FileTime = FileTime.fromMillis(0)
+        override fun isRegularFile() = false
+        override fun isDirectory() = false
+        override fun isSymbolicLink() = false
+        override fun isOther() = true
+        override fun size() = 5L
+        override fun fileKey(): Any? = null
     }
 }

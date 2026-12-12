@@ -17,11 +17,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/**
- * 로컬 압축 파일의 항목 목록을 형식별 [ArchiveExtractor]로 읽어 폴더 트리로 만드는 ArchiveContentRepository.
- * 형식은 압축 해제와 같은 이름 규칙으로 고르며, 분할 압축은 시작 볼륨만 받는다.
- * @param extractors 형식별 아카이브 추출기 집합(압축 해제와 같은 것)
- */
 class ArchiveContentRepositoryImpl @Inject constructor(
     private val extractors: Set<@JvmSuppressWildcards ArchiveExtractor>
 ) : ArchiveContentRepository {

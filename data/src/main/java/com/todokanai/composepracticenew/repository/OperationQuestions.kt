@@ -14,23 +14,20 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 파일 작업이 맡긴 질문(충돌·비밀번호)을 답을 받거나 기다림이 끝날 때까지 보관하는 질문함. 보이는 화면이 없을 때 생긴 질문도 화면이 다시 보일 때 묻는다.
- * 여러 작업이 동시에 물으면 종류와 무관하게 맡긴 순서대로 하나씩 [current]로 내보낸다.
- */
+/** 질문을 사건이 아니라 상태로 둔다 — 보이는 화면이 없을 때 생긴 질문도 화면이 다시 보일 때 묻도록. */
 @Singleton
 class OperationQuestions @Inject constructor() : OperationQuestionAsker, OperationQuestionRepository {
 
-    /** [entries]와 [nextId]를 한 단위로 바꾸는 잠금. 묻는 작업과 답하는 화면이 다른 스레드에서 부른다. */
+    /** [entries]와 [lastIssuedId]를 한 단위로 바꾸는 잠금. 묻는 작업과 답하는 화면이 다른 스레드에서 부른다. */
     private val lock = Any()
 
-    /** 마지막으로 발급한 질문 id. [lock] 안에서만 읽고 쓴다. */
-    private var nextId = 0L
+    /** [lock] 안에서만 읽고 쓴다. */
+    private var lastIssuedId = 0L
 
-    /** 답을 기다리는 질문(맡긴 순서). [lock] 안에서만 읽고 쓴다. */
+    /** [lock] 안에서만 읽고 쓴다. */
     private val entries = mutableListOf<Entry<*>>()
 
-    /** 지금 물을 질문([current]의 원본). [publish]만 바꾼다. */
+    /** [publish]만 바꾼다. */
     private val _current = MutableStateFlow<OperationQuestion?>(null)
     override val current: StateFlow<OperationQuestion?> = _current.asStateFlow()
 
@@ -46,13 +43,9 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
         is QuestionRequest.ArchivePassword -> PasswordQuestion(id, operationType, request.archiveName, request.prompt)
     }
 
-    /**
-     * 새 id로 만든 질문을 맡기고 답을 기다린다. 취소·시간 초과로 기다림이 끝나면 질문을 거둔다.
-     * @param question 발급한 id로 질문을 만드는 함수
-     */
     private suspend fun <A> submit(question: (Long) -> OperationQuestion): A {
         val entry = synchronized(lock) {
-            Entry<A>(question(++nextId)).also { entries += it; publish() }
+            Entry<A>(question(++lastIssuedId)).also { entries += it; publish() }
         }
         try {
             return entry.reply.await()
@@ -72,12 +65,11 @@ class OperationQuestions @Inject constructor() : OperationQuestionAsker, Operati
         (entry as Entry<A>).reply.complete(answer)
     }
 
-    /** [entry]를 질문함에서 빼고 [current]를 갱신한다. 이미 뺐으면 아무것도 하지 않는다. */
     private fun remove(entry: Entry<*>) = synchronized(lock) {
         if (entries.remove(entry)) publish()
     }
 
-    /** 가장 먼저 맡긴 질문을 [current]로 내보낸다. [lock] 안에서 부른다. */
+    /** [lock] 안에서 부른다. */
     private fun publish() {
         _current.value = entries.firstOrNull()?.question
     }

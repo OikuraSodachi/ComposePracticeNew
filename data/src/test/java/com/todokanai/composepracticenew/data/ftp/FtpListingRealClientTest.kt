@@ -62,13 +62,33 @@ class FtpListingRealClientTest {
         assertEquals(listOf("ftp://host/r/a.txt"), (result as IoResult.Success).value.map { (it as ListedItem.Entry).entry.path })
     }
 
+    @Test
+    fun `MLSD가 데이터 연결을 열기 전에 거부되면 그 거부 응답으로 실패한다`() {
+        val result = listWith(
+            "FEAT" to {
+                it.send("211-Features:")
+                it.send(" MLST type*;size*;modify*;")
+                it.send("211 End")
+            },
+            "MLSD" to { exchange ->
+                exchange.data.accept().close()
+                exchange.send("550 No such directory")
+            },
+        )
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "550 No such directory")), result)
+    }
+
     /** [onList]대로 LIST에 응답하는 서버에 실제 클라이언트로 접속해 화면 목록을 조회한다. */
-    private fun listWith(onList: (ScriptedFtpServer.Exchange) -> Unit): IoResult<List<ListedItem>> {
-        val scripted = ScriptedFtpServer(mapOf("LIST" to onList)).also { server = it }
+    private fun listWith(onList: (ScriptedFtpServer.Exchange) -> Unit): IoResult<List<ListedItem>> = listWith("LIST" to onList)
+
+    /** [script]대로 응답하는 서버에 실제 클라이언트로 접속해 화면 목록을 조회한다. */
+    private fun listWith(vararg script: Pair<String, (ScriptedFtpServer.Exchange) -> Unit>): IoResult<List<ListedItem>> {
+        val scripted = ScriptedFtpServer(mapOf(*script)).also { server = it }
         client.connect(scripted.host, scripted.port)
         client.soTimeout = TIMEOUT_MILLIS
         client.enterLocalPassiveMode()
         val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-        return runBlocking { FtpBrowsingParts(session).listing.listFiles("ftp://host/r") }
+        return runBlocking { FtpBrowsingParts(session).listing.listFiles(FtpUri("ftp://host/r")) }
     }
 }
