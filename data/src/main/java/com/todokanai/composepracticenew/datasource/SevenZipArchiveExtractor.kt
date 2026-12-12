@@ -29,17 +29,12 @@ class SevenZipArchiveExtractor(
 
     override fun measure(path: String, passwords: ArchivePasswordSession, scope: ExtractionScope): ArchiveSize =
         withArchive(path, passwords) { archive ->
-            var knownBytes = 0L
-            var count = 0
-            var unknownSizeCount = 0
-            for (i in 0 until archive.numberOfItems) {
+            val files = (0 until archive.numberOfItems).filter { i ->
                 val kind = entryKindOf(archive, i)
-                if (kind is SevenZipEntryKind.Folder || scope.pathOf(i, kind.path) == null) continue
-                val size = knownBytesOf(archive, i)
-                if (size == null) unknownSizeCount++ else knownBytes += size
-                count++
+                kind !is SevenZipEntryKind.Folder && scope.pathOf(i, kind.path) != null
             }
-            ArchiveSize(knownBytes, count, unknownSizeCount)
+            val knownSizes = files.mapNotNull { knownBytesOf(archive, it) }
+            ArchiveSize(knownBytesSumOf(knownSizes, File(path).name), files.size, files.size - knownSizes.size)
         }
 
     override fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo> =

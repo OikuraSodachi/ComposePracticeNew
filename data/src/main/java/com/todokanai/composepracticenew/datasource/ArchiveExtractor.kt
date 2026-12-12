@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.FailureReason
 
 /** [nameRoleOf]가 역할을 주는 이름은 형식 간 서로 배타적이어야 한다 — [matchOf]가 처음 맞는 추출기를 고르므로 겹치면 등록 순서로 형식이 갈린다. 이름으로 알아낼 수 없는 번호 분할의 마지막 볼륨은 범위 밖이다([numberedVolumesOf]). 읽지 못하는 아카이브는 IOException으로 알린다 — 호출부는 IOException만 실패 결과로 바꾸므로(localIo), 라이브러리가 입력 결함을 다른 예외로 알리면 구현체가 IOException으로 바꾼다. */
 interface ArchiveExtractor {
@@ -49,6 +50,14 @@ data class ArchiveSize(val knownBytes: Long, val fileCount: Int, val unknownSize
         require(unknownSizeCount in 0..fileCount) { "크기를 모르는 파일 수는 0 이상 파일 수 이하여야 한다: $unknownSizeCount / $fileCount" }
     }
 }
+
+/** 항목 크기는 헤더 값이라 손상되거나 조작된 아카이브에서는 합이 Long을 넘을 수 있다 — 넘으면 읽지 못하는 아카이브로 알린다. */
+internal fun knownBytesSumOf(sizes: Iterable<Long>, archiveName: String): Long =
+    try {
+        sizes.fold(0L, Math::addExact)
+    } catch (e: ArithmeticException) {
+        throw LocalFailureException(FailureReason.UnreadableArchive(archiveName))
+    }
 
 /** 압축 해제와 내용 조회가 같은 규칙으로 형식을 고르도록 한 곳에 둔다. */
 internal fun Collection<ArchiveExtractor>.matchOf(fileName: String): ArchiveMatch? {

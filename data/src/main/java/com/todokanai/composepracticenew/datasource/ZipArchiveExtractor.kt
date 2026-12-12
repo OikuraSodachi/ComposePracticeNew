@@ -20,7 +20,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         openZip(path).use { zf ->
             val files = scopedHeadersOf(zf, scope).map { it.header }.filter { !it.isDirectory }
             val knownSizes = files.mapNotNull(::zipEntrySizeOf)
-            ArchiveSize(knownBytes = knownSizes.sum(), fileCount = files.size, unknownSizeCount = files.size - knownSizes.size)
+            ArchiveSize(knownBytes = knownBytesSumOf(knownSizes, File(path).name),fileCount = files.size, unknownSizeCount = files.size - knownSizes.size)
         }
 
     override fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo> =
