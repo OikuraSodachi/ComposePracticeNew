@@ -12,6 +12,16 @@ domain 인터페이스의 구현이 코드만으로 드러나지 않는 지원 �
 
 목록 읽기의 재시도는 `retryOnFailure`로 DataStore(`PreferencesStore`)와 같은 정책을 쓰고, 쓰기 성공을 `successes`로 넘긴다.
 
+## 압축 파일 라이브러리의 실패 (`openZipFile`, `loadSevenZip`)
+
+지원: zip4j가 손상된 ZIP의 헤더(중앙 디렉터리)를 IOException이 아닌 예외로 알리는 경우, 7-Zip 네이티브 라이브러리를 불러오지 못한 기기. 앞의 것은 읽지 못하는 압축 파일(`UnreadableArchive`), 뒤의 것은 `ArchiveLibraryUnavailable`로 알린다(#600). 그 밖은 범위 밖이다 — 예: 항목 내용을 풀다 라이브러리가 던진 IOException이 아닌 예외. 작업 실행 경계가 예상하지 못한 실패로 알린다.
+
+`openZipFile`은 여는 자리에서 헤더를 읽는다. zip4j는 헤더를 처음 접근할 때 읽으므로, 미루면 접근하는 곳마다 변환이 필요하다. 변환은 헤더를 읽는 호출만 감싼다. 넓히면 앱의 구현 오류도 손상된 압축 파일로 보인다.
+
+`openZipFile`은 없는 파일과 0바이트 파일을 먼저 거른다. zip4j는 이 둘을 새로 만들 빈 아카이브로 열어, 항목 없는 성공으로 끝난다.
+
+`loadSevenZip`은 아카이브를 열기 전에 라이브러리를 직접 초기화한다. 열기가 부르는 자동 초기화는 실패를 RuntimeException으로 감싸 알려, 구현 오류와 구분할 수 없다.
+
 ## 설정 저장소 (`PreferencesStore`)
 
 `accessSuccesses`는 `data`보다 먼저 선언한다 — `data`의 공유 수집이 생성자에서 시작해 이 값을 읽는다.

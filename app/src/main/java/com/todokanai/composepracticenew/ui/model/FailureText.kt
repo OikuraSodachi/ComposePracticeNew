@@ -73,6 +73,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     is FailureReason.UnsupportedArchiveFormat -> UiText.Resource(R.string.failure_unsupported_archive_format, listOf(reason.name))
     is FailureReason.MissingArchiveVolume -> UiText.Resource(R.string.failure_missing_archive_volume, listOf(reason.archiveName, reason.volumeName))
     is FailureReason.UnreadableArchive -> UiText.Resource(R.string.failure_unreadable_archive, listOf(reason.name))
+    FailureReason.ArchiveLibraryUnavailable -> UiText.Resource(R.string.failure_archive_library_unavailable)
     is FailureReason.ArchiveChangedWhileReading -> UiText.Resource(R.string.failure_archive_changed_while_reading, listOf(reason.name))
     is FailureReason.ArchiveChangedSinceViewed -> UiText.Resource(R.string.failure_archive_changed_since_viewed, listOf(reason.name))
     is FailureReason.ArchiveNotModifiable -> UiText.Resource(R.string.failure_archive_not_modifiable, listOf(reason.name))

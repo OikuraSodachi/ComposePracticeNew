@@ -9,7 +9,6 @@ import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import java.io.File
 import java.io.IOException
-import java.nio.file.NoSuchFileException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -38,19 +37,10 @@ class ZipArchiveRewrite internal constructor(
     /** 원본을 읽는 데서부터 교체까지를 [block] 안에서 한다 — 겹치면 뒤에 교체한 사본이 앞의 쓰기를 지운다. */
     suspend fun <T> withLock(archive: File, block: suspend (LockedZipArchive) -> T): T = archiveLocks.withLock(archive.canonicalPath) { block(Held(archive)) }
 
-    /** zip4j는 없는 파일과 0바이트 파일을 새로 만들 빈 아카이브로 여므로 먼저 확인한다. */
     fun openOriginal(locked: LockedZipArchive): ZipFile {
         val archive = locked.file
-        if (!archive.exists()) throw NoSuchFileException(archive.path)
-        if (!archive.isFile || archive.length() == 0L) throw LocalFailureException(FailureReason.UnreadableArchive(archive.name))
-        val zf = ZipFile(archive).apply { charset = Charsets.UTF_8 }
-        val split = try {
-            zf.isSplitArchive
-        } catch (e: IOException) {
-            zf.close()
-            throw e
-        }
-        if (split) {
+        val zf = openZipFile(archive)
+        if (zf.isSplitArchive) {
             zf.close()
             throw LocalFailureException(FailureReason.ArchiveNotModifiable(archive.name))
         }

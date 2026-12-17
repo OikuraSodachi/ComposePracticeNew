@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
 import java.io.File
+import java.nio.file.NoSuchFileException
 
 /** 지원하는 이름은 아래 형식별 함수가 역할을 주는 이름뿐이며 그 밖은 범위 밖이다. */
 sealed interface ArchiveNameRole {
@@ -92,6 +93,7 @@ internal fun numberedVolumesOf(first: File): List<File> {
         .map { File(first.parentFile, prefix + it.toString().padStart(NUMBER_SUFFIX_LENGTH - 1, '0')) }
         .takeWhile { it.isFile }
         .toList()
+    if (volumes.isEmpty()) throw NoSuchFileException(first.path)
     val lastNumber = volumes.size
     val later = first.parentFile?.list()?.mapNotNull { name ->
         if (name.startsWith(prefix) && name.length == first.name.length) numberedVolumeNumberOf(name) else null

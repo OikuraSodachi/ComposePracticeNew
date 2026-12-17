@@ -8,7 +8,6 @@ import net.lingala.zip4j.model.FileHeader
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
-import java.nio.file.NoSuchFileException
 import javax.inject.Inject
 
 /** 비밀번호는 내용이 있는 암호화 항목 하나를 끝까지 풀어 보아 확인한다 — 비밀번호 검증값(AES 2바이트, ZipCrypto 1바이트)만으로는 틀린 비밀번호가 통과할 수 있고, 그때는 내용 검증에서야 드러나기 때문이다. */
@@ -60,16 +59,13 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
     private data class ScopedHeader(val header: FileHeader, val entryPath: String)
 
-    /** zip4j는 읽기·쓰기 겸용이라 없는 파일과 0바이트 파일을 새로 만들 빈 아카이브로 연다(그 밖의 손상은 예외로 알린다) — 이 두 경우가 항목 없는 성공으로 끝나지 않도록 먼저 확인한다. */
     private fun openZip(path: String): ZipFile {
         val file = File(path)
-        if (!file.exists()) throw NoSuchFileException(file.path)
-        if (!file.isFile || file.length() == 0L) throw LocalFailureException(FailureReason.UnreadableArchive(file.name))
         if (zipNameRoleOf(file.name)?.set?.layout == VolumeLayout.NUMBERED) {
             numberedVolumesOf(file)
-            return ZipFile(path).apply { charset = Charsets.UTF_8 }
+            return openZipFile(file)
         }
-        val zf = ZipFile(path).apply { charset = Charsets.UTF_8 }
+        val zf = openZipFile(file)
         try {
             checkSplitVolumes(zf, file.name)
         } catch (e: IOException) {

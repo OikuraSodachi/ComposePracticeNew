@@ -53,6 +53,15 @@ class ZipArchiveRewriteTest {
         assertEquals(FailureReason.ArchiveNotModifiable("a.zip"), thrown.reason)
     }
 
+    @Test
+    fun `헤더가 손상된 원본은 읽지 못하는 압축 파일로 거부한다`() {
+        val zip = zipWithShortZip64Field(File(dir, "a.zip"))
+
+        val thrown = assertThrows(LocalFailureException::class.java) { openLocked(zip) }
+
+        assertEquals(FailureReason.UnreadableArchive("a.zip"), thrown.reason)
+    }
+
     private fun openLocked(archive: File) = runBlocking { rewrite.withLock(archive) { rewrite.openOriginal(it) } }
 
     private companion object {
