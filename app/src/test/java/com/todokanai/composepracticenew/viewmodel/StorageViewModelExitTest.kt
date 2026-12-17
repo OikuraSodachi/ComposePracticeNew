@@ -6,12 +6,16 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteStorageListing
+import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
+import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
+import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
@@ -21,6 +25,7 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
+import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportUseCase
 import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -125,6 +130,7 @@ class StorageViewModelExitTest {
         connectionStateUseCase = RemoteConnectionStateUseCase(connection),
         localNavigator = navigator.let { FileNavigatorUseCase(it, it.paths) },
         connectFailureReportUseCase = ConnectFailureReportUseCase(NoOpFailureAlerts),
+        writeFailureReportUseCase = RemoteStorageWriteFailureReportUseCase(NoOpWriteFailures),
     )
 
     private fun remoteItem() = RemoteStorageItem(
@@ -171,9 +177,9 @@ class StorageViewModelExitTest {
     }
 
     private object NoRemoteStorages : RemoteStorageRepository {
-        override fun getAll() = flowOf(emptyList<DomainRemoteStorageItem>())
-        override suspend fun insert(item: DomainRemoteStorageItem) {}
-        override suspend fun delete(item: DomainRemoteStorageItem) {}
+        override fun getAll() = flowOf<RemoteStorageListing>(RemoteStorageListing.Loaded(emptyList()))
+        override suspend fun insert(item: DomainRemoteStorageItem) = RemoteStorageWriteResult.Written
+        override suspend fun delete(item: DomainRemoteStorageItem) = RemoteStorageWriteResult.Written
         override suspend fun getById(id: Long): DomainRemoteStorageItem? = null
     }
 
@@ -184,5 +190,9 @@ class StorageViewModelExitTest {
     private object NoOpFailureAlerts : ConnectFailureAlertReporter {
         override fun report(alert: ConnectFailureAlert) {}
         override fun connectionStarted() {}
+    }
+
+    private object NoOpWriteFailures : RemoteStorageWriteFailureReporter {
+        override fun report(alert: RemoteStorageWriteFailureAlert) {}
     }
 }

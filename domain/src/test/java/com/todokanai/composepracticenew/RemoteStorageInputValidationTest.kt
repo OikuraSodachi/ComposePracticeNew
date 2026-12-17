@@ -5,6 +5,8 @@ import com.todokanai.composepracticenew.model.RemoteStorageInput
 import com.todokanai.composepracticenew.model.RemoteStorageInputCheck
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
 import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteStorageListing
+import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
 import kotlinx.coroutines.flow.Flow
@@ -88,9 +90,9 @@ class RemoteStorageInputValidationTest {
         /** [insert]로 받은 항목. */
         val inserted = mutableListOf<RemoteStorageItem>()
 
-        override fun getAll(): Flow<List<RemoteStorageItem>> = emptyFlow()
-        override suspend fun insert(item: RemoteStorageItem) { inserted += item }
-        override suspend fun delete(item: RemoteStorageItem) {}
+        override fun getAll(): Flow<RemoteStorageListing> = emptyFlow()
+        override suspend fun insert(item: RemoteStorageItem): RemoteStorageWriteResult = RemoteStorageWriteResult.Written.also { inserted += item }
+        override suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = RemoteStorageWriteResult.Written
         override suspend fun getById(id: Long): RemoteStorageItem? = null
     }
 }
