@@ -4,9 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
-/**
- * 키가 프로세스마다 다시 정해져도 알림 id가 알림함에 남은 이전 알림과 겹치지 않는지 검증하는 단위 테스트.
- */
 class NotificationIdsTest {
 
     @Test
