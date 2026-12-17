@@ -111,7 +111,7 @@ class StorageViewModelStoreFailureTest {
 
     @Test
     fun `다시 구독하면 저장소가 목록을 내보내기 전에도 마지막 목록을 남긴다`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = resubscribedAfterLoading(listOf(item))
+        val viewModel = leftAfterLoadingAndStoreNotYetRelisted(listOf(item))
         val seen = mutableListOf<StorageViewModel.UiState>()
         backgroundScope.launch { viewModel.uiState.collect { seen += it } }
 
@@ -124,7 +124,7 @@ class StorageViewModelStoreFailureTest {
 
     @Test
     fun `다시 구독한 뒤 첫 읽기가 실패해도 마지막 목록을 남기고 실패 이유를 보인다`() = runTest(UnconfinedTestDispatcher()) {
-        val viewModel = resubscribedAfterLoading(listOf(item))
+        val viewModel = leftAfterLoadingAndStoreNotYetRelisted(listOf(item))
         backgroundScope.launch { viewModel.uiState.collect {} }
 
         storages.listing.emit(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, cause))
@@ -135,8 +135,7 @@ class StorageViewModelStoreFailureTest {
 
     private val diskIoFailed = StorageViewModel.RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(RemoteStorageStoreFailure.DISK_IO))
 
-    /** [items]를 읽은 화면이 떠나 구독이 멈춘 뒤, 저장소가 아직 아무것도 내보내지 않은 상태의 ViewModel. */
-    private suspend fun TestScope.resubscribedAfterLoading(items: List<RemoteStorageItem>): StorageViewModel {
+    private suspend fun TestScope.leftAfterLoadingAndStoreNotYetRelisted(items: List<RemoteStorageItem>): StorageViewModel {
         val viewModel = viewModel()
         val screen = backgroundScope.launch { viewModel.uiState.collect {} }
         storages.listing.emit(RemoteStorageListing.Loaded(items.map { it.toDomain() }))

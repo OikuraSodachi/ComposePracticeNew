@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -95,12 +96,14 @@ class StorageViewModel @Inject constructor(
         pendingExit.clear()
     }
 
+    private var heldRemoteList = RemoteList(RemoteStorageListDisplay.Loaded(emptyList()), emptyList())
+
     private val remoteList = flow {
-        val held = uiState.value
         emitAll(
             remoteStorageUseCase.getAll()
-                .scan(RemoteList(held.remoteStorageList, held.lastLoadedRemoteStorageList), ::nextRemoteList)
+                .scan(heldRemoteList, ::nextRemoteList)
                 .drop(1)
+                .onEach { heldRemoteList = it }
         )
     }
 
