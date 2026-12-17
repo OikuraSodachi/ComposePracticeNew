@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew.usecase
 
 import com.todokanai.composepracticenew.model.FileNameError
 
-/** 저장소의 제약은 따로 판정한다([FileNameUseCase], [ArchiveEditUseCase]). */
 internal object CommonNameRules {
 
     fun violationsOf(name: String): Set<FileNameError> = buildSet {
@@ -19,20 +18,14 @@ internal object CommonNameRules {
     private fun isPathSeparator(c: Char): Boolean = c == '/' || c == '\\'
 
     private fun isControlChar(c: Char): Boolean {
-        // 폭 없는 문자(ZWJ U+200D, ZWNJ U+200C 등)는 이모지·일부 문자 체계의 정상 이름에 쓰이므로 거부하지 않는다 — Unicode Cf 범주 전체를 거부하지 않는 이유다.
         return c.isISOControl() || c in Chars.BIDI_CONTROLS || c in Chars.LINE_SEPARATORS
     }
 
     private fun isReservedName(name: String): Boolean = name == "." || name == ".."
 
     private object Chars {
-        /**
-         * 글자 방향 제어 문자(Unicode PropList의 Bidi_Control 속성 전체).
-         * 이름에 들어가면 "report[U+202E]fdp.apk"가 화면에 "reportkpa.pdf"로 보이는 것처럼 실제 확장자를 위장할 수 있다.
-         */
         val BIDI_CONTROLS: Set<Char> = setOf('\u061C', '\u200E', '\u200F') + ('\u202A'..'\u202E') + ('\u2066'..'\u2069')
 
-        /** 줄 구분자(U+2028)와 문단 구분자(U+2029). 제어 문자인 '\n'처럼 화면에서 줄을 바꾼다. */
         val LINE_SEPARATORS: Set<Char> = setOf('\u2028', '\u2029')
     }
 }

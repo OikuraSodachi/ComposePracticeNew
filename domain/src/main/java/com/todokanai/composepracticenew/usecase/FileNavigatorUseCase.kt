@@ -14,25 +14,18 @@ class FileNavigatorUseCase(
 ) {
     val listing: StateFlow<DirectoryListing> = nav.directoryListing
     val dirTree: Flow<List<PathSegment>> = nav.currentPath.map { path -> path?.let(::ancestorsOf).orEmpty() }
-    /** 현재 디렉터리의 경로. 아직 정해지지 않았으면 null이다. */
     val currentPath: StateFlow<String?> = nav.currentPath
 
     suspend fun setPath(path: String): NavigateResult = nav.navigate(path)
     fun refresh() = nav.refresh()
 
-    /**
-     * 이름 충돌 판정처럼 목적지의 실제 항목이 필요한 판정 전용이다 — 현재 요청의 완전한 조회 결과가 아니면 실제 항목을 알 수 없으므로 null이다.
-     * 판정한 목록의 경로([DirectoryListing.Loaded.request])를 그대로 실행 목적지로 쓰게 하려고 항목과 요청을 함께 반환한다.
-     * 판정과 거부 알림을 [ConflictCheckUseCase] 한 곳에서만 하도록 domain 모듈 밖에는 공개하지 않는다.
-     */
     internal fun verifiedListing(): DirectoryListing.Loaded? {
-        // 목록을 요청보다 먼저 읽는다 — 목록은 요청이 바뀐 뒤에 만들어지므로, 이 순서에서 둘이 같으면 현재 요청의 목록이다
         val listing = nav.directoryListing.value as? DirectoryListing.Loaded ?: return null
         return listing.takeIf { it.request == nav.listingRequest.value && it.isComplete }
     }
 
     /**
-     * 상위 디렉터리로 이동한다. 현재 경로가 루트이면 toRoot를 호출한다.
+     * 현재 경로가 루트이면 [toRoot]를 호출한다.
      * @param toRoot 상위 경로가 없을 때 호출되는 콜백 — currentPath가 null이면 호출되지 않는다
      */
     suspend fun navigateBack(toRoot: () -> Unit) {

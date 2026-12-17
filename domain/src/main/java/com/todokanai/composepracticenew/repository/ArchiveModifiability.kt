@@ -5,6 +5,6 @@ package com.todokanai.composepracticenew.repository
  * 두 작업은 같은 형식만 받는다.
  */
 fun interface ArchiveModifiability {
-    /** [archivePath]의 압축 파일이 항목을 추가하거나 고칠 수 있는 형식인지 이름으로 판정한다. 이름으로 알 수 없는 제약(이름이 같은 분할 압축)은 실행할 때 거부한다. */
+    /** 이름으로 판정한다. 이름으로 알 수 없는 제약(이름이 같은 분할 압축)은 실행할 때 거부한다. */
     fun canModify(archivePath: String): Boolean
 }

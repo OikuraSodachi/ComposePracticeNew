@@ -4,9 +4,6 @@ import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * 연결 종료는 [RemoteDisconnectUseCase](앱이 요청한 종료)와 [RemoteConnectionDropUseCase](보호를 잃었을 때의 끊김 종료)가 맡는다 — 상태만 읽는 쪽이 연결을 끝낼 수 없도록(#453).
- */
 class RemoteConnectionStateUseCase(repo: RemoteConnectionRepository) {
 
     val isConnecting: StateFlow<Boolean> = repo.isConnecting

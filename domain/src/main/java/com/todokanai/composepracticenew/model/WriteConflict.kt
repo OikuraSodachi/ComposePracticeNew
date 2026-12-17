@@ -1,10 +1,6 @@
 package com.todokanai.composepracticenew.model
 
-/**
- * 작업이 항목을 쓰려는 자리에 이미 같은 이름의 항목이 있다는 사실. 쓰기를 시도한 파일 시스템이 알려 준 결과이며, 목록으로 미리 짐작한 것이 아니다.
- * @param folderPath 겹친 항목이 놓인 폴더의 경로(표시용)
- * @param kind 쓰려던 항목과 이미 있는 항목의 종류 조합
- */
+/** @param folderPath 겹친 항목이 놓인 폴더의 경로(표시용) */
 data class WriteConflict(
     val name: String,
     val folderPath: String,
@@ -28,10 +24,7 @@ enum class ConflictChoice {
 }
 
 sealed interface ConflictAnswer {
-    /**
-     * 이 겹침을 [choice]대로 처리한다.
-     * @param applyToRest true면 같은 작업에서 같은 종류([WriteConflictKind])의 남은 겹침에도 묻지 않고 같은 처리를 쓴다
-     */
+    /** @param applyToRest true면 같은 작업에서 같은 종류([WriteConflictKind])의 남은 겹침에도 묻지 않고 같은 처리를 쓴다 */
     data class Choose(val choice: ConflictChoice, val applyToRest: Boolean) : ConflictAnswer
 
     /** 작업을 취소한다. 이미 쓴 항목은 그대로 둔다. */

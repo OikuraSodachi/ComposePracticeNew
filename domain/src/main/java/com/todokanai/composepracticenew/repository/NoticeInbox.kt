@@ -5,12 +5,11 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
 /**
- * 화면이 알림을 꺼내 알릴 때까지 보관하는 알림함. 알림은 다 알릴 때까지([complete]) 지우지 않는다 —
- * 꺼낸 뒤 알리기를 마치지 못하면([release]) 돌려놓아, 표시 도중 화면이 사라져도 알림을 잃지 않도록.
+ * 화면이 알림을 꺼내 알릴 때까지 보관한다. 알림은 다 알릴 때까지([complete]) 지우지 않고, 꺼낸 뒤 알리기를 마치지 못하면([release]) 돌려놓는다.
  * 알림 UseCase의 `deliver`는 화면이 보이는 동안만 부른다.
  */
 interface NoticeInbox<out T> {
-    /** 아직 아무도 꺼내지 않은 알림(넣은 순서). 꺼내기([claim]) 전까지 남아, 받을 화면이 없을 때 생긴 알림도 잃지 않는다. */
+    /** 아직 아무도 꺼내지 않은 알림(넣은 순서). 꺼내기([claim]) 전까지 남는다. */
     val pending: StateFlow<List<PendingNotice<T>>>
 
     /**
@@ -29,7 +28,7 @@ interface NoticeInbox<out T> {
     fun complete(id: Long)
 
     /**
-     * 꺼낸 [id]의 알림을 다 알리지 못했다. 넣은 순서 자리로 [pending]에 돌려놓아 다음에 다시 꺼내게 한다.
+     * 꺼낸 [id]의 알림을 넣은 순서 자리로 [pending]에 돌려놓아 다음에 다시 꺼내게 한다.
      * 꺼낸 동안 더는 유효하지 않게 된 알림은 돌려놓지 않는다.
      * @param id [claim]으로 꺼낸 알림의 [PendingNotice.id]
      */

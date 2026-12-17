@@ -1,14 +1,9 @@
 package com.todokanai.composepracticenew.model
 
-/**
- * 화면에 알릴 파일 작업 메시지의 내용. 문장 대신 무엇을 알릴지만 담고, 표시 문구는 app 레이어가 종류별로 문자열 리소스에서 정한다(#218).
- * 서버 응답 원문·항목 이름처럼 번역하지 않는 값은 각 종류의 필드로 담는다.
- */
 sealed interface NoticeMessage {
 
     data class Completed(val kind: OperationKind) : NoticeMessage
 
-    /** 사용자가 작업을 취소했다. 이미 처리한 항목이 어떻게 남는지는 작업 종류로 정한다. */
     data class Cancelled(val kind: OperationKind) : NoticeMessage
 
     data class OperationFailed(val kind: OperationKind, val failure: IoResult.Failure) : NoticeMessage
@@ -16,14 +11,10 @@ sealed interface NoticeMessage {
     /**
      * 작업의 질문 하나에 정해진 시간 동안 답이 없어 작업을 멈췄다. 이미 처리한 항목은 그대로 둔다.
      * @param name 질문이 가리킨 이름
-     * @param waitHours 답을 기다린 시간(시간 단위)
      */
     data class UnansweredQuestion(val operationType: FileOperationType, val kind: QuestionKind, val name: String, val waitHours: Long) : NoticeMessage
 
-    /**
-     * 사용자가 정한 이름이 규칙에 맞지 않아 작업을 실행하지 않았다.
-     * @param name 거부한 이름(압축이면 확장자 포함)
-     */
+    /** @param name 거부한 이름(압축이면 확장자 포함) */
     data class InvalidName(val operation: NamingOperation, val name: String) : NoticeMessage
 
     data class DestinationInsideSource(val operation: RelocateOperation, val sourceName: String) : NoticeMessage
@@ -37,21 +28,18 @@ sealed interface NoticeMessage {
     /** 목적지 폴더의 목록을 확인하지 못해 이름 충돌을 판정할 수 없어 작업을 실행하지 않았다. */
     data object DestinationUnverified : NoticeMessage
 
-    /** 연결된 원격 세션이 없어 업로드를 시작하지 않았다. 원격 연결은 저장소 화면에서 서버를 골라야 시작된다. */
+    /** 연결된 원격 세션이 없어 업로드를 시작하지 않았다. */
     data object NoRemoteSession : NoticeMessage
 
     data class FolderUnreadable(val name: String) : NoticeMessage
 
     /**
-     * 결과로 돌려줄 수 없게 멈춘(취소 등) 쓰기의 쓰다 만 파일을 지우지 못해 남았을 수 있다(#431).
+     * 결과로 돌려줄 수 없게 멈춘(취소 등) 쓰기의 쓰다 만 파일을 지우지 못해 남았을 수 있다.
      * @param path 쓰다 만 파일의 경로(로컬 파일 경로 또는 원격 경로)
      */
     data class Leftover(val path: String, val cause: LeftoverCause) : NoticeMessage
 }
 
-/**
- * 이 메시지의 종류. 메시지 내용마다 종류는 하나로 정해지므로 맡기는 쪽이 고르지 않고 여기서만 정한다(#461). 새 메시지를 더하면 이 when이 종류를 정하라고 알려 준다.
- */
 val NoticeMessage.kind: OperationNoticeKind
     get() = when (this) {
         is NoticeMessage.Completed, is NoticeMessage.Cancelled -> OperationNoticeKind.COMPLETION
@@ -90,13 +78,9 @@ enum class OpenFailure {
     REFUSED,
 }
 
-/** 멈춘 쓰기의 쓰다 만 파일을 지우지 못한 이유. 로컬 파일은 [LocalRemovalFailed], 원격 이유([Refused], [SessionEnded])는 취소한 업로드의 받다 만 파일을 지우지 못한 것이다. */
+/** 로컬 파일은 [LocalRemovalFailed]이고, 원격 이유([Refused], [SessionEnded])는 취소한 업로드의 받다 만 파일을 지우지 못한 것이다. */
 sealed interface LeftoverCause {
 
-    /**
-     * 로컬 파일을 지우지 못했다.
-     * @param reason 지우지 못한 원인. 모르면 null
-     */
     data class LocalRemovalFailed(val reason: FailureReason?) : LeftoverCause
 
     data class Refused(val reply: String) : LeftoverCause

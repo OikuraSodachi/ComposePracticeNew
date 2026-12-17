@@ -21,16 +21,13 @@ class FileSearchUseCase(
 ) {
 
     companion object {
-        /**
-         * 검색 하나가 내놓는 결과의 상한. 이보다 많이 맞으면 결과가 메모리를 끝없이 차지하지 않도록 검색을 멈춘다.
-         */
         const val MAX_RESULTS = 1_000
     }
 
     /**
-     * 지금 알려진 모든 저장소 볼륨 아래에서 이름이 [query]와 맞는 항목을 찾는다. 볼륨의 루트 자신은 결과에 넣지 않는다.
+     * 지금 알려진 모든 저장소 볼륨 아래에서 이름이 [query]와 맞는 항목을 찾는다.
      * 맞는 항목이 [MAX_RESULTS]를 넘으면 상한까지만 내보내고 훑기를 멈춘다.
-     * @return 찾는 대로 내보내는 결과 묶음 Flow. 모두 훑으면 완료된다. 상한을 넘으면 [SearchBatch.limitReached] 묶음을 마지막으로 내보내고 완료된다.
+     * @return 찾는 대로 내보내는 결과 묶음 Flow. 상한을 넘으면 [SearchBatch.limitReached] 묶음을 마지막으로 내보내고 완료된다.
      * 검색할 저장소 볼륨이 없으면 null — 아무것도 훑지 않은 것이 결과 없음으로 보이지 않게 한다
      */
     fun search(query: SearchQuery): Flow<SearchBatch>? {
@@ -41,17 +38,12 @@ class FileSearchUseCase(
 
     fun locationOf(item: FileHolderItem): String? = paths.getParentPath(item.path)
 
-    /**
-     * 검색으로 찾은 폴더 [folder]로 이동한다. 찾은 뒤 지워졌거나 처음부터 읽지 못한 폴더면 이동하지 않는다.
-     * @return 이동했는지, 거부됐는지
-     */
+    /** 찾은 뒤 지워졌거나 처음부터 읽지 못한 폴더면 이동하지 않는다. */
     suspend fun openFolder(folder: FileHolderItem): NavigateResult = nav.navigate(folder.path)
 
     /**
      * [item]이 들어 있는 폴더로 이동한다.
      * 상위 폴더가 없는 항목([locationOf]가 null)은 열 위치가 없으므로 부르지 않는다 — 부르면 구현 오류로 실패한다.
-     * 거부로 돌려주면 탐색 저장소를 거치지 않아 아무도 알리지 않는 거부가 되기 때문이다.
-     * @return 이동했는지, 거부됐는지
      */
     suspend fun openLocation(item: FileHolderItem): NavigateResult {
         val location = checkNotNull(locationOf(item)) { "상위 폴더가 없는 항목의 위치는 열 수 없다: ${item.path}" }
@@ -59,7 +51,6 @@ class FileSearchUseCase(
     }
 
     private fun Flow<SearchBatch>.limitedTo(max: Int): Flow<SearchBatch> = flow {
-        // 남은 수는 수집마다 새로 센다 — 같은 Flow를 다시 수집해도 이전 수집의 수가 이어지지 않도록
         var remaining = max
         emitAll(this@limitedTo.transformWhile { batch ->
             val overflow = batch.found.size > remaining

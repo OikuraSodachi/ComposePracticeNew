@@ -11,37 +11,24 @@ import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 
 /**
- * 목적지 폴더의 확인된 목록으로 이름 충돌을 판정하는 UseCase. 목록을 확인하지 못했으면(조건은 [FileNavigatorUseCase.verifiedListing]) 판정하지 않고 거부를 알린다.
- * 업로드와 이름 변경(입력 중 미리 보기·제안 이름, 압축 파일 안의 이름 변경 포함)의 충돌 판정은 이 클래스만 한다. 업로드는 원격 저장소가 "지정한 이름으로, 없을 때만 만들기"를 보장하지 않으므로 확인할 때의 목록으로 판정한다.
  * 지원: 확인할 때 목록에 드러난 항목만 충돌로 판정한다. 그 밖은 범위 밖이다(예: 확인한 뒤 서버에 생긴 같은 이름의 파일,
- * 열지 못한 폴더를 성공 응답과 빈 목록으로 답하는 저장소에서 목록에 드러나지 않은 항목 — #266).
- * 확인된 목록을 얻는 일과 거부 알림을 이 클래스에서만 하므로, 호출부가 미확인 목록으로 판정하거나 거부 처리를 빠뜨릴 수 없다.
- * 판정 결과에 판정한 목록의 경로를 담아, 호출부가 판정한 폴더와 다른 폴더에 실행하지 않게 한다.
- * 이름은 그 폴더 저장소의 비교 규칙([StorageNameMatching])으로만 비교하므로, 모든 판정이 저장소가 같은 항목으로 다룰 수 있는 이름을 겹침으로 본다.
- * @param nameMatching 이름이 놓인 폴더의 저장소가 같은 항목으로 다룰 수 있는 이름을 가려내는 StorageNameMatching
+ * 열지 못한 폴더를 성공 응답과 빈 목록으로 답하는 저장소에서 목록에 드러나지 않은 항목).
  */
 class ConflictCheckUseCase(
     private val notices: OperationNoticeReporter,
     private val nameMatching: StorageNameMatching,
 ) {
 
-    /**
-     * 마지막으로 비교 값을 구한 목록의 이름별 비교 값. 입력 중 미리 보기처럼 같은 목록으로 반복 판정할 때 모든 이름을 다시 구하지 않도록 둔다.
-     * 목록은 불변이고 새 조회마다 새 인스턴스이므로 인스턴스가 같으면 그대로 쓴다. 불변 값 하나만 바꿔 넣으므로 동시에 불려도 두 번 구할 뿐이다.
-     */
     @Volatile
     private var lastListingKeys: ListingMatchKeys? = null
 
-    /** 함께 올리는 항목끼리의 겹침은 [UploadConflictCheckUseCase]가 더해 판정한다. */
-    fun <T> findUploadConflicts(items: List<T>, destination: FileNavigatorUseCase, nameOf: (T) -> String): DestinationConflicts<T>? {
+    internal fun <T> findUploadConflicts(items: List<T>, destination: FileNavigatorUseCase, nameOf: (T) -> String): DestinationConflicts<T>? {
         val listing = verifiedOrReject(destination.verifiedListing()) ?: return null
         return DestinationConflicts(listing.request.path, ConflictRules.existingNameConflicts(items, namesOf(listing.items), nameOf, matchKeyIn(listing)))
     }
 
     /**
-     * [folder]의 현재 폴더에 있는 [targetPath] 항목의 이름을 [newName]으로 바꿀 때 기존 항목과 어떻게 겹치는지 판정한다.
      * 확인된 목록에 [targetPath] 항목이 없으면(이름 변경을 시작한 뒤 다른 폴더로 이동한 경우 등) 그 항목의 폴더 목록이 아니므로 판정하지 않는다.
-     * @param folder 이름을 바꿀 항목이 있는 폴더를 탐색 중인 FileNavigatorUseCase
      * @return 겹치는 방식. 그 항목의 폴더 목록을 확인하지 못했으면 거부를 알리고 null
      */
     fun findRenameConflict(
@@ -55,10 +42,7 @@ class ConflictCheckUseCase(
     }
 
     /**
-     * 이름 입력 중 미리 보기용으로 [findRenameConflict]와 같은 판정을 하되, 목록을 확인하지 못했어도 거부를 알리지 않는다.
-     * 입력할 때마다 호출되므로 알리면 같은 오류가 반복 표시된다. 실행 시점의 판정·거부는 [findRenameConflict]가 한다.
-     * @param newName 입력 중인 새 이름
-     * @param folder 이름을 바꿀 항목이 있는 폴더를 탐색 중인 FileNavigatorUseCase
+     * [findRenameConflict]와 같은 판정을 하되, 목록을 확인하지 못했어도 거부를 알리지 않는다.
      * @return 겹치는 방식. 그 항목의 폴더 목록을 확인하지 못했으면 null
      */
     fun previewRenameConflict(
@@ -70,14 +54,8 @@ class ConflictCheckUseCase(
         renameConflictAmong(listing, targetPath, targetIsDirectory, newName)
     }
 
-    /**
-     * 압축 파일 내용 보기의 [folder] 안에 있는 [key] 항목의 이름을 [newName]으로 바꿀 때 기존 항목과 어떻게 겹치는지 판정한다.
-     * 내용 보기가 읽은 목록으로 판정하며, 실행은 압축 파일의 목록이 그 목록과 같을 때만 하므로([com.todokanai.composepracticenew.repository.ArchiveEditRepository]) 판정이 실행 때와 같다.
-     * 압축 파일 안의 이름은 대소문자를 구별해 그대로 비교한다 — [nameMatching]은 쓰지 않는다.
-     * @param folder 이름을 바꿀 항목이 있는 폴더(내용 보기가 읽은 트리)
-     */
+    /** 내용 보기가 읽은 목록([folder])으로 판정한다. 압축 파일 안의 이름은 대소문자를 구별해 그대로 비교한다. */
     fun findArchiveRenameConflict(folder: ArchiveFolder, key: ArchiveEntryKey, newName: String): RenameConflict {
-        // 키는 화면이 이 폴더의 행에서 꺼냈다 — 없으면 구현 오류다
         val target = requireNotNull(folder.entries.firstOrNull { it.key == key }) { "폴더에 없는 키로 이름 충돌을 판정할 수 없다" }
         return ConflictRules.renameConflict(
             targetIsDirectory = target.isDirectory,
@@ -92,8 +70,7 @@ class ConflictCheckUseCase(
 
     /**
      * [folder]의 현재 폴더에 새로 만들 항목의 기본 이름을 제안한다. 같은 이름이 있으면 `이름 (n)` 형태로 겹치지 않는 이름을 고른다.
-     * 입력란 기본값용이라 목록을 확인하지 못했어도 거부를 알리지 않고 번호 없이 제안한다. 실행 시점의 겹침 처리는 각 작업이 한다.
-     * @param baseName 확장자를 뺀 원하는 이름
+     * 목록을 확인하지 못했으면 거부를 알리지 않고 번호 없이 제안한다.
      * @param extension 점을 포함한 확장자(없으면 빈 문자열)
      * @return 제안할 이름(확장자 제외)
      */
@@ -103,8 +80,6 @@ class ConflictCheckUseCase(
     /**
      * [siblingPath] 항목이 있는 폴더에 새로 만들 항목(예: 그 항목들의 압축 파일)의 기본 이름을 제안한다.
      * 확인된 목록에 [siblingPath]가 없으면 그 폴더의 목록이 아니므로 번호 없이 제안한다. 거부는 알리지 않는다.
-     * @param siblingPath 새 항목과 같은 폴더에 있는 항목의 경로
-     * @param baseName 확장자를 뺀 원하는 이름
      * @param extension 점을 포함한 확장자(없으면 빈 문자열)
      * @param folder [siblingPath]가 있는 폴더를 탐색 중인 FileNavigatorUseCase
      * @return 제안할 이름(확장자 제외)
