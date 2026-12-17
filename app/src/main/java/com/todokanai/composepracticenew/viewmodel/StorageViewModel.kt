@@ -30,6 +30,9 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -46,12 +49,17 @@ class StorageViewModel @Inject constructor(
     private val writeFailureReportUseCase: RemoteStorageWriteFailureReportUseCase
 ) : ViewModel() {
 
-    /** @property remoteStorageListFailure 원격 스토리지 목록을 지금 읽지 못한 이유. 읽고 있으면 null이다 */
     data class UiState(
         val storageList: List<StorageHolderItem> = emptyList(),
-        val remoteStorageList: List<RemoteStorageItem> = emptyList(),
-        val remoteStorageListFailure: UiText? = null
+        val remoteStorageList: RemoteStorageListDisplay = RemoteStorageListDisplay.Loaded(emptyList()),
+        val lastLoadedRemoteStorageList: List<RemoteStorageItem> = emptyList()
     )
+
+    sealed interface RemoteStorageListDisplay {
+        data class Loaded(val items: List<RemoteStorageItem>) : RemoteStorageListDisplay
+
+        data class Failed(val text: UiText) : RemoteStorageListDisplay
+    }
 
     /**
      * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 실행기의 `isRunning`으로 따로 표시한다.
@@ -87,12 +95,20 @@ class StorageViewModel @Inject constructor(
         pendingExit.clear()
     }
 
-    /** 읽기에 실패해도 마지막으로 읽은 목록을 남긴다 — 그 목록에서 연 수정·삭제 다이얼로그가 입력 중에 닫히지 않도록. */
-    private val remoteList = remoteStorageUseCase.getAll().scan(RemoteList()) { previous, listing ->
-        when (listing) {
-            is RemoteStorageListing.Loaded -> RemoteList(items = listing.items.map { RemoteStorageItem.from(it) })
-            is RemoteStorageListing.Failed -> previous.copy(failure = remoteStorageListFailureTextOf(listing.reason))
+    private val remoteList = flow {
+        val held = uiState.value
+        emitAll(
+            remoteStorageUseCase.getAll()
+                .scan(RemoteList(held.remoteStorageList, held.lastLoadedRemoteStorageList), ::nextRemoteList)
+                .drop(1)
+        )
+    }
+
+    private fun nextRemoteList(previous: RemoteList, listing: RemoteStorageListing): RemoteList = when (listing) {
+        is RemoteStorageListing.Loaded -> listing.items.map { RemoteStorageItem.from(it) }.let { items ->
+            RemoteList(display = RemoteStorageListDisplay.Loaded(items), lastLoaded = items)
         }
+        is RemoteStorageListing.Failed -> previous.copy(display = RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(listing.reason)))
     }
 
     val uiState: StateFlow<UiState> = combine(
@@ -101,8 +117,8 @@ class StorageViewModel @Inject constructor(
     ) { storageList, remote ->
         UiState(
             storageList = storageList.map { StorageHolderItem.from(it) },
-            remoteStorageList = remote.items,
-            remoteStorageListFailure = remote.failure
+            remoteStorageList = remote.display,
+            lastLoadedRemoteStorageList = remote.lastLoaded
         )
     }.stateIn(
         scope = viewModelScope,
@@ -181,5 +197,5 @@ class StorageViewModel @Inject constructor(
         }
     }
 
-    private data class RemoteList(val items: List<RemoteStorageItem> = emptyList(), val failure: UiText? = null)
+    private data class RemoteList(val display: RemoteStorageListDisplay, val lastLoaded: List<RemoteStorageItem>)
 }

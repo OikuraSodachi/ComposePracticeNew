@@ -140,7 +140,7 @@ fun StorageFrag(
     )
     StorageDialogHost(
         dialogState = dialogState,
-        remoteStorageList = uiState.value.remoteStorageList,
+        remoteStorageList = uiState.value.lastLoadedRemoteStorageList,
         onAdd    = { viewModel.addRemoteStorage(it) },
         onUpdate = { viewModel.updateRemoteStorage(it) },
         onDelete = { viewModel.deleteRemoteStorage(it) },
@@ -172,11 +172,10 @@ fun StorageFrag(
                         storage = storage
                     )
                 }
-                val remoteListFailure = uiState.value.remoteStorageListFailure
-                if (remoteListFailure != null) {
-                    item(key = REMOTE_LIST_FAILURE_KEY) { RemoteStorageListFailureNotice(remoteListFailure) }
-                } else {
-                    items(uiState.value.remoteStorageList, key = { it.id }) { remote ->
+                when (val remoteList = uiState.value.remoteStorageList) {
+                    is StorageViewModel.RemoteStorageListDisplay.Failed ->
+                        item(key = REMOTE_LIST_FAILURE_KEY) { RemoteStorageListFailureNotice(remoteList.text) }
+                    is StorageViewModel.RemoteStorageListDisplay.Loaded -> items(remoteList.items, key = { it.id }) { remote ->
                         RemoteStorageHolder(
                             item = remote,
                             enabled = listEnabled,

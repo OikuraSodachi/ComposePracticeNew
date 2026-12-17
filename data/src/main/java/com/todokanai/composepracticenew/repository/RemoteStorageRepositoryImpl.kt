@@ -29,7 +29,7 @@ class RemoteStorageRepositoryImpl @Inject constructor(
     override fun getAll(): Flow<RemoteStorageListing> =
         dao.getAll()
             .map<List<RemoteStorageInfo>, RemoteStorageListing> { list -> RemoteStorageListing.Loaded(list.map { it.toItem() }) }
-            .retryOnFailure(writeSuccesses, isRecoverable = { it.storeFailureOrNull() != null }) { cause ->
+            .retryOnFailure(writeSuccesses, isRecoverable = { it.storeFailureOrNull() != null }) { cause, _ ->
                 emit(RemoteStorageListing.Failed(checkNotNull(cause.storeFailureOrNull()), cause))
             }
 

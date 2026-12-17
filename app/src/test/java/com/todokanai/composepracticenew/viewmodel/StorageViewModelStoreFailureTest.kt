@@ -28,15 +28,17 @@ import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportU
 import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
@@ -97,14 +99,52 @@ class StorageViewModelStoreFailureTest {
         val viewModel = viewModel()
         backgroundScope.launch { viewModel.uiState.collect {} }
 
-        storages.listing.value = RemoteStorageListing.Loaded(listOf(item.toDomain()))
-        storages.listing.value = RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, cause)
-        assertEquals(listOf(item), viewModel.uiState.value.remoteStorageList)
-        assertEquals(remoteStorageListFailureTextOf(RemoteStorageStoreFailure.DISK_IO), viewModel.uiState.value.remoteStorageListFailure)
+        storages.listing.emit(RemoteStorageListing.Loaded(listOf(item.toDomain())))
+        storages.listing.emit(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, cause))
+        assertEquals(diskIoFailed, viewModel.uiState.value.remoteStorageList)
+        assertEquals(listOf(item), viewModel.uiState.value.lastLoadedRemoteStorageList)
 
-        storages.listing.value = RemoteStorageListing.Loaded(emptyList())
-        assertEquals(emptyList<RemoteStorageItem>(), viewModel.uiState.value.remoteStorageList)
-        assertNull(viewModel.uiState.value.remoteStorageListFailure)
+        storages.listing.emit(RemoteStorageListing.Loaded(emptyList()))
+        assertEquals(StorageViewModel.RemoteStorageListDisplay.Loaded(emptyList()), viewModel.uiState.value.remoteStorageList)
+        assertEquals(emptyList<RemoteStorageItem>(), viewModel.uiState.value.lastLoadedRemoteStorageList)
+    }
+
+    @Test
+    fun `다시 구독하면 저장소가 목록을 내보내기 전에도 마지막 목록을 남긴다`() = runTest(UnconfinedTestDispatcher()) {
+        val viewModel = resubscribedAfterLoading(listOf(item))
+        val seen = mutableListOf<StorageViewModel.UiState>()
+        backgroundScope.launch { viewModel.uiState.collect { seen += it } }
+
+        val loaded = StorageViewModel.UiState(
+            remoteStorageList = StorageViewModel.RemoteStorageListDisplay.Loaded(listOf(item)),
+            lastLoadedRemoteStorageList = listOf(item)
+        )
+        assertEquals(listOf(loaded), seen)
+    }
+
+    @Test
+    fun `다시 구독한 뒤 첫 읽기가 실패해도 마지막 목록을 남기고 실패 이유를 보인다`() = runTest(UnconfinedTestDispatcher()) {
+        val viewModel = resubscribedAfterLoading(listOf(item))
+        backgroundScope.launch { viewModel.uiState.collect {} }
+
+        storages.listing.emit(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, cause))
+
+        assertEquals(diskIoFailed, viewModel.uiState.value.remoteStorageList)
+        assertEquals(listOf(item), viewModel.uiState.value.lastLoadedRemoteStorageList)
+    }
+
+    private val diskIoFailed = StorageViewModel.RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(RemoteStorageStoreFailure.DISK_IO))
+
+    /** [items]를 읽은 화면이 떠나 구독이 멈춘 뒤, 저장소가 아직 아무것도 내보내지 않은 상태의 ViewModel. */
+    private suspend fun TestScope.resubscribedAfterLoading(items: List<RemoteStorageItem>): StorageViewModel {
+        val viewModel = viewModel()
+        val screen = backgroundScope.launch { viewModel.uiState.collect {} }
+        storages.listing.emit(RemoteStorageListing.Loaded(items.map { it.toDomain() }))
+        screen.cancel()
+        advanceTimeBy(5_001)
+        assertEquals(0, storages.listing.subscriptionCount.value)
+        storages.listing.resetReplayCache()
+        return viewModel
     }
 
     private val item = RemoteStorageItem(
@@ -129,9 +169,9 @@ class StorageViewModelStoreFailureTest {
         }),
     )
 
-    /** 목록은 [listing]으로 내보내고, 쓰기는 모두 [writeResult]로 끝나는 저장소. */
+    /** 목록은 [listing]의 마지막 값부터 내보내고, 쓰기는 모두 [writeResult]로 끝나는 저장소. */
     private class ScriptedRemoteStorages : RemoteStorageRepository {
-        val listing = MutableStateFlow<RemoteStorageListing>(RemoteStorageListing.Loaded(emptyList()))
+        val listing = MutableSharedFlow<RemoteStorageListing>(replay = 1).apply { tryEmit(RemoteStorageListing.Loaded(emptyList())) }
         var writeResult: RemoteStorageWriteResult = RemoteStorageWriteResult.Written
 
         override fun getAll() = listing

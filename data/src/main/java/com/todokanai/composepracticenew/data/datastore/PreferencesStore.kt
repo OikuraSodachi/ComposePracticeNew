@@ -36,9 +36,6 @@ class PreferencesStore @Inject constructor(
     private val failures: PreferenceFailureNotices,
     private val corruptionReset: CorruptionReset
 ) {
-    /**
-     * 읽기 실패 뒤 재시도를 기다리는 [data]의 공유 수집은 이 값이 늘면 타이머를 기다리지 않고 다시 읽는다 — 성공했다면 DataStore가 이미 회복해 있어, 타이머가 끝날 때까지 이전 값을 보여 줄 이유가 없다. [data]보다 먼저 선언한다 — 공유 수집이 생성자에서 시작해 이 값을 읽는다.
-     */
     private val accessSuccesses = MutableStateFlow(0L)
 
     /** DataStore의 읽기 실패는 소비자마다가 아니라 저장소 하나의 상태(캐시)이므로, 실패 처리도 이 수집 하나에서 한다. */
@@ -47,9 +44,11 @@ class PreferencesStore @Inject constructor(
             failures.readRecovered()
             corruptionReset.onDataStoreAccessSucceeded()
         }
-        .retryOnFailure(accessSuccesses, isRecoverable = { it is IOException }) {
-            emit(emptyPreferences())
-            failures.report(PreferenceFailure.READ)
+        .retryOnFailure(accessSuccesses, isRecoverable = { it is IOException }) { _, isFirstSinceValue ->
+            if (isFirstSinceValue) {
+                emit(emptyPreferences())
+                failures.report(PreferenceFailure.READ)
+            }
         }
         .shareIn(appScope, SharingStarted.Eagerly, replay = 1)
 

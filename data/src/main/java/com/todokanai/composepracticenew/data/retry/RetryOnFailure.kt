@@ -16,27 +16,24 @@ private const val MAX_BACKOFF_SHIFT = 5
 
 /**
  * [isRecoverable]인 실패면 1초부터 두 배씩 최대 30초까지 기다렸다가 다시 수집한다. 그 밖의 실패는 그대로 전파한다.
- * 값을 받은 뒤 처음 실패할 때만 [onFailure]를 부르고, 대기 시간도 값을 받을 때마다 처음부터 다시 센다.
- * 기다리는 동안 [successes]가 바뀌면 타이머를 기다리지 않고 다시 수집한다 — 다른 접근이 성공했다면 저장소가 이미 회복해 있다.
+ * 실패할 때마다 [onFailure]를 부르고, 값을 받은 뒤 처음 실패했는지 함께 넘긴다. 대기 시간은 값을 받을 때마다 처음부터 다시 센다.
  */
 internal fun <T> Flow<T>.retryOnFailure(
     successes: StateFlow<Long>,
     isRecoverable: (Throwable) -> Boolean,
-    onFailure: suspend FlowCollector<T>.(Throwable) -> Unit
+    onFailure: suspend FlowCollector<T>.(cause: Throwable, isFirstSinceValue: Boolean) -> Unit
 ): Flow<T> = flow {
-    /** retryWhen의 attempt는 수집 전체에서 세어 회복해도 0으로 돌아가지 않으므로 따로 센다. */
     var failuresSinceSuccess = 0L
-    /** 기다림에서 깰 때마다 갱신해 같은 성공으로 거듭 깨지 않는다. */
-    var seenSuccesses = successes.value
+    var lastSeenSuccesses = successes.value
     emitAll(
         onEach {
             failuresSinceSuccess = 0L
-            seenSuccesses = successes.value
+            lastSeenSuccesses = successes.value
         }.retryWhen { cause, _ ->
             if (!isRecoverable(cause)) return@retryWhen false
-            if (failuresSinceSuccess == 0L) onFailure(cause)
-            awaitRetry(successes, retryDelayMillis(failuresSinceSuccess++), seenSuccesses)
-            seenSuccesses = successes.value
+            onFailure(cause, failuresSinceSuccess == 0L)
+            awaitRetry(successes, retryDelayMillis(failuresSinceSuccess++), lastSeenSuccesses)
+            lastSeenSuccesses = successes.value
             true
         }
     )

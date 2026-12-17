@@ -57,27 +57,32 @@ class RemoteStorageRepositoryImplTest {
     }
 
     @Test
-    fun `읽기에 실패하면 실패를 한 번 내보내고 다시 읽어 목록을 내보낸다`() = runTest {
-        val error = SQLiteFullException()
-        val repository = RemoteStorageRepositoryImpl(FakeDao(rows = listOf(item.toInfo()), failingReads = 2, readError = error))
+    fun `읽기에 실패할 때마다 그 실패를 내보내고 다시 읽어 목록을 내보낸다`() = runTest {
+        val full = SQLiteFullException()
+        val diskIo = SQLiteDiskIOException()
+        val repository = RemoteStorageRepositoryImpl(FakeDao(rows = listOf(item.toInfo()), readErrors = listOf(full, diskIo)))
         val emitted = mutableListOf<RemoteStorageListing>()
-        val job = launch { repository.getAll().take(2).toList(emitted) }
+        val job = launch { repository.getAll().take(3).toList(emitted) }
 
         runCurrent()
-        assertEquals(listOf(RemoteStorageListing.Failed(RemoteStorageStoreFailure.STORAGE_FULL, error)), emitted)
+        assertEquals(listOf(RemoteStorageListing.Failed(RemoteStorageStoreFailure.STORAGE_FULL, full)), emitted)
 
-        advanceTimeBy(1_000 + 2_000 + 1)
+        advanceTimeBy(1_000 + 1)
         runCurrent()
-        assertEquals(listOf(RemoteStorageListing.Failed(RemoteStorageStoreFailure.STORAGE_FULL, error), RemoteStorageListing.Loaded(listOf(item))), emitted)
+        assertEquals(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, diskIo), emitted.last())
+
+        advanceTimeBy(2_000)
+        runCurrent()
+        assertEquals(RemoteStorageListing.Loaded(listOf(item)), emitted.last())
         job.join()
     }
 
     @Test
     fun `다시 읽기를 기다리는 동안 저장이 성공하면 타이머를 기다리지 않고 다시 읽는다`() = runTest {
-        val dao = FakeDao(failingReads = 2)
+        val dao = FakeDao(readErrors = listOf(SQLiteFullException(), SQLiteFullException()))
         val repository = RemoteStorageRepositoryImpl(dao)
         val emitted = mutableListOf<RemoteStorageListing>()
-        val job = launch { repository.getAll().take(2).toList(emitted) }
+        val job = launch { repository.getAll().take(3).toList(emitted) }
 
         advanceTimeBy(1_000 + 500)
         runCurrent()
@@ -90,7 +95,7 @@ class RemoteStorageRepositoryImplTest {
 
     @Test
     fun `기기 상태가 아닌 읽기 예외는 다시 읽지 않고 전파한다`() = runTest {
-        val repository = RemoteStorageRepositoryImpl(FakeDao(failingReads = 1, readError = SQLiteConstraintException()))
+        val repository = RemoteStorageRepositoryImpl(FakeDao(readErrors = listOf(SQLiteConstraintException())))
 
         assertTrue(runCatching { repository.getAll().toList() }.exceptionOrNull() is SQLiteConstraintException)
     }
@@ -99,20 +104,17 @@ class RemoteStorageRepositoryImplTest {
         id = id, name = name, address = address, port = port, userId = userId, password = password, protocol = StoredProtocol.FTP, encoding = "UTF-8"
     )
 
-    /** 처음 [failingReads]번의 목록 수집을 [readError]로 실패시키고, [writeError]가 있으면 모든 쓰기를 그 예외로 실패시키는 DAO. */
+    /** 목록 수집을 [readErrors]의 예외로 차례로 실패시킨 뒤 읽게 하고, [writeError]가 있으면 모든 쓰기를 그 예외로 실패시키는 DAO. */
     private class FakeDao(
         rows: List<RemoteStorageInfo> = emptyList(),
-        private var failingReads: Int = 0,
-        private val readError: Throwable = SQLiteFullException(),
+        readErrors: List<Throwable> = emptyList(),
         private val writeError: Throwable? = null
     ) : RemoteStorageInfoDao {
         private val state = MutableStateFlow(rows)
+        private val pendingReadErrors = ArrayDeque(readErrors)
 
         override fun getAll(): Flow<List<RemoteStorageInfo>> = flow {
-            if (failingReads > 0) {
-                failingReads--
-                throw readError
-            }
+            pendingReadErrors.removeFirstOrNull()?.let { throw it }
             emitAll(state)
         }
 

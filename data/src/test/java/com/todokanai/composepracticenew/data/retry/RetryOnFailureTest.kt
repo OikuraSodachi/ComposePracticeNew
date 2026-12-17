@@ -27,13 +27,28 @@ class RetryOnFailureTest {
         }
     }
 
+    private fun failsAfterEachValueExceptLast(vararg outcomes: Any) = ArrayDeque(outcomes.toList()).let { queue ->
+        flow {
+            when (val next = queue.removeFirst()) {
+                is Throwable -> throw next
+                else -> {
+                    emit(next as Int)
+                    if (queue.isNotEmpty()) throw IOException()
+                }
+            }
+        }
+    }
+
     @Test
-    fun `실패가 이어지는 동안 onFailure는 한 번만 부르고 1초부터 두 배씩 기다린다`() = runTest {
-        val failures = mutableListOf<Throwable>()
+    fun `실패할 때마다 onFailure를 부르고 이어진 실패는 첫 실패가 아니라고 넘기며 1초부터 두 배씩 기다린다`() = runTest {
+        val first = IOException()
+        val second = IOException()
+        val failures = mutableListOf<Pair<Throwable, Boolean>>()
         val emitted = mutableListOf<Int>()
-        val source = sourceOf(IOException(), IOException(), 1)
+        val source = sourceOf(first, second, 1)
         val job = launch {
-            source.retryOnFailure(successes, isRecoverable = { it is IOException }) { failures += it }.take(1).toList(emitted)
+            source.retryOnFailure(successes, isRecoverable = { it is IOException }) { cause, isFirst -> failures += cause to isFirst }
+                .take(1).toList(emitted)
         }
 
         advanceTimeBy(1_000 + 1_999)
@@ -43,27 +58,17 @@ class RetryOnFailureTest {
         advanceTimeBy(2)
         runCurrent()
         assertEquals(listOf(1), emitted)
-        assertEquals(1, failures.size)
+        assertEquals(listOf(first to true, second to false), failures)
         job.join()
     }
 
     @Test
-    fun `값을 받은 뒤 다시 실패하면 onFailure를 다시 부르고 대기를 1초부터 센다`() = runTest {
-        val failures = mutableListOf<Throwable>()
+    fun `값을 받은 뒤 다시 실패하면 첫 실패로 넘기고 대기를 1초부터 센다`() = runTest {
+        val failures = mutableListOf<Boolean>()
         val emitted = mutableListOf<Int>()
-        // 값을 내보낸 수집은 뒤이어 실패한다 — 마지막 값만 실패 없이 끝난다
-        val queue = ArrayDeque(listOf<Any>(IOException(), IOException(), 1, 2))
-        val restartable = flow {
-            when (val next = queue.removeFirst()) {
-                is Throwable -> throw next
-                else -> {
-                    emit(next as Int)
-                    if (queue.isNotEmpty()) throw IOException()
-                }
-            }
-        }
+        val restartable = failsAfterEachValueExceptLast(IOException(), IOException(), 1, 2)
         val job = launch {
-            restartable.retryOnFailure(successes, isRecoverable = { it is IOException }) { failures += it }.take(2).toList(emitted)
+            restartable.retryOnFailure(successes, isRecoverable = { it is IOException }) { _, isFirst -> failures += isFirst }.take(2).toList(emitted)
         }
 
         advanceTimeBy(1_000 + 2_000 + 1)
@@ -73,7 +78,7 @@ class RetryOnFailureTest {
         advanceTimeBy(1_000 + 1)
         runCurrent()
         assertEquals(listOf(1, 2), emitted)
-        assertEquals(2, failures.size)
+        assertEquals(listOf(true, false, true), failures)
         job.join()
     }
 
@@ -82,7 +87,7 @@ class RetryOnFailureTest {
         val emitted = mutableListOf<Int>()
         val source = sourceOf(IOException(), 1)
         val job = launch {
-            source.retryOnFailure(successes, isRecoverable = { it is IOException }) {}.take(1).toList(emitted)
+            source.retryOnFailure(successes, isRecoverable = { it is IOException }) { _, _ -> }.take(1).toList(emitted)
         }
 
         advanceTimeBy(500)
@@ -99,7 +104,7 @@ class RetryOnFailureTest {
         val failures = mutableListOf<Throwable>()
         val source = sourceOf(IllegalStateException(), 1)
 
-        val error = runCatching { source.retryOnFailure(successes, isRecoverable = { it is IOException }) { failures += it }.toList() }.exceptionOrNull()
+        val error = runCatching { source.retryOnFailure(successes, isRecoverable = { it is IOException }) { cause, _ -> failures += cause }.toList() }.exceptionOrNull()
 
         assertTrue(error is IllegalStateException)
         assertEquals(emptyList<Throwable>(), failures)
