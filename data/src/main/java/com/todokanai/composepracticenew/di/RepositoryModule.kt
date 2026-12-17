@@ -64,6 +64,9 @@ import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageRepositoryImpl
+import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
+import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepository
+import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailures
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
@@ -154,6 +157,12 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindConnectFailureAlertReporter(impl: ConnectFailureAlerts): ConnectFailureAlertReporter
+
+    @Binds
+    abstract fun bindRemoteStorageWriteFailureRepository(impl: RemoteStorageWriteFailures): RemoteStorageWriteFailureRepository
+
+    @Binds
+    abstract fun bindRemoteStorageWriteFailureReporter(impl: RemoteStorageWriteFailures): RemoteStorageWriteFailureReporter
 
     @Binds
     abstract fun bindOperationQuestionAsker(impl: OperationQuestions): OperationQuestionAsker

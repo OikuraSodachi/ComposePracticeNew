@@ -4,13 +4,17 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -30,6 +34,8 @@ import com.todokanai.composepracticenew.ui.model.ConnectFailureDialog
 import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.StorageExit
+import com.todokanai.composepracticenew.ui.model.UiText
+import com.todokanai.composepracticenew.ui.model.asString
 import com.todokanai.composepracticenew.viewmodel.StorageViewModel
 import kotlinx.coroutines.flow.StateFlow
 
@@ -92,6 +98,17 @@ private fun StorageDialogHost(
 private fun List<RemoteStorageItem>.findById(id: Long?): RemoteStorageItem? =
     id?.let { target -> find { it.id == target } }
 
+private const val REMOTE_LIST_FAILURE_KEY = "remote_storage_list_failure"
+
+@Composable
+private fun RemoteStorageListFailureNotice(text: UiText) {
+    Text(
+        text = text.asString(),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+    )
+}
+
 /**
  * 스토리지 선택 화면. 로컬/원격 스토리지 목록을 표시하고 탐색 진입점을 제공한다.
  * @param exitStorageFrag 고른 로컬 스토리지 루트로 이동한 뒤 파일 목록 화면으로 넘어가는 콜백
@@ -123,7 +140,7 @@ fun StorageFrag(
     )
     StorageDialogHost(
         dialogState = dialogState,
-        remoteStorageList = uiState.value.remoteStorageList,
+        remoteStorageList = uiState.value.lastLoadedRemoteStorageList,
         onAdd    = { viewModel.addRemoteStorage(it) },
         onUpdate = { viewModel.updateRemoteStorage(it) },
         onDelete = { viewModel.deleteRemoteStorage(it) },
@@ -155,14 +172,18 @@ fun StorageFrag(
                         storage = storage
                     )
                 }
-                items(uiState.value.remoteStorageList, key = { it.id }) { remote ->
-                    RemoteStorageHolder(
-                        item = remote,
-                        enabled = listEnabled,
-                        onClick = dropUnlessResumed { viewModel.setPath(remote) },
-                        onEdit   = { dialogState.openEdit(remote) },
-                        onDelete = { dialogState.openDelete(remote) }
-                    )
+                when (val remoteList = uiState.value.remoteStorageList) {
+                    is StorageViewModel.RemoteStorageListDisplay.Failed ->
+                        item(key = REMOTE_LIST_FAILURE_KEY) { RemoteStorageListFailureNotice(remoteList.text) }
+                    is StorageViewModel.RemoteStorageListDisplay.Loaded -> items(remoteList.items, key = { it.id }) { remote ->
+                        RemoteStorageHolder(
+                            item = remote,
+                            enabled = listEnabled,
+                            onClick = dropUnlessResumed { viewModel.setPath(remote) },
+                            onEdit   = { dialogState.openEdit(remote) },
+                            onDelete = { dialogState.openDelete(remote) }
+                        )
+                    }
                 }
             }
         }

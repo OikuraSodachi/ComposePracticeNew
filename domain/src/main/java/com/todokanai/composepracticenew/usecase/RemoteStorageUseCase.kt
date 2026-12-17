@@ -4,11 +4,13 @@ import com.todokanai.composepracticenew.model.RemoteStorageInput
 import com.todokanai.composepracticenew.model.RemoteStorageInputCheck
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
 import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteStorageListing
+import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import kotlinx.coroutines.flow.Flow
 
 class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
-    fun getAll(): Flow<List<RemoteStorageItem>> = repo.getAll()
+    fun getAll(): Flow<RemoteStorageListing> = repo.getAll()
 
     /**
      * 원격 스토리지 접속 정보 입력값을 검증한다.
@@ -25,13 +27,9 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
      * [validateInput]이 만든 값만 받으므로 거부된 입력을 저장하지 않고 성공처럼 끝나는 경우가 없다(#366).
      * @param input [validateInput]을 통과한 입력
      */
-    suspend fun save(input: RemoteStorageInputCheck.Valid) {
-        repo.insert(input.item)
-    }
+    suspend fun save(input: RemoteStorageInputCheck.Valid): RemoteStorageWriteResult = repo.insert(input.item)
 
-    suspend fun delete(item: RemoteStorageItem) {
-        repo.delete(item)
-    }
+    suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = repo.delete(item)
 
     private fun violationsOf(input: RemoteStorageInput): Set<RemoteStorageInputError> = buildSet {
         if (input.name.isBlank()) add(RemoteStorageInputError.NAME_BLANK)

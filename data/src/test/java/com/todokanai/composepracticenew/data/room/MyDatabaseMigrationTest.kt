@@ -4,6 +4,7 @@ import android.content.Context
 import com.todokanai.composepracticenew.di.DatabaseModule
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.repository.RemoteStorageRepositoryImpl
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -34,11 +35,11 @@ class MyDatabaseMigrationTest {
     fun `버전 3의 서버 목록을 지우지 않고 FTP 항목으로 옮긴다`() {
         createVersion3Database()
 
-        val items = runBlocking { repository().getAll().first() }
+        val listing = runBlocking { repository().getAll().first() }
 
         assertEquals(
-            listOf(RemoteStorageItem(id = 7, name = "nas", address = "192.168.0.1", port = 2121, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("EUC-KR"))),
-            items
+            RemoteStorageListing.Loaded(listOf(RemoteStorageItem(id = 7, name = "nas", address = "192.168.0.1", port = 2121, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("EUC-KR")))),
+            listing
         )
     }
 

@@ -6,15 +6,22 @@ import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageInputCheck
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
+import com.todokanai.composepracticenew.model.RemoteStorageListing
+import com.todokanai.composepracticenew.model.RemoteStorageWriteAction
+import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
+import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.ui.model.ConnectFailureDialog
 import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.StorageHolderItem
+import com.todokanai.composepracticenew.ui.model.UiText
+import com.todokanai.composepracticenew.ui.model.remoteStorageListFailureTextOf
 import com.todokanai.composepracticenew.usecase.ConnectFailureReportUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
+import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportUseCase
 import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
 import com.todokanai.composepracticenew.tools.PendingRequest
 import com.todokanai.composepracticenew.ui.model.StorageExit
@@ -23,6 +30,11 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -34,13 +46,21 @@ class StorageViewModel @Inject constructor(
     private val remoteConnectionUseCase: RemoteConnectionUseCase,
     connectionStateUseCase: RemoteConnectionStateUseCase,
     private val localNavigator: FileNavigatorUseCase,
-    connectFailureReportUseCase: ConnectFailureReportUseCase
+    connectFailureReportUseCase: ConnectFailureReportUseCase,
+    private val writeFailureReportUseCase: RemoteStorageWriteFailureReportUseCase
 ) : ViewModel() {
 
     data class UiState(
         val storageList: List<StorageHolderItem> = emptyList(),
-        val remoteStorageList: List<RemoteStorageItem> = emptyList()
+        val remoteStorageList: RemoteStorageListDisplay = RemoteStorageListDisplay.Loaded(emptyList()),
+        val lastLoadedRemoteStorageList: List<RemoteStorageItem> = emptyList()
     )
+
+    sealed interface RemoteStorageListDisplay {
+        data class Loaded(val items: List<RemoteStorageItem>) : RemoteStorageListDisplay
+
+        data class Failed(val text: UiText) : RemoteStorageListDisplay
+    }
 
     /**
      * FTP 세션의 연결 중 상태는 로그인 직후 false가 되어 루트 이동·저장 구간을 덮지 못하므로, 작업 전체를 이 실행기의 `isRunning`으로 따로 표시한다.
@@ -76,13 +96,32 @@ class StorageViewModel @Inject constructor(
         pendingExit.clear()
     }
 
+    private var heldRemoteList = RemoteList(RemoteStorageListDisplay.Loaded(emptyList()), emptyList())
+
+    private val remoteList = flow {
+        emitAll(
+            remoteStorageUseCase.getAll()
+                .scan(heldRemoteList, ::nextRemoteList)
+                .drop(1)
+                .onEach { heldRemoteList = it }
+        )
+    }
+
+    private fun nextRemoteList(previous: RemoteList, listing: RemoteStorageListing): RemoteList = when (listing) {
+        is RemoteStorageListing.Loaded -> listing.items.map { RemoteStorageItem.from(it) }.let { items ->
+            RemoteList(display = RemoteStorageListDisplay.Loaded(items), lastLoaded = items)
+        }
+        is RemoteStorageListing.Failed -> previous.copy(display = RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(listing.reason)))
+    }
+
     val uiState: StateFlow<UiState> = combine(
         storageVolumeUseCase.storageList,
-        remoteStorageUseCase.getAll()
-    ) { storageList, remoteList ->
+        remoteList
+    ) { storageList, remote ->
         UiState(
             storageList = storageList.map { StorageHolderItem.from(it) },
-            remoteStorageList = remoteList.map { RemoteStorageItem.from(it) }
+            remoteStorageList = remote.display,
+            lastLoadedRemoteStorageList = remote.lastLoaded
         )
     }.stateIn(
         scope = viewModelScope,
@@ -107,7 +146,7 @@ class StorageViewModel @Inject constructor(
     fun addRemoteStorage(input: RemoteStorageInput) {
         val valid = validInputOf(input)
         viewModelScope.launch {
-            remoteStorageUseCase.save(valid)
+            reportIfFailed(RemoteStorageWriteAction.SAVE, remoteStorageUseCase.save(valid))
         }
     }
 
@@ -116,7 +155,7 @@ class StorageViewModel @Inject constructor(
         if (opening.isRunning.value) return
         val valid = validInputOf(input)
         viewModelScope.launch {
-            remoteStorageUseCase.save(valid)
+            reportIfFailed(RemoteStorageWriteAction.SAVE, remoteStorageUseCase.save(valid))
         }
     }
 
@@ -133,7 +172,14 @@ class StorageViewModel @Inject constructor(
     /** 열기 작업이 진행 중이면 무시한다 — 삭제한 서버로 연결이 이어지거나 그 id가 마지막 연결 서버로 저장되지 않게 한다. */
     fun deleteRemoteStorage(item: RemoteStorageItem) {
         if (opening.isRunning.value) return
-        viewModelScope.launch { remoteStorageUseCase.delete(item.toDomain()) }
+        viewModelScope.launch { reportIfFailed(RemoteStorageWriteAction.DELETE, remoteStorageUseCase.delete(item.toDomain())) }
+    }
+
+    private fun reportIfFailed(action: RemoteStorageWriteAction, result: RemoteStorageWriteResult) {
+        when (result) {
+            RemoteStorageWriteResult.Written -> Unit
+            is RemoteStorageWriteResult.Failed -> writeFailureReportUseCase.report(RemoteStorageWriteFailureAlert(action, result.reason))
+        }
     }
 
     fun setPath(item: RemoteStorageItem) = launchOpening {
@@ -153,4 +199,6 @@ class StorageViewModel @Inject constructor(
             if (exit != null && startedVisit == visit) pendingExit.post(exit)
         }
     }
+
+    private data class RemoteList(val display: RemoteStorageListDisplay, val lastLoaded: List<RemoteStorageItem>)
 }
