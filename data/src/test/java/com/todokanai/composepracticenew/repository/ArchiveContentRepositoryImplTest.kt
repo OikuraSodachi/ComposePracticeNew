@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.datasource.UnexpectedPasswordProvider
 import com.todokanai.composepracticenew.datasource.ZipArchiveExtractor
+import com.todokanai.composepracticenew.datasource.zipWithShortZip64Field
 import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveFolder
@@ -88,6 +89,13 @@ class ArchiveContentRepositoryImplTest {
         val zip = File(dir, "empty.zip").apply { createNewFile() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("empty.zip")), result(zip))
+    }
+
+    @Test
+    fun `헤더가 손상된 ZIP은 읽지 못하는 압축 파일로 실패한다`() {
+        val zip = zipWithShortZip64Field(File(dir, "a.zip"))
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result(zip))
     }
 
     @Test

@@ -52,6 +52,9 @@ sealed interface FailureReason {
 
     data class UnreadableArchive(val name: String) : FailureReason
 
+    /** 이 기기에서 압축 해제 라이브러리를 불러오지 못해 이 형식의 압축 파일을 열 수 없다. */
+    data object ArchiveLibraryUnavailable : FailureReason
+
     data class ArchiveChangedWhileReading(val name: String) : FailureReason
 
     /** 내용 보기에서 항목을 고른 뒤 압축 파일의 항목 목록이 바뀌어, 고른 항목을 찾을 수 없어 아무것도 풀지 않았다. */

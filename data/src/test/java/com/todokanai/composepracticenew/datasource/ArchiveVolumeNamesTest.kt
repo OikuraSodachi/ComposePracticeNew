@@ -9,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.nio.file.NoSuchFileException
 
 /** 분할 압축의 이름 규칙(시작 볼륨·다른 볼륨·폴더 이름)과 번호 볼륨 찾기를 검증하는 단위 테스트. */
 class ArchiveVolumeNamesTest {
@@ -84,6 +85,13 @@ class ArchiveVolumeNamesTest {
         val e = assertThrows(MissingArchiveVolumeException::class.java) { numberedVolumesOf(first) }
 
         assertEquals("a.7z.001" to "a.7z.002", e.archiveName to e.volumeName)
+    }
+
+    @Test
+    fun `첫 번호 볼륨이 없으면 빈 목록이 아니라 NoSuchFileException으로 실패한다`() {
+        val first = File(volumes("a.7z.001").parentFile, "b.7z.001")
+
+        assertThrows(NoSuchFileException::class.java) { numberedVolumesOf(first) }
     }
 
     @Test

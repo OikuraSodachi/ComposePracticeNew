@@ -13,6 +13,7 @@ import net.sf.sevenzipjbinding.ISequentialOutStream
 import net.sf.sevenzipjbinding.PropID
 import net.sf.sevenzipjbinding.SevenZip
 import net.sf.sevenzipjbinding.SevenZipException
+import net.sf.sevenzipjbinding.SevenZipNativeInitializationException
 import java.io.Closeable
 import java.io.File
 import java.io.IOException
@@ -66,6 +67,7 @@ class SevenZipArchiveExtractor(
 
     /** [block]이 입출력 실패로 끝났을 때 입력을 읽다 난 실패가 있으면 그 실패로 알린다 — 라이브러리가 감싼 예외나, 읽지 못해 생긴 항목 결과 오류 대신 원인을 알리도록. */
     private fun <T> withArchive(path: String, passwords: ArchivePasswordSession, block: (IInArchive) -> T): T {
+        loadSevenZip()
         val file = File(path)
         return inputOf(file).use { input ->
             openArchive(input, passwords, file.name).use { archive ->
@@ -227,6 +229,14 @@ internal class SevenZipExtractCallback(
                 data.size
             }
         }
+    }
+}
+
+internal fun loadSevenZip(initialize: () -> Unit = SevenZip::initSevenZipFromPlatformJAR) {
+    try {
+        initialize()
+    } catch (e: SevenZipNativeInitializationException) {
+        throw LocalFailureException(FailureReason.ArchiveLibraryUnavailable, e)
     }
 }
 

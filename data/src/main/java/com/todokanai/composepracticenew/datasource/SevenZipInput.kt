@@ -79,6 +79,10 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
      */
     class Numbered(volumes: List<File>) : SevenZipInput() {
 
+        init {
+            require(volumes.isNotEmpty()) { "번호 볼륨이 없다" }
+        }
+
         private val joined = ConcatenatedInStream(volumes, failures)
 
         override val currentVolumeName: String = volumes.first().path
