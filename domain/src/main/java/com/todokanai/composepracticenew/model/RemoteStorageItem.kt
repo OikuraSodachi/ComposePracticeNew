@@ -10,6 +10,6 @@ data class RemoteStorageItem(
     val settings: RemoteProtocolSettings
 ) {
     companion object {
-        internal val PORT_RANGE = 1..65535
+        val PORT_RANGE = 1..65535
     }
 }
