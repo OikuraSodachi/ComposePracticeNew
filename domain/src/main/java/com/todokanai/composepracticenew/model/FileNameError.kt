@@ -1,15 +1,12 @@
 package com.todokanai.composepracticenew.model
 
-/**
- * 파일·폴더 이름이 거부되는 사유. 로컬·원격 저장소에 공통으로 적용한다.
- * [EXISTS_AS_OTHER_TYPE]은 폴더의 현재 내용에, [TOO_LONG]·[UNVERIFIABLE_LOCATION]은 이름이 놓일 위치의 저장소에 따라 정해지며, 나머지는 이름 자체만으로 정해진다.
- */
+/** [EXISTS_AS_OTHER_TYPE]은 폴더의 현재 내용에, [TOO_LONG]·[UNVERIFIABLE_LOCATION]은 이름이 놓일 위치의 저장소에 따라 정해지며, 나머지는 이름 자체만으로 정해진다. */
 enum class FileNameError {
     BLANK,
 
     LEADING_OR_TRAILING_WHITESPACE,
 
-    /** 경로 구분자('/' 또는 '\')를 포함한다 — 다른 경로로의 이동·생성이 되는 것을 막는다. */
+    /** 경로 구분자('/' 또는 '\')를 포함한다. */
     CONTAINS_PATH_SEPARATOR,
 
     /** 화면에 보이지 않는 제어 문자를 포함한다: 제어 문자(C0·DEL·C1), 글자 방향 제어 문자(Unicode Bidi_Control), 줄·문단 구분자(U+2028·U+2029). */

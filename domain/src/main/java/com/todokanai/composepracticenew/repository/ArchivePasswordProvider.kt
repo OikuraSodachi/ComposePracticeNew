@@ -9,8 +9,6 @@ import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
  */
 fun interface ArchivePasswordProvider {
     /**
-     * [archiveName]의 비밀번호를 받는다.
-     * @param archiveName 비밀번호가 필요한 압축 파일의 이름
      * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
      * @return 입력한 비밀번호(비어 있지 않다)
      */

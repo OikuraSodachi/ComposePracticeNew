@@ -1,8 +1,5 @@
 package com.todokanai.composepracticenew.model
 
-/**
- * 해제 위치와 목적지에서 겹칠 수 있는 이름(충돌 판정)이 함께 이 값을 따르므로, 둘이 어긋나지 않는다.
- */
 sealed interface ExtractLayout {
 
     /** 목적지에 아카이브 이름(확장자 제외)의 폴더를 만들고 그 안에 푼다. 목적지에서 겹칠 수 있는 이름은 그 폴더 하나다. */

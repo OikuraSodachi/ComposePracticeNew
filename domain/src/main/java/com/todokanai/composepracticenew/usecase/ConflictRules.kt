@@ -3,11 +3,6 @@ package com.todokanai.composepracticenew.usecase
 import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.model.RenameConflict
 
-/**
- * 목적지의 기존 항목과 작업 대상의 이름이 겹치는지 판정하는 순수 규칙.
- * 목록이 확인된 것인지는 따지지 않으므로, 확인된 목록만 넘기는 [ConflictCheckUseCase]를 거쳐서만 쓴다.
- * 이름은 넘겨받은 비교 값 함수(matchKeyOf)로만 비교한다 — 두 이름의 비교 값이 같으면 저장소가 같은 항목으로 다룰 수 있으므로 겹침이다.
- */
 internal object ConflictRules {
 
     fun <T> existingNameConflicts(items: List<T>, destinationNames: List<String>, nameOf: (T) -> String, matchKeyOf: (String) -> String): List<T> {
@@ -18,10 +13,6 @@ internal object ConflictRules {
     fun sameItemNameGroups(names: List<String>, matchKeyOf: (String) -> String): List<List<String>> =
         names.groupBy(matchKeyOf).values.filter { it.size > 1 }
 
-    /**
-     * 이름이 정확히 같은 항목은 어느 저장소에서든 같은 항목이므로 그 종류로 정한다. 비교 값만 같은 항목은 같은 항목일 수도 있을 뿐이므로,
-     * 같은 종류가 있으면 덮어쓸 수 있어 확인 대상으로 보고, 다른 종류뿐이면 충돌로 보지 않는다 — 덮어쓰지 않는 실행은 그 저장소가 같은 항목으로 다루면 실패하고 아니면 성공한다.
-     */
     fun <T> renameConflict(
         targetIsDirectory: Boolean,
         newName: String,

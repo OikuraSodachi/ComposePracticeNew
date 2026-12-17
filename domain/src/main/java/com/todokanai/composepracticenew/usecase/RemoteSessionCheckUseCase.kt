@@ -8,22 +8,19 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-/**
- * 원격 연결은 [RemoteConnectionUseCase]로만 시작하므로, 연결 없이 원격 화면으로 가는 진입은 여기서 막는다.
- */
 class RemoteSessionCheckUseCase(
     private val connection: RemoteConnectionRepository,
     private val notices: OperationNoticeReporter
 ) {
     fun hasSession(): Boolean = isSession(connection.connectionState.value)
 
-    /** 연결된 원격 세션이 있는지를 연결 상태가 바뀔 때마다 내보낸다. 구독하면 현재 값을 바로 내보낸다. */
+    /** 연결된 원격 세션이 있는지를 내보낸다. 구독하면 현재 값을 바로 내보내고, 그 뒤에는 세션 유무가 바뀔 때만 내보낸다. */
     val sessionPresence: Flow<Boolean> = connection.connectionState
         .map(::isSession)
         .distinctUntilChanged()
 
     /**
-     * 업로드를 시작할 수 있는지 확인한다. 연결된 세션이 없으면 [NoticeMessage.NoRemoteSession]을 알리고 거부한다.
+     * 연결된 세션이 없으면 [NoticeMessage.NoRemoteSession]을 알리고 거부한다.
      * @return 연결된 세션이 있으면 true
      */
     fun checkUploadEntry(): Boolean {

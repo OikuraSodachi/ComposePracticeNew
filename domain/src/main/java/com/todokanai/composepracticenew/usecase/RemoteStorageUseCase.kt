@@ -12,21 +12,12 @@ import kotlinx.coroutines.flow.Flow
 class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
     fun getAll(): Flow<RemoteStorageListing> = repo.getAll()
 
-    /**
-     * 원격 스토리지 접속 정보 입력값을 검증한다.
-     * 이름·주소는 공백뿐일 수 없고, 포트는 1~65535 범위의 정수여야 한다. 아이디·비밀번호는 익명 접속을 위해 빈 값을 허용한다.
-     * @return 통과하면 [save]에 넘길 [RemoteStorageInputCheck.Valid], 위반하면 위반한 규칙을 담은 [RemoteStorageInputCheck.Invalid]
-     */
+    /** 이름·주소는 공백뿐일 수 없고, 포트는 1~65535 범위의 정수여야 한다. 아이디·비밀번호는 익명 접속을 위해 빈 값을 허용한다. */
     fun validateInput(input: RemoteStorageInput): RemoteStorageInputCheck {
         val errors = violationsOf(input)
         return if (errors.isEmpty()) RemoteStorageInputCheck.Valid(itemOf(input)) else RemoteStorageInputCheck.Invalid(errors)
     }
 
-    /**
-     * 검증을 통과한 접속 정보를 저장한다. id가 0이면 새 항목을 추가하고, 기존 id면 그 항목을 교체한다.
-     * [validateInput]이 만든 값만 받으므로 거부된 입력을 저장하지 않고 성공처럼 끝나는 경우가 없다(#366).
-     * @param input [validateInput]을 통과한 입력
-     */
     suspend fun save(input: RemoteStorageInputCheck.Valid): RemoteStorageWriteResult = repo.insert(input.item)
 
     suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = repo.delete(item)

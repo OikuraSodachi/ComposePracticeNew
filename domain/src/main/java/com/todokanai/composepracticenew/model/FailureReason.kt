@@ -1,9 +1,5 @@
 package com.todokanai.composepracticenew.model
 
-/**
- * 파일 입출력 실패의 원인. 문장 대신 무엇이 실패했는지만 담고, 표시 문구는 app 레이어가 종류별로 문자열 리소스에서 정한다(#218).
- * 서버 응답 원문·예외 메시지·항목 이름처럼 번역하지 않는 값은 각 종류의 필드로 담는다.
- */
 sealed interface FailureReason {
 
     /** 시스템이 프로세스 보호를 거부해 작업을 시작하지 않았다. */
@@ -11,10 +7,7 @@ sealed interface FailureReason {
 
     data class IoFailed(val detail: String) : FailureReason
 
-    /**
-     * 파일 시스템이 항목에 대한 요청을 거부했다.
-     * @param target 거부된 항목(시스템이 알린 경로). 모르면 null
-     */
+    /** @param target 시스템이 알린 거부 대상의 경로(두 경로가 걸리면 `a -> b`). 알리지 않았으면 null */
     data class FileSystemRefused(val target: String?, val kind: FileSystemRefusal) : FailureReason
 
     data class FolderNotListed(val kind: ListingRefusal) : FailureReason
@@ -37,16 +30,12 @@ sealed interface FailureReason {
 
     data object UnsafeArchiveEntryPath : FailureReason
 
-    /**
-     * 지원하지 않는 압축 형식이다.
-     * @param name 형식을 알아본 이름(확장자나 파일 이름)
-     */
+    /** @param name 형식을 알아본 이름(확장자나 파일 이름) */
     data class UnsupportedArchiveFormat(val name: String) : FailureReason
 
     /**
      * 분할 압축 파일의 볼륨 일부가 없어 풀지 못했다.
      * @param archiveName 압축 해제를 시작한 볼륨의 파일 이름
-     * @param volumeName 없는 볼륨의 파일 이름
      */
     data class MissingArchiveVolume(val archiveName: String, val volumeName: String) : FailureReason
 
@@ -68,12 +57,11 @@ sealed interface FailureReason {
 
     /**
      * 고친 뒤의 항목 경로가 압축 형식이 담을 수 있는 길이를 넘는다. 압축 파일을 바꾸지 않았다.
-     * @param entryPath 길이를 넘는 항목 경로
      * @param limitBytes 압축 형식의 경로 길이 한도(UTF-8 바이트)
      */
     data class ArchiveEntryPathTooLong(val entryPath: String, val limitBytes: Int) : FailureReason
 
-    /** 이름을 UTF-8로 표시하지 않은 항목이라 ASCII 밖의 글자를 넣을 수 없다(넣으면 표시대로 읽는 다른 도구에서 이름이 깨진다). 압축 파일을 바꾸지 않았다. */
+    /** 이름을 UTF-8로 표시하지 않은 항목이라 ASCII 밖의 글자를 넣을 수 없다. 압축 파일을 바꾸지 않았다. */
     data class ArchiveEntryNameEncodingUnsupported(val name: String) : FailureReason
 
     /** 추가할 항목에 그 압축 파일 자신이 들어 있다(고른 항목 자신이거나 고른 폴더 안). 압축 파일을 바꾸지 않았다. */
@@ -90,7 +78,6 @@ sealed interface FailureReason {
 
     /**
      * 압축 해제 라이브러리가 항목을 풀지 못했다고 알렸다(손상, 지원하지 않는 압축 방식 등).
-     * @param entryName 항목 이름. 모르면 null
      * @param result 라이브러리가 알린 결과 이름(번역하지 않는 값)
      */
     data class UnreadableArchiveEntry(val entryName: String?, val result: String) : FailureReason
@@ -104,15 +91,14 @@ sealed interface FailureReason {
     data class MergedSourceNotRemoved(val name: String) : FailureReason
 
     /**
-     * 실패한 쓰기가 남긴 파일을 지우지 못해, 그 항목의 자리에 쓰다 만 파일이 남았다(#431).
-     * @param cause 쓰기가 실패한 원인. 모르면 null
-     * @param removal 남은 파일을 지우지 못한 원인. 모르면 null
+     * 실패한 쓰기가 남긴 파일을 지우지 못해, 그 항목의 자리에 쓰다 만 파일이 남았다.
+     * @param cause 쓰기가 실패한 원인
+     * @param removal 남은 파일을 지우지 못한 원인
      */
     data class LeftoverNotRemoved(val cause: FailureReason?, val removal: FailureReason?) : FailureReason
 
     /**
-     * 원격 서버가 요청을 거부했다.
-     * @param reply 서버가 보낸 응답 원문
+     * @param reply 서버가 보낸 응답(앞뒤 공백을 뺀 문자열)
      * @param mayHaveHiddenEntries 목록에 보이지 않는 항목이 남아 거부됐을 수 있는지
      */
     data class ServerRefused(val step: RemoteStep, val reply: String, val mayHaveHiddenEntries: Boolean = false) : FailureReason
@@ -121,16 +107,13 @@ sealed interface FailureReason {
 
     /**
      * 데이터를 다 주고받았지만 서버가 전송 완료를 확인하지 않았다.
-     * @param reply 서버가 보낸 응답 원문
+     * @param reply 서버가 보낸 응답(앞뒤 공백을 뺀 문자열)
      */
     data class TransferUnconfirmed(val reply: String) : FailureReason
 
     data class TransferFailed(val detail: String?) : FailureReason
 
-    /**
-     * 데이터 연결을 열지 못했다.
-     * @param detail 시스템이 알린 메시지(없으면 예외 종류)
-     */
+    /** @param detail 시스템이 알린 메시지(없으면 예외 종류) */
     data class DataConnectionFailed(val detail: String) : FailureReason
 
     data object NotConnected : FailureReason
@@ -160,7 +143,7 @@ sealed interface FailureReason {
 
     data class PathTooLong(val path: String, val limitBytes: Int, val cycleUndecidable: Boolean) : FailureReason
 
-    /** 예상하지 못한 오류(구현 오류)로 작업이 끝났다. 내부 예외 메시지는 사용자에게 의미가 없으므로 담지 않는다. */
+    /** 예상하지 못한 오류(구현 오류)로 작업이 끝났다. */
     data object Unexpected : FailureReason
 }
 
@@ -187,7 +170,7 @@ enum class ListingRefusal {
     NOT_FOUND,
 }
 
-/** 원격 작업의 단계. 프로토콜의 명령이 아니라 무엇을 하던 중이었는지로 나눈다. */
+/** 프로토콜의 명령이 아니라 무엇을 하던 중이었는지로 나눈다. */
 enum class RemoteStep {
     OPEN_FOLDER,
 
@@ -207,6 +190,6 @@ enum class RemoteStep {
 
     PREPARE_TRANSFER,
 
-    /** 작업용 연결 열기 — 진행 표시가 있는 원격 작업이 자기 연결을 열어 로그인하는 단계(#436). */
+    /** 작업용 연결 열기 — 진행 표시가 있는 원격 작업이 자기 연결을 열어 로그인하는 단계. */
     OPEN_SESSION,
 }

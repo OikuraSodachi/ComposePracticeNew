@@ -1,15 +1,13 @@
 package com.todokanai.composepracticenew.model
 
 /**
- * 파일 목록 정렬 모드의 저장 식별자, 표시 순서(선언 순서), 정렬 규칙을 한 곳에서 정의한다.
- * 표시 문구는 app 레이어가 exhaustive `when`으로 정한다.
- * @param id DataStore에 저장되는 문자열 식별자(기존 저장값과 호환되도록 변경 금지). 저장 전용이며 UI 표시·선택 판별에 쓰지 않는다
+ * 선언 순서가 표시 순서다.
+ * @param id DataStore에 저장되는 문자열 식별자. 기존 저장값과 호환되도록 바꾸지 않는다. 저장 전용이며 UI 표시·선택 판별에 쓰지 않는다
  */
 enum class SortMode(val id: String, val comparator: Comparator<SortableEntry>) {
     BY_DEFAULT("BY_DEFAULT", compareBy<SortableEntry> { !it.isDirectory }.thenBy { it.name }),
     BY_NAME_ASCENDING("BY_NAME_ASCENDING", compareBy { it.name }),
     BY_NAME_DESCENDING("BY_NAME_DESCENDING", compareByDescending { it.name }),
-    // 크기가 없는 항목(디렉터리·크기 미확인)은 오름차순에서 앞, 내림차순에서 뒤에 둔다
     BY_SIZE_ASCENDING("BY_SIZE_ASCENDING", compareBy(nullsFirst(naturalOrder())) { it.sizeBytes }),
     BY_SIZE_DESCENDING("BY_SIZE_DESCENDING", compareBy(nullsLast(reverseOrder())) { it.sizeBytes }),
     BY_TYPE_ASCENDING("BY_TYPE_ASCENDING", compareBy { it.extension() }),

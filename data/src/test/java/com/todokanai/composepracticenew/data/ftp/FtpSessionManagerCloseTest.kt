@@ -164,6 +164,17 @@ class FtpSessionManagerCloseTest {
     }
 
     @Test
+    fun `종료가 끝나기 전에는 작업 중으로 보인다`() {
+        connectToListServer { exchange -> sendListing(exchange, "a.txt") }
+        var connectingWhileQuitting: Boolean? = null
+        client.beforeCommand = { command -> if (command == "QUIT") connectingWhileQuitting = manager.isConnecting.value }
+
+        runBlocking { manager.disconnect() }
+
+        assertEquals(true, connectingWhileQuitting)
+    }
+
+    @Test
     fun `접속과 종료가 모두 끝나면 작업 중으로 보이지 않는다`() {
         connectToListServer { exchange -> sendListing(exchange, "a.txt") }
         assertFalse(manager.isConnecting.value)

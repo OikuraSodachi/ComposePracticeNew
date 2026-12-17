@@ -14,7 +14,6 @@ import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
-/** 압축 파일 전체를 다시 쓰므로 진행 표시가 있는 작업으로 실행한다. */
 class ArchiveEditUseCase(
     private val orchestrator: FileOperationOrchestrator,
     private val notices: OperationNoticeReporter,
@@ -24,10 +23,7 @@ class ArchiveEditUseCase(
 
     fun canEdit(archivePath: String): Boolean = modifiability.canModify(archivePath)
 
-    /**
-     * 압축 파일 안 항목의 새 이름을 검증한다. 앱의 공통 규칙만 판정한다 — 압축 형식의 경로 길이 한도는 이름을 바꿀 때 [ArchiveEditRepository.rename]이 판정한다.
-     * @return 위반한 규칙의 집합. 비어 있으면 유효한 이름이다
-     */
+    /** 앱의 공통 규칙만 판정한다 — 압축 형식의 경로 길이 한도는 이름을 바꿀 때 [ArchiveEditRepository.rename]이 판정한다. */
     fun validateEntryName(name: String): Set<FileNameError> = CommonNameRules.violationsOf(name)
 
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
@@ -61,13 +57,6 @@ class ArchiveEditUseCase(
         }
     }
 
-    /**
-     * [destination]이 [selection]과 맞지 않는 목적지면 거부 메시지를 보관하고 작업을 중단해야 함을 알린다.
-     * 로컬 이동([LocalFileOperationUseCase])과 같이 두 가지를 사유마다 다른 메시지로 알린다: 고른 폴더 자신이거나 그 안쪽(자기 안으로), 고른 항목이 있는 폴더(제자리).
-     * 경로를 합성하지 않도록 폴더 이름 목록으로 판정한다.
-     * @param destination 옮겨 갈 폴더의 이름들(루트부터)
-     * @return 맞지 않는 목적지라 작업을 실행하지 않아야 하면 true
-     */
     private fun rejectsDestination(selection: ArchiveEntrySelection, destination: List<String>): Boolean {
         selection.keys.filterIsInstance<ArchiveEntryKey.Folder>().firstOrNull { isInside(destination, selection.folderNames + it.name) }?.let { folder ->
             notices.report(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, folder.name))

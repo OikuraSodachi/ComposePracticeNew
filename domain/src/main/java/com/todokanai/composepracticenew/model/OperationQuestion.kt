@@ -42,16 +42,12 @@ data class PasswordQuestion(
 ) : OperationQuestion
 
 sealed interface PasswordAnswer {
-    /**
-     * 입력한 비밀번호로 푼다.
-     * @param password 입력한 비밀번호(비어 있지 않다)
-     */
+    /** [password]는 비어 있지 않아야 한다. */
     data class Enter(val password: String) : PasswordAnswer {
         init {
             require(password.isNotEmpty()) { "비밀번호는 비어 있을 수 없습니다" }
         }
 
-        // 비밀번호가 로그·예외 메시지에 찍히지 않도록 내용을 숨긴다
         override fun toString(): String = "Enter(password=***)"
     }
 

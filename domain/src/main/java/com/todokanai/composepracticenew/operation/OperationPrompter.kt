@@ -17,13 +17,10 @@ import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.hours
 
-/** 작업 질문 하나에 답을 기다리는 최대 시간. 넘으면 작업을 실패로 끝낸다 — 답하지 않는 질문이 작업을 끝없이 붙잡지 않도록. */
 internal val MAX_QUESTION_ANSWER_WAIT: Duration = 6.hours
 
-/** 충돌만 묻는 작업에는 [WriteConflictResolver]만 넘긴다 — 비밀번호를 묻지 않는 작업의 계약이 비밀번호 통로에 묶이지 않도록. */
-interface OperationPrompts : WriteConflictResolver, ArchivePasswordProvider
+internal interface OperationPrompts : WriteConflictResolver, ArchivePasswordProvider
 
-/** 작업은 항목을 차례로 처리하므로 한 번에 하나만 묻는다. */
 internal class OperationPrompter(
     private val operationType: FileOperationType,
     private val questions: OperationQuestionAsker,
@@ -59,8 +56,5 @@ internal class OperationPrompter(
     }
 }
 
-/**
- * 작업 질문에 [MAX_QUESTION_ANSWER_WAIT] 동안 답이 없어 작업을 멈춘다. 작업 구현이 취소와 같은 길로 멈추도록 CancellationException이며, [FileOperationOrchestrator]가 받아 취소가 아닌 실패로 알린다.
- */
 internal class UnansweredQuestion(val kind: QuestionKind, val name: String) :
     CancellationException("작업 질문에 답이 없어 작업을 멈춤: $name")

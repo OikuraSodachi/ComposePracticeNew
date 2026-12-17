@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.model
 
 data class OperationNotice(val message: NoticeMessage) {
-    /** 메시지의 종류. 화면은 종류에 따라 보여 주는 시간을 정한다. 내용으로 정해지므로([NoticeMessage.kind]) 따로 받지 않는다. */
     val kind: OperationNoticeKind get() = message.kind
 }
 

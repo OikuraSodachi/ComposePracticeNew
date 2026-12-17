@@ -9,7 +9,7 @@ import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
 /**
- * 로컬 항목을 연다. 디렉터리는 그 안으로 이동하고, 파일은 그 형식을 여는 다른 앱으로 넘긴다. 열지 못하면 이유를 알린다.
+ * 디렉터리는 그 안으로 이동하고, 파일은 그 형식을 여는 다른 앱으로 넘긴다. 열지 못하면 이유를 알린다.
  * 원격 파일은 열지 않는다(먼저 내려받아야 하는 별도 기능이며 지원 범위 밖이다).
  */
 class OpenFileUseCase(
