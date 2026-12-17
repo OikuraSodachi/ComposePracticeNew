@@ -1,6 +1,6 @@
 # domain
 
-domain 모듈의 모델·저장소 계약·UseCase가 코드만으로 드러나지 않는 근거와 숨은 제약을 적는다. 계약은 각 공개 타입의 KDoc에, 구조 원칙은 프로젝트 CLAUDE.md와 `.claude/rules/`에 있다.
+domain 모듈의 모델·저장소 계약·UseCase가 코드만으로 드러나지 않는 근거와 숨은 제약을 적는다. 계약은 각 공개 타입의 KDoc에 있다.
 
 ## 압축 파일 내용 보기 (`ArchiveEntry`, `ArchiveEntryKey`, `ArchiveFolder`)
 
