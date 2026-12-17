@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** [rememberSettledInput]이 대상이 바뀐 뒤 다음 프레임부터 더블탭 간격이 지나야 입력을 받고, 같은 대상이면 받는 상태를 유지하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -71,7 +70,6 @@ class RememberSettledInputTest {
         assertEquals(1, harness.tap())
     }
 
-    /** 대상 1을 구성한 [Harness]로 [block]을 실행하고, 단언이 실패해도 컴포지션과 Recomposer를 닫는다. */
     private fun settleTest(block: (Harness) -> Unit) = runTest {
         val harness = Harness(this, key = 1)
         try {
@@ -81,19 +79,12 @@ class RememberSettledInputTest {
         }
     }
 
-    /**
-     * 테스트 frame clock으로 [rememberSettledInput]을 구성하고 프레임·시간을 직접 진행하는 도구.
-     * @param scope 가상 시간을 가진 테스트 scope
-     * @param key 처음 보일 대상의 식별자
-     */
     private class Harness(private val scope: TestScope, key: Int) {
         private val clock = BroadcastFrameClock()
         private val recomposer = Recomposer(scope.coroutineContext + clock)
         val key: MutableState<Int> = mutableStateOf(key)
-        /** 대상과 무관하게 다시 구성을 일으키는 값. */
         val unrelated: MutableState<Int> = mutableStateOf(0)
         lateinit var input: SettledInput
-        /** 다음에 보낼 프레임 시각(나노초). */
         private var frameNanos = 0L
         private val composition = Composition(UnitApplier, recomposer)
 
@@ -108,39 +99,28 @@ class RememberSettledInputTest {
             scope.runCurrent()
         }
 
-        /** 프레임 하나를 보내고 그 프레임에서 할 일을 실행한다. */
         fun frame() {
             frameNanos += FRAME_NANOS
             clock.sendFrame(frameNanos)
             scope.runCurrent()
         }
 
-        /** 바뀐 상태를 알리고 프레임을 보내 다시 구성한다. */
         fun recompose() {
             Snapshot.sendApplyNotifications()
             scope.runCurrent()
             frame()
         }
 
-        /**
-         * 프레임 없이 가상 시간만 [millis]만큼 진행하고 그 시간에 할 일을 실행한다.
-         * @param millis 진행할 시간(밀리초)
-         */
         fun elapse(millis: Long) {
             scope.advanceTimeBy(millis)
             scope.runCurrent()
         }
 
-        /** 다음 프레임을 보내고 더블탭 간격을 지나 입력을 받게 한다. */
         fun settle() {
             frame()
             elapse(DOUBLE_TAP_TIMEOUT + 1)
         }
 
-        /**
-         * 지금 입력 문으로 한 번 탭한다.
-         * @return 탭이 처리됐으면 1, 버려졌으면 0
-         */
         fun tap(): Int {
             var runs = 0
             input.run { runs++ }
@@ -153,7 +133,6 @@ class RememberSettledInputTest {
         }
     }
 
-    /** 노드를 만들지 않는 컴포지션용 applier. */
     private object UnitApplier : AbstractApplier<Unit>(Unit) {
         override fun insertTopDown(index: Int, instance: Unit) = Unit
         override fun insertBottomUp(index: Int, instance: Unit) = Unit
@@ -162,7 +141,6 @@ class RememberSettledInputTest {
         override fun onClear() = Unit
     }
 
-    /** 더블탭 간격만 정한 테스트용 ViewConfiguration. */
     private object FakeViewConfiguration : ViewConfiguration {
         override val longPressTimeoutMillis = 400L
         override val doubleTapTimeoutMillis = DOUBLE_TAP_TIMEOUT
@@ -171,9 +149,7 @@ class RememberSettledInputTest {
     }
 
     private companion object {
-        /** 테스트의 더블탭 간격(밀리초). */
         const val DOUBLE_TAP_TIMEOUT = 300L
-        /** 테스트 프레임 간격(나노초). */
         const val FRAME_NANOS = 16_000_000L
     }
 }

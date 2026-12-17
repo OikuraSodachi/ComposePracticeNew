@@ -11,7 +11,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [ExhaustLauncher]가 작업을 하나만 실행하고, 처리 중에 다시 들어온 입력을 버리며, 작업이 끝나면 다시 받는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExhaustLauncherTest {
 

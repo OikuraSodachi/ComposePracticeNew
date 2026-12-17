@@ -21,7 +21,6 @@ import org.junit.Test
 import java.util.concurrent.CountDownLatch
 import kotlin.concurrent.thread
 
-/** [LatestLauncher]가 새 입력이 오면 앞 작업을 취소하고, 앞 작업이 멈추기를 기다리지 않고 새 작업을 시작하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatestLauncherTest {
 

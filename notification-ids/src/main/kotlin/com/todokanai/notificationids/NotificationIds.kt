@@ -10,7 +10,6 @@ class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
 
     private val assigned = HashMap<K, Int>()
 
-    /** 마지막으로 붙인 알림 id. null이면 아직 기준을 정하지 않았다. */
     private var last: Int? = null
 
     /**

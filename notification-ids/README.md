@@ -3,7 +3,7 @@
 알림은 그 알림을 띄운 프로세스보다 오래 남는다. 프로세스 안에서만 유효한 값(작업 인스턴스 ID 등)을 알림 id나 클릭 intent에 그대로 쓰면, 프로세스가 다시 시작된 뒤 이전 알림과 겹치거나 이전 intent가 새 프로세스의 다른 대상을 가리킨다. 이 모듈은 그 두 가지를 막는다.
 
 - `NotificationIds<K>`: 키(작업 인스턴스 ID 등)마다 알림 id를 붙인다. 이전 프로세스가 남긴 알림과도, 서로도 겹치지 않는다(조건은 지원 범위 절). 다 쓴 키는 `release`로 잊는다.
-- `NotificationProcessToken`: 프로세스마다 한 번 정하는 임의 값. 클릭 intent에 담아 두고, 받을 때 `isFromThisProcess`로 이 프로세스가 만든 intent인지 가린다.
+- `NotificationProcessToken`: 프로세스마다 한 번 정하는 임의 값. 클릭 intent에 담아 두고, 받을 때 `isFromThisProcess`로 이 프로세스가 만든 intent인지 가린다. 값은 임의 UUID라 다른 프로세스의 값과 같을 확률은 무시할 수 있다.
 
 ## 쓰는 법
 
