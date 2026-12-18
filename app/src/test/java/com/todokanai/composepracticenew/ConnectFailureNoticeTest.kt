@@ -10,9 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * [ConnectFailureNotice]가 다시 시도하면 될 수 있는 실패는 알림함에 맡기고, 서버나 포트를 쓸 수 없는 실패는 닫을 때까지 남는 다이얼로그 상태로 알리는지 검증하는 단위 테스트.
- */
 class ConnectFailureNoticeTest {
 
     private val reporter = RecordingConnectFailureAlerts()
@@ -61,7 +58,6 @@ class ConnectFailureNoticeTest {
         assertEquals(ConnectFailureDialog.BINARY_TYPE_REFUSED, notice.dialog.value)
     }
 
-    /** [reason]을 알리면 알림함에 맡기지 않고 [expected] 다이얼로그를 띄우며, 닫으면 사라지는지 확인한다. */
     private fun assertDialogUntilDismissed(reason: ConnectFailureReason, expected: ConnectFailureDialog) {
         notice.report(reason)
 
@@ -73,9 +69,7 @@ class ConnectFailureNoticeTest {
         assertNull(notice.dialog.value)
     }
 
-    /** 맡긴 연결 실패를 순서대로 기록하는 테스트용 알림함. */
     private class RecordingConnectFailureAlerts : ConnectFailureAlertReporter {
-        /** 맡긴 연결 실패(맡긴 순서). */
         val reported = mutableListOf<ConnectFailureAlert>()
 
         override fun report(alert: ConnectFailureAlert) {

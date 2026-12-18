@@ -5,7 +5,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 업로드 확인 중 창의 Settle 키([settleKeyOf])가 창이 처음 보일 때와 멈출 확인이 바뀔 때 바뀌는지 검증하는 단위 테스트. */
 class UploadCheckingSettleKeyTest {
 
     @Test

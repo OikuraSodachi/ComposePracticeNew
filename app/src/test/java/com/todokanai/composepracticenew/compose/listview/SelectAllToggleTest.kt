@@ -8,7 +8,6 @@ import com.todokanai.composepracticenew.ui.model.ListingUiState
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 모두 선택 체크박스가 지금 목록의 선택 정도를 나타내고, 누르면 목록 전체 선택과 모두 해제를 오가며, 보이는 목록의 항목만 대상으로 하는지 검증하는 단위 테스트. */
 class SelectAllToggleTest {
 
     private val a = item("/a")

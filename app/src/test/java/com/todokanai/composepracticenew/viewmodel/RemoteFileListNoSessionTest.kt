@@ -37,18 +37,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * 원격 화면이 연결된 원격 세션이 없을 때(`Lost`·`Disconnected`, 들어올 때 이미 없어도) 나가야 함을 알리는지 검증하는 단위 테스트(#491 리뷰).
- * 이 화면은 연결하지 않으므로, 연결된 상태가 아니면 모두 세션 없음이다.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RemoteFileListNoSessionTest {
 
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    /** 연결 상태를 테스트가 바꾸는 연결 저장소. 연결된 상태로 시작한다. */
     private val connection = FakeConnectionRepository()
 
-    /** 메인과 ViewModel에 주입하는 포맷 디스패처를 함께 맡는 테스트 디스패처. */
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before

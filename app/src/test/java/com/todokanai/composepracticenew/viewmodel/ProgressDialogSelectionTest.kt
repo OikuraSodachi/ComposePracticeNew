@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 진행률 다이얼로그를 한 번에 한 작업에만, 가장 나중에 시작한 작업 순으로 띄우고 스스로 다른 작업으로 넘어가지 않는지 검증하는 단위 테스트. */
 class ProgressDialogSelectionTest {
 
     @Test

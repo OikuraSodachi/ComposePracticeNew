@@ -20,7 +20,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.DateFormat
 
-/** [archiveSelectionSummaryOf]·[archiveSizeInfoOf]가 읽어 둔 압축 파일 목록으로 정보 다이얼로그 요약과 크기를 만드는지 검증하는 단위 테스트. */
 class ArchiveSelectionSummaryTest {
 
     @Test
@@ -102,7 +101,6 @@ class ArchiveSelectionSummaryTest {
     fun `취소된 계산은 크기를 돌려주지 않고 멈춘다`() = runBlocking {
         var result: Result<SizeInfo>? = null
         launch {
-            // 중단 지점이 없는 계산이라, 시작 전에 자기 작업을 취소해 항목마다의 취소 확인이 멈추게 하는지 본다
             coroutineContext.job.cancel()
             result = runCatching { archiveSizeInfoOf(listOf(file("a", 1))) }
         }.join()
@@ -110,16 +108,13 @@ class ArchiveSelectionSummaryTest {
         assertTrue(result?.exceptionOrNull() is CancellationException)
     }
 
-    /** 키가 겹치지 않는 파일 항목. */
     private fun file(name: String, size: Long?, lastModified: Long? = null) =
         ArchiveEntry.File(name, size, lastModified, isEncrypted = false, ArchiveEntryKey.Item(name.hashCode()))
 
     private fun link(name: String, size: Long?) = ArchiveEntry.Link(name, size, null, ArchiveEntryKey.Item(name.hashCode()))
 
-    /** 압축 해제 위치 밖을 가리키는 경로 항목. */
     private fun unsafe(name: String, size: Long?) = ArchiveEntry.UnsafePath(name, size, null, ArchiveEntryKey.Item(name.hashCode()))
 
-    /** 수정 시각이 없는(경로로 만든) 폴더. */
     private fun folder(name: String, vararg entries: ArchiveEntry) =
         ArchiveEntry.Folder(name, null, ArchiveFolder(entries.toList()), ArchiveEntryKey.Folder(name))
 }

@@ -16,7 +16,6 @@ import com.todokanai.composepracticenew.ui.model.UiText
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [SelectionSummary.loading]이 선택 수에 따라 단일 상세·여러 항목 요약을 고르고, 읽은 속성·측정 결과가 표시 상태로 바뀌는지 검증하는 단위 테스트. */
 class SelectionSummaryTest {
 
     @Test

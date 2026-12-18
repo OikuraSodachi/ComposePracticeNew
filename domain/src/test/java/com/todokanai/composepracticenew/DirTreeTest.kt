@@ -16,13 +16,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * [FileNavigatorUseCase.dirTree]가 현재 경로에서 저장소의 부모 경로를 따라 루트까지 올라간 경로 단계를
- * 루트부터 순서대로 만들고, 경로가 없으면 빈 목록을 내는지 검증하는 단위 테스트(#227).
- */
 class DirTreeTest {
 
-    /** 현재 경로를 테스트가 정하는 탐색 저장소. */
     private val nav = FakeNavigator()
     private val useCase = FileNavigatorUseCase(nav, nav)
 
@@ -56,7 +51,6 @@ class DirTreeTest {
     @Test
     fun `현재 경로가 바뀔 때마다 다시 계산하고 경로가 없어지면 빈 목록을 낸다`() = runBlocking {
         val emitted = mutableListOf<List<PathSegment>>()
-        // Unconfined 수집기는 경로를 바꾸는 즉시 그 값을 받는다 — 연속으로 바꾼 값이 합쳐지지 않게
         val collector = launch(Dispatchers.Unconfined) { useCase.dirTree.toList(emitted) }
 
         nav.currentPath.value = "/a"
@@ -95,9 +89,7 @@ class DirTreeTest {
 
     private fun currentDirTree(): List<PathSegment> = runBlocking { useCase.dirTree.first() }
 
-    /** 현재 경로와 부모 경로 규칙을 테스트가 정하는 테스트용 탐색 저장소. */
     private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
-        /** 경로별 부모. null이면 '/' 기준으로 마지막 구간을 떼어 부모를 정한다. */
         var parents: Map<String, String>? = null
         override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)
@@ -106,7 +98,6 @@ class DirTreeTest {
         override fun refresh() {}
         override fun getParentPath(path: String): String? =
             parents?.get(path) ?: path.substringBeforeLast('/').takeIf { parents == null && it.isNotEmpty() && it != path }
-        /** 경로별 표시 이름. 표에 없으면 '/' 기준으로 마지막 구간을 이름으로 쓴다. */
         var names: Map<String, String> = emptyMap()
         override fun displayNameOf(path: String): String = names[path] ?: path.substringAfterLast('/').ifEmpty { path }
     }

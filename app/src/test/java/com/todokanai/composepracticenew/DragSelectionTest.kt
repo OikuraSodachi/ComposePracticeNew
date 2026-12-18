@@ -6,14 +6,12 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 드래그 범위 선택이 시작 때 선택 위에 범위를 더하거나 빼고, 범위가 줄면 빠진 항목을 시작 때 상태로 되돌리는지 검증하는 단위 테스트. */
 class DragSelectionTest {
 
     private val a = item("/a")
     private val b = item("/b")
     private val c = item("/c")
     private val d = item("/d")
-    /** 드래그하는 동안 바뀌지 않은 지금 목록. */
     private val listed = listOf(a, b, c, d)
 
     @Test

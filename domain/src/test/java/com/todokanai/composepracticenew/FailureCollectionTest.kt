@@ -10,7 +10,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** [forEachCollectingFailures]가 실패를 모아 끝까지 진행하고, 연결 끊김은 즉시 돌려주며, 취소·구현 오류는 전파하는지 검증하는 단위 테스트. */
 class FailureCollectionTest {
 
     @Test
@@ -104,7 +103,6 @@ class FailureCollectionTest {
 
     @Test
     fun `앞선 실패에 막힌 항목은 시도하지도 실패로 세지도 않는다`() = runBlocking {
-        // 리프부터 삭제하는 순서 — a/b/x 실패 시 그 상위인 a/b, a는 막히고 형제 c는 그대로 처리된다
         val items = listOf("a/b/x", "a/b", "c", "a")
         val processed = mutableListOf<String>()
         val result = forEachCollectingFailures(
@@ -123,7 +121,6 @@ class FailureCollectionTest {
     fun `항목 작업의 부분 실패는 감싸지 않고 항목 이름 아래 경로로 평탄화한다`() = runBlocking {
         val result = forEachCollectingFailures(listOf("a.txt", "dir", "ok"), nameOf = { it }) { item ->
             when (item) {
-                // 대상 자신의 실패는 안쪽에서 빈 경로로 온다
                 "a.txt" -> IoResult.PartiallyFailed(listOf(FailedItem("", null)))
                 "dir" -> IoResult.PartiallyFailed(listOf(FailedItem("sub/x.txt", FailureReason.IoFailed("DELE 실패: 550"))))
                 else -> IoResult.Done

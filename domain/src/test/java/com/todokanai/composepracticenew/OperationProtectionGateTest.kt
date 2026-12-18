@@ -24,19 +24,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [FileOperationOrchestrator.launch]가 진행 표시가 있는 작업을 보호를 받은 뒤에만 시작하고,
- * 보호가 거부되면 작업을 실행하지 않고 실패로 끝내는지 검증하는 단위 테스트.
- */
 class OperationProtectionGateTest {
 
-    /** 작업을 실행할 스코프. Unconfined라 작업은 처음 멈추는 지점까지 launch 호출 안에서 바로 돈다. */
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    /** 진행 상태를 보관하는 진행 저장소. */
     private val progressReporter = MapProgressReporter()
-    /** 작업의 완료·실패 메시지를 기록하는 알림 저장소. */
     private val notices = RecordingOperationNotices()
-    /** 테스트가 결과를 정하는 작업 보호. */
     private val protection = GatedProtection()
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, protection, UnexpectedQuestions, NoOpFailureRecorder, scope)
 
@@ -87,11 +79,8 @@ class OperationProtectionGateTest {
         assertEquals(0, protection.requests)
     }
 
-    /** [result]가 정해질 때까지 기다렸다가 그 결과를 돌려주는 테스트용 작업 보호. 요청 수를 센다. */
     private class GatedProtection : OperationProtection {
-        /** 테스트가 정하는 보호 결과. 정해질 때까지 acquire가 기다린다. */
         val result = CompletableDeferred<IoResult<Unit>>()
-        /** acquire가 불린 횟수. */
         var requests = 0
         override suspend fun acquire(): IoResult<Unit> {
             requests++
@@ -99,7 +88,6 @@ class OperationProtectionGateTest {
         }
     }
 
-    /** 진행 상태를 맵으로 보관하는 테스트용 진행 상태 기록기. */
     private class MapProgressReporter : ProgressReporter {
         val progressMap = MutableStateFlow<Map<Int, ProgressState>>(emptyMap())
         override fun setProgressState(instanceId: Int, state: ProgressState) {

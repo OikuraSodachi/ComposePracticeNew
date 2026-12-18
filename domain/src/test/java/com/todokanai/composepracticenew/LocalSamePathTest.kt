@@ -26,18 +26,12 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 로컬 복사·이동이 출발지와 목적지의 위치 관계를 경로 문자열이 아니라 저장소의 부모 규칙으로 판정해,
- * 목적지가 원본의 부모(제자리)이거나 원본 자신·그 안쪽이면 실행 전에 사유별 메시지로 거부하는지 검증하는 단위 테스트(#228, #302).
- * 부모 규칙을 '/'와 무관한 표로 두어, 판정이 경로를 직접 쪼개지 않음을 함께 확인한다.
- */
 class LocalSamePathTest {
 
     private val scope = CoroutineScope(Job())
 
     private val notices = RecordingOperationNotices()
 
-    /** 'root ⊃ src ⊃ inner ⊃ deep', 'root ⊃ other ⊃ otherInner' 관계를 '/' 없는 경로로 정한 부모 규칙. */
     private val paths = TablePathRules(
         mapOf("deep" to "inner", "inner" to "src", "src" to "root", "otherInner" to "other", "other" to "root")
     )
@@ -105,13 +99,11 @@ class LocalSamePathTest {
         assertEquals(emptyList<NoticeMessage>(), notices.failures)
     }
 
-    /** 경로별 부모를 표로 정한 테스트용 경로 규칙. 표에 없는 경로는 루트다. */
     private class TablePathRules(private val parents: Map<String, String>) : StoragePathRules {
         override fun getParentPath(path: String): String? = parents[path]
         override fun displayNameOf(path: String): String = path
     }
 
-    /** 어떤 작업도 하지 않는 테스트용 저장소. */
     private object NoOpFileActionRepository : FileActionRepository {
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
         override fun supportedArchiveFormats() = ArchiveFormat.entries.toSet()

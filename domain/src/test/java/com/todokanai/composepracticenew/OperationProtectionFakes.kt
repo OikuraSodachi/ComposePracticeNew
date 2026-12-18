@@ -11,12 +11,10 @@ import com.todokanai.composepracticenew.repository.OperationQuestionAsker
 import com.todokanai.composepracticenew.operation.OperationProtection
 import com.todokanai.composepracticenew.operation.UnexpectedFailureRecorder
 
-/** 언제나 바로 보호를 주는 테스트용 작업 보호. 보호를 다루지 않는 테스트가 쓴다. */
 internal object GrantedProtection : OperationProtection {
     override suspend fun acquire(): IoResult<Unit> = IoResult.Done
 }
 
-/** 작업 질문이 오면 테스트를 실패시키는 질문 통로. */
 internal object UnexpectedQuestions : OperationQuestionAsker {
     override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A = when (request) {
         is QuestionRequest.Conflict -> throw AssertionError("예상하지 못한 충돌 질문: ${request.conflict}")
@@ -24,7 +22,6 @@ internal object UnexpectedQuestions : OperationQuestionAsker {
     }
 }
 
-/** 기록한 구현 오류를 버리는 테스트용 기록기. */
 internal object NoOpFailureRecorder : UnexpectedFailureRecorder {
     override fun record(error: Throwable) {}
 }

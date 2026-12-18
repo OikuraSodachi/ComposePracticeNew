@@ -8,12 +8,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * 진행 알림 intent에서 꺼낸 값으로 진행률 다이얼로그를 띄울 작업을 정하는지 검증하는 단위 테스트.
- */
 class ProgressDialogRequestTest {
 
-    /** 이 프로세스가 만든 intent의 값. */
     private val thisProcess = NotificationProcessToken.value
 
     @Test

@@ -29,10 +29,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 같은 이름의 같은 종류 항목 위로 이름을 바꿀 때 일어나는 일을 각 저장소의 UseCase가 알맞게 알려 주는지 검증하는 단위 테스트(#447).
- * 로컬은 파일이면 덮어쓰고 폴더면 합치며, 원격은 종류와 무관하게 서버 동작에 따른다.
- */
 class RenameOverwriteTest {
 
     private val scope = CoroutineScope(Job())
@@ -61,7 +57,6 @@ class RenameOverwriteTest {
         assertEquals(RenameOverwrite.STORAGE_DEFINED, remote.renameOverwriteOf(isDirectory = true))
     }
 
-    /** 작업을 수행하지 않는 테스트용 로컬 파일 작업 저장소. 이 테스트는 저장소를 쓰지 않는다. */
     private object NoOpFileActionRepository : FileActionRepository {
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
         override fun supportedArchiveFormats() = ArchiveFormat.entries.toSet()
@@ -74,14 +69,12 @@ class RenameOverwriteTest {
         override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done
     }
 
-    /** 변경을 수행하지 않는 테스트용 원격 변경 저장소. */
     private object NoOpMutationRepository : RemoteFileMutationRepository {
         override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done
     }
 
-    /** 전송을 수행하지 않는 테스트용 원격 전송 저장소. */
     private object NoOpTransferRepository : RemoteFileTransferRepository {
         override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
         override suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: (ProgressPhase) -> Unit) = IoResult.Done

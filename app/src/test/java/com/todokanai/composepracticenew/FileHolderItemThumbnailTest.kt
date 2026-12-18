@@ -6,7 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** [FileHolderItem.thumbnail]이 종류와 로컬 여부로 썸네일 요청 모델을 정하는지 검증하는 단위 테스트. */
 class FileHolderItemThumbnailTest {
 
     @Test
@@ -31,7 +30,6 @@ class FileHolderItemThumbnailTest {
         assertNull(item("/d/clip.mp4", isLocal = true, isDirectory = true).thumbnail)
     }
 
-    /** [path]의 마지막 경로 조각을 이름으로 갖고 수정 시각이 42인 테스트 항목을 만든다. */
     private fun item(path: String, isLocal: Boolean, isDirectory: Boolean = false) = FileHolderItem(
         path = path,
         isDirectory = isDirectory,

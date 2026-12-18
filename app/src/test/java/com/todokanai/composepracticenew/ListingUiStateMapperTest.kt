@@ -11,10 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-/**
- * [ListingUiStateMapper]가 같은 경로를 다시 조회하는 동안 직전 목록을 다시 조회 중 표시와 함께 보여주고,
- * 같은 domain 목록이면 화면용 항목을 다시 만들지 않으며, 읽지 못한 항목 수를 화면 상태로 옮기는지 검증하는 단위 테스트(#215, #348).
- */
 class ListingUiStateMapperTest {
 
     private val mapper = ListingUiStateMapper(isLocalFile = false)

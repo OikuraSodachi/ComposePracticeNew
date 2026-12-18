@@ -9,7 +9,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [RemoteConnectionUseCase.connectAndNavigate]가 포트가 범위를 벗어난 접속 정보로는 연결을 시도하지 않는지 검증하는 단위 테스트. */
 class RemoteConnectionPortCheckTest {
 
     private val connection = FakeRemoteConnection()
@@ -32,9 +31,7 @@ class RemoteConnectionPortCheckTest {
         assertEquals(listOf(1, 21, 65535), connectedPorts())
     }
 
-    /** [port]만 다른 접속 정보를 만든다. */
     private fun itemWithPort(port: Int) = RemoteStorageItem(name = "nas", address = "192.168.0.1", port = port, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
-    /** 연결을 요청받은 포트. 받은 순서대로다. */
     private fun connectedPorts(): List<Int> = connection.connected.map { it.port }
 }

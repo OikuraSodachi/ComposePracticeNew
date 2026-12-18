@@ -20,16 +20,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * [UploadConflictCheckUseCase]가 목적지에 이미 있는 이름과의 겹침에 더해, 함께 올리는 항목끼리(폴더 안쪽 포함)
- * 목적지 저장소의 규칙으로 같은 항목이 될 수 있는 이름을 찾는지 검증하는 단위 테스트(#323).
- */
 class UploadConflictCheckTest {
 
     private val notices = RecordingOperationNotices()
     private val nav = FakeNavigator()
     private val navigator = FileNavigatorUseCase(nav, nav)
-    /** 대소문자만 다른 이름을 같은 항목으로 보는 목적지 저장소의 이름 비교 규칙. */
     private val nameMatching = RecordingCaseInsensitiveNameMatching()
     private val sourceInfo = FakeSourceInfo()
     private val useCase = UploadConflictCheckUseCase(ConflictCheckUseCase(notices, nameMatching), sourceInfo, nameMatching)
@@ -102,7 +97,6 @@ class UploadConflictCheckTest {
     private suspend fun findConflicts(items: List<FileHolderItem>) =
         useCase.findConflicts(items, navigator, nameOf = { it.name }, pathOf = { it.path })
 
-    /** 목적지의 확인된 목록을 [items]로 정한다. */
     private fun show(items: List<FileHolderItem>) {
         nav.listingRequest.value = destination
         nav.directoryListing.value = DirectoryListing.Loaded(destination, items, unreadableCount = 0)
@@ -112,12 +106,9 @@ class UploadConflictCheckTest {
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 
 
-    /** 폴더 안 항목 이름을 테스트가 정하고, 읽기 요청을 기록하는 원본 저장소. */
     private class FakeSourceInfo : FolderEntryNamesRepository {
-        /** [folderEntryNames]가 돌려줄 폴더별 항목 이름. */
         var entries = emptyList<FolderEntryNames>()
 
-        /** 받은 읽기 요청의 경로 목록(받은 순서). */
         val requests = mutableListOf<List<String>>()
 
         override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> {
@@ -126,7 +117,6 @@ class UploadConflictCheckTest {
         }
     }
 
-    /** 현재 요청과 목록 상태를 테스트가 정하는 테스트용 탐색 저장소. */
     private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
         override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)

@@ -10,7 +10,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [OpenFileUseCase]가 디렉터리는 이동하고, 파일은 다른 앱으로 넘기며, 열지 못하면 이유를 알리는지 검증하는 단위 테스트(#236). */
 class OpenFileUseCaseTest {
 
     private val nav = FakeNavigator()
@@ -60,9 +59,7 @@ class OpenFileUseCaseTest {
         assertEquals(listOf(NoticeMessage.OpenFailed(OpenFailure.REFUSED, "song.mp3")), notices.failures)
     }
 
-    /** 열려고 한 경로를 기록하고 언제나 [result]로 답하는 가짜 파일 열기. */
     private class RecordingFileLauncher(private val result: FileLaunchResult) : FileLauncher {
-        /** 열려고 한 경로. 받은 순서대로 쌓는다. */
         val launched = mutableListOf<String>()
 
         override fun launch(path: String): FileLaunchResult {

@@ -25,7 +25,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [LocalFileOperationUseCase.canUnzip]이 저장소가 묶은 압축 해제 대상이 하나일 때만 허용하고 폴더는 제외하는지 검증하는 단위 테스트. */
 class LocalCanUnzipTest {
 
     private val scope = CoroutineScope(Job())
@@ -66,11 +65,9 @@ class LocalCanUnzipTest {
         assertEquals(false, local.canUnzip(emptyList()))
     }
 
-    /** [path]의 마지막 경로 조각을 이름으로 갖는 테스트 항목을 만든다. */
     private fun item(path: String, isDirectory: Boolean) =
         FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** `.zip`으로 끝나는 경로를 압축 해제 대상으로, `.z01`로 끝나는 경로를 앞의 대상에 합치는 볼륨으로 답하는 테스트용 저장소. 다른 작업은 쓰지 않는다. */
     private object ZipOnlyRepository : FileActionRepository {
         override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done

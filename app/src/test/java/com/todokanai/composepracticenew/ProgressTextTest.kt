@@ -10,12 +10,8 @@ import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 진행 다이얼로그와 진행 알림이 함께 쓰는 진행 문구(#464)가 맞는 문자열 리소스와 인자로 연결되는지 검증하는 단위 테스트.
- */
 class ProgressTextTest {
 
-    /** 크기를 아는 부분과 모르는 부분의 진행 예시. */
     private val knownSize = KnownSizeProgressModel(
         progress = 40,
         writtenSize = "4 KB",

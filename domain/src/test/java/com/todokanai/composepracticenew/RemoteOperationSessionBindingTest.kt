@@ -32,17 +32,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 원격 작업이 실행을 요청할 때(보호를 기다리기 전에) 지금의 세션에 묶이는지, 요청할 때 연결돼 있지 않으면 저장소를 부르지 않고 실패로 끝나는지 검증하는 단위 테스트(#436).
- * 보호는 테스트가 풀 때까지 기다리게 해, 요청과 실행 사이에 다른 서버로 접속한 상황을 만든다. 저장소 가짜가 일시 중단하지 않으므로 Unconfined 스코프에서 실행한다.
- */
 class RemoteOperationSessionBindingTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
     private val notices = RecordingOperationNotices()
-    /** 테스트가 바꿀 수 있는 지금의 세션. */
     private val sessions = SwitchableSessions()
-    /** 보호를 주기 전까지 작업을 기다리게 하는 문. */
     private val protectionGate = CompletableDeferred<Unit>()
     private val transferRepo = SessionRecordingTransfers()
     private val mutationRepo = SessionRecordingMutations()
@@ -83,7 +77,6 @@ class RemoteOperationSessionBindingTest {
         sessions.current = null
 
         remote.upload(listOf(item("/local/a.txt")), "ftp://h/r") {}
-        // 보호를 기다리는 사이에 연결돼도 요청할 때 정한 결과를 따른다
         sessions.current = FIRST
         protectionGate.complete(Unit)
 
@@ -94,14 +87,11 @@ class RemoteOperationSessionBindingTest {
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** 테스트가 정한 세션을 돌려주는 세션 제공자. */
     private class SwitchableSessions : RemoteSessionProvider {
-        /** 지금의 세션. null이면 연결돼 있지 않다. */
         var current: RemoteSession? = null
         override fun current(): RemoteSession? = current
     }
 
-    /** [gate]가 열릴 때까지 기다린 뒤 보호를 주는 작업 보호. */
     private class GatedProtection(private val gate: CompletableDeferred<Unit>) : OperationProtection {
         override suspend fun acquire(): IoResult<Unit> {
             gate.await()
@@ -109,9 +99,7 @@ class RemoteOperationSessionBindingTest {
         }
     }
 
-    /** 전송 요청이 받은 세션 id를 기록하는 원격 전송 저장소. */
     private class SessionRecordingTransfers : RemoteFileTransferRepository {
-        /** 요청마다 받은 세션 id(요청 순서). */
         val sessionIds = mutableListOf<Long>()
         override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit) =
             IoResult.Done.also { sessionIds += session.id }
@@ -119,16 +107,13 @@ class RemoteOperationSessionBindingTest {
             IoResult.Done.also { sessionIds += session.id }
     }
 
-    /** 변경 요청이 받은 세션 id를 기록하는 원격 변경 저장소. */
     private class SessionRecordingMutations : RemoteFileMutationRepository {
-        /** 요청마다 받은 세션 id(요청 순서). */
         val sessionIds = mutableListOf<Long>()
         override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done.also { sessionIds += session.id }
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit) = IoResult.Done.also { sessionIds += session.id }
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done.also { sessionIds += session.id }
     }
 
-    /** 진행 상태를 버리는 진행 저장소. */
     private object NoOpProgress : ProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) {}
         override fun removeProgress(instanceId: Int) {}
@@ -142,9 +127,7 @@ class RemoteOperationSessionBindingTest {
     }
 
     private companion object {
-        /** 처음 연결한 서버의 세션. */
         val FIRST = RemoteSession(1, RemoteStorageItem(name = "first", address = "first", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
-        /** 그 뒤 연결한 다른 서버의 세션. */
         val SECOND = RemoteSession(2, RemoteStorageItem(name = "second", address = "second", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
     }
 }

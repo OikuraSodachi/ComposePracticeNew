@@ -5,10 +5,8 @@ import com.todokanai.composepracticenew.usecase.ConflictRules
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [ConflictRules.renameConflict]가 같은 폴더의 기존 항목과 겹치는 방식을 종류·이름 비교 규칙에 따라 판정하는지 검증하는 단위 테스트. */
 class RenameConflictTest {
 
-    /** 테스트용 폴더 항목. */
     private data class Entry(val path: String, val name: String, val isDirectory: Boolean)
 
     private val fileA = Entry("/d/a.txt", "a.txt", false)

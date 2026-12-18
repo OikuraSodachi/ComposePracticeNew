@@ -12,13 +12,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [ConflictGate]가 충돌이 없을 때만 바로 실행하고, 충돌이 있으면 들어온 순서대로 하나씩 사용자의 선택대로 처리하는지 검증하는 단위 테스트. */
 class ConflictGateTest {
 
     private val gate = ConflictGate()
-    /** 실행 함수가 받은 건너뛸 항목 목록 기록. */
     private val executions = mutableListOf<List<FileHolderItem>>()
-    /** 취소 함수가 불린 횟수. */
     private var cancels = 0
     private val targets = listOf(item("a.txt"), item("b.txt"))
 
@@ -136,10 +133,8 @@ class ConflictGateTest {
 
     private fun pendingId(): Long = gate.pending.value!!.id
 
-    /** 지금 확인을 기다리는 충돌을 식별자를 뺀 내용으로 비교하도록 식별자를 0으로 바꾼다. */
     private fun pendingIgnoringId(): PendingConflict? = gate.pending.value?.copy(id = 0)
 
-    /** 실행·취소를 기록하는 함수로 게이트에 요청한다. */
     private fun request(targets: List<FileHolderItem>, conflicts: List<FileHolderItem>, collisions: List<NameCollisionGroup> = emptyList()) =
         gate.request(targets, conflicts, collisions, onCancel = { cancels++ }) { executions += it }
 

@@ -31,19 +31,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * 다운로드·업로드로 화면 사이를 오갈 때 목적지 화면에 이전 선택이 남지 않고, 넘겨준 화면은 기본 모드로 돌아가는지 검증하는 단위 테스트(#252 리뷰).
- * 원격 세션이 끊기면 끊긴 세션에 기대는 전송 상태만 사라지는지, 연결된 원격 세션이 없으면 업로드 진입을 거부하는지도 검증한다.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransferSelectionTransitionTest {
 
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    /** 원격 세션 끊김을 테스트가 일으키는 연결 저장소. 연결된 상태로 시작한다. */
     private val connection = FakeConnectionRepository()
-    /** 작업·업로드 진입 거부 알림을 기록하는 알림함. */
     private val notices = RecordingOperationNotices()
-    /** 업로드 전 겹침 확인이 읽을 폴더 안 항목 이름. */
     private val folderEntries = FakeFolderEntryNamesRepository()
     private lateinit var viewModel: FileTransferCoordinatorViewModel
 
@@ -334,7 +327,6 @@ class TransferSelectionTransitionTest {
         assertEquals(SelectionState.Default, created.remoteSelection.value)
     }
 
-    /** 이 테스트의 가짜 저장소로 검증 대상을 만든다. 생성자 안에서 끊김 감시가 바로 실행되므로 만들 때의 [connection] 상태가 반영된다. */
     private fun createViewModel(): FileTransferCoordinatorViewModel {
         val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
         return FileTransferCoordinatorViewModel(
@@ -348,12 +340,6 @@ class TransferSelectionTransitionTest {
         )
     }
 
-    /**
-     * [block]을 실행하는 동안 이 스레드에서 잡히지 않은 예외를 모은다. viewModelScope의 코루틴이 던진 예외는 생성자 밖으로 나오지 않고
-     * 스레드의 처리기로 가므로(앱에서는 크래시), 테스트는 이렇게 모아서 확인한다.
-     * @param block 실행할 코드
-     * @return [block]의 결과와 그동안 잡히지 않은 예외
-     */
     private fun <T> capturingUncaught(block: () -> T): Pair<T, List<Throwable>> {
         val thread = Thread.currentThread()
         val previous = thread.uncaughtExceptionHandler
@@ -366,13 +352,11 @@ class TransferSelectionTransitionTest {
         }
     }
 
-    /** 원격 화면에서 [item]을 다중 선택한 뒤 다운로드 대기 목록으로 로컬 화면에 넘긴다. */
     private fun enterDownload(item: FileHolderItem) {
         viewModel.startRemoteMultiSelect(item)
         viewModel.enterDownloadMode()
     }
 
-    /** [path]의 앱 레이어 파일 항목을 만든다. */
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 }

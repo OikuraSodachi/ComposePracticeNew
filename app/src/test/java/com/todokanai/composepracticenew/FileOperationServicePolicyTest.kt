@@ -13,13 +13,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 파일 작업 보호 서비스가 진행 상태를 따라 멈추는지 — 작업이 남아 있는 동안은 멈추지 않고 모두 끝나면 멈추는지 — 검증하는 단위 테스트.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileOperationServicePolicyTest {
 
-    /** 진행 상태를 테스트가 직접 넣고 빼는 진행 저장소. 빈 상태로 시작한다. */
     private val progressRepo = MutableProgressRepository()
 
     private val policy = FileOperationServicePolicy(ProgressUseCase(progressRepo))

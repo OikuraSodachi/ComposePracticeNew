@@ -5,13 +5,8 @@ import com.todokanai.composepracticenew.ui.model.operationLabelRes
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 진행 다이얼로그와 진행 알림이 함께 쓰는 작업 이름 문구가 작업 종류마다 맞는 문자열 리소스로 연결되는지 검증하는 단위 테스트.
- * 누락은 exhaustive `when`이 컴파일 단계에서 잡으므로, 여기서는 잘못 연결된 리소스(예: 이동에 복사 문구)를 잡는다.
- */
 class OperationLabelTest {
 
-    /** 작업 종류별로 기대하는 문자열 리소스. 종류를 모르면(null) 일반 문구를 쓴다. */
     private val expected: Map<FileOperationType?, Int> = mapOf(
         FileOperationType.COPY to R.string.progress_copying,
         FileOperationType.MOVE to R.string.progress_moving,

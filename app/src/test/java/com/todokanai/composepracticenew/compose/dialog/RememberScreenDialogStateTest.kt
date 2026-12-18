@@ -13,9 +13,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * [rememberScreenDialogState]가 화면이 컴포지션을 떠날 때 다이얼로그를 닫되, 구성 변경으로 다시 만들어질 때는 닫지 않는지 검증한다.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class RememberScreenDialogStateTest {
@@ -45,7 +42,6 @@ class RememberScreenDialogStateTest {
         assertEquals(0, state.dismissCount)
     }
 
-    /** [dismissAll] 호출을 세는 다이얼로그 상태. */
     private class CountingDialogState : ScreenDialogState() {
         var dismissCount = 0
 

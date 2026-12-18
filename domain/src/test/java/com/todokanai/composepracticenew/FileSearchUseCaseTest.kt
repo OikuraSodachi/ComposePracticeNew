@@ -24,13 +24,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/**
- * [FileSearchUseCase.search]가 찾은 항목을 [MAX_RESULTS]개까지만 내보내고, 넘으면 상한 도달을 표시한 묶음을 마지막으로 훑기를 멈추며,
- * 정확히 상한만큼 맞으면 멈추지 않고 끝까지 훑는지 검증하는 단위 테스트.
- */
 class FileSearchUseCaseTest {
 
-    /** 테스트마다 쓰는 검색어. 저장소 가짜는 검색어를 보지 않는다. */
     private val query = SearchQuery.of("a")!!
 
     @Test
@@ -83,15 +78,12 @@ class FileSearchUseCaseTest {
 
     @Test(expected = IllegalStateException::class)
     fun `상위 폴더가 없는 항목의 위치 열기는 거부로 돌려주지 않고 구현 오류로 실패한다`() {
-        // NoOpNavigator의 경로 규칙은 모든 경로에 상위 폴더가 없다고 답한다
         runBlocking { useCaseWith {}.openLocation(items(1, "root").single()) }
     }
 
-    /** [walk]로 결과 묶음을 내보내는 저장소로 검색해 받은 묶음을 모두 돌려준다. */
     private suspend fun searchWith(walk: suspend FlowCollector<SearchBatch>.() -> Unit): List<SearchBatch> =
         useCaseWith(walk).search(query)!!.toList()
 
-    /** 수집할 때마다 [walk]로 결과 묶음을 내보내는 저장소와 저장소 볼륨 하나로 만든 UseCase. */
     private fun useCaseWith(walk: suspend FlowCollector<SearchBatch>.() -> Unit): FileSearchUseCase {
         val repo = object : FileSearchRepository {
             override fun search(roots: List<String>, query: SearchQuery): Flow<SearchBatch> = flow(walk)
@@ -103,12 +95,10 @@ class FileSearchUseCaseTest {
         return NoOpNavigator().let { FileSearchUseCase(repo, storage, it, it) }
     }
 
-    /** 이름이 [prefix]로 시작하는 파일 [count]개. */
     private fun items(count: Int, prefix: String): List<FileHolderItem> = List(count) {
         FileHolderItem(path = "/storage/0/$prefix$it", isDirectory = false, name = "$prefix$it", sizeBytes = 0, lastModifiedMillis = 0L)
     }
 
-    /** 검색 테스트에서 쓰지 않는 탐색 저장소. */
     private class NoOpNavigator : FileNavigatorRepository, StoragePathRules {
         override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)

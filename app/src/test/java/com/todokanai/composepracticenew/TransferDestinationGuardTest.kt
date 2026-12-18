@@ -43,11 +43,6 @@ import org.junit.Before
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-/**
- * 다운로드·업로드 확인이 대상 폴더의 확인된 목록으로만 이름 충돌을 판정하고,
- * 목록을 확인하지 못했으면(조회 중·실패·이전 경로) 확인 없이 덮어쓰지 않도록 실행하지 않는지 검증하는 단위 테스트(#215).
- * 전송 저장소 가짜가 일시 중단하지 않으므로 Unconfined 스코프에서 작업이 호출 즉시 끝난다.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransferDestinationGuardTest {
 
@@ -58,10 +53,8 @@ class TransferDestinationGuardTest {
 
     private val notices = RecordingOperationNotices()
 
-    /** 업로드 전 겹침 확인이 읽을 폴더 안 항목 이름. */
     private val folderEntries = FakeFolderEntryNamesRepository()
 
-    /** 원격 세션 끊김을 테스트가 일으키는 연결 저장소. 연결된 상태로 시작한다. */
     private val connection = FakeConnectionRepository()
     private val transferRepo = RecordingTransferRepository()
 
@@ -73,7 +66,6 @@ class TransferDestinationGuardTest {
     private val upload = appItem("/local/a.txt")
     private val download = appItem("ftp://h/r/b.txt")
 
-    /** 앞의 업로드를 확인하는 동안 들어오는 다음 업로드 항목. */
     private val other = appItem("/local/c.txt")
 
     @Before
@@ -380,7 +372,6 @@ class TransferDestinationGuardTest {
         assertEquals(listOf(other), viewModel.uploadConflict.value?.targets)
     }
 
-    /** 로컬 다중 선택 목록([item] 하나)을 업로드 대기 목록으로 옮긴다. */
     private fun enterUpload(item: FileHolderItem = upload) {
         viewModel.startLocalMultiSelect(item)
         viewModel.enterUploadMode()

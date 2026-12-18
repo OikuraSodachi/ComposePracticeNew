@@ -29,10 +29,6 @@ import org.junit.Test
 import kotlin.time.Duration.Companion.hours
 import kotlin.time.Duration.Companion.seconds
 
-/**
- * 쓰기 충돌과 압축 파일 비밀번호를 작업 도중 묻는 흐름([FileOperationOrchestrator.launchAsking])을 검증하는 단위 테스트(#316).
- * 답대로 처리하는지, "나머지에도 적용"을 겹침 종류별·기억 범위별로 쓰는지, 취소·무응답을 각각 취소·실패로 끝내는지, 묻는 동안 알림을 질문 종류에 맞게 바꾸는지 확인한다.
- */
 class WriteConflictResolutionTest {
 
     private val fileConflict = WriteConflict("a.txt", "/dest", WriteConflictKind.FILE)
@@ -222,26 +218,15 @@ class WriteConflictResolutionTest {
         assertEquals(listOf("progress 10", "awaiting UNZIP ARCHIVE_PASSWORD", "progress 10"), notifier.events.take(3))
     }
 
-    /** [TestScope]의 가상 시간으로 작업을 실행하는 오케스트레이터를 만든다. */
     private fun TestScope.orchestrator(asker: OperationQuestionAsker) =
         FileOperationOrchestrator(notifier, NoOpProgressReporter, notices, GrantedProtection, asker, NoOpFailureRecorder, backgroundScope)
 
-    /**
-     * 정해 둔 답을 차례로 돌려주고 받은 질문을 기록하는 질문 통로.
-     * @param answers 차례로 돌려줄 충돌 답
-     * @param passwordAnswers 차례로 돌려줄 비밀번호 답
-     */
     private class ScriptedAsker(vararg answers: ConflictAnswer, passwordAnswers: List<PasswordAnswer> = emptyList()) : OperationQuestionAsker {
-        /** 아직 돌려주지 않은 충돌 답. */
         private val remaining = ArrayDeque(answers.toList())
-        /** 아직 돌려주지 않은 비밀번호 답. */
         private val remainingPasswords = ArrayDeque(passwordAnswers)
-        /** 받은 질문의 겹침(받은 순서). */
         val asked = mutableListOf<WriteConflict>()
-        /** 받은 비밀번호 질문의 (압축 파일 이름, 이유)(받은 순서). */
         val askedPasswords = mutableListOf<Pair<String, ArchivePasswordPrompt>>()
 
-        // 요청의 하위 타입이 답 타입 A를 정한다
         @Suppress("UNCHECKED_CAST")
         override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A = when (request) {
             is QuestionRequest.Conflict -> {
@@ -255,14 +240,11 @@ class WriteConflictResolutionTest {
         }
     }
 
-    /** 답하지 않는 질문 통로. 기다림이 끝날 때(시간 초과·취소)까지 돌아오지 않는다. */
     private object NeverAnsweringAsker : OperationQuestionAsker {
         override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A = awaitCancellation()
     }
 
-    /** 진행·대기 알림을 차례로 기록하는 알림기. */
     private class RecordingNotifier : FileOperationNotifier {
-        /** 받은 알림을 "progress 진행률" / "awaiting 작업 종류" 형태로 기록한 것. */
         val events = mutableListOf<String>()
         override fun progressNotification(state: ProgressState, instanceId: Int) { events += "progress ${(state.phase as? ProgressPhase.Counted)?.percent}" }
         override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) { events += "awaiting $operationType $kind" }
@@ -270,7 +252,6 @@ class WriteConflictResolutionTest {
         override fun cancelNotification(instanceId: Int) {}
     }
 
-    /** 진행 상태를 기록하지 않는 진행 저장소. */
     private object NoOpProgressReporter : ProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) {}
         override fun removeProgress(instanceId: Int) {}

@@ -10,10 +10,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [StorageDialogState.Saver]가 구성 변경 시 세 다이얼로그의 표시 상태를 그대로 복원하는지 검증하는 단위 테스트. */
 class StorageDialogStateTest {
 
-    /** 모든 값을 저장 가능하다고 응답하는 테스트용 SaverScope. */
     private val scope = SaverScope { true }
 
     @Test

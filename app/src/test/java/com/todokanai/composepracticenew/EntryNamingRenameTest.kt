@@ -13,12 +13,8 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-/**
- * [EntryNamingStateHolder]가 이름 변경을 지금 폴더의 확인된 목록으로 판정하는지 검증하는 단위 테스트.
- */
 class EntryNamingRenameTest {
 
-    /** 현재 폴더와 목록을 테스트가 정하는 탐색 저장소. */
     private val nav = FakeNavigator()
 
     private val holder = EntryNamingStateHolder(
@@ -65,7 +61,6 @@ class EntryNamingRenameTest {
         assertNull(holder.pendingRename.value)
     }
 
-    /** `/s`로 옮기고 그 목록을 파일 a.txt·b.txt와 폴더 dir로 확인된 상태로 둔다. */
     private fun showFolder() {
         val request = nav.moveTo("/s")
         nav.directoryListing.value = DirectoryListing.Loaded(

@@ -12,11 +12,6 @@ import com.todokanai.composepracticenew.ui.model.clickActionOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 목록 행과 검색 결과가 함께 쓰는 클릭 규칙 [clickActionOf]가 모드마다 맞는 동작을 정하는지 검증하는 단위 테스트(#455).
- * 로컬은 기본 모드에서 모두 열고, 다중 선택 중에는 토글하며, 목적지 확인 중에는 폴더만 연다.
- * 원격은 다중 선택 중에는 토글하고, 그 밖에는 폴더만 연다.
- */
 class ItemClickActionTest {
 
     private val folder = item("/storage/0/music", isDirectory = true)
@@ -53,10 +48,8 @@ class ItemClickActionTest {
         }
     }
 
-    /** 로컬 [mode]에서 폴더와 파일을 각각 눌렀을 때 할 일. */
     private fun actions(mode: LocalSelectMode): List<ItemClickAction> = listOf(mode.clickActionOf(folder), mode.clickActionOf(file))
 
-    /** 원격 [mode]에서 폴더와 파일을 각각 눌렀을 때 할 일. */
     private fun remoteActions(mode: RemoteSelectMode): List<ItemClickAction> = listOf(mode.clickActionOf(folder), mode.clickActionOf(file))
 
     private fun item(path: String, isDirectory: Boolean) = FileHolderItem(

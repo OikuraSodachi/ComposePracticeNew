@@ -30,10 +30,8 @@ import com.todokanai.composepracticenew.model.FileHolderItem as DomainItem
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArchiveAddPickerViewModelTest {
 
-    /** 고르는 화면 전용 탐색. `/s`가 저장소 볼륨 루트다. */
     private val nav = PickerNavigator()
 
-    /** 메인과 ViewModel에 주입하는 입출력 디스패처를 함께 맡는 테스트 디스패처. */
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -176,11 +174,9 @@ class ArchiveAddPickerViewModelTest {
         assertEquals(ItemClickAction.TOGGLE, pickerClickActionOf(isMultiSelect = true, folder("/s/dir/sub")))
     }
 
-    /** 이 테스트의 저장 상태로 ViewModel을 만든다. 압축 파일은 `/s/dir/a.zip`이다. */
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to ARCHIVE))) =
         ArchiveAddPickerViewModel(handle, FileNavigatorUseCase(nav, nav), dispatcher).also { handles[it] = handle }
 
-    /** 만든 ViewModel마다 넘긴 저장 상태 — 프로세스 재시작을 흉내 내려고 그 내용을 새 저장 상태로 옮긴다. */
     private val handles = HashMap<ArchiveAddPickerViewModel, SavedStateHandle>()
 
     private fun ArchiveAddPickerViewModel.savedKeys(): Map<String, Any?> {
@@ -188,13 +184,10 @@ class ArchiveAddPickerViewModelTest {
         return handle.keys().associateWith { handle.get<Any?>(it) }
     }
 
-    /** [path]의 로컬 파일 항목. */
     private fun file(path: String) = item(path, isDirectory = false)
 
-    /** [path]의 로컬 폴더 항목. */
     private fun folder(path: String) = item(path, isDirectory = true)
 
-    /** [path]의 로컬 항목을 만든다. */
     private fun item(path: String, isDirectory: Boolean) =
         FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 
@@ -203,29 +196,21 @@ class ArchiveAddPickerViewModelTest {
     private fun domainFolder(path: String) = DomainItem(path, isDirectory = true, name = path.substringAfterLast("/"), sizeBytes = null, lastModifiedMillis = 0L)
 
     private companion object {
-        /** 항목을 넣을 압축 파일. */
         const val ARCHIVE = "/s/dir/a.zip"
     }
 }
 
-/**
- * 이동하면 현재 경로와 새 조회 요청을 정하고 [items]의 목록을 조회한 것처럼 하는 테스트용 탐색 저장소. `/s`가 저장소 볼륨 루트다.
- */
 private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
     override val currentPath = MutableStateFlow<String?>(null)
     override val listingRequest = MutableStateFlow<ListingRequest?>(null)
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
 
-    /** 경로마다 조회하면 나올 항목. */
     val items = HashMap<String, List<DomainItem>>()
 
-    /** 읽을 수 없어 이동을 거부할 경로. */
     val rejected = HashSet<String>()
 
-    /** 받은 이동 요청 경로를 순서대로(거부한 것 포함). */
     val navigations = mutableListOf<String>()
 
-    /** 있으면 이동이 이것이 끝날 때까지 기다린다 — 이동을 기다리는 동안의 입력을 흉내 낸다. */
     var gate: CompletableDeferred<Unit>? = null
 
     private var generation = 0L
@@ -238,7 +223,6 @@ private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
         return NavigateResult.Navigated
     }
 
-    /** [path]를 새 요청으로 조회해 [listed]가 나온 것처럼 한다. */
     fun relist(path: String, listed: List<DomainItem>) {
         currentPath.value = path
         val request = ListingRequest(path, ++generation)

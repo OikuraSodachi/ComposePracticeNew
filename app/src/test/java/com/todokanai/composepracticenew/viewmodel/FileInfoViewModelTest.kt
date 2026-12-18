@@ -27,7 +27,6 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/** [FileInfoViewModel]이 정보 다이얼로그를 읽는 중 상태로 열고 저장소에서 다시 읽은 결과를 반영하며, 닫거나 다시 열면 이전 결과를 버리는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileInfoViewModelTest {
 
@@ -123,7 +122,6 @@ class FileInfoViewModelTest {
         assertEquals(SelectionSummary.Multiple(2, SizeInfo.Loading), viewModel.summary.value)
     }
 
-    /** 테스트가 결과를 내줄 때까지 속성·측정·하위 항목 수 응답을 미루는 저장소. */
     private class GatedFileInfoRepository : FileInfoRepository {
         val attributes = CompletableDeferred<IoResult<ItemAttributes>>()
         val size = CompletableDeferred<IoResult<SizeMeasurement>>()
@@ -136,7 +134,6 @@ class FileInfoViewModelTest {
         override suspend fun countChildren(path: String): IoResult<Int> = childCount.await()
     }
 
-    /** 위치를 "위치:경로"로 돌려주는 경로 규칙 — 위치가 경로 규칙에서 온 값인지 테스트가 알아볼 수 있도록. */
     private object LabeledLocationPaths : StoragePathRules {
         override fun getParentPath(path: String): String = "위치:$path"
         override fun displayNameOf(path: String): String = path

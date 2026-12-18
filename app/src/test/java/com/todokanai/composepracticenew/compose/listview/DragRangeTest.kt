@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 드래그 범위가 두 끝점을 위치가 아니라 키로 지금 목록에서 찾아, 드래그 중 목록이 바뀌어도 시작한 항목부터 잡히는지 검증하는 단위 테스트. */
 class DragRangeTest {
 
     private val a = item("/a")

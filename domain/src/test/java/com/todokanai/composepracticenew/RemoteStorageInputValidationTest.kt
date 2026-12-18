@@ -16,7 +16,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [RemoteStorageUseCase]가 입력을 규칙(이름·주소 필수, 포트 1~65535)으로 검증하고, 검증을 통과한 입력을 그대로 저장하는지 검증하는 단위 테스트. */
 class RemoteStorageInputValidationTest {
 
     private val repo = RecordingRemoteStorageRepository()
@@ -72,11 +71,6 @@ class RemoteStorageInputValidationTest {
         RemoteStorageInputCheck.Invalid(emptySet())
     }
 
-    /**
-     * 검증에 쓸 입력값을 만든다.
-     * @param name 서버 별칭
-     * @param port 포트 문자열
-     */
     private fun input(
         id: Long = 0,
         name: String,
@@ -85,9 +79,7 @@ class RemoteStorageInputValidationTest {
         settings: RemoteProtocolSettings = RemoteProtocolSettings.Ftp("UTF-8")
     ) = RemoteStorageInput(id = id, name = name, address = address, port = port, userId = "u", password = "p", settings = settings)
 
-    /** 저장 요청을 기록하는 테스트용 저장소. */
     private class RecordingRemoteStorageRepository : RemoteStorageRepository {
-        /** [insert]로 받은 항목. */
         val inserted = mutableListOf<RemoteStorageItem>()
 
         override fun getAll(): Flow<RemoteStorageListing> = emptyFlow()
