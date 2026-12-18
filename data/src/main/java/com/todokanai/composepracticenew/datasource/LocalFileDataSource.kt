@@ -10,26 +10,16 @@ import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * java.io에 묶인 세부 구현이라 인터페이스를 두지 않는다 — 로컬 접근 방식(SAF 등)을 바꾸는 지점은 이를 쓰는 저장소 바인딩이다(목록: NavigableFileSystem, 검색: FileSearchRepository).
- */
 @Singleton
 class LocalFileDataSource @Inject constructor() {
 
-    /** File.listFiles()는 디렉터리가 아니거나 읽을 수 없을 때 null을 돌려주므로, 이를 빈 폴더와 구분해 실패로 알린다. */
     fun listFiles(path: String): IoResult<List<FileEntry>> {
         val files = File(path).listFiles() ?: return IoResult.ItemFailed(FailureReason.FolderUnreadable())
         return IoResult.Success(files.map(::entryOf))
     }
 
-    /**
-     * [path]가 읽기 가능한 디렉터리인지 확인한다.
-     * @param path 확인할 디렉터리의 절대 경로
-     * @return 읽기 가능하면 true, 그렇지 않으면 false
-     */
     fun canRead(path: String): Boolean = File(path).listFiles() != null
 
-    /** 크기는 일반 파일만 담는다 — File.length()는 디렉터리에서 정해지지 않은 값을, 읽지 못하면(사라진 파일, 끊긴 링크) 0을 돌려줘 실제 크기와 구분되지 않는다. 속성을 읽지 못한 것은 목록 조회의 실패가 아니라 이 항목의 크기를 모르는 것이므로 크기는 비워 둔다(크기가 필요한 쪽이 다시 재어 실패를 알린다). 그래서 끊긴 링크와 목록을 읽은 직후 사라진 항목은 크기 없는 일반 파일, 수정 시각 1970년으로 보인다(지원 범위 밖, #387) — 목록에서 빼면 그 항목을 지울 길이 없어지고, 그 폴더의 목록 기반 충돌 판정이 모두 거부되므로 남긴다. 검색 결과 항목도 목록과 같은 항목으로 보이도록 이 함수로 만든다. 훑으며 받은 속성이 링크의 것이면 링크 자신의 속성이라 목록과 다르게 보이므로 버리고 대상의 속성을 다시 읽는다. */
     fun entryOf(file: File, walkedAttrs: BasicFileAttributes? = null): FileEntry {
         val attrs = walkedAttrs?.takeUnless { it.isSymbolicLink } ?: attributesOf(file)
         return FileEntry(

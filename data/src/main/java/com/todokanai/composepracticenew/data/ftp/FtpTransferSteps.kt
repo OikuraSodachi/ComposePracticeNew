@@ -7,7 +7,6 @@ import java.io.OutputStream
 
 internal const val TRANSFER_BUFFER_SIZE = 128 * 1024
 
-/** 전송(데이터 스트림·로컬 파일) 중 실패는 제어 채널과 무관하고 완료 응답까지 읽었으므로 이 항목만의 실패다. */
 internal suspend fun transferResult(
     client: FtpCommandClient,
     outcome: DataCommandOutcome,

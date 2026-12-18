@@ -10,7 +10,6 @@ import javax.inject.Singleton
 @Singleton
 class RemoteStorageWriteFailures @Inject constructor() : RemoteStorageWriteFailureRepository, RemoteStorageWriteFailureReporter {
 
-    /** 실패는 사용자가 저장·삭제할 때마다 하나라 사용자 동작 수를 넘지 않는다. */
     private val box = NoticeBox<RemoteStorageWriteFailureAlert>()
 
     override val pending: StateFlow<List<PendingNotice<RemoteStorageWriteFailureAlert>>> get() = box.pending

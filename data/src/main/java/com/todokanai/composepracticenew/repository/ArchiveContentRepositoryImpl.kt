@@ -25,12 +25,10 @@ class ArchiveContentRepositoryImpl @Inject constructor(
 
     override suspend fun contentsOf(archivePath: String, askPassword: ArchivePasswordProvider): IoResult<ArchiveContents> = withContext(Dispatchers.IO) {
         val name = File(archivePath).name
-        // 추출 라이브러리의 콜백은 일시 중단할 수 없으므로 그 자리에서 답을 기다린다. 읽는 코루틴의 Job을 부모로 두어 화면을 나가면 기다림도 끝난다
         val job = coroutineContext.job
         localIo {
             val match = extractors.matchOf(name)?.takeIf { it.role is ArchiveNameRole.Entry }
                 ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(name))
-            // 목록 읽기는 내용을 풀지 않아 비밀번호 확인 단계가 없다. 보고 자리에서는 취소만 확인한다
             val passwords = askingPasswordSession(name, askPassword, job) { job.ensureActive() }
             val entries = match.extractor.entries(archivePath, passwords)
             job.ensureActive()

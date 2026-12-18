@@ -17,7 +17,6 @@ import javax.inject.Singleton
 @Module
 object DataStoreModule {
 
-    /** 기존 `preferencesDataStore(name = "mydatastore")`와 같은 파일을 사용해 저장된 설정을 그대로 읽는다. */
     private const val DATASTORE_NAME = "mydatastore"
 
     @Singleton

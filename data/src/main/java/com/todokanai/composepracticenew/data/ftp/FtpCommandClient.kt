@@ -5,9 +5,6 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 
-/**
- * 연결 수명(로그인·종료)과 기록 없는 디렉터리 이동을 FTPClient 원본처럼 부를 수 없게, 명령 블록에는 이 타입만 넘긴다. 함수 이름은 구현([SessionFtpClient])이 commons-net에서 물려받는 함수와 같다.
- */
 internal interface FtpCommandClient {
 
     val workingDirectory: String?
@@ -40,7 +37,6 @@ internal interface FtpCommandClient {
 
     fun completePendingCommand(): Boolean
 
-    /** 임의 명령을 보내는 함수는 두지 않는다 — CWD를 보내면 [workingDirectory]가 서버와 어긋난다. */
     fun sendMlst(pathname: String): Int
 
     fun sendNoOp(): Boolean

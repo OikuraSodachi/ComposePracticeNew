@@ -21,8 +21,5 @@ class DataConverter @Inject constructor() {
         return files.map { it.toFileHolderItem() }.sortedWith(sortBy.comparator)
     }
 
-    /**
-     * 찾은 순서를 지켜야 하는 검색 결과에 쓴다.
-     */
     fun fileHolderItemsInOrder(files: List<FileEntry>): List<FileHolderItem> = files.map { it.toFileHolderItem() }
 }

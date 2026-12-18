@@ -24,16 +24,12 @@ import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 링크는 따라가지 않는다(walkFileTree 기본값) — 링크가 가리키는 폴더 안은 훑지 않아 순환이 생기지 않으며, 링크 자신은 이름이 맞으면 결과에 든다.
- */
 @Singleton
 class LocalFileSearchDataSource @Inject constructor(
     private val localFiles: LocalFileDataSource
 ) {
 
     fun search(roots: List<String>, query: SearchQuery): Flow<LocalSearchBatch> = channelFlow {
-        // 버퍼가 무제한이라 trySend는 채널이 닫혔을 때(수집 취소)만 실패한다 — 그때는 다음 방문의 취소 확인이 훑기를 멈춘다
         val reporter = SearchReporter(REPORT_INTERVAL_NANOS, System::nanoTime) { trySend(it) }
         val job = coroutineContext.job
         roots.forEach { root -> searchRoot(Paths.get(root), query, job, reporter) }
@@ -51,7 +47,6 @@ class LocalFileSearchDataSource @Inject constructor(
         if (walked is IoResult.Failure) walked.failedItemsAt(root.toString()).forEach(reporter::unreadable)
     }
 
-    /** walkFileTree는 이 방문자가 IOException을 던지지 않는 한 실패를 [visitFileFailed]·[postVisitDirectory]로만 알린다. 테스트에서 검증할 수 있도록 internal로 둔다. */
     internal class SearchVisitor(
         private val root: Path,
         private val query: SearchQuery,
@@ -75,14 +70,12 @@ class LocalFileSearchDataSource @Inject constructor(
         }
 
         override fun visitFileFailed(file: Path, exc: IOException): FileVisitResult {
-            // 열지 못한 폴더도 이름은 알 수 있다 — 이름이 맞으면 결과에 넣고, 그 아래는 훑지 못했음을 함께 알린다
             if (file != root) check(file, null)
             reporter.unreadable(FailedItem(file.toString(), ioFailureReasonOf(exc)))
             return FileVisitResult.CONTINUE
         }
 
         override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
-            // 디렉터리를 끝까지 나열하지 못했다 — 이미 찾은 항목은 남기고 이 디렉터리를 읽지 못한 항목으로 둔다
             if (exc != null) reporter.unreadable(FailedItem(dir.toString(), ioFailureReasonOf(exc)))
             return FileVisitResult.CONTINUE
         }
@@ -93,9 +86,6 @@ class LocalFileSearchDataSource @Inject constructor(
         }
     }
 
-    /**
-     * 항목마다 보내면 받는 쪽이 결과 목록을 항목 수만큼 다시 만들게 되므로, 보내는 횟수를 검색 시간에 비례하게 묶는다. 테스트에서 검증할 수 있도록 internal로 둔다.
-     */
     internal class SearchReporter(
         private val intervalNanos: Long,
         private val nanoTime: () -> Long,
@@ -127,7 +117,6 @@ class LocalFileSearchDataSource @Inject constructor(
     }
 
     private companion object {
-        /** 검색 결과 묶음을 보내는 최소 간격 — 결과가 화면에 늦지 않게 보이면서 목록을 지나치게 자주 다시 만들지 않는 값 */
         const val REPORT_INTERVAL_NANOS = 200_000_000L
     }
 }

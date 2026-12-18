@@ -8,18 +8,13 @@ import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 핸들러는 교체 값을 만들 뿐이고 파일 쓰기는 그 뒤 DataStore가 하며, 쓰기가 끝났음을 알리는 콜백은 없다. DataStore는 교체 파일을 쓰지 못하면 손상 예외를 다시 던지고, 쓴 뒤에야 읽기·편집을 성공으로 돌려준다(datastore-core 1.1.1에서 확인). 그래서 핸들러가 불린 뒤 처음 성공한 읽기·편집([onDataStoreAccessSucceeded])에서 알린다.
- */
 @Singleton
 class CorruptionReset @Inject constructor(
     private val failures: PreferenceFailureNotices
 ) {
 
-    /** 교체 쓰기가 실패해 핸들러가 여러 번 불려도 알림은 한 번이 되도록 둔다. */
     private val replacing = AtomicBoolean(false)
 
-    /** 기본 핸들러는 예외를 다시 던지기만 해 읽기·쓰기가 영구히 실패하므로, 빈 Preferences로 교체한다. */
     val handler: ReplaceFileCorruptionHandler<Preferences> = ReplaceFileCorruptionHandler {
         replacing.set(true)
         emptyPreferences()

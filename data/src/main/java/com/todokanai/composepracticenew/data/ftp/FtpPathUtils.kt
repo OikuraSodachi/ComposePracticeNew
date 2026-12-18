@@ -1,12 +1,7 @@
 package com.todokanai.composepracticenew.data.ftp
 
-/** 경로 형식 규칙이 이 파일 밖으로 흩어지지 않도록 공개하지 않는다. */
 private const val FTP_SCHEME = "ftp://"
 
-/**
- * FTP 구현 안의 원격 경로. domain이 넘긴 String 경로는 FTP 구현에 들어오는 곳(`FtpFileSystem`·`FtpRepositoryImpl`·`FtpRootNavigator`)에서 한 번만 바꾼다 —
- * 서버에 보내는 경로([serverPath])와 섞이지 않도록.
- */
 @JvmInline
 internal value class FtpUri(val value: String) {
     init {
@@ -30,7 +25,6 @@ internal value class FtpUri(val value: String) {
 
     fun child(name: String): FtpUri = FtpUri(childPrefix + name)
 
-    /** 목록이 준 항목은 모두 부모가 있어 서버 루트로 부르지 않는다. */
     fun sibling(name: String): FtpUri {
         val parent = requireNotNull(parent) { "서버 루트는 같은 디렉터리의 다른 이름을 갖지 않는다: $value" }
         return parent.child(name)
@@ -40,7 +34,6 @@ internal value class FtpUri(val value: String) {
 
     fun isAncestorOf(other: FtpUri): Boolean = other.value.startsWith(childPrefix)
 
-    // 문자열 템플릿·실패 메시지에 감싼 형태가 아니라 경로가 보이도록
     override fun toString(): String = value
 
     companion object {

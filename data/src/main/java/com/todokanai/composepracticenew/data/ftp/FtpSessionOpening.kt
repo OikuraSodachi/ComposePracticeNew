@@ -8,7 +8,6 @@ internal sealed interface SessionOpening {
 
     data object Opened : SessionOpening
 
-    /** 서버가 세션 열기를 거부 응답으로 막았다. 작업 세션은 어느 거부든 그 응답으로 알린다. */
     sealed interface ServerRefusal : SessionOpening {
         val reply: String
     }
@@ -17,10 +16,6 @@ internal sealed interface SessionOpening {
 
     data class LoginRefused(override val reply: String) : ServerRefusal
 
-    /**
-     * 로그인했지만 서버가 바이너리 전송 방식(TYPE I)을 거부했다. RFC 1123 §4.1.2.2가 모든 서버에 요구하는 방식이라 지원 범위 밖의 서버다 —
-     * 거부를 무시하면 ASCII 방식에 남아 전송이 줄바꿈을 바꿔 파일이 손상된 채 성공으로 끝난다(#423).
-     */
     data class BinaryTypeRefused(override val reply: String) : ServerRefusal
 
     data object ListingFormatUnknown : SessionOpening

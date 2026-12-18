@@ -2,16 +2,8 @@ package com.todokanai.composepracticenew.datasource
 
 internal sealed interface ZipEditStep {
 
-    /**
-     * zip4j `removeFiles`. 이름이 정확히 같은 항목을 모두 지우고, '/'로 끝나는 이름은 그 이름으로 시작하는 항목도 모두 지운다. 지금 있는 항목의 이름이 아닌 키는 쓰지 않는다.
-     * @param names 지울 항목의 지금 이름
-     */
     data class Remove(val names: List<String>) : ZipEditStep
 
-    /**
-     * zip4j `renameFiles`. 키로 시작하는 항목마다 키 자리를 값으로 바꾼다(어느 키를 고를지는 정해지지 않는다). 키가 폴더 항목인데 값이 '/'로 끝나지 않으면 값에 '/'를 붙인다. 지금 있는 항목의 이름이 아닌 키는 쓰지 않는다.
-     * @param names 지금 이름 → 새 이름
-     */
     data class Rename(val names: Map<String, String>) : ZipEditStep
 }
 
@@ -19,7 +11,6 @@ internal class ZipEditPlan(val steps: List<ZipEditStep>) {
     val isEmpty: Boolean get() = steps.isEmpty()
 }
 
-/** 본문 `if (results.size > 1) return null` 옆에 "// zip4j가 어느 키를 고를지 정해지지 않아 결과를 정할 수 없다" */
 internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntryInfo>): List<String?>? {
     val names = infos.mapTo(ArrayList<String?>()) { it.path }
     for (step in steps) {
@@ -50,11 +41,6 @@ internal fun isolatedResultOf(steps: List<ZipEditStep>, infos: List<ArchiveEntry
     return names
 }
 
-/**
- * zip4j가 고치기의 키 [key]를 지금 있는 항목으로 받아들일 때 찾는 항목 번호를 구한다 — 이름이 같은 항목, 없으면 '\\'를 '/'로, 그래도 없으면 '/'를 '\\'로 바꾼 이름과 같은 항목.
- * @param names 항목 번호별 지금 이름(지워졌으면 null)
- * @return 찾은 항목 번호. 없으면 null(zip4j는 그 키를 쓰지 않는다)
- */
 private fun zip4jHeaderOf(key: String, names: List<String?>): Int? =
     sequenceOf(key, key.replace('\\', '/'), key.replace('/', '\\')).firstNotNullOfOrNull { candidate -> names.indexOf(candidate).takeIf { it >= 0 } }
 

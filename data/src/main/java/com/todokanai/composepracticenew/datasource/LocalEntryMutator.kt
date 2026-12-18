@@ -15,11 +15,6 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 
-/**
- * 로컬 항목의 이름변경·삭제(여러 대상을 하나의 작업으로)·폴더 생성을 수행한다. 실패는 결과로 알린다.
- * @param removeEntry 파일 또는 빈 폴더 하나를 지우고 성공 여부를 돌려주는 함수. 앱에서는 [File.delete]를,
- * 테스트에서는 OS·권한과 무관하게 삭제 실패를 재현하는 함수를 넘긴다
- */
 class LocalEntryMutator internal constructor(private val removeEntry: (File) -> Boolean) {
 
     @Inject constructor() : this(File::delete)
@@ -29,26 +24,17 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         localIo { renameEntry(source, newName, overwrite) }
     }
 
-    /**
-     * [rename]의 본체. 입출력 실패는 IOException으로 전파해 [rename]의 [localIo]가 원인으로 바꾼다. 실패 원인에 이름 변경이라는 맥락은 붙이지 않는다(app이 작업으로 머리말을 붙인다, #460).
-     * @param overwrite 같은 이름의 항목을 덮어쓸지 여부
-     */
     private suspend fun renameEntry(source: File, newName: String, overwrite: Boolean): IoResult<Unit> {
         val dest = File(source.parentFile, newName)
-        // 대소문자만 바꾸는 경우 대소문자 무시 저장소에서는 dest가 source 자신으로 보인다 — 충돌이 아니므로 그대로 바꾼다.
-        // ATOMIC_MOVE 없는 Files.move는 두 이름이 같은 항목이면 아무것도 하지 않고 돌아오므로, 같은 항목 확인 전에 rename을 부르는 ATOMIC_MOVE로 옮긴다(실패 이유도 남는다).
-        // 어느 쪽이 링크면 같은 항목 판정이 링크를 따라가 링크와 그 대상을 같은 항목으로 보므로, 이 지름길을 타지 않는다(대상을 링크로 대신하지 않도록)
         if (source.entryKind != LocalEntryKind.LINK && dest.entryKind != LocalEntryKind.LINK && isSameEntry(source, dest)) {
             Files.move(source.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE)
             return IoResult.Done
         }
         if (!dest.exists()) {
-            // REPLACE_EXISTING 없이 이동 — 확인 직후 같은 이름이 생겨도 덮어쓰지 않고 실패한다
             Files.move(source.toPath(), dest.toPath())
             return IoResult.Done
         }
         if (!overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
-        // 링크를 합치거나 덮어쓰면 링크가 가리키는 폴더 안을 옮기거나, 폴더로 보이던 링크를 말없이 바꾼다 — 규칙이 막는다
         return when (val action = mergeActionOf(source.entryKind.mergeKind, dest.entryKind.mergeKind)) {
             MergeAction.MergeInto -> mergeDirectory(source, dest)
             MergeAction.Replace -> {
@@ -56,12 +42,10 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
                 IoResult.Done
             }
             is MergeAction.Blocked -> IoResult.ItemFailed(action.reasonAt(newName))
-            // dest가 있는 것을 확인했다 — 여기 닿았다면 구현 오류다
             MergeAction.Move -> error("있는 자리를 빈 자리로 판정했다")
         }
     }
 
-    /** 옮기지 못한 항목의 경로는 [source]의 이름부터 쓴다 — 순간 작업의 부분 실패 문구에는 대상 이름이 없으므로. */
     private suspend fun mergeDirectory(source: File, dest: File): IoResult<Unit> {
         findMergeBlocker(source, dest)?.let { reason -> return IoResult.ItemFailed(reason) }
         return when (val merged = mergeInto(source, dest)) {
@@ -70,7 +54,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         }
     }
 
-    /** 안을 나열하지 못한 폴더는 겹치는 자리에 폴더가 있을 때만 막는다 — 겹치는 폴더가 없으면 안을 읽지 않고 통째로 옮기므로(#422). */
     private fun findMergeBlocker(source: File, dest: File): FailureReason? =
         source.localTreeTopDown().firstNotNullOfOrNull { entry ->
             val counterpart = dest.toPath().resolve(source.toPath().relativize(entry.file.toPath()))
@@ -86,9 +69,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
     private fun mergeLocationOf(source: File, dest: File, file: File): String =
         source.slashRelativePathOf(file).let { relative -> if (relative.isEmpty()) dest.name else "${dest.name}/$relative" }
 
-    /** 옮기지 못한 항목이 있어도 나머지를 끝까지 옮긴다 — 하나씩 옮기는 작업이라 중간에 멈추면 일부만 옮겨진 상태가 되는데, 하나의 실패로 알리면 그 상태를 설명하지 못하므로(#426). 옮기지 못한 항목이 남은 [source]는 비울 수 없으므로 지우지 않고 실패로 세지도 않는다(삭제와 같은 방식). */
     private suspend fun mergeInto(source: File, dest: File): IoResult<Unit> {
-        // 나열하지 못한 폴더를 빈 폴더로 보면 아무것도 옮기지 않고 원래 폴더를 지우지 못한 실패로 잘못 알린다
         val children = source.listFiles() ?: return IoResult.ItemFailed(FailureReason.FolderUnreadable())
         forEachCollectingFailures(children.toList(), nameOf = { it.name }) { child ->
             localIo { mergeEntry(child, File(dest, child.name)) }
@@ -103,18 +84,13 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         else -> { replaceFileAtomically(child, target); IoResult.Done }
     }
 
-    /**
-     * @throws IOException 판정하지 못했을 때(권한 거부 등). 다른 항목으로 보면 같은 항목을 덮어쓰거나 합칠 수 있으므로 [localIo]가 실패로 알리게 한다
-     */
     private fun isSameEntry(a: File, b: File): Boolean =
         try {
             Files.isSameFile(a.toPath(), b.toPath())
         } catch (e: NoSuchFileException) {
-            // 어느 쪽이 없으면 같은 항목일 수 없다
             false
         }
 
-    /** 지우지 못한 항목을 품은 상위 폴더는 비울 수 없으므로 시도하지도 실패로 세지도 않는다(GNU rm과 같은 방식). 링크는 따라가지 않는다 — 링크가 가리키는 대상은 선택한 항목이 아니다(대상 자신이 링크여도 같다). */
     suspend fun delete(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
         onProgress(ProgressPhase.Starting)
         val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().map { entry -> entry.file }.toList() } }
@@ -127,22 +103,14 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
     private suspend fun deleteTree(root: File, leafFirstFiles: List<File>, progress: LocalDeletionProgress): IoResult<Unit> =
         forEachCollectingFailures(
             leafFirstFiles,
-            // 대상 자신은 빈 경로 — 바깥 작업이 실패를 평탄화할 때 대상 이름 아래로 옮기므로 대상 이름 그대로 표시된다
             nameOf = { root.slashRelativePathOf(it) },
             isBlockedBy = { file, failed -> file.isAncestorOf(failed) }
         ) { file ->
             val deleted = deleteEntry(file)
             progress.afterDeleting(file.name)
-            // File.delete는 실패 원인을 알려주지 않는다
             if (deleted) IoResult.Done else IoResult.ItemFailed(null)
         }
 
-    /**
-     * 항목 하나를 삭제한다. 이미 없는 항목은 삭제된 것으로 본다.
-     * 남아 있는지는 링크를 따라가지 않고 본다 — 지우지 못한 끊긴 링크를 없는 항목으로 보지 않도록.
-     * @param file 삭제할 파일, 빈 디렉터리 또는 링크
-     * @return 삭제했거나 이미 없으면 true
-     */
     private fun deleteEntry(file: File): Boolean = removeEntry(file) || Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
 
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())

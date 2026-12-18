@@ -11,7 +11,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** Space values are raw; display formatting belongs to the app layer. */
 @Singleton
 class StorageVolumeRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context
