@@ -17,7 +17,7 @@ interface FileActionRepository {
 
     fun supportedArchiveFormats(): Set<ArchiveFormat>
 
-    /** [targetPath]는 [targetFiles]의 항목 자신이거나 그 안쪽이 아니어야 한다 — 구현은 확인하지 않는다(`LocalFileOperationUseCase`가 실행 전에 거부한다). */
+    /** [targetPath]는 [targetFiles] 항목의 부모(제자리)이거나, 항목 자신이나 그 안쪽이 아니어야 한다 — 구현은 확인하지 않는다. */
     suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
     /** 다른 항목이 이미 [newName]이면 [overwrite]일 때만 바꾼다. [overwrite]면 파일은 파일을 교체하고 폴더는 폴더에 합친다(겹치는 항목은 교체하고 나머지는 유지). 파일과 폴더처럼 종류가 다르면 항상 실패한다. */
@@ -26,7 +26,7 @@ interface FileActionRepository {
     /** 한 항목이 실패해도 나머지를 계속 지운 뒤, 지우지 못한 항목을 각 대상 이름 아래 경로로 담아 한 번에([IoResult.PartiallyFailed]) 알린다. */
     suspend fun deleteFiles(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
-    /** 이름이 겹치면 [resolveConflict]로 묻는다. 건너뛴 항목은 원래 자리에 남고, 합친 원본 폴더는 그 안의 항목을 모두 옮긴 뒤에만 지운다. [targetPath]는 [targetFiles]의 항목 자신이거나 그 안쪽이 아니어야 한다 — 구현은 확인하지 않는다(`LocalFileOperationUseCase`가 실행 전에 거부한다). */
+    /** 이름이 겹치면 [resolveConflict]로 묻는다. 건너뛴 항목은 원래 자리에 남고, 합친 원본 폴더는 그 안의 항목을 모두 옮긴 뒤에만 지운다. [targetPath]는 [targetFiles] 항목의 부모(제자리)이거나, 항목 자신이나 그 안쪽이 아니어야 한다 — 구현은 확인하지 않는다. */
     suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
 
     /**
