@@ -20,6 +20,7 @@ import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.EncryptionMethod
+import java.io.ByteArrayInputStream
 import java.io.File
 import java.io.FilterInputStream
 import java.io.InputStream
@@ -97,7 +98,7 @@ class ZipArchiveAppend @Inject constructor(
     private fun write(zf: ZipFile, write: PlannedWrite, encrypt: Boolean, tracker: ByteProgressTracker) {
         when (val source = write.source) {
             is ArchiveSource.Folder -> unwrappingZipTask {
-                zf.addStream(InputStream.nullInputStream(), ZipParameters().apply { fileNameInZip = "${write.target}/" })
+                zf.addStream(ByteArrayInputStream(ByteArray(0)), ZipParameters().apply { fileNameInZip = "${write.target}/" })
             }
             is ArchiveSource.Regular -> {
                 tracker.startFile()
