@@ -23,5 +23,5 @@ class DataStoreRepository @Inject constructor(
 
     override val sortBy: Flow<SortMode> = store.data.map {
         SortMode.fromId(it[DATASTORE_SORT_BY])
-    }.distinctUntilChanged() // 다른 키 저장 시에도 data가 재방출되므로, 정렬 모드가 같으면 하류(목록 재조회)로 전달하지 않음
+    }.distinctUntilChanged()
 }
