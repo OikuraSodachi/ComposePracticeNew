@@ -297,4 +297,3 @@ app 모듈의 코드로 되찾을 수 없는 근거와 숨은 제약을 적는�
 - 드래그 선택 제스처 테스트는 `mainClock.autoAdvance`를 끄고 시계를 손으로 진행한다 — 드래그 중에는 자동 스크롤 루프가 계속 돌아 시계를 저절로 진행하면 멈추지 않는다.
 - 저장된 목록 화면 상태가 지워졌는지는 back stack entry id로 판정한다 — 복원된 entry는 저장 전과 같은 id를 갖는다(navigation-compose 2.8.9에서 확인).
 - `DialogRegistrationContractTest`는 main 소스를 상대 경로 `src/main/java`로 찾는다 — Gradle 단위 테스트는 모듈 디렉터리에서 실행된다.
-- `NewLaunchIntentTest`의 알림 클릭 intent flags는 `MyNotification.launchIntent`와 같아야 한다(값을 테스트에 따로 적었다, #628).

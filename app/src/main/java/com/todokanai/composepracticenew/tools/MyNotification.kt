@@ -20,6 +20,7 @@ import com.todokanai.composepracticenew.myobjects.OperationConstants.CHANNEL_ID
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_ACTION_KEY
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_INSTANCE_ID
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_PROCESS_TOKEN
+import com.todokanai.composepracticenew.myobjects.OperationConstants.NOTIFICATION_LAUNCH_FLAGS
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.ui.model.ByteAmountModel
 import com.todokanai.composepracticenew.ui.model.IndeterminatePhaseModel
@@ -161,7 +162,7 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
 
     private fun launchIntent(): Intent? =
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
-            flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            flags = NOTIFICATION_LAUNCH_FLAGS
         }
 
     private fun activityPendingIntent(notificationId: Int, intent: Intent): PendingIntent =
