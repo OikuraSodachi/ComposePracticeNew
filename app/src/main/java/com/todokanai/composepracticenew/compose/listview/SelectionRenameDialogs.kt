@@ -6,9 +6,6 @@ import com.todokanai.composepracticenew.compose.dialog.RenameConflictDialog
 import com.todokanai.composepracticenew.compose.dialog.RenameDialog
 import com.todokanai.composepracticenew.ui.model.PendingRename
 
-/**
- * 대상은 선택에서만 구한다(#369) — 열림 플래그와 따로 두면 선택이 하나가 아니게 됐을 때 대상 없이 열린다.
- */
 @Composable
 fun <T, I> SelectionRenameDialogs(
     openId: Long,

@@ -24,9 +24,6 @@ import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.asString
 
-/**
- * 조회 실패를 빈 폴더로 표시하지 않도록 "빈 폴더"는 조회를 마친 목록이 비었고 읽지 못한 항목도 없을 때만 보여준다.
- */
 @Composable
 fun DirectoryListingContent(
     modifier: Modifier,
@@ -40,14 +37,12 @@ fun DirectoryListingContent(
             CircularProgressIndicator()
         }
         is ListingUiState.Failed -> ListingFailureNotice(modifier = modifier, failure = listing, onRetry = onRetry)
-        // modifier(부모 Column의 weight 등)가 목록에도 적용되도록 Box로 감싸고, 다시 조회하는 중 표시를 그 위에 겹친다
         is ListingUiState.Loaded -> Box(modifier = modifier) {
             Column(modifier = Modifier.fillMaxSize()) {
                 if (listing.unreadableCount > 0) PartiallyUnreadableNotice(count = listing.unreadableCount)
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when {
                         listing.items.isNotEmpty() -> content(listing)
-                        // 읽지 못한 항목만 있는 목록은 빈 폴더가 아니므로 위의 안내만 보인다
                         listing.unreadableCount == 0 -> Text(
                             modifier = Modifier
                                 .fillMaxSize()
@@ -62,18 +57,11 @@ fun DirectoryListingContent(
     }
 }
 
-/**
- * 같은 경로를 다시 조회하는 중임을 알리는 얇은 진행 막대. 목록을 가리지 않도록 목록 위쪽 가장자리에 겹쳐 그린다.
- * 이 동안 작업이 거부되는 이유를 화면에서 알 수 있게 한다.
- */
 @Composable
 private fun RefreshingIndicator(modifier: Modifier) {
     LinearProgressIndicator(modifier = modifier.fillMaxWidth())
 }
 
-/**
- * 안내는 그 목록이 화면에 있는 동안 목록 위에 남아, 다시 조회할 때마다 알림이 쌓이지 않게 한다(#348).
- */
 @Composable
 private fun PartiallyUnreadableNotice(count: Int) {
     Text(

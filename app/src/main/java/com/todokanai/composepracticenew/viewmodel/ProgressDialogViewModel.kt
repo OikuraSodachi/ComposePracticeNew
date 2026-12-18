@@ -37,33 +37,26 @@ class ProgressDialogViewModel @Inject constructor(
     @DefaultDispatcher defaultDispatcher: CoroutineDispatcher
 ) : ViewModel() {
 
-    /**
-     * ViewModel을 만들 때(앱을 열 때) 이미 진행 중인 작업은 새 작업으로 보지 않아 저절로 띄우지 않는다.
-     */
     private val dialogSelection = MutableStateFlow(
         ProgressDialogSelection.startingWith(activeIdsOf(progressUseCase.progressMap.value))
     )
 
-    /** 진행률 다이얼로그에 띄울 작업. null이면 다이얼로그를 띄우지 않는다. */
     val shownProgress: StateFlow<ShownProgress?> =
         combine(progressUseCase.progressMap, dialogSelection.map { it.shownId }, ::shownProgressOf)
-            .flowOn(defaultDispatcher) // 크기 문자열 포맷을 메인 스레드 밖에서 수행
+            .flowOn(defaultDispatcher)
             .stateIn(
                 scope = viewModelScope,
-                // 수집이 멈추면 마지막 값을 바로 버린다 — 복귀 직후 그 사이 끝난 작업의 다이얼로그가 다시 그려지지 않도록
                 started = SharingStarted.WhileSubscribed(5_000, replayExpirationMillis = 0),
                 initialValue = null
             )
 
     private val pendingRemoteNavigation = PendingRequest<Unit>()
 
-    /** 원격 작업 알림 클릭으로 원격 파일 목록 화면으로 이동해야 하면(연결된 원격 세션이 있을 때만) Unit. 없으면 null. */
     val remoteProgressNavigation: StateFlow<Unit?> = pendingRemoteNavigation.request
 
     fun onRemoteProgressNavigationHandled() = pendingRemoteNavigation.consume(Unit)
 
     init {
-        // 화면이 다이얼로그를 수집하지 않는 동안에도 새 작업의 시작을 놓치지 않도록 ViewModel이 살아 있는 동안 계속 본다
         progressUseCase.progressMap
             .map(::activeIdsOf)
             .distinctUntilChanged()
@@ -71,13 +64,6 @@ class ProgressDialogViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    /**
-     * 알림 클릭으로 전달된 작업의 진행률 다이얼로그를 띄운다. 그 작업이 이미 끝났으면 띄우지 않는다.
-     * 원격 작업이고 연결된 원격 세션이 있으면 원격 파일 목록 화면으로의 이동도 요청한다.
-     * 세션이 없으면 다이얼로그만 띄운다(#492).
-     * @param operationTypeId 알림 Intent로 전달된 FileOperationType.id
-     * @param instanceId 알림 Intent로 전달된 작업 인스턴스 ID
-     */
     fun requestShowProgressDialog(operationTypeId: Int, instanceId: Int) {
         dialogSelection.update { it.show(instanceId) }
         if (shouldNavigateToRemote(operationTypeId)) {
@@ -92,9 +78,6 @@ class ProgressDialogViewModel @Inject constructor(
         dialogSelection.update { it.dismiss(instanceId) }
     }
 
-    /**
-     * 다이얼로그는 작업이 멈춰 진행 상태가 지워질 때 함께 사라진다.
-     */
     fun cancelOperation(instanceId: Int) {
         cancelOperationUseCase.cancel(instanceId)
     }

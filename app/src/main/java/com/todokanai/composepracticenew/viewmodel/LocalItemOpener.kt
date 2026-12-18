@@ -7,9 +7,6 @@ import com.todokanai.composepracticenew.usecase.OpenFileUseCase
 import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 
-/**
- * 목록 행과 검색 결과가 같은 규칙으로 열도록 두 ViewModel이 생성자로 주입받는다. 범위 없이 주입되어 ViewModel마다 자기 요청을 갖는다.
- */
 class LocalItemOpener @Inject constructor(
     private val openFileUseCase: OpenFileUseCase,
     private val archiveViewUseCase: ArchiveViewUseCase,

@@ -36,7 +36,6 @@ class ArchiveInfoStateHolder(
         val selected = folder.entries.filter { it.key in keys }
         _summary.value = archiveSelectionSummaryOf(selected, archiveName, names)
         loading.launch {
-            // 고른 폴더 아래 모든 항목을 훑으므로 큰 압축 파일에서도 화면이 끊기지 않도록 메인 스레드 밖에서 센다
             val size = withContext(defaultDispatcher) { archiveSizeInfoOf(selected) }
             _summary.update { it?.withSize(size) }
         }

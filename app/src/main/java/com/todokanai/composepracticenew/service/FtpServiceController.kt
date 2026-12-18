@@ -6,20 +6,12 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/**
- * 멈추는 쪽은 없다 — 서비스가 연결되지 않은 상태를 보고 스스로 멈춘다([SelfStoppingForegroundService]).
- */
 @Singleton
 class FtpServiceController @Inject constructor(
     @ApplicationContext private val context: Context,
     private val protectionLoss: ConnectionProtectionLoss
 ) {
 
-    /**
-     * 연결 유지 서비스를 시작한다. 이미 실행 중이면 알림 레이블만 갱신된다.
-     * 시스템이 시작을 거부하면 보호 없이 연결을 남기지 않도록 연결을 끊김으로 종료한다(서비스가 보호를 줄 수 없게 됐을 때와 같은 처리).
-     * @param serverLabel 알림에 표시할 서버 이름
-     */
     fun start(serverLabel: String) {
         val intent = Intent(context, FtpForegroundService::class.java).apply {
             putExtra(FtpForegroundService.EXTRA_SERVER_LABEL, serverLabel)

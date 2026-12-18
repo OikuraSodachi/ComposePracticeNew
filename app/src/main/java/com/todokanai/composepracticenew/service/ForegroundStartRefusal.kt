@@ -5,11 +5,6 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 
-/**
- * 시스템이 포그라운드 서비스의 시작을 거부한 예외인지 판별한다.
- * 거부는 두 곳에서 난다 — `Context.startForegroundService`(Android 12+ 백그라운드 시작 제한)와 `Service.startForeground`(같은 제한, Android 15 실행 시간 한도 소진).
- * 그 밖의 IllegalStateException은 구현 오류이므로 거부로 보지 않는다.
- */
 internal fun IllegalStateException.isForegroundStartRefusal(): Boolean =
     Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && this is ForegroundServiceStartNotAllowedException
 

@@ -10,12 +10,6 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filterNotNull
 
-/**
- * 처리를 기다리는 요청([com.todokanai.composepracticenew.tools.PendingRequest])을 화면이 [minActiveState] 이상인 동안 받아 처리하고, 처리한 직후 처리했다고 알린다(#534).
- * 처리하기 전에 취소되면 요청이 남아 있어 다음에 [minActiveState]가 되면 처리한다.
- * @param request 처리를 기다리는 요청. 없으면 null
- * @param minActiveState 요청을 처리할 최소 수명 상태. RESUMED면 화면이 입력을 받을 때까지 요청을 보관한다
- */
 @Composable
 fun <T : Any> PendingRequestEffect(
     request: StateFlow<T?>,
@@ -24,7 +18,6 @@ fun <T : Any> PendingRequestEffect(
     handle: (T) -> Unit,
 ) {
     val lifecycleOwner = LocalLifecycleOwner.current
-    // 최신 람다로 처리 — 아래 효과를 다시 시작하지 않고도 리컴포지션이 넘긴 새 람다(새로 캡처한 값)를 쓰도록
     val currentHandle by rememberUpdatedState(handle)
     val currentOnHandled by rememberUpdatedState(onHandled)
     LaunchedEffect(request, lifecycleOwner, minActiveState) {

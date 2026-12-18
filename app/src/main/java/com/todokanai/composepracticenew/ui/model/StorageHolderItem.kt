@@ -4,12 +4,6 @@ import androidx.compose.runtime.Immutable
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
 import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 
-/**
- * 스토리지 목록 UI 표시용 앱 레이어 모델. 표시용 문자열 포맷과 사용률 계산을 이 레이어에서 수행한다.
- * @param used 사용 중인 용량(사람이 읽을 수 있는 문자열)
- * @param total 전체 용량(사람이 읽을 수 있는 문자열)
- * @param progress 사용률(0.0~1.0)
- */
 @Immutable
 data class StorageHolderItem(
     val absolutePath: String,

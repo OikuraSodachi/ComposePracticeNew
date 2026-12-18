@@ -33,14 +33,12 @@ class UploadConfirmation(
     private val gate = ConflictGate()
     val conflict: StateFlow<PendingConflict?> = gate.pending
 
-    /** 진행 중인 업로드 전 겹침 확인들의 부모 Job. 원격 세션이 끊기면 이 아래의 확인을 모두 멈춘다. */
     private val checks = SupervisorJob(scope.coroutineContext[Job])
 
     private val runningChecks = MutableStateFlow<List<RunningCheck>>(emptyList())
 
     private var nextCheckId = 0L
 
-    /** 표시와 [cancelCheck]의 대상 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
     val frontCheckId: StateFlow<Long?> = runningChecks
         .map { it.firstOrNull()?.id }
         .stateIn(scope, SharingStarted.Eagerly, null)
@@ -48,7 +46,6 @@ class UploadConfirmation(
     fun confirm(waiting: SelectionState.Receiving<SelectMode.Upload>) {
         val job = scope.launch(checks, start = CoroutineStart.LAZY) {
             val checked = uploadConflictCheckUseCase.findConflicts(waiting.transfer.pending, remoteNavigator, nameOf = { it.name }, pathOf = { it.path })
-            // 확인을 마친 직후 취소됐을 수 있다 — 취소한 업로드를 묻거나 올리지 않도록 이어 가기 전에 확인한다
             ensureActive()
             if (checked == null) {
                 restoreReceiving(waiting)
@@ -67,9 +64,6 @@ class UploadConfirmation(
         job.start()
     }
 
-    /**
-     * 대기 목록은 멈춘 확인이 끝나기를 기다리지 않고 여기서 돌려놓는다 — 확인의 정리 코드에서 돌려놓으면 세션 끊김으로 멈춘 확인도 끊긴 뒤에 대기를 되살린다. / 그 확인이 이미 끝났거나 멈췄으면 아무것도 하지 않는다 — 연타한 두 번째 취소가 다음 확인을 멈추지 않도록.
-     */
     fun cancelCheck(checkId: Long) {
         val check = runningChecks.value.firstOrNull { it.id == checkId } ?: return
         check.job.cancel()
@@ -79,16 +73,12 @@ class UploadConfirmation(
 
     fun resolve(conflictId: Long, resolution: ConflictResolution) { gate.resolve(conflictId, resolution) }
 
-    /** 업로드가 더는 성공할 수 없을 때(원격 세션 끊김) 쓰므로 대기 목록은 돌려놓지 않는다. */
     fun discardAll() {
         checks.cancelChildren()
         runningChecks.value = emptyList()
         gate.discardAll()
     }
 
-    /**
-     * 같은 대기 목록을 두 번 확인하지 않으므로 인스턴스로 구분한다.
-     */
     private class RunningCheck(val id: Long, val waiting: SelectionState.Receiving<SelectMode.Upload>, val job: Job)
 
     private fun List<FileHolderItem>.excluding(skip: List<FileHolderItem>): List<FileHolderItem> {

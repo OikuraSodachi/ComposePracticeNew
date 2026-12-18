@@ -22,9 +22,6 @@ import com.todokanai.composepracticenew.compose.presets.dialog.AppAlertDialog
 import com.todokanai.composepracticenew.compose.presets.dialog.GuardedConfirmButton
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 
-/**
- * 바깥을 눌러 닫지 않는다 — 답하지 않고 닫으면 작업이 계속 기다리므로. 질문마다 새 입력으로 시작하도록 호스트가 질문으로 key를 건다.
- */
 @Composable
 fun ArchivePasswordDialog(
     archiveName: String,
@@ -32,9 +29,7 @@ fun ArchivePasswordDialog(
     onConfirm: (password: String) -> Unit,
     onCancel: () -> Unit,
 ) {
-    // 키 없음(호스트가 질문으로 key) — 비밀번호를 저장 상태(Bundle)에 남기지 않도록 rememberSaveable 대신 remember를 쓴다. 회전하면 비워지며 다시 입력한다
     var password by remember { mutableStateOf("") }
-    // 다이얼로그가 떠 있는 동안 같은 요청자를 유지 — 리컴포지션마다 새로 만들면 포커스 요청이 연결되지 않은 요청자로 간다
     val focusRequester = remember { FocusRequester() }
 
     AppAlertDialog(
@@ -51,7 +46,6 @@ fun ArchivePasswordDialog(
                     label = stringResource(R.string.dialog_password_label),
                     error = retryReasonRes(prompt)?.let { stringResource(it) }
                 )
-                // 열릴 때 한 번 포커스를 준다 — AlertDialog는 내용을 별도 창에서 구성하므로, 입력란과 같은 구성 안에 두어야 요청 시점에 요청자가 연결돼 있다
                 LaunchedEffect(Unit) { focusRequester.requestFocus() }
             }
         },

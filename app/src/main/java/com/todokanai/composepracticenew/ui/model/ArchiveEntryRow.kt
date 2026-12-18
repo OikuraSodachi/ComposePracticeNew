@@ -6,13 +6,6 @@ import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 import java.text.DateFormat
 
-/**
- * 압축 파일 내용 보기 화면의 행 하나. 크기·날짜는 표시용 문자열로 포맷해 둔다.
- * @param name 항목 이름(위험한 경로 항목이면 압축 파일에 적힌 원래 경로)
- * @param size 크기 표시 문자열. 크기가 없거나 모르면 빈 문자열
- * @param lastModified 수정 시각 표시 문자열. 모르면 빈 문자열
- * @param key 항목을 가리키는 키 — 이름이 같은 항목끼리도 달라 선택과 목록 키에 쓴다
- */
 data class ArchiveEntryRow(
     val name: String,
     val kind: ArchiveEntryRowKind,
@@ -25,12 +18,7 @@ data class ArchiveEntryRow(
     val isHidden: Boolean = FileNameParts.isHidden(name)
 
     companion object {
-        /**
-         * 정렬한 domain 항목들을 화면 행으로 바꾼다. 날짜 포맷터는 목록당 1개만 만들어 재사용한다.
-         * @param entries 정렬한 domain 항목들
-         */
         fun fromList(entries: List<ArchiveEntry>): List<ArchiveEntryRow> {
-            // DateFormat은 스레드 안전하지 않으므로 공유하지 않고 변환 1회 범위에서만 재사용
             val dateFormat = DateFormat.getDateTimeInstance()
             return entries.map { entry ->
                 ArchiveEntryRow(
@@ -56,8 +44,6 @@ enum class ArchiveEntryRowKind {
     FOLDER,
     FILE,
     ENCRYPTED_FILE,
-    /** 링크(압축 해제하지 않는다). */
     LINK,
-    /** 압축 해제 위치 밖을 가리키는 경로(압축 해제하지 않는다). */
     UNSAFE_PATH,
 }

@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-/** 선택을 비우는 시점은 작업 종류로 정한다(#226) — 같은 저장소 작업은 확인으로 확정하므로, 실행 중 질문에서 취소해도 선택은 돌아오지 않는다. */
 class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
     private val _state = MutableStateFlow<SelectionState<Op, T>>(SelectionState.Default)
@@ -18,19 +17,12 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
     fun startMultiSelect(first: FileHolderItem) { _state.value = SelectionState.MultiSelect(listOf(first)) }
 
-    /**
-     * 선택 목록은 경로마다 항목 하나만 가져, 작업이 같은 항목을 두 번 처리하지 않게 한다.
-     */
     fun add(item: FileHolderItem) = editSelection { selected -> if (selected.any { it.path == item.path }) selected else selected + item }
 
-    /** 화면의 선택 표시와 같이 경로로 판단한다. */
     fun remove(item: FileHolderItem) = editSelection { selected -> selected.filterNot { it.path == item.path } }
 
     fun replaceSelection(items: List<FileHolderItem>) = editSelection { items.distinctBy { it.path } }
 
-    /**
-     * [listed]에 없는 항목은 뺀다 — 화면에 없는 항목이 선택 수와 하단 작업의 대상에 남지 않도록. 모두 빠져도 모두 해제와 같이 다중 선택은 유지한다.
-     */
     fun retainListed(listed: List<FileHolderItem>) {
         val listedByPath = listed.associateBy { it.path }
         editSelection { selected -> selected.mapNotNull { listedByPath[it.path] } }
@@ -40,9 +32,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         _state.update { current -> if (current is SelectionState.MultiSelect) SelectionState.Default else current }
     }
 
-    /**
-     * 조회에 실패했거나 목록이 없으면 고를 항목이 없으므로 다중 선택을 끝낸다. / 작업 목적지 확인·전송 대기는 다른 폴더로 옮겨 다니는 상태이므로 맞추지 않는다.
-     */
     fun followListing(listing: DirectoryListing, isLocalFile: Boolean) {
         when (listing) {
             is DirectoryListing.Loaded -> retainListed(selectedIn(listing, isLocalFile))
@@ -51,9 +40,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         }
     }
 
-    /**
-     * 목록 전체는 화면이 따로 바꾸므로, 맞추는 데 필요한 항목만 바꾼다.
-     */
     private fun selectedIn(listing: DirectoryListing.Loaded, isLocalFile: Boolean): List<FileHolderItem> {
         val current = state.value as? SelectionState.MultiSelect ?: return emptyList()
         val selectedPaths = current.selected.mapTo(HashSet()) { it.path }
@@ -93,9 +79,6 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         SelectionState.Default, is SelectionState.Receiving -> null
     }
 
-    /**
-     * 꺼낸 대기는 꺼낸 쪽만 가지므로 다음 전송이 그 자리를 써도 사라지지 않는다.
-     */
     fun takeReceiving(): SelectionState.Receiving<T>? {
         var taken: SelectionState.Receiving<T>? = null
         _state.update { current ->
@@ -126,16 +109,10 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
     private class SubmittedSingle(override val item: FileHolderItem) : SubmittedItem
 }
 
-/**
- * [SelectionStateHolder.submitSingle]만 만들고 꺼낼 때 선택을 기본 모드로 되돌리므로, 한 항목만 받는 작업 함수가 이 값을 받으면 선택 초기화를 빠뜨리거나 여러 항목을 넘기는 호출을 컴파일 단계에서 막는다(#446).
- */
 sealed interface SubmittedItem {
     val item: FileHolderItem
 }
 
-/**
- * [SelectionStateHolder.submit]만 만들고 꺼낼 때 선택을 기본 모드로 되돌리므로, 선택을 대상으로 하는 작업 함수가 목록 대신 이 값을 받으면 선택 초기화를 빠뜨린 호출을 컴파일 단계에서 막는다.
- */
 sealed interface SubmittedSelection {
     val items: List<FileHolderItem>
 }

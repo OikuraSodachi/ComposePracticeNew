@@ -29,11 +29,9 @@ fun <T> SelectAllBar(
     selectedList: () -> List<T>,
     onReplaceSelection: (List<T>) -> Unit
 ) {
-    // items·keyOf·selectedList를 키로 — 목록이나 선택 출처가 바뀌면 다시 만든다. derivedStateOf는 selectedList()가 읽는 선택 목록 State를 추적해 체크박스 상태가 바뀔 때만 리컴포지션한다
     val toggleState by remember(items, keyOf, selectedList) {
         derivedStateOf { selectAllStateOf(items, selectedList(), keyOf) }
     }
-    // selectedList를 키로 — 선택 목록 State를 추적해 선택한 수가 바뀔 때만 리컴포지션한다
     val selectedCount by remember(selectedList) { derivedStateOf { selectedList().size } }
 
     Row(

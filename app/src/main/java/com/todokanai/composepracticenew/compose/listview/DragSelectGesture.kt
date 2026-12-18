@@ -24,18 +24,11 @@ import com.todokanai.composepracticenew.ui.model.DragSelection
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
-/**
- * 드래그 선택 진행 중 값 — composition에서 읽지 않으므로 State가 아닌 일반 필드로 둬 포인터 이벤트마다 snapshot write가 생기지 않게 한다.
- */
 private class DragSelectProgress<T> {
-    /** 드래그를 시작한 항목의 목록 키 — 범위 선택의 고정 끝점. 위치가 아니라 항목으로 기억해, 드래그 중 목록이 바뀌어도 같은 항목을 가리킨다 */
     var anchorKey: Any? = null
-    /** 가장 최근 드래그 Y 좌표 — 엣지 스크롤 후 항목 재평가에 사용 */
     var currentFingerY = 0f
     var scrollSpeed = 0f
-    /** 같은 목록에서 같은 항목의 중복 보고를 막는다. */
     var lastReportedKey: Any? = null
-    /** 마지막으로 범위를 보고한 목록 — 목록이 바뀌면 손가락이 같은 항목에 있어도 범위가 달라지므로 다시 보고한다 */
     var lastReportedList: List<T>? = null
     var selection: DragSelection<T>? = null
     var rangeStopped = false
@@ -44,10 +37,8 @@ private class DragSelectProgress<T> {
 internal sealed interface DragRange<out T> {
     data class Found<T>(val items: List<T>) : DragRange<T>
 
-    /** 시작한 항목이 지금 목록에 없다 — 범위를 정할 끝점이 없으므로 이번 드래그의 범위 갱신을 멈춘다. */
     data object AnchorGone : DragRange<Nothing>
 
-    /** 손가락 아래 항목이 지금 목록에 없다(화면 배치가 목록보다 한 프레임 늦음) — 이번 보고만 건너뛴다. */
     data object FingerUnresolved : DragRange<Nothing>
 }
 
@@ -59,9 +50,6 @@ internal fun <T> dragRangeIn(list: List<T>, keyOf: (T) -> Any, anchorKey: Any, f
     return DragRange.Found(list.subList(minOf(anchor, finger), maxOf(anchor, finger) + 1))
 }
 
-/**
- * @param keyOf LazyColumn의 항목 키와 같아야 손가락 아래 행을 찾는다
- */
 @Composable
 fun <T> Modifier.dragSelectGesture(
     listState: LazyListState,
@@ -70,12 +58,9 @@ fun <T> Modifier.dragSelectGesture(
     startSelection: (T) -> DragSelection<T>?,
     onReplaceSelection: (List<T>) -> Unit
 ): Modifier {
-    // isDragSelecting만 LaunchedEffect 키로 쓰이므로 State로 유지 — 키 없이 1회 생성해 리컴포지션 간 드래그 상태 보존
     var isDragSelecting by remember { mutableStateOf(false) }
-    // 키 없이 1회 생성 — 포인터 콜백과 LaunchedEffect가 같은 인스턴스를 공유해야 하며, State가 아니므로 갱신이 리컴포지션을 일으키지 않는다
     val progress = remember { DragSelectProgress<T>() }
 
-    // pointerInput 클로저 내 stale 캡처 방지 — Composable 파라미터는 재호출 시 새 값이 오므로 State로 감쌈
     val latestItems              by rememberUpdatedState(items)
     val latestKeyOf              by rememberUpdatedState(keyOf)
     val latestStartSelection     by rememberUpdatedState(startSelection)
@@ -87,7 +72,6 @@ fun <T> Modifier.dragSelectGesture(
         isDragSelecting = false
     }
 
-    // 손가락이 행 위에 없어도(목록 밖, 빈 곳) 가장 가까운 행까지 선택해, 자동 스크롤 중에도 범위가 따라오고 빠르게 쓸어 건너뛴 행도 빠지지 않는다(#521)
     fun selectRangeAt(y: Float) {
         if (progress.rangeStopped) return
         val list = latestItems
@@ -107,7 +91,6 @@ fun <T> Modifier.dragSelectGesture(
         }
     }
 
-    // listState도 키 — 화면이 경로·폴더마다 새 스크롤 상태를 넘기므로, 이전 목록의 상태를 스크롤하지 않게 새 상태로 다시 시작한다(#548)
     LaunchedEffect(listState, isDragSelecting) {
         if (!isDragSelecting) {
             revealRangeEnd(listState, progress)
@@ -122,8 +105,6 @@ fun <T> Modifier.dragSelectGesture(
         }
     }
 
-    // listState를 키로 — 화면이 경로·폴더마다 새 스크롤 상태를 넘기므로, 바뀌면 입력 처리를 새로 시작해 손가락 아래 행을 새 목록의 배치에서 찾는다(#548).
-    // 끌던 드래그는 끝나고(onDragEnd) 그때까지의 선택은 남는다. 다른 파라미터는 다시 시작하지 않고 위의 latest* 값으로 읽는다
     return pointerInput(listState) {
         val edgePx     = 80.dp.toPx()
         val maxSpeedPx = 15.dp.toPx()
@@ -152,7 +133,6 @@ fun <T> Modifier.dragSelectGesture(
 
                 progress.scrollSpeed = edgeScrollSpeed(y, viewportH, edgePx, maxSpeedPx)
 
-                // 엣지 외 영역: 즉시 선택 범위 갱신 (엣지 영역은 LaunchedEffect가 담당)
                 if (progress.scrollSpeed == 0f) selectRangeAt(y)
             },
             onDragEnd = { isDragSelecting = false; progress.scrollSpeed = 0f }
@@ -160,10 +140,6 @@ fun <T> Modifier.dragSelectGesture(
     }
 }
 
-/**
- * 길게 누르기 전에는 이벤트를 소비하지 않아 행의 탭과 목록 스크롤이 그대로 받고, 시작한 뒤에는 자식보다 먼저(Initial 패스) 모든 변화를 소비해
- * 행의 탭(손을 뗄 때)과 목록 스크롤(손가락이 움직일 때)이 그 입력을 해석하지 않고 취소되게 한다.
- */
 private suspend fun PointerInputScope.detectOwnedDragAfterLongPress(
     tryStartDrag: (Offset) -> Boolean,
     onDrag: (Offset) -> Unit,
@@ -177,7 +153,6 @@ private suspend fun PointerInputScope.detectOwnedDragAfterLongPress(
         while (true) {
             val event = awaitPointerEvent(PointerEventPass.Initial)
             event.changes.forEach { it.consume() }
-            // 추적하던 손가락을 떼도 다른 손가락이 눌려 있으면 그 손가락으로 이어 간다
             val change = event.changes.firstOrNull { it.id == pointerId && it.pressed }
                 ?: event.changes.firstOrNull { it.pressed }
                 ?: break
@@ -189,25 +164,15 @@ private suspend fun PointerInputScope.detectOwnedDragAfterLongPress(
     }
 }
 
-/**
- * 드래그는 손을 뗄 때까지 입력을 독점해 손가락이 목록 밖으로 나가도 위치가 계속 오므로, 배율을 0~1로 제한해야 목록에서 멀어질수록 끝없이 빨라지지 않는다(#521).
- */
 internal fun edgeScrollSpeed(yFromViewportTop: Float, viewportHeight: Float, edgePx: Float, maxPxPerFrame: Float): Float = when {
     yFromViewportTop < edgePx                  -> -maxPxPerFrame * edgeProximity(edgePx - yFromViewportTop, edgePx)
     yFromViewportTop > viewportHeight - edgePx ->  maxPxPerFrame * edgeProximity(yFromViewportTop - (viewportHeight - edgePx), edgePx)
     else                                       -> 0f
 }
 
-/**
- * 드래그를 끝낸 뒤 범위 끝 행(마지막으로 보고한 손가락 아래 행)이 겹친 하단 버튼에 가려 있으면, 버튼 위로 보이도록 목록을 그만큼 스크롤한다.
- * 드래그 중의 판정은 목록 전체를 기준으로 해 버튼 뒤의 행도 범위 끝이 되므로, 보이지 않는 행이 선택된 채 남지 않게 한다(#521).
- * 손을 뗀 뒤에 하므로 드래그가 재는 기준(목록 위치·크기)을 바꾸지 않는다(#520). 시작한 항목이 사라져 범위 갱신을 멈춘 드래그는 건드리지 않는다.
- * @param progress 끝난 드래그의 진행 값
- */
 private suspend fun revealRangeEnd(listState: LazyListState, progress: DragSelectProgress<*>) {
     if (progress.rangeStopped) return
     val endKey = progress.lastReportedKey ?: return
-    // 끝난 드래그마다 한 번만 — 목록 상태가 바뀌어 다시 불려도 이전 목록의 끝 행 키로 새 목록을 스크롤하지 않는다(#548)
     progress.lastReportedKey = null
     val layout = listState.layoutInfo
     val endRow = layout.visibleItemsInfo.firstOrNull { it.key == endKey } ?: return
@@ -218,16 +183,11 @@ private suspend fun revealRangeEnd(listState: LazyListState, progress: DragSelec
 internal fun hiddenBelowVisibleEnd(row: LazyListItemInfo, viewportEndOffset: Int, afterContentPadding: Int): Int =
     (row.offset + row.size - (viewportEndOffset - afterContentPadding)).coerceAtLeast(0)
 
-// 가장자리 영역에 들어간 깊이를 0~1 배율로 바꾼다 — 영역을 지나 목록 밖까지 가도 1을 넘지 않는다
 private fun edgeProximity(depth: Float, edgePx: Float): Float = (depth / edgePx).coerceIn(0f, 1f)
 
-/**
- * @param visibleItems 위에서 아래 순서여야 한다 — 손가락보다 위에서 시작하는 마지막 행을 고른다
- */
 internal fun dragTargetKeyIn(visibleItems: List<LazyListItemInfo>, viewportStartOffset: Int, yFromViewportTop: Float): Any? =
     (visibleItems.lastOrNull { it.offset - viewportStartOffset <= yFromViewportTop } ?: visibleItems.firstOrNull())?.key
 
-// 위치 번호는 마지막 배치 때의 목록 기준이라 지금 목록과 어긋날 수 있으므로 키로 돌려준다. 길게 누른 행을 찾는 데 쓰며, 행 위가 아니면 드래그를 시작하지 않도록 null을 돌려준다.
 private fun LazyListState.itemKeyAtOffset(y: Float): Any? {
     val start = layoutInfo.viewportStartOffset
     return layoutInfo.visibleItemsInfo

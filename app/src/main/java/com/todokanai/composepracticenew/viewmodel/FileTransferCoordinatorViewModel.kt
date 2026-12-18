@@ -26,17 +26,6 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 
-/**
- * 로컬·원격 파일 탐색기의 선택 상태([SelectionState] — 전송 대기 포함)를 조율하고, 대기 대상의 다운로드·업로드(업로드는 확인할 때의 충돌 확인 포함)·압축 파일 항목 복사를 실행하는 ViewModel.
- * FILE_BROWSER_GRAPH에 scoped된다.
- * 전송 진입은 받는 화면에 남은 선택·대기를 묻지 않고 버린다 — 새로 시작한 전송이 받는 화면의 이전 선택보다 우선한다(의도된 동작).
- * @param localNavigator 다운로드 목적지(현재 로컬 경로)와 완료 후 새로고침, 로컬 다중 선택을 맞출 로컬 목록을 제공하는 UseCase
- * @param remoteNavigator 업로드 목적지(현재 원격 경로)와 원격 목록(원격 다중 선택도 이 목록에 맞춘다)을 제공하는 UseCase
- * @param remoteFileOperationUseCase 다운로드·업로드를 실행하는 UseCase
- * @param uploadConflictCheckUseCase 업로드 전에 확인할 겹침(목적지에 이미 있는 이름, 함께 올리는 항목끼리)을 모으는 UseCase
- * @param remoteSessionCheckUseCase 원격 화면으로 가는 진입 전에 연결된 원격 세션이 있는지 확인하는 UseCase
- * @param archiveCopyUseCase 압축 파일 내용 보기에서 고른 항목을 로컬 화면의 목적지에 푸는 UseCase
- */
 @HiltViewModel
 class FileTransferCoordinatorViewModel @Inject constructor(
     private val localNavigator: FileNavigatorUseCase,
@@ -67,21 +56,16 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     val uploadConflict: StateFlow<PendingConflict?> = uploadConfirmation.conflict
 
-    /** 진행 중인 업로드 전 겹침 확인 중 가장 먼저 시작한 확인의 식별자. null이면 진행 중인 확인 없음. 표시와 멈출 확인 지정 전용이며, 확인 흐름의 판단에는 쓰지 않는다. */
     val uploadCheckId: StateFlow<Long?> = uploadConfirmation.frontCheckId
 
     val remoteSwitchVisible: StateFlow<Boolean> = remoteSessionCheckUseCase.sessionPresence
         .stateIn(viewModelScope, SharingStarted.Eagerly, remoteSessionCheckUseCase.hasSession())
 
-    // 이 init은 모든 상태 선언 뒤에 둔다(#363) — viewModelScope는 Main.immediate이고 연결 상태는 현재 값을 바로 내보내므로,
-    // 생성할 때 이미 끊겨 있으면 생성자 안에서 discardRemoteSessionState가 실행된다. 이 아래에 선언한 상태는 그때 아직 null이다.
     init {
-        // 끊김을 상태로 본다 — 어느 화면에 있든, 끊긴 뒤에 이 ViewModel이 만들어졌든 끊긴 세션에 기대는 상태를 남기지 않는다
         connectionStateUseCase.connectionState
             .filter { it == RemoteConnectionState.Lost }
             .onEach { discardRemoteSessionState() }
             .launchIn(viewModelScope)
-        // 다중 선택은 그 선택을 고른 목록에 묶인다(#524) — 같은 폴더를 다시 조회해 목록이 바뀌어도 화면에 없는 항목이 선택에 남지 않도록
         localNavigator.listing
             .onEach { local.followListing(it, isLocalFile = true) }
             .launchIn(viewModelScope)
@@ -96,38 +80,22 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     fun startRemoteMultiSelect(first: FileHolderItem) = remote.startMultiSelect(first)
 
-    /** 로컬 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
     fun addToLocalList(item: FileHolderItem) = local.add(item)
     fun removeFromLocalList(item: FileHolderItem) = local.remove(item)
     fun setLocalSelectedList(list: List<FileHolderItem>) = local.replaceSelection(list)
 
-    /** 원격 다중 선택에 item을 더한다. 호출부가 토글을 보장해야 한다. */
     fun addToRemoteList(item: FileHolderItem) = remote.add(item)
     fun removeFromRemoteList(item: FileHolderItem) = remote.remove(item)
     fun setRemoteSelectedList(list: List<FileHolderItem>) = remote.replaceSelection(list)
 
-    /**
-     * 로컬 화면의 선택을 작업 대상으로 꺼내고 로컬 화면을 기본 모드로 되돌린다. 같은 저장소 작업은 확인할 때 이것으로 대상을 받는다.
-     * @return 꺼낸 선택. 로컬 화면에 꺼낼 선택이 없으면(기본 모드·다운로드 확인) null
-     */
     fun submitLocalSelection(): SubmittedSelection? = local.submit()
 
     fun submitLocalItem(): SubmittedItem? = local.submitSingle()
 
-    /**
-     * 원격 화면의 선택을 작업 대상으로 꺼내고 원격 화면을 기본 모드로 되돌린다. 원격 삭제는 확인할 때 이것으로 대상을 받는다.
-     * @return 꺼낸 선택. 원격 화면에 꺼낼 선택이 없으면(기본 모드·업로드 확인) null
-     */
     fun submitRemoteSelection(): SubmittedSelection? = remote.submit()
 
     fun submitRemoteItem(): SubmittedItem? = remote.submitSingle()
 
-    /**
-     * 로컬 선택을 꺼내 업로드 대기 목록으로 원격 화면에 넘긴다. 로컬 화면은 꺼낼 때 기본 모드로 돌아간다.
-     * 원격 화면에 남은 다중 선택은 버린다.
-     * 연결된 원격 세션이 없으면 업로드할 곳이 없으므로 거부를 알리고, 로컬 선택은 꺼내지 않고 그대로 둔다.
-     * @return 업로드 확인 단계로 들어갔는지. 로컬 화면에 꺼낼 선택이 없거나 연결된 원격 세션이 없으면 아무것도 바꾸지 않고 false
-     */
     fun enterUploadMode(): Boolean {
         if (!remoteSessionCheckUseCase.checkUploadEntry()) return false
         val submitted = local.submit() ?: return false
@@ -135,29 +103,14 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         return true
     }
 
-    /**
-     * 원격 선택을 꺼내 다운로드 대기 목록으로 로컬 화면에 넘긴다. 원격 화면은 꺼낼 때 기본 모드로 돌아간다.
-     * 로컬 화면에 남은 다중 선택이나 작업 목적지 확인은 버린다.
-     * @return 다운로드 확인 단계로 들어갔는지. 원격 화면에 꺼낼 선택이 없으면 아무것도 바꾸지 않고 false
-     */
     fun enterDownloadMode(): Boolean {
         val submitted = remote.submit() ?: return false
         local.receive(SelectMode.Download(submitted.items))
         return true
     }
 
-    /**
-     * 압축 파일 내용 보기에서 고른 항목을 로컬 화면에 넘겨, 풀 목적지를 고르는 단계로 들어간다.
-     * 로컬 화면에 남은 다중 선택이나 작업 목적지 확인·다운로드 대기는 버린다.
-     * @param selection 내용 보기에서 고른 항목. 비어 있지 않아야 한다(실행할 때 [ArchiveCopyUseCase]가 확인한다)
-     */
     fun enterArchiveCopy(selection: ArchiveEntrySelection) = local.receive(SelectMode.ArchiveCopy(selection))
 
-    /**
-     * 로컬 화면이 받는 전송의 대기 대상을 현재 로컬 경로로 보내고([LocalTransferExecutor]) 로컬 화면을 기본 모드로 되돌린다(대기 대상도 함께 사라짐).
-     * 다운로드는 대기 목록을 내려받고, 압축 파일 항목 복사는 고른 항목을 푼다(폴더는 묻지 않고 합친다).
-     * 로컬 화면이 전송 목적지 확인 상태가 아니거나 현재 로컬 경로가 없으면 보낼 대상·자리가 없으므로 아무것도 하지 않는다.
-     */
     fun confirmLocalTransfer() {
         val transfer = (local.state.value as? SelectionState.Receiving)?.transfer ?: return
         val destPath = localNavigator.currentPath.value ?: return
@@ -165,12 +118,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         local.reset()
     }
 
-    /**
-     * 업로드 대기 목록을 꺼내 현재 원격 경로(충돌을 판정한 확인된 목록의 경로)로 업로드한다. 겹침 확인과 충돌 확인 요청은 [UploadConfirmation.confirm]이 한다.
-     * 대기 목록은 확인을 누를 때 원격 화면에서 꺼내 이 확인이 직접 들고 간다 — 확인하는 동안 다음 업로드가 원격 화면에 들어와도 이 업로드는 사라지지 않고, 같은 대기를 두 번 확인할 수도 없다.
-     * 확인을 마치지 못한 대기 목록은 원격 화면이 기본 모드일 때만 돌려놓아 다시 확인할 수 있게 한다. 그사이 다른 선택·대기가 원격 화면을 차지했으면 이 업로드는 끝난다.
-     * 원격 화면이 업로드 확인 상태가 아니면 업로드할 대상이 없으므로 아무것도 하지 않는다.
-     */
     fun confirmUpload() {
         val waiting = remote.takeReceiving() ?: return
         uploadConfirmation.confirm(waiting)
@@ -178,18 +125,12 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
-    /**
-     * 하단 전환은 누른 순간 이것으로 다시 확인한다 — [remoteSwitchVisible]이 화면에 반영되기 전에 끊긴 뒤 누른 경우 세션 없이 원격 화면으로 가지 않도록.
-     */
     fun hasRemoteSession(): Boolean = remoteSessionCheckUseCase.hasSession()
 
     fun resetLocalSelection() = local.reset()
 
     fun resetRemoteSelection() = remote.reset()
 
-    /**
-     * 다시 연결하려면 저장소 선택을 거쳐 새 세션을 열어야 하므로 끊긴 원격 세션에 기대는 상태로는 어떤 전송도 성공할 수 없다. 로컬의 선택·작업 상태와 압축 파일 항목 복사 대기는 로컬 저장소만 쓰므로 그대로 둔다.
-     */
     private fun discardRemoteSessionState() {
         local.discardReceiving(::dependsOnRemoteSession)
         uploadConfirmation.discardAll()

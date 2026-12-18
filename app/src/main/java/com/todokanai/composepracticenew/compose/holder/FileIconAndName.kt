@@ -21,12 +21,8 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.FileType
 import com.todokanai.composepracticenew.ui.thumbnail.Thumbnail
 
-/** 숨김 항목은 썸네일까지 흐리게 하고 이름은 그대로 둔다(의도). */
 private const val HIDDEN_ICON_ALPHA = 0.4f
 
-/**
- * 목록 행과 검색 결과 행이 아이콘 크기·숨김 표시·이름 모양을 함께 쓰도록 한 곳에 둔다.
- */
 @Composable
 fun RowScope.FileIconAndName(item: FileHolderItem, typeIcons: Map<FileType, Painter>, subtitle: @Composable () -> Unit) {
     FileIconAndName(

@@ -17,10 +17,6 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
 import com.todokanai.composepracticenew.ui.model.PendingConflict
 
-/**
- * 목적지에 같은 이름의 항목이 이미 있거나, 함께 보내는 항목끼리 목적지에서 같은 이름이 될 수 있을 때 처리 방법을 사용자에게 묻는 다이얼로그.
- * 함께 보내는 항목끼리의 겹침은 알리기만 하므로, 그것뿐이면 계속·취소만 고른다. 건너뛰기는 [canSkip]일 때만 보인다([PendingConflict.canSkip]이 정한다).
- */
 @Composable
 fun FileConflictDialog(
     conflictingFiles: List<FileHolderItem>,

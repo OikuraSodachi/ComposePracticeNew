@@ -10,9 +10,6 @@ import com.todokanai.composepracticenew.compose.presets.dialog.EditTextDialog
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileNameParts
 
-/**
- * @param selectBaseNameOnly 파일 이름을 바꿀 때 확장자를 지키도록 true로 준다
- */
 @Composable
 fun FileNameDialog(
     title: String,

@@ -34,9 +34,6 @@ import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
 
-/**
- * 상단 버튼 바와 그 자리를 대신하는 선택 바가 함께 쓰는 높이. 다중 선택으로 들어가도 아래 목록이 움직이지 않도록 같은 높이로 고정한다(#520).
- */
 private val TopBarHeight = 48.dp
 
 @Composable
@@ -56,7 +53,6 @@ fun OptionFrag(
     onSearchClick: (() -> Unit)? = null,
 ) {
     val dialogState = rememberOptionDialogState()
-    // newFolderTarget·dialogState를 키로 — 대상 폴더가 바뀔 때만 새로 만들어, 메뉴 항목 목록의 remember가 리컴포지션마다 깨지지 않게 한다
     val onNewFolderClick = remember(newFolderTarget, dialogState) {
         newFolderTarget?.let { target -> { dialogState.openNewFolder(target) } }
     }
@@ -128,7 +124,6 @@ private fun OptionTopBar(
             }
         }
 
-        // 키 없음 — 메뉴 열림 여부는 이 바가 화면에 있는 동안만 유지하는 일시 상태라 구성 변경 시 닫혀도 된다
         val moreButtonExpanded = remember { mutableStateOf(false) }
         TextButton(
             modifier = Modifier
@@ -141,7 +136,6 @@ private fun OptionTopBar(
             val newFolderLabel = stringResource(R.string.btn_create_new_folder)
             val sortLabel = stringResource(R.string.btn_sort)
             val exitLabel = stringResource(R.string.btn_exit)
-            // 문구 3개·콜백 3개를 키로 — List는 불안정 타입이라 인스턴스로 비교되므로, 값이 같으면 같은 목록을 넘겨 MyDropdownMenu가 스킵되게 한다
             val menuItems = remember(newFolderLabel, sortLabel, exitLabel, onNewFolderClick, onSortClick, onExit) {
                 listOfNotNull(
                     onNewFolderClick?.let { DropdownItem(newFolderLabel, it) },
@@ -157,11 +151,6 @@ private fun OptionTopBar(
     }
 }
 
-/**
- * 현재 경로의 디렉터리를 가로로 나열하고, 항목을 누르면 그 디렉터리로 이동하게 하는 경로 표시줄.
- * 항목 사이의 구분은 경로 구분자가 아니라 화면 장식(화살표)으로 보여 준다 — 구분자는 저장소마다 다르기 때문이다.
- * @param dirTree 표시할 디렉터리 목록(루트부터 현재 디렉터리까지)
- */
 @Composable
 internal fun PathBreadcrumb(
     dirTree: List<DirectoryItem>,
@@ -205,7 +194,6 @@ private fun OptionDialogHost(
 ) {
     dialogState.newFolderTarget?.let { target ->
         key(dialogState.openId) {
-            // key(openId) 안에서 키 없이 remember — 연 회차마다 한 번만 제안한다. 입력란은 첫 구성의 값만 쓰므로 리컴포지션마다 목록을 다시 훑지 않는다
             val suggestedName = remember { suggestFolderName() }
             FileNameDialog(
                 title = stringResource(R.string.dialog_new_folder_title),

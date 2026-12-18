@@ -49,14 +49,11 @@ fun ArchiveAddPickerFrag(
     val listing by viewModel.listing.collectAsStateWithLifecycle()
     val selection = viewModel.selectionState.collectAsStateWithLifecycle()
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
-    // selection을 추적하되 모드(기본 / 다중 선택)가 바뀔 때만 이 화면을 리컴포지션 — 선택 목록만 바뀐 경우는 행·버튼만 다시 그린다
     val selectMode by remember(selection) { derivedStateOf { selection.value.pickerMode() } }
-    /** 부를 때의 선택 목록을 읽는 함수. selection State를 읽어, 목록 행과 모두 선택 바의 derivedStateOf가 선택 변경을 추적한다. */
     val selectedList: () -> List<FileHolderItem> = { selection.value.selected }
     val listState = rememberListingScrollState(listing)
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 다중 선택 중에는 제목 자리 위에 모두 선택 바를 같은 크기로 겹친다 — 목록 위에 새 줄을 더하면 목록이 밀려 진행 중인 드래그 선택이 어긋난다(#520)
         Box(modifier = Modifier.fillMaxWidth()) {
             PickerHeader(
                 modifier = if (selectMode == SelectMode.MultiSelect) Modifier.clearAndSetSemantics {} else Modifier,
@@ -101,7 +98,6 @@ fun ArchiveAddPickerFrag(
                     listState = listState,
                     contentPadding = buttonsPadding,
                     fileHolderItemList = loaded.items,
-                    // 하위 항목 수는 세지 않는다 — 고르는 데 필요한 정보가 아니다
                     childCounts = null,
                     selectedList = selectedList,
                     selectMode = selectMode,

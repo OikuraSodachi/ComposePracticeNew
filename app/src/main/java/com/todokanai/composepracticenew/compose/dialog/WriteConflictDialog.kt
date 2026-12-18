@@ -24,15 +24,11 @@ import com.todokanai.composepracticenew.ui.model.ConflictAnswer
 import com.todokanai.composepracticenew.ui.model.ConflictQuestion
 import com.todokanai.composepracticenew.ui.model.operationLabelRes
 
-/**
- * 바깥을 눌러 닫지 않는다 — 답하지 않고 닫으면 작업이 계속 기다리므로.
- */
 @Composable
 fun WriteConflictDialog(
     question: ConflictQuestion,
     onAnswer: (ConflictAnswer) -> Unit,
 ) {
-    // question.id를 키로 — 다음 질문이 오면 체크를 다시 끄고, 화면 회전에도 이 질문의 체크 상태를 유지한다
     var applyToRest by rememberSaveable(question.id) { mutableStateOf(false) }
     val choose = { choice: ConflictChoice -> onAnswer(ConflictAnswer.Choose(choice, applyToRest)) }
 

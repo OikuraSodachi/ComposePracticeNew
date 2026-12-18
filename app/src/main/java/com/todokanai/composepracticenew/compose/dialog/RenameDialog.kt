@@ -6,9 +6,6 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.FileNameError
 
-/**
- * @param isDirectory 폴더 이름의 점은 확장자가 아니므로 폴더면 이름 전체를 선택한다
- */
 @Composable
 fun RenameDialog(
     currentName: String,

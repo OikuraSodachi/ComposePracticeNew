@@ -70,7 +70,6 @@ import dagger.Provides
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
 
-/** Provides domain-layer UseCase instances, unscoped so each one lives as long as the class that receives it. */
 @Module
 @InstallIn(SingletonComponent::class)
 object UseCaseModule {

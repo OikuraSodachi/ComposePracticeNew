@@ -12,21 +12,17 @@ import com.todokanai.composepracticenew.ui.model.PasswordQuestion
 import com.todokanai.composepracticenew.viewmodel.OperationQuestionViewModel
 import com.todokanai.inputpolicy.compose.rememberSettledInput
 
-/** 질문 수집의 리컴포즈 범위를 이 composable로 한정한다. */
 @Composable
 internal fun OperationQuestionSection(viewModel: OperationQuestionViewModel) {
     val question by viewModel.question.collectAsStateWithLifecycle()
-    // 질문 id를 키로 — 다시 묻는 비밀번호 질문도 새 질문이므로, 앞 질문에 입력하던 값이 남지 않고 빈 입력으로 시작한다
     question?.let { current ->
         key(current.id) {
-            // 질문 id를 키로 — 앞 질문에 답한 연타의 두 번째 탭이 같은 자리에 뜬 다음 질문에 닿지 않도록(Settle)
             val settled = rememberSettledInput(current.id)
             when (current) {
                 is ConflictQuestion -> WriteConflictDialog(question = current, onAnswer = { answer -> settled.run { viewModel.answerConflict(current, answer) } })
                 is PasswordQuestion -> ArchivePasswordDialog(
                     archiveName = current.archiveName,
                     prompt = current.prompt,
-                    // 확인은 Settle로 거르지 않는다 — 새 질문은 빈 입력으로 시작해 입력 전에는 누를 수 없고, 확인 버튼의 Once가 먼저 소비돼 버린 탭이 버튼을 잠그지 않도록
                     onConfirm = { password -> viewModel.answerPassword(current, PasswordAnswer.Enter(password)) },
                     onCancel = { settled.run { viewModel.answerPassword(current, PasswordAnswer.Cancel) } }
                 )

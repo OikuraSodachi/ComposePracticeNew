@@ -20,11 +20,8 @@ fun CompressDialog(
     onDismiss: () -> Unit,
     validate: (String) -> Set<FileNameError>
 ){
-    // 키 없음(호스트가 연 회차로 key) — 회전에도 유지한다: 회전 뒤 꺼진 줄 모르고 확인하면 비밀번호 없는 압축 파일이 만들어지므로
     var protect by rememberSaveable { mutableStateOf(false) }
-    // 키 없음 — 비밀번호를 저장 상태(Bundle)에 남기지 않도록 remember만 쓴다. 회전하면 비워지며, 빈 비밀번호로는 확인할 수 없어 다시 입력하게 된다
     var password by remember { mutableStateOf("") }
-    // 위와 같은 이유로 remember만 쓴다
     var confirmation by remember { mutableStateOf("") }
 
     FileNameDialog(
@@ -47,9 +44,6 @@ fun CompressDialog(
     }
 }
 
-/**
- * 확인 입력란은 입력이 있고 비밀번호와 다를 때만 불일치를 표시한다 — 입력하기 전부터 오류가 보이지 않도록.
- */
 @Composable
 private fun PasswordSettingFields(
     protect: Boolean,

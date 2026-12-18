@@ -10,11 +10,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 
-/**
- * 라벨을 붙인 체크박스. 라벨을 포함한 줄 전체가 하나의 체크박스로 동작한다 —
- * 라벨을 눌러도 체크가 바뀌고, TalkBack이 라벨과 체크 상태를 한 항목으로 읽는다.
- * 체크박스 자체는 클릭을 받지 않는다(줄과 따로 받으면 포커스가 둘로 나뉜다).
- */
 @Composable
 fun LabeledCheckbox(
     checked: Boolean,
