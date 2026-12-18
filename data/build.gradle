@@ -21,6 +21,11 @@ android {
     testFixtures { enable true }
 }
 
+// check는 androidTest를 컴파일하지 않아, 생성자가 바뀌어도 기기 테스트가 컴파일되지 않는 것이 드러나지 않았다(#630)
+tasks.named("check") {
+    dependsOn "compileDebugAndroidTestSources"
+}
+
 dependencies {
     implementation project(':domain')
     implementation project(':core')
