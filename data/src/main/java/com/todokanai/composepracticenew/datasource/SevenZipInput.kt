@@ -11,7 +11,6 @@ import java.io.RandomAccessFile
 
 internal interface SevenZipVolumeSource {
 
-    /** 라이브러리가 다음 볼륨의 이름을 계산하는 데 쓰는, 마지막으로 연 볼륨의 경로. */
     val currentVolumeName: String
 
     fun open(name: String): IInStream?
@@ -23,14 +22,8 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
 
     val readFailure: Throwable? get() = failures.first
 
-    /** 한 입력으로는 한 번에 아카이브 하나만 연다(앞서 연 아카이브를 닫거나 열기가 실패한 뒤에 부른다) — 열어 둔 파일의 읽기 위치를 모든 스트림이 함께 쓰므로, 열려 있는 아카이브가 있을 때 부르면 그 아카이브의 읽기 위치가 처음으로 옮겨진다. */
     abstract fun stream(): IInStream
 
-    /**
-     * 라이브러리가 요청했지만 없었던 첫 볼륨의 파일 이름. 없으면 null.
-     * 라이브러리는 볼륨이 몇 개인지 모른 채 다음 이름을 물을 수 있어, 이 값만으로는 빠진 볼륨인지 세트의 끝인지 알 수 없다 —
-     * 아카이브를 열거나 풀지 못했을 때, 또는 아카이브가 오류를 알릴 때만 빠진 볼륨으로 본다.
-     */
     abstract val missingVolume: String?
 
     class SelfLocating(private val first: File) : SevenZipInput() {
@@ -43,8 +36,6 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
         override var missingVolume: String? = null
             private set
 
-        // 다시 열 때마다 볼륨 요청 기록을 처음으로 돌린다 — 라이브러리는 첫 볼륨을 연 직후 이름을 물어 그 다음 번호부터 요청하므로,
-        // 이전 열기의 마지막 볼륨 이름이 남으면 앞 볼륨을 건너뛰고, 이전 열기에서 없던 볼륨이 이번 열기의 빠진 볼륨으로 남는다
         override fun stream(): IInStream {
             currentVolumeName = first.path
             missingVolume = null
@@ -52,7 +43,6 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
             return streamOf(first)
         }
 
-        // 라이브러리가 부르는 입구라 볼륨을 열다 난 실패도 기록한다 — 라이브러리가 감싸면 "이 형식이 아님"과 구분할 수 없으므로
         override fun open(name: String): IInStream? = failures.record {
             val volume = File(name).let { if (it.isAbsolute) it else File(first.parentFile, name) }
             if (!volume.isFile) {
@@ -65,18 +55,10 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
 
         override fun close() = closeAll(opened.values)
 
-        /**
-         * [file]을 처음부터 읽는 스트림을 만든다. 파일은 한 번만 열어 두고, 줄 때마다 읽기 위치를 처음으로 돌린다([stream]의 한 번에 아카이브 하나 전제) —
-         * 7-Zip은 받은 스트림의 지금 위치를 아카이브(볼륨)의 시작으로 보는데, 열어 둔 파일은 이전 열기(비밀번호 없이 열다 실패한 열기 등)가 읽은 위치에 남아 있으므로.
-         */
         private fun streamOf(file: File): IInStream =
             opened.getOrPut(file.path) { ConcatenatedInStream(listOf(file), failures) }.also { it.seek(0, ISeekableStream.SEEK_SET) }
     }
 
-    /**
-     * 번호 볼륨(`.001`, `.002` …)을 이어 붙인 하나의 스트림으로 읽는다(7z 분할). 라이브러리는 다른 볼륨을 요청하지 않는다.
-     * @param volumes 번호 순서의 볼륨 파일들
-     */
     class Numbered(volumes: List<File>) : SevenZipInput() {
 
         init {
@@ -100,7 +82,6 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
     }
 }
 
-/** 번호 볼륨은 아카이브를 바이트 단위로 자른 것이라 이어 붙이면 원래 아카이브가 된다. 읽기는 볼륨 경계에서 짧게 끝내도 된다 — 라이브러리는 짧은 읽기를 받아 다시 읽는다. */
 internal class ConcatenatedInStream(files: List<File>, private val failures: StreamFailureLog) : IInStream {
 
     private val names: List<String> = files.map { it.name }
@@ -126,7 +107,6 @@ internal class ConcatenatedInStream(files: List<File>, private val failures: Str
 
     private var position = 0L
 
-    // 알 수 없는 기준·스트림 앞을 가리키는 이동은 라이브러리의 계약 위반(로직 오류)이다
     override fun seek(offset: Long, seekOrigin: Int): Long = failures.record {
         val base = when (seekOrigin) {
             ISeekableStream.SEEK_SET -> 0L
@@ -159,10 +139,6 @@ internal class ConcatenatedInStream(files: List<File>, private val failures: Str
     private fun partIndexOf(offset: Long): Int = (0 until parts.size).first { offset < starts[it + 1] }
 }
 
-/**
- * 7-Zip에 준 입력 스트림이 던진 첫 예외를 보관한다. 라이브러리는 스트림의 예외를 자기 예외로 감싸 다시 던지므로, 호출부가 원래 실패로 알리도록 꺼낸다.
- * 같은 입력을 다른 형식으로 다시 열 때 비워([clear]), 이전 열기의 실패가 이번 열기의 실패로 보이지 않게 한다.
- */
 internal class StreamFailureLog {
 
     var first: Throwable? = null
@@ -172,10 +148,6 @@ internal class StreamFailureLog {
         first = null
     }
 
-    /**
-     * [block]을 실행하고, 던진 예외를 처음 것만 보관한 뒤 라이브러리 계약대로 SevenZipException으로 넘긴다.
-     * @return [block]의 결과
-     */
     fun <T> record(block: () -> T): T =
         try {
             block()

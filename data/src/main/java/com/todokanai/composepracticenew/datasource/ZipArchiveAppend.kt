@@ -27,7 +27,6 @@ import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 같은 이름 판정도 잠금 안에서 한다 — 뒤의 추가가 앞의 쓰기의 결과로 묻도록. 기존 항목 지우기(zip4j가 사본 전체를 다시 쓴다)는 진행을 보고하지 않아, 그동안 진행 표시가 멈추고 취소는 지우기가 끝난 뒤 듣는다. */
 @Singleton
 class ZipArchiveAppend @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
@@ -41,7 +40,6 @@ class ZipArchiveAppend @Inject constructor(
         askPassword: ArchivePasswordProvider,
         onProgress: (ProgressPhase) -> Unit
     ): IoResult<Unit> = withContext(Dispatchers.IO) {
-        // 압축 해제와 같은 이유로 작업의 Job을 부모로 답을 기다린다 — 작업 취소가 기다림을 끝낸다
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         localIo {
@@ -69,7 +67,6 @@ class ZipArchiveAppend @Inject constructor(
         val checking = IndeterminateProgressReporter(onProgress)
         val passwords = askingPasswordSession(archive.name, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archive.name) } }
         val (plan, password) = rewrite.openOriginal(locked).use { original ->
-            // 비밀번호는 쓰기 전에 기존 항목으로 확인한다 — 항목마다 다른 비밀번호는 지원 범위 밖이라, 틀린 비밀번호로 새 항목을 암호화하지 않도록
             val verified = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
                 passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
             }
@@ -82,9 +79,6 @@ class ZipArchiveAppend @Inject constructor(
         return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
     }
 
-    /**
-     * 같은 파일인지는 파일 시스템이 정한다(경로 표기가 달라도, 상위 폴더가 링크여도 가린다).
-     */
     private fun containsArchive(entries: List<ArchiveSource>, archive: File): Boolean {
         if (!archive.exists()) return false
         val size = archive.length()
@@ -93,7 +87,6 @@ class ZipArchiveAppend @Inject constructor(
 
     private fun writeAndReplace(archive: LockedZipArchive, plan: AppendPlan, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
         val files = plan.writes.mapNotNull { it.source as? ArchiveSource.Regular }
-        // 사본 하나에 기존 항목을 지우면 zip4j가 사본을 한 번 더 다시 쓴다
         val copies = if (plan.replacedFileHeaderNames.isEmpty()) 1 else 2
         return rewrite.rewrite(archive, copies, files.sumOf { it.bytes }, files.size, password, onProgress) { zf, tracker ->
             if (plan.replacedFileHeaderNames.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.replacedFileHeaderNames) }
@@ -125,9 +118,6 @@ class ZipArchiveAppend @Inject constructor(
         }
     }
 
-    /**
-     * zip4j가 내용을 끌어 읽는 동안 진행을 보고하고 취소를 확인하려고 쓴다.
-     */
     private class ReportingInputStream(
         input: InputStream,
         private val tracker: ByteProgressTracker,

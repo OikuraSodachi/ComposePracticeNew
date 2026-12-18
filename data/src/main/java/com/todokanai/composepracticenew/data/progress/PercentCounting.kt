@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew.data.progress
 
 import com.todokanai.composepracticenew.model.ByteAmount
 
-/** 같은 퍼센트가 오래 이어져도 누적 바이트 표시가 멈춘 것처럼 보이지 않도록 시간 간격으로도 보고한다. 100%는 끝났다는 뜻이므로 진행 중에는 [MAX_PERCENT_BEFORE_COMPLETION]까지만 낸다. 전체 크기가 0이면 나눌 기준이 없어 진행 중에는 퍼센트를 내지 않는다. */
 internal class PercentCounting(
     total: TransferTotal.Known,
     private val throttle: ProgressThrottle

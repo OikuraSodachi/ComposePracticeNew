@@ -7,7 +7,6 @@ import java.io.OutputStream
 import java.security.DigestOutputStream
 import java.security.MessageDigest
 
-/** 위치 검증(루트 밖·루트 자신)은 풀 경로를 받는 [ArchiveEntryWriter]가 한다 — 압축 해제와 같은 판정·실패로 알리도록 여기서는 검증하지 않는다. */
 sealed interface ExtractionScope {
 
     fun pathOf(index: Int, entryPath: String): String?
@@ -24,7 +23,6 @@ sealed interface ExtractionScope {
     }
 }
 
-/** 위치는 내용 보기의 트리([archiveTreeOf])와 같은 판정([extractionSegmentsOf])으로 정해, 화면에서 고른 항목과 푸는 항목이 어긋나지 않게 한다. 루트의 풀 수 없는 경로 항목은 원래 경로를 그대로 넘긴다 — 쓰기 도우미가 압축 해제와 같이 풀 수 없는 경로로 실패에 넣도록. */
 internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): Map<Int, String> {
     val paths = HashMap<Int, String>()
     entries.forEachIndexed { index, entry ->
@@ -48,12 +46,10 @@ private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String
 
 internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
     val digest = MessageDigest.getInstance("SHA-256")
-    // 목록 전체를 메모리에 모으지 않고 바로 해시에 흘려 넣는다
     DataOutputStream(DigestOutputStream(DiscardingOutputStream, digest)).use { out ->
         out.writeInt(entries.size)
         for (entry in entries) {
             val path = entry.path.toByteArray(Charsets.UTF_8)
-            // 길이를 앞에 붙여 이웃 항목과의 경계가 모호하지 않게 한다
             out.writeInt(path.size)
             out.write(path)
             out.writeInt(entry.kind.ordinal)

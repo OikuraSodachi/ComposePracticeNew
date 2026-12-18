@@ -19,11 +19,6 @@ internal val File.entryKind: LocalEntryKind
         else -> LocalEntryKind.FILE
     }
 
-/**
- * 트리 순회가 내놓은 항목의 종류. [LocalEntryKind]에 순회가 안을 나열하지 못한 폴더를 더한 것이다 —
- * 순회 결과만 보는 쪽이 빈 폴더와 읽지 못한 폴더를 구분할 수 있도록(#422).
- * @param entryKind 나열 결과와 무관한 항목 자신의 종류
- */
 internal enum class LocalTreeEntryKind(val entryKind: LocalEntryKind) {
     DIRECTORY(LocalEntryKind.DIRECTORY),
     UNLISTED_DIRECTORY(LocalEntryKind.DIRECTORY),
@@ -57,7 +52,6 @@ internal fun unsupportedLinkUnder(root: File, link: File): FailedItem = failedIt
 internal fun unlistedFolderUnder(root: File, folder: File): FailedItem = failedItemUnder(root, folder, FailureReason.FolderUnreadable())
 
 private fun failedItemUnder(root: File, file: File, reason: FailureReason): FailedItem {
-    // 부모가 없는 경우는 파일시스템 루트를 선택한 것뿐이므로 루트 자신을 기준으로 한다
     val base = root.absoluteFile.parentFile ?: root.absoluteFile
     return FailedItem(base.slashRelativePathOf(file.absoluteFile), reason)
 }

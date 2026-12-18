@@ -102,35 +102,27 @@ abstract class RepositoryModule {
     @Binds
     abstract fun bindFileActionRepository(impl: FileActionRepositoryImpl): FileActionRepository
 
-    /** 내용 보기는 로컬 목록 화면에서만 열리므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindArchiveContentRepository(impl: ArchiveContentRepositoryImpl): ArchiveContentRepository
 
-    /** 고른 항목 복사는 내용 보기(로컬 압축 파일)에서만 시작하므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindArchiveEntryCopyRepository(impl: ArchiveEntryCopyRepositoryImpl): ArchiveEntryCopyRepository
 
-    /** 압축 파일에 추가는 로컬 목록에서 고른 항목을 로컬 압축 파일에 넣으므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindArchiveAddRepository(impl: ArchiveAddRepositoryImpl): ArchiveAddRepository
 
-    /** 압축 파일 안의 항목 고치기는 내용 보기(로컬 압축 파일)에서만 시작하므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindArchiveEditRepository(impl: ArchiveEditRepositoryImpl): ArchiveEditRepository
 
-    /** 압축 파일을 바꾸는 작업(추가·고치기)은 로컬 압축 파일에서만 하므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindArchiveModifiability(impl: ArchiveModifiabilityImpl): ArchiveModifiability
 
-    /** 정보 다이얼로그는 로컬 목록 화면에만 있으므로 로컬 구현만 바인딩한다. 원격 화면에 붙이려면 원격 구현을 따로 둔다. */
     @Binds
     abstract fun bindFileInfoRepository(impl: LocalFileInfoRepositoryImpl): FileInfoRepository
 
-    /** 업로드 원본은 로컬 항목뿐이므로 로컬 구현만 바인딩한다. */
     @Binds
     abstract fun bindFolderEntryNamesRepository(impl: UploadEntryNamesRepositoryImpl): FolderEntryNamesRepository
 
-    /** 파일 검색은 로컬 목록 화면에만 있으므로 로컬 구현만 바인딩한다. 원격(FTP)은 폴더마다 LIST를 보내 하나뿐인 연결을 나눠 써야 해 범위 밖이다. */
     @Binds
     abstract fun bindFileSearchRepository(impl: LocalFileSearchRepositoryImpl): FileSearchRepository
 
@@ -170,7 +162,6 @@ abstract class RepositoryModule {
     @Binds
     abstract fun bindOperationQuestionRepository(impl: OperationQuestions): OperationQuestionRepository
 
-    /** 여러 프로토콜의 동시 지원은 범위 밖이며, 두 번째 프로토콜을 구현할 때 저장 항목의 프로토콜로 구현을 고르는 라우터를 함께 추가한다. */
     @Binds
     abstract fun bindRemoteConnectionRepository(impl: FtpRepositoryImpl): RemoteConnectionRepository
 
@@ -223,32 +214,26 @@ abstract class RepositoryModule {
         @Provides @IntoSet
         fun provideIsoArchiveExtractor(): ArchiveExtractor = SevenZipArchiveExtractor.iso()
 
-        /** 로컬 화면이 탐색하는 파일 시스템 집합. 로컬 화면은 로컬 경로만 다룬다. */
         @Provides @LocalScreenFileSystems
         fun provideLocalScreenNavigableFileSystems(localFileSystem: LocalFileSystem): Set<NavigableFileSystem> =
             setOf(localFileSystem)
 
-        /** 로컬 화면의 경로 규칙을 정하는 파일 시스템 집합. 로컬 화면은 로컬 경로만 다룬다. */
         @Provides @LocalScreenFileSystems
         fun provideLocalScreenPathRuleFileSystems(localFileSystem: LocalFileSystem): Set<PathRuleFileSystem> =
             setOf(localFileSystem)
 
-        /** 로컬 화면의 이름 제약을 정하는 파일 시스템 집합. 로컬 화면은 로컬 경로만 다룬다. */
         @Provides @LocalScreenFileSystems
         fun provideLocalScreenNameRuleFileSystems(localFileSystem: LocalFileSystem): Set<NameRuleFileSystem> =
             setOf(localFileSystem)
 
-        /** 원격 화면이 탐색하는 파일 시스템 집합. 원격 화면은 등록된 모든 경로 종류를 다룬다(원격 경로와 로컬 경로). */
         @Provides @RemoteScreenFileSystems
         fun provideRemoteScreenNavigableFileSystems(fileSystems: Set<@JvmSuppressWildcards NavigableFileSystem>): Set<NavigableFileSystem> =
             fileSystems
 
-        /** 원격 화면의 경로 규칙을 정하는 파일 시스템 집합. 원격 화면은 등록된 모든 경로 종류를 다룬다(원격 경로와 로컬 경로). */
         @Provides @RemoteScreenFileSystems
         fun provideRemoteScreenPathRuleFileSystems(fileSystems: Set<@JvmSuppressWildcards PathRuleFileSystem>): Set<PathRuleFileSystem> =
             fileSystems
 
-        /** 원격 화면의 이름 제약을 정하는 파일 시스템 집합. 원격 화면은 등록된 모든 경로 종류를 다룬다(원격 경로와 로컬 경로). */
         @Provides @RemoteScreenFileSystems
         fun provideRemoteScreenNameRuleFileSystems(fileSystems: Set<@JvmSuppressWildcards NameRuleFileSystem>): Set<NameRuleFileSystem> =
             fileSystems
@@ -268,11 +253,6 @@ abstract class RepositoryModule {
             initialPath = Environment.getExternalStorageDirectory().absolutePath
         )
 
-        /**
-         * 압축 파일에 넣을 로컬 항목을 고르는 화면의 탐색. 로컬 목록과 같은 파일 시스템을 다루지만 따로 둔다 — 고르는 동안 로컬 목록의 경로·목록이 바뀌지 않도록.
-         * 고르는 화면은 열 때마다 시작 폴더로 이동해(새 목록 요청) 이전에 열었을 때의 목록을 쓰지 않는다.
-         */
-        // 목록 Flow를 appScope에서 공유하므로 화면마다 만들면 그 공유 코루틴이 하나씩 남는다 — 싱글턴으로 둔다
         @Provides @Singleton @ArchivePickerNavigator
         fun provideArchivePickerNavigatorRepository(
             listingProducer: FileListFlowProducer,
@@ -315,7 +295,6 @@ abstract class RepositoryModule {
         fun provideRemoteStorageNameRules(@RemoteScreenFileSystems fileSystems: Set<@JvmSuppressWildcards NameRuleFileSystem>): StorageNameRules =
             FileSystemNameRules(fileSystems)
 
-        /** 이름 충돌 판정의 이름 비교 규칙. 충돌 판정은 두 화면의 목적지(다운로드는 로컬, 업로드는 원격)를 모두 다루므로 등록된 모든 파일 시스템에서 고른다. */
         @Provides @Singleton
         fun provideStorageNameMatching(fileSystems: Set<@JvmSuppressWildcards NameMatchFileSystem>): StorageNameMatching =
             FileSystemNameMatching(fileSystems)

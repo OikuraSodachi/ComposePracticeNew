@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.model.FailureReason
 import java.io.File
 import java.nio.file.NoSuchFileException
 
-/** 지원하는 이름은 아래 형식별 함수가 역할을 주는 이름뿐이며 그 밖은 범위 밖이다. */
 sealed interface ArchiveNameRole {
 
     val set: VolumeSet
@@ -17,10 +16,8 @@ sealed interface ArchiveNameRole {
 data class VolumeSet(val id: String, val folderName: String, val layout: VolumeLayout)
 
 enum class VolumeLayout {
-    /** 시작 파일 하나를 연다. 다른 볼륨이 있으면 읽는 라이브러리가 그 이름을 계산해 찾는다(단일 아카이브 포함). */
     SELF_LOCATING,
 
-    /** 아카이브 하나를 바이트 단위로 자른 번호 볼륨(`.001`, `.002` …)이다. 이어 붙이면 원래 아카이브가 된다. */
     NUMBERED,
 }
 
@@ -33,7 +30,6 @@ private val RAR_OLD_VOLUME = Regex("""(.*)\.r(\d{2})""", RegexOption.IGNORE_CASE
 
 private val ZIP_SPLIT_VOLUME = Regex("""(.*)\.z(\d{2,})""", RegexOption.IGNORE_CASE)
 
-/** `.r99` 다음의 `.s00` 볼륨은 지원 범위 밖이다. */
 internal fun rarNameRoleOf(fileName: String): ArchiveNameRole? {
     RAR_PART.matchEntire(fileName)?.let { match ->
         val (base, number) = match.destructured
@@ -46,7 +42,6 @@ internal fun rarNameRoleOf(fileName: String): ArchiveNameRole? {
     return singleFileRoleOf(fileName, ".rar")
 }
 
-/** `.zip`은 PKWARE 분할이면 내용 목록을 담은 마지막 볼륨이라 시작 파일로 연다. 번호 분할은 zip4j가 소문자 `.zip.###`만 알아보므로 소문자만 받는다. */
 internal fun zipNameRoleOf(fileName: String): ArchiveNameRole? {
     numberedRoleOf(fileName, ".zip", ignoreCase = false)?.let { return it }
     ZIP_SPLIT_VOLUME.matchEntire(fileName)?.let { match ->
@@ -82,9 +77,6 @@ private fun numberedVolumeNumberOf(fileName: String): Int? {
 private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
     if (isEntry) ArchiveNameRole.Entry(set) else ArchiveNameRole.LaterVolume(set)
 
-/**
- * 볼륨 번호와 확장자를 뺀 이름이 비면(숨김 표시 점으로 시작하는 `.zip` 등) 파일 이름을 그대로 써서, 이름이 비어 대상 디렉터리에 바로 풀리는 일이 없게 한다.
- */
 private fun folderNameOf(base: String, fileName: String): String = base.ifEmpty { fileName }
 
 internal fun numberedVolumesOf(first: File): List<File> {

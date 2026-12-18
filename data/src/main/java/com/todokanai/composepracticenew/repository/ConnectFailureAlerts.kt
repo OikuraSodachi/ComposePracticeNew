@@ -10,7 +10,6 @@ import javax.inject.Singleton
 @Singleton
 class ConnectFailureAlerts @Inject constructor() : ConnectFailureAlertRepository, ConnectFailureAlertReporter {
 
-    /** 연결 실패를 보관하고 꺼내 주는 알림함. 실패는 사용자가 시작한 연결 시도마다 한 번이라 연결 시도 수를 넘지 않는다. */
     private val box = NoticeBox<ConnectFailureAlert>()
 
     override val pending: StateFlow<List<PendingNotice<ConnectFailureAlert>>> get() = box.pending

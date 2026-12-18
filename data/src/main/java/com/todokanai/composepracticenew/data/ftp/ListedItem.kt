@@ -3,9 +3,6 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.data.FileEntry
 import com.todokanai.composepracticenew.model.FailureReason
 
-/**
- * 원격 목록이 알려준 것 하나. 해석하지 못한 줄도 버리지 않고 담는다 — 버리면 목록에서 항목이 말없이 빠져, 폴더 다운로드가 빠뜨린 채 성공으로 끝난다(#255).
- */
 internal sealed interface ListedItem {
 
     val locationPath: FtpUri
@@ -27,12 +24,7 @@ internal sealed interface ListedItem {
         override fun failureName(rootPath: FtpUri): String = locationPath.relativeTo(rootPath)
     }
 
-    /** 무엇인지 모르므로 그 줄이 나온 디렉터리 안을 차지한 것으로 본다. */
     data class Unreadable(val dirPath: FtpUri, val line: String, val cause: Cause) : ListedItem {
-        /**
-         * 이름 대신 보여 줄 받은 줄. 이름을 모르므로 줄 자체로 어느 항목인지 알아보게 한다(#347).
-         * 빈 줄·공백뿐인 줄은 [BLANK_LINE_LABEL]로 보인다 — 비워 두면 실패 이름이 줄이 나온 폴더 자신을 가리킨다.
-         */
         val shownLine: String get() = line.trim().ifEmpty { BLANK_LINE_LABEL }
 
         val failureReason: FailureReason get() = when (cause) {

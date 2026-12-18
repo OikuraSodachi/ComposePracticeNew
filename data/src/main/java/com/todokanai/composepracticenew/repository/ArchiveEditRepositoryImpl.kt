@@ -7,7 +7,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import javax.inject.Inject
 
-/** 고칠 수 있는 형식은 ZIP뿐이라 [ZipArchiveEdit]에 바로 맡긴다. */
 class ArchiveEditRepositoryImpl @Inject constructor(
     private val zipEdit: ZipArchiveEdit,
 ) : ArchiveEditRepository {

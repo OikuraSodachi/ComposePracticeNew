@@ -8,9 +8,6 @@ sealed interface TransferTotal {
         }
     }
 
-    /**
-     * 크기를 모르는 파일이 없으면 [Known]이다 — 그때 이 타입을 쓰면 모든 크기를 아는데도 진행률을 모른다고 보고하게 되므로 만들 때 거부한다.
-     */
     data class Partial(val knownBytes: Long, val unknownFileCount: Int) : TransferTotal {
         init {
             require(knownBytes >= 0) { "크기를 아는 부분의 합은 0 이상이어야 한다: $knownBytes" }

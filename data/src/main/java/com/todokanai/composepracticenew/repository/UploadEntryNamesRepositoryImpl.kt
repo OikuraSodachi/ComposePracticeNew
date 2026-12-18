@@ -15,9 +15,6 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-/**
- * 폴더 업로드(`FtpUploader.uploadDirectory`)와 같은 순회(`localTreeTopDown`)와 같은 항목 규칙([uploadActionOf])으로 읽어, 업로드가 만들 이름을 그대로 얻는다.
- */
 class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRepository {
 
     override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> = withContext(Dispatchers.IO) {

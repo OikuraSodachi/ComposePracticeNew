@@ -7,23 +7,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 
-/**
- * 알림을 넣고 화면이 꺼내 알리는 [NoticeInbox] 구현. 알림 종류마다 저장소가 이것을 합성해 쓴다.
- * 사건을 흘려보내는 대기열이 아니라 상태로 둔다 — 받을 화면이 없을 때 생긴 알림도 잃지 않고, 화면이 여럿이어도 각 알림을 꺼낸 한 곳에서만 알리도록.
- * 꺼낸 알림은 다 알릴 때까지 따로 맡아 두어, 알리지 못하면 돌려놓는다.
- */
 class NoticeBox<T> : NoticeInbox<T> {
 
-    /** [_pending]과 [claimed]를 함께 바꾸는 잠금. 알림은 한 곳에만 있어야 하므로 두 목록을 한 번에 바꾼다. */
     private val lock = Any()
 
-    /** 알림마다 다르게 해 꺼낼 때 어느 알림인지 가리고, 돌려놓을 때 넣은 순서를 지킨다. [lock] 안에서만 바꾼다. */
     private var nextId = 0L
 
-    /** 아직 아무도 꺼내지 않은 알림. 알림은 사용자 동작마다 하나라 사용자 동작 수를 넘지 않는다. */
     private val _pending = MutableStateFlow<List<PendingNotice<T>>>(emptyList())
 
-    /** [lock] 안에서만 바꾼다. */
     private val claimed = MutableStateFlow<Map<Long, PendingNotice<T>>>(emptyMap())
 
     override val pending: StateFlow<List<PendingNotice<T>>> = _pending.asStateFlow()

@@ -22,7 +22,6 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 전송의 한쪽 끝이 로컬 파일이므로 로컬 스트림 개폐는 이 클래스가 담당한다. 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다. */
 class FtpUploader internal constructor(
     private val session: FtpCommandSession,
     private val cmd: FtpCommandExecutor,
@@ -72,9 +71,6 @@ class FtpUploader internal constructor(
         }
     }
 
-    /**
-     * 파일 순번은 열기 전에 올린다 — 열지 못한 파일도 한 파일로 세어 다음 파일의 순번이 밀리지 않도록.
-     */
     private suspend fun uploadFile(
         localFile: File,
         ftpPath: String,
@@ -96,7 +92,6 @@ class FtpUploader internal constructor(
     private suspend fun uploadDirectory(plan: UploadPlan.Tree, progress: ByteProgressTracker): IoResult<Unit> {
         val localDir = plan.localFile
         val ftpPath = plan.ftpPath
-        // 디렉터리 자신의 실패는 빈 경로로 둔다 — 바깥 묶음이 항목 이름 아래로 옮긴다
         return forEachCollectingFailures(plan.entries, nameOf = { localDir.slashRelativePathOf(it.file) }) { treeEntry ->
             val entry = treeEntry.file
             val relativePath = localDir.slashRelativePathOf(entry)
@@ -109,20 +104,15 @@ class FtpUploader internal constructor(
         }
     }
 
-    /**
-     * 열 수 없는 파일은 STOR를 보내기 전에 이 항목의 실패로 끝내, 같은 이름의 서버 파일을 건드리지 않는다([uploadOne]). 세션 경계 밖이므로 이 실패는 세션과 무관하다.
-     */
     private suspend fun uploadingFrom(localFile: File, upload: suspend (InputStream) -> IoResult<Unit>): IoResult<Unit> {
         val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(localFile.inputStream()) }.valueOr { return it }
         return try {
             upload(input)
         } finally {
-            // 읽기만 한 스트림이라 닫기 실패는 전송 결과와 무관하다
             runCatching { input.close() }
         }
     }
 
-    /** 취소가 아닌 실패로 멈추면 남은 파일을 지우지 않는다 — 실패는 결과로 알리며 남은 파일의 정리는 지원 범위 밖이다(#428). */
     private suspend fun uploadOne(
         client: FtpCommandClient,
         ftpPath: String,
@@ -130,7 +120,6 @@ class FtpUploader internal constructor(
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {
-        // STOR는 같은 이름의 파일을 덮어쓴다. 알려진 한계: 서버가 목록에서 숨긴 같은 이름의 파일은 충돌 검사에 보이지 않아 묻지 않고 덮어쓴다([FtpListingReader.identifiedListing])
         val outcome = try {
             dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, onChunk) }
         } catch (e: CancellationException) {
@@ -140,13 +129,6 @@ class FtpUploader internal constructor(
         return transferResult(client, outcome, onAcked)
     }
 
-    /**
-     * 취소로 멈춘 업로드가 서버에 남겼을 수 있는 받다 만 파일을 DELE로 지운다. 중단된 STOR의 파일을 남길지는 서버마다 다르므로(RFC 959에 정함 없음) 지우기를 시도한다.
-     * 지우지 못하면 남았을 수 있다고 이유(서버의 거부 응답, 세션 종료)와 함께 알린다.
-     * 취소는 결과로 돌려줄 수 없으므로 작업 메시지 알림함에 직접 넣는다.
-     * @param client 잠금을 확보한 FTP 클라이언트
-     * @param ftpPath 취소된 업로드의 원격 파일 FTP 경로
-     */
     private suspend fun discardCancelledUpload(client: FtpCommandClient, ftpPath: String) {
         val cause = when (val cleanup = dataCommands.cleanUpAfterCancel(client) { client.deleteFile(ftpPath) }) {
             CancelCleanup.Done -> return
@@ -157,9 +139,4 @@ class FtpUploader internal constructor(
     }
 }
 
-/**
- * [FtpUploader.upload]로 올릴 로컬 항목 하나와 저장할 원격 자리.
- * @param localPath 올릴 로컬 파일 또는 디렉터리의 절대 경로
- * @param remotePath 저장될 원격 파일 또는 디렉터리의 절대 경로
- */
 internal class UploadSource(val localPath: String, val remotePath: FtpUri)

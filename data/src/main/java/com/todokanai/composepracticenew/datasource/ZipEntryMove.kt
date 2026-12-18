@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 
-/** 겹친 자리는 압축 파일에 추가([appendPlanOf])와 같이 묻는다. */
 internal fun zipMovePlanOf(
     entries: List<ZipRenameEntry>,
     folderNames: List<String>,
@@ -19,7 +18,6 @@ internal fun zipMovePlanOf(
     val infos = entries.map { it.info }
     val segments = infos.map { extractionSegmentsOf(it.path) }
     val selected = selectedEntryPathsOf(infos, folderNames, keys).keys
-    // 키는 같은 목록(식별값을 확인했다)에서 읽었고, 풀 수 없는 경로 항목·맞지 않는 목적지는 화면과 UseCase가 막는다 — 여기 닿았다면 구현 오류다
     require(selected.isNotEmpty()) { "목록에 없는 키로 항목을 옮길 수 없다" }
     require(selected.all { segments[it] != null }) { "압축 해제 위치 밖을 가리키는 항목은 옮길 수 없다" }
     require(destination != folderNames) { "고른 항목이 있는 폴더로 옮길 수 없다" }
@@ -41,7 +39,6 @@ private class AskingResolver(private val archiveName: String, private val ask: (
     override fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice =
         ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.FILE))
 
-    // 종류가 엇갈리면 건너뛰기만 할 수 있다([WriteConflictKind.canProceed]) — 답은 확인을 받는 것뿐이다
     override fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice {
         ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.TYPE_MISMATCH))
         return KindMismatchChoice.SKIP

@@ -24,7 +24,6 @@ import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** 로컬 파일 자리 확보·개폐는 전송의 한쪽 끝이 로컬 파일이라 이 클래스가 맡는다. 세션 경계 안의 로컬 파일 I/O는 [DataCommandRunner]의 exchange에서만 한다 — 경계는 던져진 IOException을 세션 종료로 보기 때문이다. 덮어쓸 로컬 파일은 서버가 전송을 받아들인 뒤에 연다 — 거부되면 기존 파일을 비우지 않는다. */
 class FtpDownloader internal constructor(
     private val session: FtpCommandSession,
     private val treeCollector: FtpTreeCollector,
@@ -32,7 +31,6 @@ class FtpDownloader internal constructor(
     private val leftovers: LeftoverDiscarder
 ) {
 
-    /** 로컬 파일·폴더 자리는 세션 잠금 밖에서 먼저 확보하고 이미 있으면 [resolveConflict]에 묻는다 — 답을 기다리는 동안 세션을 붙잡지 않도록. */
     internal suspend fun download(
         sources: List<DownloadSource>,
         resolveConflict: WriteConflictResolver,
@@ -51,9 +49,6 @@ class FtpDownloader internal constructor(
             }.onSuccess { progress.reportComplete() }
         }
 
-    /**
-     * 찾은 항목을 [preparation]에 알린다 — 수집이 오래 걸려도 진행이 보이고 취소가 듣도록(#284).
-     */
     private suspend fun planOf(source: DownloadSource, preparation: PreparationProgressReporter): IoResult<DownloadPlan> =
         if (source.isDirectory) {
             treeCollector.collectRemoteTree(source.remotePath, preparation).map { DownloadPlan.Tree(source.remotePath, File(source.localPath), it) }
@@ -66,7 +61,6 @@ class FtpDownloader internal constructor(
     private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val localFile = plan.localFile
         localFile.parentFile?.mkdirs()
-        // 건너뛰면 받을 것이 없으므로 완료다. 자리에 링크가 있으면 받지 않고 실패한다
         val claimed = when (val slot = claimLocalFile(localFile, resolveConflict).valueOr { return it }) {
             is WriteSlot.Ready -> slot.value
             WriteSlot.Skipped -> return IoResult.Done.also { progress.passOver(localFile.name, plan.size) }
@@ -84,12 +78,10 @@ class FtpDownloader internal constructor(
         }
     }
 
-    /** 알려진 한계: 서버가 목록에서 숨긴 항목([FtpListingReader.identifiedListing])은 받지 않으며, 누락을 알리지 않고 완료로 보고한다. */
     private suspend fun downloadDirectory(plan: DownloadPlan.Tree, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val remotePath = plan.remotePath
         val localRoot = plan.localRoot
         localRoot.parentFile?.mkdirs()
-        // 받을 폴더 자리에 같은 이름이 있어 건너뛰면 받을 것이 없으므로 완료다. 링크가 있으면 받지 않고 실패한다
         when (val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { return it }) {
             is WriteSlot.Ready -> Unit
             WriteSlot.Skipped, WriteSlot.Link -> {
@@ -97,13 +89,11 @@ class FtpDownloader internal constructor(
                 return if (slot == WriteSlot.Link) IoResult.ItemFailed(FailureReason.UnsupportedLink()) else IoResult.Done
             }
         }
-        // 건너뛰기로 했거나 링크가 있는 폴더. 그 아래 항목은 묻지 않고 건너뛴다 — 링크 아래에 만들면 링크가 가리키는 곳에 쓰므로
         val skippedDirs = mutableListOf<File>()
         return forEachCollectingFailures(plan.items, nameOf = { it.failureName(remotePath) }) { item ->
             val localTarget = File(localRoot, item.locationPath.relativeTo(remotePath))
             val entry = when (item) {
                 is ListedItem.Entry -> item.entry
-                // 건너뛰기로 한 폴더 안이면 받을 것이 아니었으므로 완료다
                 is ListedItem.Unreadable -> return@forEachCollectingFailures if (skippedDirs.any { localTarget.startsWith(it) }) IoResult.Done
                     else IoResult.ItemFailed(item.failureReason)
             }
@@ -152,7 +142,6 @@ class FtpDownloader internal constructor(
             )
         }
 
-    /** 이 다운로드가 만든 빈 파일은 받기 시작하지 못하고 끝나면 지운다 — 받지 않은 빈 파일이 받은 파일처럼 남지 않도록(#431). */
     private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> OutputStream) -> IoResult<Unit>): IoResult<Unit> {
         var opened = false
         val result = try {
@@ -205,15 +194,11 @@ class FtpDownloader internal constructor(
         return transferResult(client, outcome, onAcked)
     }
 
-    /** 응답을 끝까지 읽은 뒤 항목 줄만 해석하므로, 응답을 읽다 실패한 예외(연결 끊김·타임아웃·응답 형식 오류)는 삼키지 않고 전파해 [FtpSession.withConnectedClient]가 세션을 종료하게 한다. FTPClient.mlistFile은 응답 읽기 실패와 항목 해석 실패를 같은 예외로 섞어 던지므로 쓰지 않는다. */
     private fun remoteFileSize(client: FtpCommandClient, ftpPath: String): Long? {
         val replyCode = client.sendMlst(ftpPath)
         return FtpReplyRules.mlstEntrySize(replyCode, client.getReplyStrings())
     }
 
-    /**
-     * 크기를 모르는 파일이 하나라도 있으면 전체 크기를 모른다 — 아는 크기만 더한 합계로 퍼센트를 내면 받는 바이트가 합계를 넘어 진행률이 거짓이 되므로, 아는 크기의 합은 따로 둔다. 0바이트 파일도 크기를 아는 파일이다.
-     */
     private fun transferTotalOf(fileSizes: List<Long?>): TransferTotal {
         val knownSizes = fileSizes.filterNotNull()
         return TransferTotal.of(knownSizes.sum(), fileSizes.size - knownSizes.size)

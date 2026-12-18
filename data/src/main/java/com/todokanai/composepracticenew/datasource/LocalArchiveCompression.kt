@@ -48,11 +48,7 @@ class LocalArchiveCompression @Inject constructor(
             ?.let { return IoResult.ItemFailed(it) }
         val tracker = ByteProgressTracker(totalBytes, files.size, onProgress)
         tracker.reportStart()
-        // 압축 대상 목록을 만든 뒤에 새 파일을 확보 — 기존 파일(선택 항목 자신 포함)은 절대 열지 않으므로 잘라내기·자기 참조가 생기지 않는다
         val output = createUniqueFile(desired)
-        // 끝까지 쓰지 못한 아카이브는 통째로 지운다 — 이 호출이 새로 만든 파일이라 기존 파일을 건드리지 않는다.
-        // 입출력 실패도 지운다: zip4j는 닫을 때 목차를 써서, 멈춘 곳까지만 담은 아카이브가 다른 앱에서 정상으로 열린다(#427).
-        // 완료 보고도 취소를 확인하므로 함께 감싼다 — 다 쓴 직후의 취소도 아카이브를 남기지 않아, 실패·취소된 압축은 파일이 없거나 지우지 못했다고 알린다
         leftovers.deletingUnlessCompleted(output) {
             compressor.write(entries, output, password, tracker)
             tracker.reportComplete()
@@ -60,9 +56,6 @@ class LocalArchiveCompression @Inject constructor(
         return if (skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(skipped)
     }
 
-    /**
-     * 존재 확인과 생성을 [File.createNewFile] 한 번으로 처리해, 확인 직후 다른 곳에서 같은 이름이 생겨도 덮어쓰지 않는다.
-     */
     private fun createUniqueFile(desired: File): File =
         generateSequence(0) { it + 1 }
             .map { index -> numberedFile(desired, index) }

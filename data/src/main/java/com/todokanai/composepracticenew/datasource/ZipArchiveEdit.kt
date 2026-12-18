@@ -19,7 +19,6 @@ import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 압축된 내용은 zip4j가 그대로 옮기므로 비밀번호를 묻지 않는다. 같은 이름의 항목을 묻는 고치기(이동)는 압축 파일에 추가와 같이 잠금 안에서 묻는다 — 뒤의 쓰기가 앞의 쓰기의 결과로 묻도록. zip4j의 지우기·이름 바꾸기는 진행을 보고하지 않아, 사본을 만든 뒤에는 진행 표시가 멈추고 취소는 고치기가 끝난 뒤 듣는다. 지우기·이름 바꾸기는 단계마다 압축 파일 전체를 다시 쓰고, 합치기는 합치며 지울 폴더 항목 가운데 가장 깊은 것까지의 깊이만큼 단계가 늘어나 이 시간도 그만큼 길어진다. */
 @Singleton
 class ZipArchiveEdit @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
@@ -41,7 +40,6 @@ class ZipArchiveEdit @Inject constructor(
         resolveConflict: WriteConflictResolver,
         onProgress: (ProgressPhase) -> Unit,
     ): IoResult<Unit> {
-        // 압축 파일에 추가와 같은 이유로 작업의 Job을 부모로 답을 기다린다 — 작업 취소가 기다림을 끝낸다
         val job = currentCoroutineContext().job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         return edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
@@ -58,7 +56,6 @@ class ZipArchiveEdit @Inject constructor(
         localIo {
             val archive = File(archivePath)
             if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-            // 목록 확인부터 교체까지 잠금 안에서 한다 — 확인한 목록과 고치는 사본이 같은 압축 파일에서 나오도록
             rewrite.withLock(archive) { locked -> editLocked(locked, listing, onProgress, planOf) }
         }
     }
@@ -76,7 +73,6 @@ class ZipArchiveEdit @Inject constructor(
         if (listingIdOf(entries.map { it.info }) != listing) return IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(archive.name))
         val plan = planOf(entries, archive.name).valueOr { return it }
         if (plan.isEmpty) return IoResult.Done
-        // zip4j의 지우기·이름 바꾸기는 각각 사본 옆에 새 파일을 다 쓴 뒤 사본과 바꾼다 — 사본과 그 새 파일이 함께 있는 동안이 가장 크다
         return rewrite.rewrite(locked, archiveSizeMultiple = 2, addedBytes = 0, addedFiles = 0, newEntryPassword = null, onProgress) { zf, _ ->
             plan.steps.forEach { step ->
                 when (step) {

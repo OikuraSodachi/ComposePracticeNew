@@ -10,7 +10,6 @@ import java.io.IOException
 import java.io.InputStream
 import javax.inject.Inject
 
-/** 비밀번호는 내용이 있는 암호화 항목 하나를 끝까지 풀어 보아 확인한다 — 비밀번호 검증값(AES 2바이트, ZipCrypto 1바이트)만으로는 틀린 비밀번호가 통과할 수 있고, 그때는 내용 검증에서야 드러나기 때문이다. */
 class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
     override fun nameRoleOf(fileName: String): ArchiveNameRole? = zipNameRoleOf(fileName)
@@ -38,7 +37,6 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
                     writer.skipLink(entryPath, zipEntrySizeOf(header))
                     return@forEach
                 }
-                // 비밀번호는 출력을 열기 전에 받는다 — 묻는 동안이나 취소한 뒤에 빈 파일이 남지 않도록
                 openEntry(zf, header, checkEntry, passwords).use { input ->
                     val output = writer.openFile(entryPath, zipEntrySizeOf(header)) ?: return@forEach
                     tracker.startFile()
@@ -80,7 +78,6 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         zf.splitZipFiles.firstOrNull { !it.isFile }?.let { throw MissingArchiveVolumeException(name, it.name) }
     }
 
-    /** 확인한 비밀번호가 이 항목에 맞지 않으면 다시 묻지 않는다 — 한 아카이브 안에서 항목마다 다른 비밀번호를 쓴 경우는 지원 범위 밖이다. */
     private fun openEntry(zf: ZipFile, header: FileHeader, checkEntry: FileHeader?, passwords: ArchivePasswordSession): InputStream {
         if (!header.isEncrypted) return zf.getInputStream(header)
         val password = passwords.verifiedPassword { candidate -> checkZipPassword(zf, checkNotNull(checkEntry), candidate, passwords.reportChecking) }
@@ -89,26 +86,17 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
 }
 
-/**
- * ZIP 항목의 외부 속성(리틀 엔디언 4바이트)이 심볼릭 링크를 나타내는지 판별한다. 위쪽 16비트가 Unix 모드다(Info-ZIP 등 Unix에서 만든 ZIP).
- * 만든 시스템(version made by)은 보지 않는다 — Unix가 아닌 시스템으로 표시하고 Unix 모드를 담는 도구도 있고, Windows에서 만든 ZIP은 위쪽 16비트가 0이라 링크로 보이지 않는다.
- * 라이브러리 없이 검증할 수 있도록 속성 바이트만 받는다.
- * @param externalAttributes zip4j가 읽은 항목의 외부 속성. 없으면 null
- * @return 링크 항목이면 true
- */
 internal fun isZipSymlink(externalAttributes: ByteArray?): Boolean {
     if (externalAttributes == null || externalAttributes.size < 4) return false
     val unixMode = ((externalAttributes[3].toInt() and 0xFF) shl 8) or (externalAttributes[2].toInt() and 0xFF)
     return isSymlinkMode(unixMode)
 }
 
-/** 이름을 해석하지 못한 항목이 하나라도 있으면 아무것도 풀기 전에 실패한다 — 목록 읽기·크기 측정·풀기·고치기가 같은 실패로 알리고, 일부만 풀린 채 끝나지 않도록. */
 internal fun zipHeadersOf(zf: ZipFile): List<FileHeader> =
     zf.fileHeaders.also { headers ->
         if (headers.any { UNDECODABLE_MARK in it.fileName }) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
     }
 
-/** 종류는 [ZipArchiveExtractor.extract]가 항목을 가르는 순서(폴더 → 링크 → 파일)로 정한다 — 목록과 추출이 한 항목을 같은 종류로 보도록. */
 internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntryInfo(
     path = header.fileName,
     kind = when {
@@ -121,5 +109,4 @@ internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntry
     isEncrypted = header.isEncrypted,
 )
 
-/** zip4j가 UTF-8로 해석하지 못한 바이트를 바꿔 넣는 문자. */
 private const val UNDECODABLE_MARK = '�'

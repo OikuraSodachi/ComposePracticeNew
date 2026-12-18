@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.datasource.LocalTreeEntryKind
 import com.todokanai.composepracticenew.model.FailureReason
 
-/** 업로드와 업로드 전 이름 읽기가 같은 규칙을 쓰도록 [uploadActionOf] 한 곳에서만 정한다. */
 internal sealed interface UploadAction {
     data object CreateDirectory : UploadAction
 
@@ -12,7 +11,6 @@ internal sealed interface UploadAction {
     data class Skip(val reason: FailureReason) : UploadAction
 }
 
-/** [kind] 항목에 폴더 업로드가 할 일을 정한다. 링크는 지원 범위 밖이라, 나열하지 못한 폴더는 빈 폴더로 만들면 내용이 빠진 채 성공하므로(#422) 건너뛴다. */
 internal fun uploadActionOf(kind: LocalTreeEntryKind): UploadAction = when (kind) {
     LocalTreeEntryKind.DIRECTORY -> UploadAction.CreateDirectory
     LocalTreeEntryKind.FILE -> UploadAction.UploadFile

@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
 
-/** 이름 변경의 덮어쓰기·합치기에서 한 자리에 놓인 항목의 종류. 저장소마다 자기 종류를 이 값으로 바꿔 [mergeActionOf]에 넘긴다. */
 internal enum class MergeEntryKind {
     FILE,
     FOLDER,
@@ -30,7 +29,6 @@ internal sealed interface MergeAction {
     }
 }
 
-/** 링크는 합치기·덮어쓰기에 끼면 자리가 비어 있어도 실패한다 — 링크를 따라 다른 곳을 바꾸지 않도록. */
 internal fun mergeActionOf(moving: MergeEntryKind, existing: MergeEntryKind?): MergeAction = when (moving) {
     MergeEntryKind.LINK -> MergeAction.LinkInvolved
     MergeEntryKind.FILE -> when (existing) {

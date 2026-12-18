@@ -12,7 +12,6 @@ import javax.inject.Singleton
 @Singleton
 class PreferenceFailureNotices @Inject constructor() : PreferenceFailureRepository {
 
-    /** 실패는 설정 읽기 실패 구간·저장 호출마다 하나라 사용자 동작 수를 넘지 않는다. */
     private val box = NoticeBox<PreferenceFailure>()
 
     override val pending: StateFlow<List<PendingNotice<PreferenceFailure>>> get() = box.pending
@@ -21,7 +20,6 @@ class PreferenceFailureNotices @Inject constructor() : PreferenceFailureReposito
 
     fun report(failure: PreferenceFailure) = box.report(failure)
 
-    /** 이제 저장된 값이 보이므로 "기본값으로 보인다"는 알림은 사실이 아니다. */
     fun readRecovered() = box.discard { it == PreferenceFailure.READ }
 
     override fun claim(id: Long): Boolean = box.claim(id)

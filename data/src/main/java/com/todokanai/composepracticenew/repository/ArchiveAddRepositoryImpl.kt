@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import javax.inject.Inject
 
-/** 넣을 수 있는 형식은 ZIP뿐이라 [ZipArchiveAppend]에 바로 맡긴다. */
 class ArchiveAddRepositoryImpl @Inject constructor(
     private val zipAppend: ZipArchiveAppend
 ) : ArchiveAddRepository {
