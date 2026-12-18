@@ -6,7 +6,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** [UploadEntryNamesRepositoryImpl]이 폴더 업로드가 만들 이름을 폴더별로 읽는지 검증하는 단위 테스트. 링크·나열하지 못한 폴더는 LocalTreeSymlinkTest·LocalTreeUnlistedFolderTest가 검증한다. */
 class UploadEntryNamesRepositoryImplTest {
 
     @get:Rule

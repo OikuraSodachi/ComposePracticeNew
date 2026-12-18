@@ -9,14 +9,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * [ByteProgressTracker]가 전체 크기를 알면 퍼센트로, 모르면 퍼센트를 지어내지 않고 누적 바이트와 크기를 아는 부분의 진행을
- * 시간 간격마다 보고하며, 100%는 완료 때만 보고하는지 검증하는 단위 테스트.
- */
 class ByteProgressTrackerTest {
 
     private val reports = mutableListOf<ProgressPhase>()
-    /** 테스트가 움직이는 가짜 시각(나노초). */
     private var now = 0L
 
     @Test
@@ -282,7 +277,6 @@ class ByteProgressTrackerTest {
         throttle = ProgressThrottle(intervalNanos = INTERVAL, now = { now })
     )
 
-    /** 전체 크기 [totalBytes]를 아는, 가짜 시각으로 보고 간격을 재는 트래커를 만든다. */
     private fun knownTotalTracker(totalBytes: Long, totalFileCount: Int) = ByteProgressTracker(
         total = TransferTotal.Known(totalBytes),
         totalFileCount = totalFileCount,

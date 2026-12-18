@@ -7,7 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [zipRenamePlanOf]가 zip4j의 이름 기준 고치기가 고른 항목에만 미치는 계획을 정하고 그럴 수 없으면 실패하는지 검증하는 단위 테스트. */
 class ZipEntryRenameTest {
 
     @Test
@@ -186,26 +185,21 @@ class ZipEntryRenameTest {
 
     private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
 
-    /** UTF-8로 표시한 파일 항목. */
     private fun file(path: String) = ZipRenameEntry(entryInfo(path), isUtf8Name = true)
 
-    /** UTF-8로 표시한 링크 항목. */
     private fun link(path: String) = ZipRenameEntry(entryInfo(path, ArchiveEntryKind.LINK), isUtf8Name = true)
 
-    /** [paths]를 UTF-8로 표시한 항목들로 만든다. '/'로 끝나면 폴더다. */
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(entryInfo(it), isUtf8Name = true) }
 
     private fun planOf(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false) =
         zipRenamePlanOf(entries, folderNames, key, newName, overwrite, ARCHIVE)
 
-    /** 계획을 정하고, 성공했으면 그 계획을 돌려준다. */
     private fun planned(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false): ZipEditPlan {
         val result = planOf(entries, folderNames, key, newName, overwrite)
         return (result as? IoResult.Success)?.value ?: throw AssertionError("계획을 정하지 못함: $result")
     }
 
     private companion object {
-        /** 실패 원인에 담을 압축 파일 이름. */
         const val ARCHIVE = "a.zip"
     }
 }

@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** FTP 클라이언트 없이 서버 응답만으로 [FtpReplyRules]의 해석을 검증하는 단위 테스트(#234). */
 class FtpReplyRulesTest {
 
     @Test

@@ -7,15 +7,9 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/**
- * LIST 서버의 목록 조회가 세션을 조회한 폴더 안에 남겨도, 그 폴더나 상위 폴더를 지우거나 옮기는 명령은 먼저 대상 밖으로 나간 뒤 보내는지 검증하는 단위 테스트.
- * 대상 밖에 있으면 나가지 않아 명령 왕복이 늘지 않는다.
- */
 class FtpLeaveTargetTest {
 
-    /** 서버 응답을 테스트가 정하고 목록 조회·디렉터리 이동 요청을 기록하는 가짜 클라이언트. */
     private val client = FakeFtpClient()
-    /** [client]를 소유하고 현재 디렉터리를 기록하는 세션. */
     private val session = FtpSession(client)
     private val commands = FtpOperationParts(session)
 
@@ -115,10 +109,6 @@ class FtpLeaveTargetTest {
         assertFalse(client.listRequests.toString(), client.listRequests.any { it.startsWith("CWD") })
     }
 
-    /**
-     * 세션을 로그인 완료 상태로 만든다. 로그인 직후 세션은 홈에 있다.
-     * @param home 서버가 알려준 로그인 홈. null이면 서버가 알려주지 않은 경우다
-     */
     private fun loggedIn(home: String? = null) = runBlocking { session.markLoggedIn(home) }
 
 

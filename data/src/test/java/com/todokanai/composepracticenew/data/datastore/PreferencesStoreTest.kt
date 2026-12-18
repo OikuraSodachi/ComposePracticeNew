@@ -22,21 +22,17 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
-/** [PreferencesStore]의 공유 읽기 재시도(타이머·성공 시 즉시)·실패 시 기본값 방출, 읽기·저장 실패 알림, 손상 파일 교체 뒤의 초기화 알림, 저장이 호출 순서대로 하나씩 반영되는지를 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PreferencesStoreTest {
 
     private val key = stringPreferencesKey("k")
     private val stored = preferencesOf(key to "v")
 
-    /** 소비자 코루틴 스코프를 만들고 정리하며, 그 안에서 잡히지 않은 예외를 테스트 실패로 드러내는 규칙. */
     @get:Rule
     val storeScopes = StoreScopeRule()
 
-    /** 검증 대상이 실패를 넣는 알림 목록. */
     private val failures = PreferenceFailureNotices()
 
-    /** 검증 대상이 손상 파일 교체를 확인해 알리는 곳. 테스트는 핸들러를 직접 불러 교체가 일어난 상황을 만든다. */
     private val corruptionReset = CorruptionReset(failures)
 
     @Test
@@ -46,9 +42,9 @@ class PreferencesStoreTest {
         val job = launch { store.data.take(2).toList(emitted) }
 
         runCurrent()
-        assertEquals(listOf(emptyPreferences()), emitted) // 첫 실패에만 기본값
+        assertEquals(listOf(emptyPreferences()), emitted)
 
-        advanceTimeBy(1_000 + 2_000 + 1) // 1초, 2초 백오프 후 세 번째 수집 성공
+        advanceTimeBy(1_000 + 2_000 + 1)
         runCurrent()
         assertEquals(listOf(emptyPreferences(), stored), emitted)
         job.join()
@@ -74,7 +70,7 @@ class PreferencesStoreTest {
         val emitted = mutableListOf<Preferences>()
         val job = launch { store.data.take(2).toList(emitted) }
 
-        advanceTimeBy(1_000 + 500) // 두 번째 실패 뒤 2초 대기 중(타이머는 3초 시점)
+        advanceTimeBy(1_000 + 500)
         runCurrent()
         store.launchEdit { it[key] = "w" }
         runCurrent()
@@ -91,15 +87,15 @@ class PreferencesStoreTest {
         val emitted = mutableListOf<Preferences>()
         val job = launch { store.data.take(4).toList(emitted) }
 
-        advanceTimeBy(1_000 + 2_000 + 4_000 + 1) // 세 번 실패 뒤 회복 — retryWhen의 attempt는 3까지 올라가 있다
+        advanceTimeBy(1_000 + 2_000 + 4_000 + 1)
         runCurrent()
         assertEquals(listOf(emptyPreferences(), stored), emitted)
 
         fake.failActiveCollections(nextReads = 0)
         runCurrent()
-        assertEquals(listOf(emptyPreferences(), stored, emptyPreferences()), emitted) // attempt를 이어 세면 기본값 없이 대기만 한다
+        assertEquals(listOf(emptyPreferences(), stored, emptyPreferences()), emitted)
 
-        advanceTimeBy(1_000 + 1) // 대기가 1초부터 — attempt를 이어 세면 8초를 기다린다
+        advanceTimeBy(1_000 + 1)
         runCurrent()
         assertEquals(listOf(emptyPreferences(), stored, emptyPreferences(), stored), emitted)
         assertEquals(listOf(PreferenceFailure.READ, PreferenceFailure.READ), reported)
@@ -109,7 +105,7 @@ class PreferencesStoreTest {
     @Test
     fun `알리기 전에 읽기가 회복하면 읽기 실패는 알리지 않는다`() = runTest {
         storeOf(FakePreferencesDataStore(stored, failingReads = 1))
-        advanceTimeBy(1_000 + 1) // 화면이 수집하지 않는 동안 실패하고 1초 뒤 회복한다
+        advanceTimeBy(1_000 + 1)
         runCurrent()
 
         val reported = collectFailures()
@@ -121,7 +117,7 @@ class PreferencesStoreTest {
     @Test
     fun `읽기 실패가 이어지는 동안 수집을 시작하면 읽기 실패를 알린다`() = runTest {
         storeOf(FakePreferencesDataStore(stored, failingReads = 3))
-        advanceTimeBy(500) // 첫 실패 뒤 1초 대기 중
+        advanceTimeBy(500)
         runCurrent()
 
         val reported = collectFailures()
@@ -167,7 +163,6 @@ class PreferencesStoreTest {
 
     @Test
     fun `IOException이 아닌 편집 예외는 소비자를 끝내 스코프로 전파되고, 그 뒤의 편집은 그 예외로 실패한다`() = runTest {
-        // StoreScopeRule의 스코프는 예외 처리기가 있어 소비자가 끝나도 테스트가 계속된다 — 대기열이 열린 채 남던 이전 구현에서는 편집이 말없이 버려진다
         val store = storeOf(FakePreferencesDataStore(stored))
 
         store.launchEdit { throw IllegalStateException("x") }
@@ -182,14 +177,12 @@ class PreferencesStoreTest {
         val fake = FakePreferencesDataStore(stored)
         val store = storeOf(fake)
 
-        // 둘 다 대기열에 들어간 뒤 소비자가 첫 편집에서 끝난다
         store.launchEdit { throw IllegalStateException("x") }
         store.launchEdit { it[key] = "w" }
         runCurrent()
 
         assertTrue(storeScopes.takeUncaught().single() is IllegalStateException)
         assertEquals(stored, fake.state.value)
-        // 끝난 첫 편집의 쓰기만 불렸다
         assertEquals(1, fake.writeCount)
     }
 
@@ -200,7 +193,7 @@ class PreferencesStoreTest {
         val reported = collectFailures()
 
         store.launchEdit { it[key] = "w" }
-        advanceUntilIdle() // 예외가 잡히지 않으면 StoreScopeRule이 테스트를 실패시킨다
+        advanceUntilIdle()
 
         assertEquals(stored, fake.state.value)
         assertEquals(listOf(PreferenceFailure.SAVE), reported)
@@ -221,12 +214,11 @@ class PreferencesStoreTest {
 
     @Test
     fun `앞선 편집이 반영 중일 때 들어온 편집은 그 뒤에 반영된다`() = runTest {
-        // 첫 편집은 반영 전 100ms를 기다린다 — 호출마다 따로 launch하던 이전 구현에서는 두 번째 편집이 먼저 반영되고 첫 편집이 덮어써 "first"가 남는다
         val fake = FakePreferencesDataStore(stored, writeDelays = mutableListOf(100L, 0L))
         val store = storeOf(fake)
 
         store.launchEdit { it[key] = "first" }
-        runCurrent() // 소비자가 첫 편집을 꺼내 반영을 시작한 상태
+        runCurrent()
         store.launchEdit { it[key] = "second" }
         advanceUntilIdle()
 
@@ -236,7 +228,6 @@ class PreferencesStoreTest {
 
     @Test
     fun `대기열에 함께 쌓인 편집도 하나씩 넣은 순서대로 반영되고, 저장 실패는 그 편집에만 해당한다`() = runTest {
-        // 첫 쓰기만 실패한다 — 쌓인 편집을 한 번에 쓰던 이전 구현에서는 세 편집이 함께 사라진다
         val fake = FakePreferencesDataStore(stored, failingWrites = 1)
         val store = storeOf(fake)
         val reported = collectFailures()
@@ -256,34 +247,33 @@ class PreferencesStoreTest {
         val fake = FakePreferencesDataStore(stored)
         storeOf(fake)
         val reported = collectFailures()
-        runCurrent() // 공유 수집이 처음 읽기를 마친 상태 — 값이 바뀌지 않으면 다시 읽지 않는다
+        runCurrent()
 
         corruptionReset.handler.handleCorruption(CorruptionException("corrupt"))
         runCurrent()
-        assertEquals(emptyList<PreferenceFailure>(), reported) // 교체 파일을 쓰기 전
+        assertEquals(emptyList<PreferenceFailure>(), reported)
 
-        fake.state.value = emptyPreferences() // 교체 파일이 쓰여 공유 수집이 빈 설정을 읽은 상황
+        fake.state.value = emptyPreferences()
         runCurrent()
-        fake.state.value = stored // 그 뒤의 읽기 성공은 다시 알리지 않는다
+        fake.state.value = stored
         runCurrent()
         assertEquals(listOf(PreferenceFailure.RESET), reported)
     }
 
     @Test
     fun `교체 파일을 쓰지 못해 핸들러가 거듭 불려도 읽기가 실패하는 동안은 초기화를 알리지 않고, 교체 뒤 한 번만 알린다`() = runTest {
-        // DataStore는 교체 쓰기가 실패하면 손상 예외(IOException)를 다시 던진다 — 읽기 실패로 보인다
         val fake = FakePreferencesDataStore(stored)
         storeOf(fake)
         val reported = collectFailures()
-        runCurrent() // 공유 수집이 처음 읽기를 마친 상태
+        runCurrent()
 
         repeat(2) { corruptionReset.handler.handleCorruption(CorruptionException("corrupt")) }
-        fake.failActiveCollections(1) // 열린 수집과 1초 뒤의 다시 읽기가 실패한다
+        fake.failActiveCollections(1)
         advanceTimeBy(1_000 + 1)
         runCurrent()
         assertEquals(listOf(PreferenceFailure.READ), reported)
 
-        advanceTimeBy(2_000) // 두 번째 다시 읽기에서 교체 파일 쓰기가 성공한 상황
+        advanceTimeBy(2_000)
         runCurrent()
         assertEquals(listOf(PreferenceFailure.READ, PreferenceFailure.RESET), reported)
     }
@@ -292,7 +282,7 @@ class PreferencesStoreTest {
     fun `손상 파일 교체 뒤 편집이 성공해도 초기화를 알린다`() = runTest {
         val store = storeOf(FakePreferencesDataStore(stored))
         val reported = collectFailures()
-        runCurrent() // 공유 수집이 처음 읽기를 마친 상태 — 아래 초기화 알림은 편집 성공에서 나온다
+        runCurrent()
 
         corruptionReset.handler.handleCorruption(CorruptionException("corrupt"))
         store.launchEdit { it[key] = "w" }
@@ -303,10 +293,6 @@ class PreferencesStoreTest {
 
     private fun TestScope.storeOf(fake: FakePreferencesDataStore) = PreferencesStore(fake, storeScopes.scopeFor(this), failures, corruptionReset)
 
-    /**
-     * 화면이 받는 것과 같은 경로([PreferenceFailureUseCase.deliver])로 알린 실패를 테스트가 끝날 때까지 모아 두는 목록을 돌려준다.
-     * 수집은 backgroundScope가 아니라 소비자와 같은 스코프에서 한다 — advanceUntilIdle은 background 작업을 끝까지 돌리지 않아 알린 실패를 받지 못한 채 멈출 수 있다.
-     */
     private fun TestScope.collectFailures(): List<PreferenceFailure> =
         mutableListOf<PreferenceFailure>().also { reported -> storeScopes.scopeFor(this).launch { PreferenceFailureUseCase(failures).deliver { reported += it } } }
 }

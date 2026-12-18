@@ -16,21 +16,14 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/**
- * [FileExplorerRepositoryImpl]이 거부한 이동을 직접 알리는지 검증하는 단위 테스트(#279).
- */
 class NavigateRejectionNoticeTest {
 
-    /** 이동할 수 있는 폴더를 만드는 임시 폴더. */
     @get:Rule val temp = TemporaryFolder()
 
-    /** 탐색 저장소가 거부를 맡기는 알림함. */
     private val notices = OperationNotices()
 
-    /** 탐색과 경로 규칙이 함께 쓰는 로컬 파일 시스템. */
     private val localFileSystem = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
 
-    /** 로컬 경로만 다루는 탐색 저장소. */
     private val nav = FileExplorerRepositoryImpl(
         FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {
             override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
@@ -45,7 +38,6 @@ class NavigateRejectionNoticeTest {
 
     @Test
     fun `읽을 수 없는 폴더로의 이동을 거부하고 그 폴더 이름으로 알린다`() {
-        // 로컬 경로 규칙은 '/'로 이름을 나누므로 어느 OS에서든 '/' 구분 경로로 넘긴다
         val missing = File(temp.root, "missing_279").invariantSeparatorsPath
 
         val result = runBlocking { nav.navigate(missing) }
@@ -66,6 +58,5 @@ class NavigateRejectionNoticeTest {
         assertEquals(emptyList<OperationNotice>(), noticesReported())
     }
 
-    /** 알림함에 남은 알림. 넣은 순서다. */
     private fun noticesReported(): List<OperationNotice> = notices.pending.value.map { it.content }
 }

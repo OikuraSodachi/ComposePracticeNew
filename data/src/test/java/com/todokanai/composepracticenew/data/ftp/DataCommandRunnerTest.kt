@@ -12,7 +12,6 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.SocketTimeoutException
 
-/** [DataCommandRunner.run]이 데이터 연결을 닫고, 데이터 연결과 완료 응답의 실패를 어떻게 알리는지 검증하는 단위 테스트. */
 class DataCommandRunnerTest {
 
     private val client = FakeFtpClient()
@@ -57,7 +56,6 @@ class DataCommandRunnerTest {
         assertTrue(closed)
     }
 
-    /** 명령의 스트림 대신 [stream]으로 데이터 연결을 연 세션. 데이터 소켓은 없다. */
     private class OpenedSession(private val stream: Closeable) : FtpDataCommandSession {
         @Suppress("UNCHECKED_CAST")
         override fun <S : Closeable> openDataConnection(open: () -> S?): DataConnectionOpening<S> = DataConnectionOpening.Opened(DataConnection(stream as S, emptyList()))

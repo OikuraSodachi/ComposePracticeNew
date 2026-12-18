@@ -9,14 +9,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [ConnectionLossNotices]의 끊김을 보여 주는 도중 새 연결을 시작하면 [ConnectionLossNoticeUseCase.deliver]가 보여 주기를 멈추는지 검증하는 단위 테스트. */
 class ConnectionLossNoticesTest {
 
     private val notices = ConnectionLossNotices()
 
     @Test
     fun `보여 주는 도중 새 연결을 시작하면 끊김 표시를 거둔다`() = runTest {
-        // Snackbar 대기열에서 기다리거나 떠 있는 끊김이 새 연결 뒤에 보이지 않도록
         var withdrawn = false
         notices.connectedSessionLost()
         backgroundScope.launch {

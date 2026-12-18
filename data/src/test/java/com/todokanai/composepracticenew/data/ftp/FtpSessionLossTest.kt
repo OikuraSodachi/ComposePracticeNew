@@ -15,15 +15,9 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-/**
- * [FtpSession]이 로그인된 세션이 예기치 않게 끊길 때만 끊김(onLost)을 한 번 알리고, 앱이 요청한 종료([FtpSession.close])는 끊김으로 보지 않으며,
- * 닫힌 세션은 다시 로그인 상태가 되지 않는지 검증하는 단위 테스트(#436 — 세션은 접속 한 번만 산다).
- */
 class FtpSessionLossTest {
 
-    /** 세션이 끊김을 알린 횟수. */
     private var lostCount = 0
-    /** 검증 대상 세션. 로그인한 상태로 시작한다. */
     private val session = FtpSession(FakeFtpClient(), onLost = { lostCount++ })
         .also { runBlocking { it.markLoggedIn(home = null) } }
 
@@ -47,7 +41,6 @@ class FtpSessionLossTest {
     @Test
     fun `앱이 닫은 세션의 진행 중 명령이 실패해도 끊김으로 알리지 않는다`() = runBlocking {
         session.close()
-        // 종료로 소켓이 닫혀 진행 중이던 명령이 실패한 경우
         session.endUnusableSession()
 
         assertEquals(0, lostCount)
@@ -63,7 +56,6 @@ class FtpSessionLossTest {
 
     @Test
     fun `닫힌 세션은 다시 로그인 상태가 되지 않는다`() = runBlocking {
-        // 여는 작업이 서버 응답을 받은 뒤, 로그인 상태로 전환하기 전에 앱이 종료를 요청한 경우
         session.close()
 
         assertFalse(session.markLoggedIn(home = null))
@@ -84,12 +76,11 @@ class FtpSessionLossTest {
     @Test
     fun `끊긴 세션의 Keep-Alive는 끝난다`() = runBlocking {
         val job = launch { session.keepAlive(10) }
-        delay(30) // NOOP을 보내며 도는 중에 끊기게 한다
+        delay(30)
 
         session.endUnusableSession()
 
         withTimeout(1_000) { job.join() }
-        // 취소가 아니라 루프 조건으로 끝났다
         assertFalse(job.isCancelled)
     }
 

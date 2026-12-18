@@ -18,18 +18,10 @@ import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.file.Files
 
-/**
- * 수동 모드 데이터 소켓을 연결하지 못한 실패가 세션 끊김이 아니라 그 명령만의 실패인지 검증하는 테스트(#267).
- * 실제 commons-net FTPClient로, PASV가 아무도 받지 않는 포트를 알려 주는 서버에 접속한다 — 데이터 소켓 연결이 거부된다.
- * 서버가 명령(LIST·RETR)을 받지 않았는지도 확인해, commons-net이 데이터 소켓을 연결한 뒤에야 명령을 보낸다는 전제를 고정한다.
- */
 class FtpDataConnectFailureTest {
 
-    /** 테스트마다 만드는 임시 로컬 디렉터리. 테스트가 끝나면 지운다. */
     private val dir: File = Files.createTempDirectory("ftp-data-connect-test").toFile()
-    /** 검증 대상이 쓰는 실제 FTP 클라이언트. */
     private val client = SessionFtpClient().apply { defaultTimeout = TIMEOUT_MILLIS }
-    /** 테스트마다 띄운 서버. 테스트가 끝나면 닫는다. */
     private var server: ScriptedFtpServer? = null
 
     @After
@@ -45,7 +37,6 @@ class FtpDataConnectFailureTest {
         var pasvCount = 0
         val scripted = ScriptedFtpServer(
             mapOf(
-                // 첫 PASV만 아무도 받지 않는 포트를 알린다
                 "PASV" to { exchange ->
                     val port = if (pasvCount++ == 0) refusedPort else exchange.data.localPort
                     exchange.send("227 Entering Passive Mode (127,0,0,1,${port / 256},${port % 256})")
@@ -123,9 +114,6 @@ class FtpDataConnectFailureTest {
         assertFalse(runBlocking { session.isReady() })
     }
 
-    /**
-     * [scripted]에 실제 클라이언트로 접속해 수동 모드로 로그인된 세션을 만든다.
-     */
     private fun connectedSession(scripted: ScriptedFtpServer): FtpSession {
         client.connect(scripted.host, scripted.port)
         client.soTimeout = TIMEOUT_MILLIS
@@ -133,12 +121,8 @@ class FtpDataConnectFailureTest {
         return FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
     }
 
-    /**
-     * 지금 아무도 받지 않는 루프백 포트를 고른다. 그 포트로의 연결은 거부된다.
-     */
     private fun unusedPort(): Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
 
-    /** 잠금 밖 종료로 끝난 세션. 데이터 소켓을 연결하지 못한 것으로 답한다. */
     private class EndedSession(private val cause: IOException) : FtpDataCommandSession {
         override fun <S : java.io.Closeable> openDataConnection(open: () -> S?): DataConnectionOpening<S> = DataConnectionOpening.NotConnected(cause)
         override suspend fun endUnusableSession() {}

@@ -6,10 +6,6 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * FTP 구현이 디렉터리·이름으로 받은 목적지를 ftp:// 경로로 만드는 규칙([FtpUri.child], [FtpUri.sibling])이
- * 목록 항목 경로와 같은 규칙을 따르는지(#228), 서버 주소와 ftp:// 경로를 바꾸는 규칙([FtpUri.of], [ftpServerOf])을 검증하는 단위 테스트(#234).
- */
 class FtpPathCompositionTest {
 
     @Test

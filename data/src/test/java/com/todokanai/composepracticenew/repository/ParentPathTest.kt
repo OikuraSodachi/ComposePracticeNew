@@ -5,9 +5,6 @@ import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 경로 종류별 부모 경로 규칙([PathRuleFileSystem.getParent])이 한 단계씩 위로 올라가 루트에서 null로 끝나는지 검증하는 단위 테스트(#227).
- */
 class ParentPathTest {
 
     @Test
@@ -35,11 +32,6 @@ class ParentPathTest {
         assertEquals(listOf("/storage/ABCD-1234/x", "/storage/ABCD-1234"), ancestorChain(local, "/storage/ABCD-1234/x"))
     }
 
-    /**
-     * [path]에서 [fileSystem]의 부모 규칙을 따라 null이 나올 때까지 올라간 경로들을 반환한다.
-     * @param fileSystem 부모 규칙을 가진 파일 시스템
-     * @return [path]부터 루트까지의 경로
-     */
     private fun ancestorChain(fileSystem: PathRuleFileSystem, path: String): List<String> =
         generateSequence(path) { fileSystem.getParent(it) }.toList()
 }

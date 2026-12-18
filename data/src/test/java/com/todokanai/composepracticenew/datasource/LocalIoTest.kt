@@ -14,7 +14,6 @@ import java.nio.file.FileAlreadyExistsException
 import java.nio.file.FileSystemException
 import java.nio.file.NoSuchFileException
 
-/** [localIo]가 입출력 실패만 결과로 바꾸고, 작업이 돌려준 결과와 그 밖의 예외는 그대로 두며, [ioFailureReasonOf]가 원인 종류를 정하는지 검증하는 단위 테스트. */
 class LocalIoTest {
 
     @Test

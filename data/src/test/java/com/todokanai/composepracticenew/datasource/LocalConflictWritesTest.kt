@@ -11,7 +11,6 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.NoSuchFileException
 
-/** 같은 이름을 묻는 로컬 쓰기 자리 확보(LocalConflictWrites.kt)가 부모 폴더 없이 묻지 않고 실패하는지 검증하는 단위 테스트. */
 class LocalConflictWritesTest {
 
     @get:Rule

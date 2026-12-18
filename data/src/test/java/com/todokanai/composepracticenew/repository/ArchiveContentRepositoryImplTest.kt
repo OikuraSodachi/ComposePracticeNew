@@ -25,15 +25,9 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 
-/**
- * [ArchiveContentRepositoryImpl]이 ZIP의 항목 목록을 내용을 풀지 않고 폴더 트리로 읽고, 내용만 암호화한 항목은 묻지 않으며,
- * 읽지 못하는 압축 파일(0바이트, UTF-8이 아닌 이름, 빠진 볼륨, 분할 압축의 다른 볼륨)을 빈 목록이 아니라 실패로 돌려주는지 zip4j로 검증하는 통합 테스트.
- */
 class ArchiveContentRepositoryImplTest {
 
-    /** 압축 파일을 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("archive-content-test").toFile()
-    /** 검증 대상. ZIP 추출기만 둔다. */
     private val repository = ArchiveContentRepositoryImpl(setOf(ZipArchiveExtractor()))
 
     @After
@@ -112,7 +106,6 @@ class ArchiveContentRepositoryImplTest {
 
     @Test
     fun `번호 분할의 가운데 볼륨이 빠지면 빠진 볼륨으로 실패한다`() {
-        // 압축되지 않는 내용으로 볼륨이 셋 이상 생기게 한다
         val whole = javaZip("whole.tmp", "big.bin" to Random(1).let { r -> String(CharArray(6000) { 'a' + r.nextInt(26) }) })
         assertTrue(whole.length() > 2000)
         whole.readBytes().asList().chunked(1000).forEachIndexed { i, chunk -> File(dir, "a.zip.%03d".format(i + 1)).writeBytes(chunk.toByteArray()) }
@@ -128,10 +121,6 @@ class ArchiveContentRepositoryImplTest {
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("a.zip.002")), result(later))
     }
 
-    /**
-     * java.util.zip으로 폴더 항목 없이 [entries]를 담은 ZIP을 만든다.
-     * @param entries 항목 경로와 내용
-     */
     private fun javaZip(name: String, vararg entries: Pair<String, String>): File =
         File(dir, name).also { file ->
             ZipOutputStream(file.outputStream()).use { zos ->
@@ -143,10 +132,8 @@ class ArchiveContentRepositoryImplTest {
             }
         }
 
-    /** [zip]을 묻지 않고 읽은 결과. */
     private fun result(zip: File): IoResult<ArchiveContents> = runBlocking { repository.contentsOf(zip.path, UnexpectedPasswordProvider) }
 
-    /** [zip]을 읽은 루트 폴더. 실패하면 테스트가 실패한다. */
     private fun contentsOf(zip: File): ArchiveFolder = when (val result = result(zip)) {
         is IoResult.Success -> result.value.root
         is IoResult.Failure -> throw AssertionError("목록을 읽지 못함: $result")

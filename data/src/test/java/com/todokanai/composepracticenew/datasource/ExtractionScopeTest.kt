@@ -5,10 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
-/**
- * [selectedEntryPathsOf]가 내용 보기 트리([archiveTreeOf])의 키 규칙대로 고른 항목을 찾아 고른 폴더 기준의 경로를 정하는지,
- * [listingIdOf]가 목록이 다르면 다른 값을 내는지 검증하는 단위 테스트.
- */
 class ExtractionScopeTest {
 
     @Test

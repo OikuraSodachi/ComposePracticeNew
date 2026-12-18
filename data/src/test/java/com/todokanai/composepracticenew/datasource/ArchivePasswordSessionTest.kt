@@ -11,7 +11,6 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
-/** [askingPasswordSession]이 묻는 쪽의 Job이 취소되면 답을 기다리지 않는지 검증하는 단위 테스트. */
 class ArchivePasswordSessionTest {
 
     @Test

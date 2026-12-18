@@ -17,11 +17,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [OperationNotices]가 받을 화면이 없을 때 넣은 메시지를 잃지 않고, 각 메시지를 한 곳에서 하나씩 다 보여 준 뒤에만 지우는지를 [OperationNoticeUseCase.deliver]와 함께 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class OperationNoticesTest {
 
-    /** 검증 대상인 메시지 알림함. */
     private val notices = OperationNotices()
 
     @Test
@@ -81,7 +79,6 @@ class OperationNoticesTest {
 
     @Test
     fun `보여 주는 도중 취소되면 그 메시지를 넣은 순서 자리로 돌려놓는다`() = runTest {
-        // 화면이 보이지 않게 되면(STARTED를 벗어나면) 보여 주던 메시지를 끝까지 보여 주지 못한다 — 다시 보일 때 처음부터 알려야 한다
         notices.report(msg("압축 실패"))
         notices.report(completed(FileOperationType.MOVE))
         val receiving = backgroundScope.launch { OperationNoticeUseCase(notices).deliver { Channel<Unit>().receive() } }
@@ -102,9 +99,7 @@ class OperationNoticesTest {
         assertFalse(notices.claim(id))
     }
 
-    /** 실패 문구가 [text]인 알림 내용을 만든다. */
     private fun msg(text: String) = NoticeMessage.OperationFailed(OperationKind.Instant(InstantOperation.MAKE_FOLDER, "new"), IoResult.ItemFailed(FailureReason.IoFailed(text)))
 
-    /** [type] 작업의 완료 알림 내용을 만든다 — 실패와 종류가 다른 메시지로 섞어 넣기 위해. */
     private fun completed(type: FileOperationType) = NoticeMessage.Completed(OperationKind.Tracked(type))
 }

@@ -9,15 +9,9 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 실제 commons-net FTPClient로 LIST의 마지막 응답이 결과를 정하는지 검증하는 통합 테스트 — 받은 항목이 있어도 거부로 끝나면 실패다.
- * 로컬 소켓으로 정해진 응답을 보내는 서버를 띄우고 수동(PASV) 모드로 조회한다.
- */
 class FtpListingRealClientTest {
 
-    /** 검증 대상이 쓰는 실제 FTP 클라이언트. */
     private val client = SessionFtpClient().apply { defaultTimeout = TIMEOUT_MILLIS }
-    /** 테스트마다 띄운 서버. 테스트가 끝나면 닫는다. */
     private var server: ScriptedFtpServer? = null
 
     @After
@@ -79,10 +73,8 @@ class FtpListingRealClientTest {
         assertEquals(IoResult.ItemFailed(FailureReason.ServerRefused(RemoteStep.LIST_FOLDER, "550 No such directory")), result)
     }
 
-    /** [onList]대로 LIST에 응답하는 서버에 실제 클라이언트로 접속해 화면 목록을 조회한다. */
     private fun listWith(onList: (ScriptedFtpServer.Exchange) -> Unit): IoResult<List<ListedItem>> = listWith("LIST" to onList)
 
-    /** [script]대로 응답하는 서버에 실제 클라이언트로 접속해 화면 목록을 조회한다. */
     private fun listWith(vararg script: Pair<String, (ScriptedFtpServer.Exchange) -> Unit>): IoResult<List<ListedItem>> {
         val scripted = ScriptedFtpServer(mapOf(*script)).also { server = it }
         client.connect(scripted.host, scripted.port)

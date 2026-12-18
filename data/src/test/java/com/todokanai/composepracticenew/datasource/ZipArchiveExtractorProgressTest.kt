@@ -12,10 +12,8 @@ import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/** [ZipArchiveExtractor]가 항목을 다 쓸 때마다 트래커에 완료를 알려, 크기를 모르는 항목이 섞인 작업에서도 크기를 아는 부분의 진행이 쌓이는지 검증하는 단위 테스트(#312). */
 class ZipArchiveExtractorProgressTest {
 
-    /** 아카이브와 압축 해제 결과를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-extractor-progress-test").toFile()
     private val reports = mutableListOf<ProgressPhase>()
 
@@ -36,7 +34,6 @@ class ZipArchiveExtractorProgressTest {
         assertEquals(6L, known.last().knownCompletedBytes)
     }
 
-    /** [entries](이름 → 내용)를 담은 ZIP 파일을 만든다. */
     private fun zipOf(vararg entries: Pair<String, String>): File =
         File(dir, "test.zip").also { file ->
             ZipOutputStream(file.outputStream()).use { zos ->

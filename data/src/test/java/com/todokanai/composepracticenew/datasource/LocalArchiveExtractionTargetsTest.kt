@@ -9,10 +9,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** [LocalArchiveExtraction.extractionTargetOf]가 주입된 추출기의 이름 규칙으로 경로를 풀 아카이브로 묶는지 검증하는 단위 테스트. */
 class LocalArchiveExtractionTargetsTest {
 
-    /** 앱에 등록되는 것과 같은 추출기 집합을 쓰는 압축 해제 조율기. */
     private val extraction = LocalArchiveExtraction(
         setOf(ZipArchiveExtractor(), SevenZipArchiveExtractor.rar(), SevenZipArchiveExtractor.sevenZip(), SevenZipArchiveExtractor.iso()),
         UnexpectedLeftoverDiscarder,
@@ -62,7 +60,6 @@ class LocalArchiveExtractionTargetsTest {
     @Test
     fun `다른 세트의 시작 볼륨은 다른 볼륨을 묶지 않는다`() {
         assertNull(extraction.extractionTargetOf(setOf("/d/a.part1.rar", "/d/b.part2.rar")))
-        // 같은 이름이라도 분할 방식이 다르면 다른 세트다
         assertNull(extraction.extractionTargetOf(setOf("/d/a.zip", "/d/a.zip.002")))
         assertNull(extraction.extractionTargetOf(setOf("/d/a.rar", "/d/a.part2.rar")))
     }
@@ -87,12 +84,10 @@ class LocalArchiveExtractionTargetsTest {
 
     @Test
     fun `풀 수 없는 경로를 받으면 아무것도 풀지 않고 지원하지 않는 형식으로 실패한다`() {
-        // 파일을 열기 전에 끝나므로 경로가 없어도 된다
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("a.part2.rar")), unzip(setOf("/d/a.part2.rar")))
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("notes.txt")), unzip(setOf("/d/a.zip", "/d/notes.txt")))
     }
 
-    /** [paths]를 묻지 않고(질문이 오면 테스트가 실패한다) 아카이브 폴더 아래로 푼다. */
     private fun unzip(paths: Set<String>): IoResult<Unit> = runBlocking {
         extraction.unzip(paths, "/d/dest", ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
     }

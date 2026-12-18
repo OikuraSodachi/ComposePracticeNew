@@ -16,14 +16,11 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
-/** 버전 3 DB를 앱과 같은 조립([DatabaseModule])으로 열었을 때 저장된 서버 목록이 FTP 항목으로 보존되고, Room의 스키마 검증을 통과하는지 검증하는 테스트. */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
 class MyDatabaseMigrationTest {
 
-    /** DB 파일을 만들 테스트용 Context. */
     private val context: Context = RuntimeEnvironment.getApplication()
-    /** 테스트가 연 DB. 테스트가 끝나면 닫는다. */
     private var database: MyDatabase? = null
 
     @After
@@ -56,13 +53,11 @@ class MyDatabaseMigrationTest {
         assertEquals(item, saved)
     }
 
-    /** 앱과 같은 조립으로 DB를 열어 저장소를 만든다. */
     private fun repository(): RemoteStorageRepositoryImpl {
         val opened = DatabaseModule().provideMyDatabase(context).also { database = it }
         return RemoteStorageRepositoryImpl(opened.remoteStorageInfoDao())
     }
 
-    /** 버전 3 스키마의 DB를 앱의 DB 파일 이름으로 만들고 서버 하나를 넣는다. */
     private fun createVersion3Database() {
         context.openOrCreateDatabase("room_db", Context.MODE_PRIVATE, null).use { db ->
             db.execSQL("CREATE TABLE room_user (number INTEGER, dummy INTEGER NOT NULL, no INTEGER, PRIMARY KEY(no))")

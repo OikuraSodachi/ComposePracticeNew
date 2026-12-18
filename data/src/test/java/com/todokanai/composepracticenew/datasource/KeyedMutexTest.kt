@@ -11,7 +11,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** [KeyedMutex]가 다른 키끼리 기다리지 않고, 기다리던 호출이 취소되면 기다림을 끝내는지 검증하는 단위 테스트. */
 class KeyedMutexTest {
 
     private val mutex = KeyedMutex<String>()

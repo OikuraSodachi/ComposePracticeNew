@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [zipDeletePlanOf]가 고른 항목만 지우는 계획을 정하고, 고르지 않은 항목까지 지워지면 실패하는지 검증하는 단위 테스트. */
 class ZipEntryDeleteTest {
 
     @Test
@@ -55,25 +54,21 @@ class ZipEntryDeleteTest {
 
     @Test
     fun `고른 폴더 항목 이름으로 시작하는 고르지 않은 항목까지 지워지면 실패한다`() {
-        // 정규화하면 다른 폴더(`b`)지만 원래 이름은 `a/`로 시작한다 — zip4j는 `a/`를 지우며 함께 지운다
         val result = planOf(infos("a/", "a/../b.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("a")))
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(ARCHIVE)), result)
     }
 
-    /** [paths]의 목록 정보들. '/'로 끝나면 폴더다. */
     private fun infos(vararg paths: String) = paths.map(::entryInfo)
 
     private fun planOf(infos: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>) = zipDeletePlanOf(infos, folderNames, keys, ARCHIVE)
 
-    /** 계획을 정하고, 성공했으면 그 계획을 돌려준다. */
     private fun planned(infos: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): ZipEditPlan {
         val result = planOf(infos, folderNames, keys)
         return (result as? IoResult.Success)?.value ?: throw AssertionError("계획을 정하지 못함: $result")
     }
 
     private companion object {
-        /** 실패 원인에 담을 압축 파일 이름. */
         const val ARCHIVE = "a.zip"
     }
 }

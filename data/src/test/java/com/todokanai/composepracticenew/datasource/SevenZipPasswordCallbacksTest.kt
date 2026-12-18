@@ -15,10 +15,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-/**
- * RAR 비밀번호 확인 콜백([SevenZipOpenCallback], [SevenZipPasswordCheckCallback], [passwordCheckOf])을 라이브러리 없이 검증하는 단위 테스트.
- * 실제 RAR 파일로 여는 동작은 네이티브 라이브러리가 필요해 기기에서 확인한다.
- */
 class SevenZipPasswordCallbacksTest {
 
     @Test
@@ -74,7 +70,6 @@ class SevenZipPasswordCallbacksTest {
 
     @Test
     fun `확인 콜백은 내용 없이 라이브러리가 진행만 알릴 때도 진행을 보고해 원래 취소 예외를 남긴다`() {
-        // solid RAR이 확인할 항목 앞의 항목을 출력 없이 푸는 동안에는 기록 없이 setCompleted만 온다(#418)
         val cancelled = CancellationException("취소")
         val callback = SevenZipPasswordCheckCallback("secret", reportChecking = { throw cancelled })
 
@@ -97,7 +92,6 @@ class SevenZipPasswordCallbacksTest {
         assertEquals(listOf("/d/a.part2.rar"), requested)
     }
 
-    /** 다른 볼륨이 없는 볼륨 통로. */
     private object NoVolumes : SevenZipVolumeSource {
         override val currentVolumeName = "/d/a.rar"
         override fun open(name: String): IInStream? = null

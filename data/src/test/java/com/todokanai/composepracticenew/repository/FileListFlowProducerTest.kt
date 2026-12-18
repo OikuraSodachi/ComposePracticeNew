@@ -25,10 +25,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test
 
-/**
- * [FileListFlowProducer]가 요청마다 목록 조회 상태를 만들며, 조회 실패를 빈 목록 대신 실패 상태로,
- * 새 요청을 조회하는 동안을 이전 목록 대신 조회 중 상태로 나타내는지 검증하는 단위 테스트(#215).
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileListFlowProducerTest {
 
@@ -38,12 +34,10 @@ class FileListFlowProducerTest {
     }
     private val producer = FileListFlowProducer(DataConverter(), sortPreference)
     private val requests = MutableStateFlow<ListingRequest?>(null)
-    /** 경로 → 조회 동작. 등록되지 않은 경로는 빈 폴더로 본다. */
     private val responses = mutableMapOf<String, suspend () -> IoResult<ListedDirectory>>()
     private val fetchCounts = mutableMapOf<String, Int>()
     private var stopCount = 0
     private val unexpectedFailures = mutableListOf<Throwable>()
-    /** 테스트가 만든 공유 스코프. 테스트가 끝나면 취소한다. */
     private val sharingScopes = mutableListOf<CoroutineScope>()
     private var generation = 0L
 
@@ -229,7 +223,6 @@ class FileListFlowProducerTest {
         second.cancel()
     }
 
-    /** 테스트 스케줄러를 쓰는 공유 스코프에서 목록 상태 StateFlow를 만든다. */
     private fun listingIn(testScope: TestScope, started: SharingStarted = SharingStarted.Eagerly): StateFlow<DirectoryListing> {
         val scope = CoroutineScope(StandardTestDispatcher(testScope.testScheduler))
         sharingScopes += scope
@@ -245,16 +238,12 @@ class FileListFlowProducerTest {
         }
     }
 
-    /** [path]의 새 조회 요청을 보내고 그 요청을 반환한다. */
     private fun request(path: String): ListingRequest = ListingRequest(path, ++generation).also { requests.value = it }
 
-    /** 조회 완료 상태의 항목 경로를 순서대로 반환한다. */
     private fun loadedPaths(listing: DirectoryListing): List<String> = (listing as DirectoryListing.Loaded).items.map { it.path }
 
-    /** [path]의 1바이트 파일 항목을 만든다. */
     private fun entry(path: String) =
         FileEntry(name = path.substringAfterLast('/'), path = path, isDirectory = false, size = 1L, lastModifiedMillis = 0L)
 
-    /** [entries]를 담은 조회 성공 결과를 만든다. */
     private fun ok(vararg entries: FileEntry): IoResult<ListedDirectory> = IoResult.Success(ListedDirectory(entries.toList(), unreadableCount = 0))
 }

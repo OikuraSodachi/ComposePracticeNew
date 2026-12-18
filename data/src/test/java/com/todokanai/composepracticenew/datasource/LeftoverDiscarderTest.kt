@@ -18,23 +18,19 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.io.IOException
 
-/** [LeftoverDiscarder]가 남은 파일을 지우고, 지우지 못하면 결과나 알림함으로 빠짐없이 알리는지 검증하는 단위 테스트(#431). */
 class LeftoverDiscarderTest {
 
     @get:Rule
     val tmp = TemporaryFolder()
 
-    /** 정리 실패 알림을 모으는 알림함. */
     private val reported = mutableListOf<NoticeMessage>()
 
     private val discarder = LeftoverDiscarder(object : OperationNoticeReporter {
         override fun report(message: NoticeMessage) { reported += message }
     })
 
-    /** 지울 수 없는 남은 항목. 안에 파일이 있는 폴더라 지우면 DirectoryNotEmptyException이 난다. */
     private fun undeletable(): File = tmp.newFolder("left").also { File(it, "inner").writeText("x") }
 
-    /** [undeletable]을 지우려 할 때 나는 실패의 원인. */
     private fun notEmptyReason(file: File) = FailureReason.FileSystemRefused(file.path, FileSystemRefusal.NotEmpty)
 
     @Test

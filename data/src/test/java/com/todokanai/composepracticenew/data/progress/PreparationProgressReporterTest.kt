@@ -6,10 +6,8 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [PreparationProgressReporter]가 보고 간격 사이에 찾은 항목도 세어, 다음 보고에 지금까지 찾은 수를 담는지 검증하는 단위 테스트. */
 class PreparationProgressReporterTest {
 
-    /** 테스트가 정하는 현재 시각(나노초). */
     private var now = 0L
     private val reported = mutableListOf<ProgressPhase>()
     private val reporter = PreparationProgressReporter(IndeterminateProgressReporter({ reported += it }, ProgressThrottle(intervalNanos = 100, now = { now })))

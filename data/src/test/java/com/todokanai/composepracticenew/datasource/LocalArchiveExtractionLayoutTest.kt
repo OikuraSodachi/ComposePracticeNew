@@ -19,15 +19,10 @@ import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * [LocalArchiveExtraction]이 배치 방식마다 목적지 바로 아래에 생길 이름을 해제와 같은 규칙으로 구하는지 검증하는 단위 테스트(#242).
- */
 class LocalArchiveExtractionLayoutTest {
 
-    /** 아카이브와 목적지를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("archive-layout-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    /** 검증 대상. ZIP 추출기만 둔다. */
     private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
 
     @After
@@ -78,13 +73,11 @@ class LocalArchiveExtractionLayoutTest {
         assertFalse(File(dest, "evil.txt").exists())
     }
 
-    /** 받은 겹침을 [asked]에 기록하고 건너뛰는 resolver. */
     private fun skipping(asked: MutableList<WriteConflict>) = WriteConflictResolver { conflict ->
         asked += conflict
         ConflictChoice.SKIP
     }
 
-    /** [entryNames]를 담은(폴더 항목은 `/`로 끝남) [name] ZIP 파일을 목적지 밖에 만든다. */
     private fun zipOf(name: String, vararg entryNames: String): File =
         File(dir, name).also { file ->
             ZipOutputStream(file.outputStream()).use { zos ->

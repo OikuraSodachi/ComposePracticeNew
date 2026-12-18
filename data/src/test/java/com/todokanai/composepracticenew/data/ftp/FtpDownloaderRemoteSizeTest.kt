@@ -14,15 +14,9 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 다운로드 전 크기 조회(MLST)에서 응답을 끝까지 읽은 뒤의 항목 해석 실패만 "크기 모름"으로 넘기고,
- * 응답을 읽다 실패한 경우(형식 오류 포함)와 구현 오류는 삼키지 않는지 검증하는 단위 테스트.
- */
 class FtpDownloaderRemoteSizeTest {
 
-    /** 받은 파일을 저장할 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-remote-size-test").toFile()
-    /** 데이터 스트림을 내려주는 가짜 클라이언트. */
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
@@ -43,7 +37,6 @@ class FtpDownloaderRemoteSizeTest {
     @Test
     fun `항목 줄의 사실 값을 해석할 수 없으면 크기를 모르는 채로 전송하고 세션을 유지한다`() {
         listOf(" size=abc;type=file; a.txt", " type=file;unix.mode=7; a.txt").forEach { entryLine ->
-            // 앞 회차가 받은 파일을 지운다 — 남아 있으면 같은 이름의 파일로 충돌을 묻는다
             File(dir, "a.txt").delete()
             client.onMlst = { listOf("250-Listing a.txt", entryLine, "250 End") }
 
@@ -69,6 +62,5 @@ class FtpDownloaderRemoteSizeTest {
         assertFalse(runBlocking { session.isReady() })
     }
 
-    /** 원격 파일 하나를 받는다. */
     private fun download(): IoResult<Unit> = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
 }

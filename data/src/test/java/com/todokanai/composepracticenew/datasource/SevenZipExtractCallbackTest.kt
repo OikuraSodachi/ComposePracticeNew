@@ -18,16 +18,10 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * [SevenZipExtractCallback]이 폴더 항목을 만들고(#317), 링크 항목은 만들지 않고 실패로 남기며(#424), 쓰기 실패·풀 수 없는 항목에서 건너뛰지 않고 멈추며, 처음 던진 예외를 보관하는지 검증하는 단위 테스트(#235).
- * RAR 라이브러리는 JVM에서 열 수 없으므로, 라이브러리가 부르는 순서(getStream → 기록 → setOperationResult)대로 콜백을 직접 부른다.
- */
 class SevenZipExtractCallbackTest {
 
-    /** 추출 루트를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("rar-extract-callback-test").toFile()
     private val root = File(dir, "out").also { it.mkdirs() }
-    /** 항목을 루트 아래에 만드는 쓰기 도우미. */
     private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker(), UnexpectedLeftoverDiscarder)
 
     @After
@@ -72,7 +66,6 @@ class SevenZipExtractCallbackTest {
 
     @Test
     fun `고른 항목 뒤에 건너뛰는 항목의 결과가 오류면 실패는 건너뛴 항목을 가리킨다`() {
-        // 고른 항목만 풀 때 solid 블록 안의 고르지 않은 항목은 건너뛰기 모드로 오고, 그 결과도 온다
         val callback = callbackOf(SevenZipEntryKind.File("picked.txt"), SevenZipEntryKind.File("damaged.txt"))
         callback.getStream(0, ExtractAskMode.EXTRACT)!!.write("x".toByteArray())
         callback.setOperationResult(ExtractOperationResult.OK)
@@ -87,7 +80,6 @@ class SevenZipExtractCallbackTest {
     @Test
     fun `파일을 만들지 못하면 건너뛰지 않고 그 IOException을 보관한다`() {
         File(root, "p").writeText("file")
-        // 폴더 자리의 파일로 겹침을 묻게 하고, 묻는 쪽이 입출력 실패를 던지게 해 writer가 IOException을 내는 상황을 만든다
         val failingWriter = ArchiveEntryWriter(ExtractionRoot(root), { throw IOException("만들 수 없음") }, tracker(), UnexpectedLeftoverDiscarder)
         val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("p/a.txt") }, { "p/a.txt" }, { null }, { null }, failingWriter, tracker())
 
@@ -132,7 +124,6 @@ class SevenZipExtractCallbackTest {
 
     @Test
     fun `건너뛴 항목을 푸는 동안 라이브러리가 진행을 알리면 기록 없이도 진행을 보고해 원래 취소 예외를 남긴다`() {
-        // solid RAR은 건너뛴 항목도 출력 없이 끝까지 풀며, 그동안 기록 없이 setCompleted만 온다 — 진행 보고가 취소를 확인한다
         val cancelled = CancellationException("취소")
         val cancelling = ByteProgressTracker(1, 1, onProgress = { throw cancelled })
         val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("../evil.txt") }, { "../evil.txt" }, { null }, { null }, writer, cancelling)
@@ -160,9 +151,7 @@ class SevenZipExtractCallbackTest {
         assertEquals("pw", callback.cryptoGetTextPassword())
     }
 
-    /** [entries]를 순서대로 항목 번호에 둔 콜백을 만든다. 크기는 모두 모름(null)으로 둔다. */
     private fun callbackOf(vararg entries: SevenZipEntryKind) = SevenZipExtractCallback({ entries[it] }, { entries[it].path }, { null }, { null }, writer, tracker())
 
-    /** 진행 보고를 버리는 트래커. */
     private fun tracker() = ByteProgressTracker(1, 1, onProgress = {})
 }

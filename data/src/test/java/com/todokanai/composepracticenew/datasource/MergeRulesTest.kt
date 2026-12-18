@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.model.FailureReason
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [mergeActionOf]가 덮어쓰기·합치기에서 옮길 항목과 그 자리의 기존 항목에 따라 다루는 방법을 정하는지 검증하는 단위 테스트. */
 class MergeRulesTest {
 
     @Test
@@ -29,7 +28,6 @@ class MergeRulesTest {
         assertEquals(FailureReason.UnsupportedLink("a"), blockedReason(MergeEntryKind.FOLDER, MergeEntryKind.LINK))
     }
 
-    /** 막힌 판정의 실패 원인을 자리 `a`로 만든다. 막히지 않았으면 테스트를 실패시킨다. */
     private fun blockedReason(moving: MergeEntryKind, existing: MergeEntryKind?): FailureReason =
         (mergeActionOf(moving, existing) as? MergeAction.Blocked)?.reasonAt("a") ?: throw AssertionError("막히지 않음: $moving → $existing")
 }

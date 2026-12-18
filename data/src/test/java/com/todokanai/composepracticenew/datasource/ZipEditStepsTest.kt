@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** [isolatedResultOf]가 zip4j의 이름 기준 고치기와 같은 결과를 구하는지 검증하는 단위 테스트. */
 class ZipEditStepsTest {
 
     @Test

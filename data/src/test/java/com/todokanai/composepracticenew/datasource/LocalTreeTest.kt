@@ -6,7 +6,6 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 로컬 트리 순회([localTreeTopDown], [localTreeBottomUp])의 순서와 항목 종류([entryKind])를 검증하는 단위 테스트. */
 class LocalTreeTest {
 
     private val root: File = Files.createTempDirectory("local-tree-test").toFile().apply {

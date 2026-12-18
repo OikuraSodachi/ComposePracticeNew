@@ -9,7 +9,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** [LocalFileDataSource.listFiles]가 읽지 못한 디렉터리를 빈 폴더로 바꾸지 않고 실패 결과로 알리는지 검증하는 단위 테스트(#215). */
 class LocalFileDataSourceListFilesTest {
 
     @get:Rule

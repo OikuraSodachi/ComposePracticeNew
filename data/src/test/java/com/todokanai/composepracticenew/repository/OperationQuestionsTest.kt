@@ -18,9 +18,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * 작업 질문함([OperationQuestions])이 충돌·비밀번호 질문을 종류와 무관하게 맡긴 순서대로 하나씩 내보내고, 답하거나 기다림이 끝나면 거두며, 종류가 다른 답은 받지 않는지 검증하는 단위 테스트(#316).
- */
 class OperationQuestionsTest {
 
     private val questions = OperationQuestions()

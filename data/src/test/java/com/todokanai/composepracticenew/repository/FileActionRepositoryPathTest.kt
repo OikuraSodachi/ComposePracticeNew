@@ -16,10 +16,8 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 로컬 파일 작업 저장소가 "디렉터리 + 이름"으로 받은 압축 파일 목적지를 그 디렉터리 아래 경로로 만드는지 검증하는 단위 테스트(#228). */
 class FileActionRepositoryPathTest {
 
-    /** 압축할 파일과 압축 파일을 두는 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("file-action-path-test").toFile()
     private val repo = FileActionRepositoryImpl(
         LocalTreeTransfer(UnexpectedLeftoverDiscarder),

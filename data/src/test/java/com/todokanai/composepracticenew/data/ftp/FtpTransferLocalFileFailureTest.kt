@@ -18,12 +18,8 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * 전송의 로컬 파일 실패가 세션 종료로 잘못 분류되지 않는지, 폴더 업로드의 원격 폴더 생성 규칙이 유지되는지 검증하는 단위 테스트(#233).
- */
 class FtpTransferLocalFileFailureTest {
 
-    /** 테스트의 로컬 파일을 두는 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-local-failure-test").toFile()
 
     private val client = FakeFtpClient()
@@ -131,7 +127,6 @@ class FtpTransferLocalFileFailureTest {
 
     @Test
     fun `폴더 자신을 만들지 못하면 올린 폴더 이름으로 실패를 알린다`() {
-        // 폴더 자신의 실패는 안쪽에서 빈 경로로 모이고, 바깥 묶음이 항목 이름 아래로 옮긴다
         val folder = File(dir, "r").apply { mkdirs() }
         client.serverBehaviors = mapOf("MKD" to ServerBehavior.Refuse(550, "550 No write access"))
         client.onChangeWorkingDirectory = { false }

@@ -12,14 +12,9 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 세션을 열 때([FtpSession.open]) 목록을 해석할 수 없는 서버를 걸러 연결을 종료하고 실패 이유를 알리는지 검증하는 통합 테스트.
- * SYST 응답과 해석기 선택은 commons-net 내부 동작이므로 실제 FTPClient로 로컬 테스트 서버에 접속한다.
- */
 class FtpSessionListingFormatTest {
 
     private val fixture = SessionManagerFixture()
-    /** 마지막으로 띄운 서버. */
     private lateinit var server: ScriptedFtpServer
 
     @After
@@ -35,7 +30,6 @@ class FtpSessionListingFormatTest {
 
     @Test
     fun `MLSD를 지원하지 않는 서버가 해석기가 없는 시스템 종류를 알려주면 목록 형식을 알 수 없어 연결을 종료한다`() {
-        // "Type: L8"이 붙으면 commons-net이 Unix로 보므로 붙이지 않는다
         val result = connectTo(mapOf("SYST" to { it.send("215 PLAN9") }))
 
         assertEquals(ConnectResult.Failed(ConnectFailureReason.LISTING_FORMAT_UNKNOWN), result)
@@ -112,7 +106,6 @@ class FtpSessionListingFormatTest {
 
     @Test
     fun `소켓을 만들기 전에 닫은 세션은 그 뒤 서버에 접속하지 않는다`() {
-        // 호스트 이름을 찾는 중처럼 닫을 소켓이 아직 없을 때 닫혀도, 뒤이은 접속이 끝까지 진행되지 않아야 한다
         server = fixture.server()
         val session = FtpSession(SessionFtpClient(), ioTimeoutMillis = ScriptedFtpServer.TIMEOUT_MILLIS)
         runBlocking { session.close() }
@@ -128,21 +121,15 @@ class FtpSessionListingFormatTest {
         val result = connectTo(mapOf("SYST" to { it.hangUp() }))
 
         assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), result)
-        // 서버가 먼저 끊었으므로 QUIT은 닿지 않는다
         assertNull(fixture.manager.current())
         assertFalse(fixture.clients.single().isConnected)
     }
 
-    /**
-     * [script]대로 응답하는 서버를 띄워 접속한다.
-     * @param script 기본 응답을 덮어쓸 명령별 응답 동작
-     */
     private fun connectTo(script: Map<String, (ScriptedFtpServer.Exchange) -> Unit>): ConnectResult {
         server = fixture.server(script)
         return fixture.connect(server)
     }
 
-    /** 연결된 세션이 없고, 클라이언트 소켓이 닫혔고, 서버에 QUIT을 보냈는지 확인한다. */
     private fun assertConnectionClosed() {
         assertNull(fixture.manager.current())
         assertFalse(fixture.clients.single().isConnected)

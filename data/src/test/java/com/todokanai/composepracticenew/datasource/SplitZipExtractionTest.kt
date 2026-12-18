@@ -17,15 +17,11 @@ import java.io.File
 import java.nio.file.Files
 import kotlin.random.Random
 
-/** [LocalArchiveExtraction]이 분할 ZIP(PKWARE `.z01` 방식, 번호 `.zip.001` 방식)을 시작 파일로 풀고 빠진 볼륨을 알리는지 zip4j로 검증하는 통합 테스트. */
 class SplitZipExtractionTest {
 
-    /** 아카이브를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("split-zip-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    /** 압축할 내용. 볼륨 여러 개에 걸치도록 분할 최소 크기(64KB)의 세 배를 넘게 둔다. */
     private val content: ByteArray = Random(1).nextBytes(SPLIT_SIZE * 3 + 1000)
-    /** 검증 대상. ZIP 추출기만 둔다. */
     private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
 
     @After
@@ -89,18 +85,10 @@ class SplitZipExtractionTest {
         assertFalse(File(dest, "a").exists())
     }
 
-    /**
-     * [archive]를 아카이브 폴더에 푼다.
-     * @param archive 시작 파일
-     */
     private fun unzip(archive: File): IoResult<Unit> = runBlocking {
         extraction.unzip(setOf(archive.path), dest.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
     }
 
-    /**
-     * [content]를 `big.bin`으로 담은 PKWARE 분할 ZIP(`a.z01`, `a.z02`, `a.z03`, `a.zip`)을 zip4j로 만든다.
-     * @return 내용 목록이 있는 `a.zip`
-     */
     private fun pkwareSplitZip(): File {
         val source = sourceFile()
         val zip = File(dir, "a.zip")
@@ -109,10 +97,6 @@ class SplitZipExtractionTest {
         return zip
     }
 
-    /**
-     * [content]를 `big.bin`으로 담은 ZIP을 만들어 [SPLIT_SIZE]씩 잘라 번호 볼륨(`a.zip.001` …)으로 둔다.
-     * @return `a.zip.001`
-     */
     private fun numberedSplitZip(): File {
         val source = sourceFile()
         val whole = File(dir, "whole.tmp")
@@ -125,14 +109,11 @@ class SplitZipExtractionTest {
         return File(dir, "a.zip.001")
     }
 
-    /** [content]를 담은 `big.bin`을 아카이브 디렉터리 밖에 만든다. */
     private fun sourceFile(): File = File(Files.createTempDirectory(dir.toPath(), "src").toFile(), "big.bin").apply { writeBytes(content) }
 
-    /** 내용이 그대로 볼륨에 나뉘도록 압축하지 않고 담는 매개변수. */
     private fun storeParameters() = ZipParameters().apply { compressionMethod = CompressionMethod.STORE }
 
     private companion object {
-        /** 볼륨 크기. zip4j 분할 최소 크기(64KB)다. */
         const val SPLIT_SIZE = 65536
     }
 }

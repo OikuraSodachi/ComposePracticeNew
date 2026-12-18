@@ -19,11 +19,6 @@ import java.io.IOException
 import java.nio.file.Files
 import java.util.zip.ZipFile
 
-/**
- * [LocalArchiveCompression]과 [ZipArchiveCompressor]의 압축 동작을 검증하는 단위 테스트.
- * 항목 이름 규칙(선택 항목 이름부터 시작), 빈 폴더 보존, 기존 파일을 덮어쓰지 않고 번호를 붙인 새 이름으로 만드는 동작, 구현이 없는 형식의 실패를 확인한다.
- * 기록용 구현으로 조율부만 떼어, 형식별 구현에 넘기는 항목·출력 파일·폴더 우선 순서, 진행 시작·완료 시점, 쓰기 도중 실패의 결과도 확인한다.
- */
 class LocalArchiveCompressionTest {
 
     private val dir: File = Files.createTempDirectory("zip-test").toFile()
@@ -197,8 +192,6 @@ class LocalArchiveCompressionTest {
     fun `ZIP을 쓰다 원본을 읽지 못하면 앞 항목까지만 담겨 정상으로 열리는 아카이브를 남기지 않는다(#427)`() = runBlocking {
         val src = folderWith("a.txt", "hello")
         val gone = File(src, "b.txt").apply { writeText("world") }
-        // 항목을 모은 뒤 쓰기 직전에 원본 하나를 없애고 그 항목을 맨 뒤로 보내, a.txt를 쓴 다음 항목에서 읽기가 실패하게 한다.
-        // 폴더 안 형제 순서(listFiles)는 정해져 있지 않아 테스트가 순서를 정한다 — 안정 정렬이라 폴더 항목은 맨 앞에 남는다
         val vanishing = object : ArchiveCompressor {
             override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
                 gone.delete()
@@ -239,14 +232,8 @@ class LocalArchiveCompressionTest {
         assertEquals(0L, outputLength)
     }
 
-    /**
-     * 받은 항목과 출력 파일을 기록하고, 받은 뒤 [onWrite]를 실행하는 테스트용 ArchiveCompressor.
-     * @param onWrite 기록한 뒤 실행할 동작 — 쓰기 시점 확인이나 실패 흉내에 쓴다
-     */
     private class RecordingCompressor(private val onWrite: () -> Unit = {}) : ArchiveCompressor {
-        /** 마지막 [write] 호출이 받은 항목. */
         var entries: List<ArchiveSource> = emptyList()
-        /** 마지막 [write] 호출이 받은 출력 파일. */
         var output: File? = null
 
         override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
@@ -256,14 +243,11 @@ class LocalArchiveCompressionTest {
         }
     }
 
-    /** [targetFiles]를 [dir] 아래 [baseName].zip으로 압축한다. */
     private suspend fun compress(targetFiles: Set<String>, baseName: String): IoResult<Unit> =
         compression.compress(targetFiles, dir.path, baseName, ArchiveFormat.ZIP, password = null) {}
 
-    /** [dir] 아래 src 폴더에 [name] 파일을 [content] 내용으로 만들고 그 폴더를 반환한다. */
     private fun folderWith(name: String, content: String): File =
         File(dir, "src").apply { mkdirs(); File(this, name).writeText(content) }
 
-    /** [zip] 안의 항목 이름 목록을 정렬해 반환한다. */
     private fun entriesOf(zip: File): List<String> = ZipFile(zip).use { z -> z.entries().toList().map { it.name }.sorted() }
 }
