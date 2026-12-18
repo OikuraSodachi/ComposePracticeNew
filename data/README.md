@@ -432,6 +432,8 @@ DataStore의 기본 손상 핸들러는 예외를 다시 던지기만 해 읽기
 
 ## 테스트
 
+단위 테스트와 기기 테스트가 함께 쓰는 가짜(`UnexpectedLeftovers.kt` 등)는 `src/testFixtures`에 한 벌만 둔다(#630). 그 Kotlin 코드는 `gradle.properties`의 `android.experimental.enableTestFixturesKotlinSupport`가 있어야 컴파일된다 — 없으면 testFixtures에는 Java 컴파일만 생긴다. 두 소스셋이 한 폴더를 함께 쓰는 방식은 IDE가 표현하지 못하고(issuetracker 232007221), 별도 모듈은 가짜가 쓰는 internal 생성자를 볼 수 없어 쓰지 않는다.
+
 ### 설정 저장소
 
 - 손상 파일 교체 뒤의 읽기는 기본값으로 대신하는 `PreferencesStore.data`가 아니라 DataStore를 직접 읽어 확인한다 — 읽기 실패가 빈 설정으로 가려지지 않도록.
