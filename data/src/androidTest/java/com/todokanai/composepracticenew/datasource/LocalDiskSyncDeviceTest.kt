@@ -45,7 +45,7 @@ class LocalDiskSyncDeviceTest {
     @Test
     fun 실제_기록을_쓰는_교차_파티션_이동이_원본을_옮긴다() {
         val source = File(internalDir, "src").apply { mkdirs(); File(this, "sub").mkdirs(); File(this, "sub/a.txt").writeText("A") }
-        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = File::getFreeSpace, syncToDisk = ::forceToDisk)
+        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = File::getFreeSpace, syncToDisk = ::forceToDisk, leftovers = UnexpectedLeftoverDiscarder)
 
         val result = runBlocking { transfer.move(setOf(source.path), externalDir.path, { error("겹침 없음: $it") }) {} }
 
