@@ -18,21 +18,13 @@ import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * 취소된 로컬 쓰기 작업(복사·압축·압축 해제)이 쓰다 만 파일만 지우고 이미 다 쓴 파일은 남기며, 취소를 결과로 바꾸지 않고 전파하는지 검증하는 단위 테스트(#236).
- * 취소는 오케스트레이터처럼 진행 보고 콜백이 CancellationException을 던지는 것으로 흉내 낸다 — b.txt를 쓰는 도중의 보고에서 던진다.
- */
 class CancelledLocalWriteTest {
 
-    /** 원본과 결과를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("cancelled-local-write-test").toFile()
-    /** 먼저 다 쓰는 파일. */
     private val a = File(dir, "a.txt").apply { writeText("AAAA") }
-    /** 쓰는 도중에 취소되는 파일. */
     private val b = File(dir, "b.txt").apply { writeText("BBBB") }
     private val out = File(dir, "out").apply { mkdirs() }
 
-    /** b.txt를 쓰는 도중의 보고에서 취소를 던지는 진행 보고 콜백. */
     private val cancelOnB: (ProgressPhase) -> Unit = { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == "b.txt") throw CancellationException("취소") }
 
     @After
@@ -101,7 +93,6 @@ class CancelledLocalWriteTest {
         val tracker = ByteProgressTracker(4, 1, cancelOnB)
         val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("b.txt") }, { "b.txt" }, { 4L }, { null }, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder), tracker)
 
-        // 라이브러리처럼 기록 중 던진 예외를 받아 추출을 멈추고 콜백을 닫는다
         val stream = callback.getStream(0, ExtractAskMode.EXTRACT)!!
         assertThrows(CancellationException::class.java) { stream.write("BB".toByteArray()) }
         callback.close()

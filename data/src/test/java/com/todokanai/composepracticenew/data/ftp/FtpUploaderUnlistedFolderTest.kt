@@ -16,18 +16,12 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 폴더 업로드가 안을 나열하지 못한 로컬 폴더를 원격에 빈 폴더로 만들지 않고 실패로 알리는지 검증하는 단위 테스트(#422).
- * 나열을 막을 수 없는 환경(root 계정 등)에서는 건너뛴다.
- */
 class FtpUploaderUnlistedFolderTest {
 
-    /** 테스트의 로컬 파일을 두는 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-unlisted-upload-test").toFile()
 
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
 
-    /** [source] 안의, 안을 나열하지 못하게 할 폴더. */
     private val locked = File(source, "locked").apply { mkdirs(); File(this, "hidden.txt").writeText("H") }
 
     private val client = FakeFtpClient()
@@ -54,7 +48,6 @@ class FtpUploaderUnlistedFolderTest {
 
         val result = runBlocking { uploader.upload(listOf(UploadSource(source.path, FtpUri("ftp://host/r")))) }
 
-        // 폴더 안쪽 실패는 바깥 묶음이 올린 항목 이름 아래로 옮긴다
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("${source.name}/locked", FailureReason.FolderUnreadable()))), result)
         assertEquals(listOf("/r/a.txt"), client.storeRequests)
         assertFalse("/r/locked" in client.makeDirectoryRequests)

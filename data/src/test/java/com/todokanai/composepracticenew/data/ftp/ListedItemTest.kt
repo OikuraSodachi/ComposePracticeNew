@@ -4,7 +4,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 해석하지 못한 목록 줄([ListedItem.Unreadable])이 차지한 경로가 삭제의 막힘 판정에 쓰이는 규칙을 검증하는 단위 테스트. */
 class ListedItemTest {
 
     @Test

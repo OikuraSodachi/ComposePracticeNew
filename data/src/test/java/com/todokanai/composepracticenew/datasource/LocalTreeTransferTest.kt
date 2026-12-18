@@ -17,16 +17,10 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * [LocalTreeTransfer]가 여유 공간 부족과 항목별 입출력 실패를 결과로 알리고, 실패한 항목만 쓰지 않거나 원본에 남기며 나머지는 처리하는지 검증하는 단위 테스트.
- * 파티션 판별과 여유 공간은 OS에 따라 달라 테스트가 정한다.
- */
 class LocalTreeTransferTest {
 
-    /** 원본과 대상을 둘 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("local-tree-transfer-test").toFile()
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("AAAA") }
-    /** 옮겨 갈 대상 디렉터리. */
     private val target = File(dir, "dst").apply { mkdirs() }
 
     @After
@@ -68,7 +62,6 @@ class LocalTreeTransferTest {
 
     @Test
     fun `다른 파티션 이동에서 한 항목이 입출력 실패로 멈추면 그 항목을 알리고 원본을 남기며 나머지 항목은 옮긴다(#504)`() {
-        // 같은 이름의 파일이 대상에 있어 겹침을 묻게 하고, 묻는 쪽이 입출력 실패를 던져 첫 항목만 실패시킨다
         File(target, "src").writeText("file")
         val other = File(dir, "b.txt").apply { writeText("B") }
         val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
@@ -159,7 +152,6 @@ class LocalTreeTransferTest {
 
     @Test
     fun `다른 파티션 이동은 복사본과 그 이름을 장치에 기록한 뒤에 원본을 지운다(#430)`() {
-        // 기록할 때마다 그 순간 원본 파일이 남아 있었는지를 함께 남긴다
         val synced = mutableListOf<Pair<String, Boolean>>()
         val original = File(source, "a.txt")
         val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = { synced += it.relativeTo(dir).invariantSeparatorsPath to original.exists() }, leftovers = UnexpectedLeftoverDiscarder)
@@ -192,7 +184,6 @@ class LocalTreeTransferTest {
 
     @Test
     fun `여러 항목 복사에서 한 항목이 입출력 실패로 멈춰도 나머지 항목을 복사하고 실패한 항목을 알린다(#502)`() {
-        // 대상의 같은 이름 파일이 src 폴더의 겹침을 묻게 하고, 묻는 쪽이 입출력 실패를 던져 첫 항목만 실패시킨다
         File(target, "src").writeText("file")
         val other = File(dir, "b.txt").apply { writeText("B") }
         val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
@@ -204,17 +195,12 @@ class LocalTreeTransferTest {
         assertEquals("B", File(target, "b.txt").readText())
     }
 
-    /**
-     * 원본 src에 b.txt·c.txt를 더하고, 대상에 같은 이름의 src 폴더와 그 안의 b.txt를 만든다.
-     * [mergingFailingResolver]와 함께 쓰면 폴더는 합치고 b.txt에서만 입출력 실패가 난다.
-     */
     private fun mergeScenarioFailingAtB() {
         File(source, "b.txt").writeText("new")
         File(source, "c.txt").writeText("C")
         File(target, "src").apply { mkdirs(); File(this, "b.txt").writeText("old") }
     }
 
-    /** [mergeScenarioFailingAtB]를 이동한 [result]가 b.txt만 실패로 알리고, b.txt와 그 폴더만 원본에 남겼는지 확인한다. */
     private fun assertMovedExceptB(result: IoResult<Unit>) {
         assertEquals(listOf("src/b.txt"), (result as IoResult.PartiallyFailed).failures.map { it.path })
         assertEquals(listOf("b.txt"), source.list()!!.toList())
@@ -223,7 +209,6 @@ class LocalTreeTransferTest {
         assertEquals("old", File(target, "src/b.txt").readText())
     }
 
-    /** [mergeScenarioFailingAtB]의 원본 파일 3개·8바이트를 완료(100%) 보고 전에 모두 센 것을 [reports]로 확인한다. */
     private fun assertCountedAllBeforeComplete(reports: List<ProgressPhase>) {
         val beforeComplete = reports.dropLast(1).last()
         val bytes = beforeComplete.asBytes()
@@ -231,10 +216,8 @@ class LocalTreeTransferTest {
         assertEquals(3, bytes.fileIndex)
     }
 
-    /** 묻는 순간 입출력 실패를 던지는 resolver. 이동·복사 중간의 입출력 실패를 만든다. */
     private val failingResolver = WriteConflictResolver { throw IOException("만들 수 없음") }
 
-    /** 폴더 겹침은 합치고, 파일 겹침을 묻는 순간 입출력 실패를 던지는 resolver. 폴더 안 한 항목의 입출력 실패를 만든다. */
     private val mergingFailingResolver = WriteConflictResolver {
         if (it.kind == WriteConflictKind.FOLDER) ConflictChoice.PROCEED else throw IOException("만들 수 없음")
     }

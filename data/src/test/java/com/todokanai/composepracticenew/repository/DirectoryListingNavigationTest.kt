@@ -22,11 +22,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
-/**
- * [DirectoryListingNavigation]이 같은 경로로 다시 이동해도(재연결 등) 새 조회 요청을 만들어 목록을 다시 조회하고(#215),
- * 공유가 멈추면 남아 있는 목록이 현재 요청의 목록으로 쓰이지 않도록 요청을 바꾸며,
- * 초기 경로로 생성하면 생성 중에 바로 공유를 시작해도 초기 요청을 조회하는지(초기화 순서) 검증하는 단위 테스트.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectoryListingNavigationTest {
 
@@ -34,12 +29,9 @@ class DirectoryListingNavigationTest {
         override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
         override fun saveSortBy(value: SortMode) { sortBy.value = value }
     }
-    /** 탐색 상태가 목록 조회 상태를 만들 때 쓰는 생성기. */
     private val listingProducer = FileListFlowProducer(DataConverter(), sortPreference)
-    /** 다음 조회가 연결 끊김으로 실패해야 하면 true. */
     private var disconnected = false
     private var fetchCount = 0
-    /** 테스트가 만든 공유 스코프. 테스트가 끝나면 취소한다. */
     private val sharingScopes = mutableListOf<CoroutineScope>()
 
     @After
@@ -100,7 +92,6 @@ class DirectoryListingNavigationTest {
         val scope = CoroutineScope(Dispatchers.Unconfined)
         sharingScopes += scope
 
-        // Eagerly + Unconfined — 생성자 안에서 공유가 시작돼 초기 경로를 곧바로 조회한다
         val navigation = DirectoryListingNavigation(
             listingProducer, scope, SharingStarted.Eagerly, initialPath = "/start",
             listFiles = { path -> listed += path; IoResult.Success(ListedDirectory(emptyList(), unreadableCount = 0)) }
@@ -111,7 +102,6 @@ class DirectoryListingNavigationTest {
         assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadableCount = 0), navigation.directoryListing.value)
     }
 
-    /** 테스트 스케줄러를 쓰는 공유 스코프에서 경로 없이 시작하는 탐색 상태를 만든다. */
     private fun navigationIn(testScope: TestScope, started: SharingStarted = SharingStarted.Eagerly): DirectoryListingNavigation {
         val scope = CoroutineScope(StandardTestDispatcher(testScope.testScheduler))
         sharingScopes += scope

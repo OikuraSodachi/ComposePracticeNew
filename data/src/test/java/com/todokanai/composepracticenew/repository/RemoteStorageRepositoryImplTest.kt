@@ -104,7 +104,6 @@ class RemoteStorageRepositoryImplTest {
         id = id, name = name, address = address, port = port, userId = userId, password = password, protocol = StoredProtocol.FTP, encoding = "UTF-8"
     )
 
-    /** 목록 수집을 [readErrors]의 예외로 차례로 실패시킨 뒤 읽게 하고, [writeError]가 있으면 모든 쓰기를 그 예외로 실패시키는 DAO. */
     private class FakeDao(
         rows: List<RemoteStorageInfo> = emptyList(),
         readErrors: List<Throwable> = emptyList(),

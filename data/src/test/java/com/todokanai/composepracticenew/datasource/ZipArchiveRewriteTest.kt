@@ -15,7 +15,6 @@ import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 import kotlin.random.Random
 
-/** [ZipArchiveRewrite.openOriginal]이 고칠 수 없는 원본을 열기 전에 거부하는지 검증하는 단위 테스트. */
 class ZipArchiveRewriteTest {
 
     private val dir: File = Files.createTempDirectory("zip-archive-rewrite-test").toFile()
@@ -43,7 +42,6 @@ class ZipArchiveRewriteTest {
 
     @Test
     fun `PKWARE 분할 ZIP의 목록 파일은 이름으로는 바꿀 수 있어도 열 때 거부한다`() {
-        // 압축되지 않는 내용이라 분할 크기의 최솟값(64KiB)보다 커서 두 볼륨으로 나뉜다
         val src = File(dir, "src.bin").apply { writeBytes(Random(0).nextBytes(70 * 1024)) }
         val zip = File(dir, "a.zip")
         ZipFile(zip).use { it.createSplitZipFile(listOf(src), ZipParameters(), true, SPLIT_LENGTH) }

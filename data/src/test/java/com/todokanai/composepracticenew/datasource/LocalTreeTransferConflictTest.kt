@@ -18,10 +18,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/**
- * 로컬 복사·이동이 같은 이름의 항목을 쓰는 시점에 파일 시스템 결과로 판정해 묻고, 답대로 덮어쓰기·합치기·건너뛰기를 하는지 검증하는 단위 테스트(#316).
- * 이동은 같은 파티션(rename)과 교차 파티션(copy+delete) 두 경로를 모두 확인한다.
- */
 class LocalTreeTransferConflictTest {
 
     @get:Rule
@@ -109,7 +105,6 @@ class LocalTreeTransferConflictTest {
 
     @Test
     fun `파일 자리에 폴더가 있으면 종류가 엇갈린 겹침으로 묻는다`() {
-        // POSIX(Android)는 폴더 자리의 CREATE_NEW를 '이미 있음'으로 알리지만, Windows는 권한 거부로 알린다 — 앱의 대상(POSIX)에서만 확인한다
         assumeFalse(System.getProperty("os.name").startsWith("Windows"))
         File(src, "a").writeText("file")
         File(dest, "a").mkdir()
@@ -184,7 +179,6 @@ class LocalTreeTransferConflictTest {
         assertEquals("fresh", File(dest, "dir/fresh.txt").readText())
     }
 
-    /** src/dir(same.txt, fresh.txt)과 dest/dir(same.txt)을 만든다. */
     private fun mergeScenario() {
         File(src, "dir").mkdir()
         File(src, "dir/same.txt").writeText("new")
@@ -193,11 +187,9 @@ class LocalTreeTransferConflictTest {
         File(dest, "dir/same.txt").writeText("old")
     }
 
-    /** 폴더는 합치고 파일 겹침은 건너뛰는 답. */
     private fun mergeSkippingSame() =
         AnsweringResolver { if (it.kind == WriteConflictKind.FOLDER) ConflictChoice.PROCEED else ConflictChoice.SKIP }
 
-    /** [mergeScenario]를 [mergeSkippingSame]로 이동한 결과를 확인한다. */
     private fun assertMergedSkippingSame() {
         assertEquals(listOf("same.txt"), File(src, "dir").list()!!.toList())
         assertEquals("new", File(src, "dir/same.txt").readText())
@@ -213,7 +205,6 @@ class LocalTreeTransferConflictTest {
         File(dest, "dir").mkdir()
         val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> true }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UndeletableLeftoverDiscarder)
 
-        // 먼저 옮긴 파일이 목적지에 생기면 남은 원본을 지운다 — 그 원본은 자리를 확보한 뒤 rename에서 실패한다
         val result = runBlocking {
             transfer.move(setOf(File(src, "dir").path), dest.path, AnsweringResolver { ConflictChoice.PROCEED }) {
                 if (File(dest, "dir").listFiles().orEmpty().any { it.length() > 0 }) File(src, "dir").listFiles()?.forEach { it.delete() }
@@ -242,27 +233,19 @@ class LocalTreeTransferConflictTest {
         assertEquals(2, beforeComplete.fileIndex)
     }
 
-    /** src의 [names] 항목을 dest로 복사한다. */
     private fun copy(resolver: WriteConflictResolver, vararg names: String): IoResult<Unit> = runBlocking {
         transfer(samePartition = false).copy(names.mapTo(LinkedHashSet()) { File(src, it).path }, dest.path, resolver) {}
     }
 
-    /** src의 [names] 항목을 dest로 이동한다. */
     private fun move(resolver: WriteConflictResolver, samePartition: Boolean, vararg names: String): IoResult<Unit> = runBlocking {
         transfer(samePartition).move(names.mapTo(LinkedHashSet()) { File(src, it).path }, dest.path, resolver) {}
     }
 
-    /** 이동 경로를 [samePartition]으로 고르는 transfer. */
     private fun transfer(samePartition: Boolean) = LocalTreeTransfer(isSamePartition = { _, _ -> samePartition }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
 
-    /**
-     * 받은 겹침을 기록하고 [answer]로 답하는 resolver.
-     * @param answer 겹침마다 돌려줄 처리 방법. 기본은 묻지 않아야 하는 경우라 실패시킨다
-     */
     private class AnsweringResolver(
         private val answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("예상하지 못한 충돌: $it") }
     ) : WriteConflictResolver {
-        /** 받은 겹침(받은 순서). */
         val asked = mutableListOf<WriteConflict>()
 
         override suspend fun resolve(conflict: WriteConflict): ConflictChoice {

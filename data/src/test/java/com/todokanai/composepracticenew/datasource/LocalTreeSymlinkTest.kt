@@ -24,25 +24,15 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-/**
- * 로컬 작업이 심볼릭 링크를 따라가지 않는지 검증하는 단위 테스트(#320).
- * 삭제는 링크 자신만 지우고, 항목을 하나씩 다루는 작업(복사·이동·이름 변경의 합치기·압축·업로드 전 이름 읽기)은 링크를 건너뛰어 실패로 알린다.
- * 복사·이동·압축 해제는 목적지 자리의 같은 이름 링크도 따라가지 않고 건너뛰어 실패로 알린다(#338).
- * 링크를 만들 수 없는 환경에서는 건너뛴다.
- */
 class LocalTreeSymlinkTest {
 
-    /** 테스트 트리를 둘 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("local-tree-symlink-test").toFile()
-    /** 링크가 가리킬, 작업 대상 밖의 폴더. */
     private val outside = File(dir, "outside").apply { mkdirs(); File(this, "keep.txt").writeText("K") }
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
-    /** 복사·이동 목적지 폴더. */
     private val target = File(dir, "dst").apply { mkdirs() }
 
     @After
     fun tearDown() {
-        // 링크를 따라가지 않고 지운다 — 순환 링크가 있어도 끝나고, 링크 대상을 두 번 지우지 않도록
         dir.localTreeBottomUp().forEach { it.file.delete() }
     }
 
@@ -89,7 +79,6 @@ class LocalTreeSymlinkTest {
     @Test
     fun `여러 항목 복사에서 뒤 항목이 입출력 실패로 멈춰도 앞 항목에서 건너뛴 링크를 함께 알린다(#502)`() = runBlocking {
         assumeSymlink(File(source, "link"), outside)
-        // 대상의 같은 이름 파일이 bad 폴더의 겹침을 묻게 하고, 묻는 쪽이 입출력 실패를 던져 링크를 모은 뒤에 실패를 만든다
         val bad = File(dir, "bad").apply { mkdirs() }
         File(target, "bad").writeText("file")
         val failingResolver = WriteConflictResolver { throw IOException("만들 수 없음") }
@@ -117,7 +106,6 @@ class LocalTreeSymlinkTest {
     fun `같은 파티션에서 합치며 이동할 때 링크가 가리키는 폴더 안을 꺼내 옮기지 않는다`() = runBlocking {
         File(target, "src").mkdirs()
         assumeSymlink(File(source, "link"), outside)
-        // 같은 이름의 폴더가 있으면 합치기로 내려가 안쪽 항목을 하나씩 다룬다
         val result = transfer(samePartition = true).move(setOf(source.path), target.path, ProceedingConflictResolver) {}
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("src/link", FailureReason.UnsupportedLink()))), result)
@@ -399,17 +387,12 @@ class LocalTreeSymlinkTest {
         assertEquals(emptyList<Any>(), UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(link.path)))
     }
 
-    /** 마지막 진행 상태가 모든 파일을 처리한 100%인지 확인한다. */
     private fun assertCompleted(states: List<ProgressPhase>) {
         val last = states.last().asBytes()
         assertEquals(100, last.asKnown().percent)
         assertEquals(last.fileCount, last.fileIndex)
     }
 
-    /**
-     * [entryNames]를 담은 [name] ZIP 파일을 목적지 밖에 만든다. 항목 내용은 "N"이다.
-     * @param entryNames 담을 '/' 구분 항목 경로
-     */
     private fun zipOf(name: String, vararg entryNames: String): File =
         File(dir, name).also { file ->
             ZipOutputStream(file.outputStream()).use { zos ->
@@ -421,12 +404,7 @@ class LocalTreeSymlinkTest {
             }
         }
 
-    /** 같은 이름의 항목을 만나면 언제나 진행(폴더는 합치기)을 고르는 충돌 판정자. */
     private val ProceedingConflictResolver = WriteConflictResolver { ConflictChoice.PROCEED }
 
-    /**
-     * 파티션 판별을 정하고 여유 공간은 넉넉한 transfer를 만든다.
-     * @param samePartition 원본과 목적지를 같은 파티션으로 볼지 여부
-     */
     private fun transfer(samePartition: Boolean) = LocalTreeTransfer(isSamePartition = { _, _ -> samePartition }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
 }

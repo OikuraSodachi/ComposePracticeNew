@@ -15,10 +15,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
 
-/**
- * 압축 해제가 항목마다 쓰는 시점에 같은 이름을 판정하는지 검증하는 단위 테스트(#316).
- * 폴더는 묻지 않고 합치고, 파일 겹침과 종류가 엇갈린 겹침만 묻는다. 묻고 건너뛴 항목은 실패 항목으로 남기지 않되, 진행률에서는 처리한 것으로 넘긴다.
- */
 class ArchiveEntryWriterConflictTest {
 
     @get:Rule
@@ -26,13 +22,10 @@ class ArchiveEntryWriterConflictTest {
 
     private val root by lazy { temp.newFolder("root").canonicalFile }
 
-    /** 받은 겹침(받은 순서). */
     private val asked = mutableListOf<WriteConflict>()
 
-    /** writer가 넘긴 진행 상태(받은 순서). */
     private val reports = mutableListOf<ProgressPhase>()
 
-    /** 파일 두 개, 6바이트짜리 작업의 진행률 보고기. */
     private val tracker = ByteProgressTracker(6, 2, onProgress = { reports += it })
 
     @Test
@@ -93,7 +86,6 @@ class ArchiveEntryWriterConflictTest {
         assertEquals(6L, last.writtenBytes)
     }
 
-    /** [answer]로 답하며 받은 겹침을 [asked]에 기록하는 writer. */
     private fun writer(answer: (WriteConflict) -> ConflictChoice) =
         ArchiveEntryWriter(ExtractionRoot(root), { conflict -> asked += conflict; answer(conflict) }, tracker, UnexpectedLeftoverDiscarder)
 }

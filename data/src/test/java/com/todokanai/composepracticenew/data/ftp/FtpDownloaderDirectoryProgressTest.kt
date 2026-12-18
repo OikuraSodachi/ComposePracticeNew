@@ -16,12 +16,9 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 폴더 다운로드가 크기를 모르는 파일이 있으면 아는 크기만 더한 합계로 진행률을 지어내지 않고, 진행률 없이 보고하는지 검증하는 단위 테스트. */
 class FtpDownloaderDirectoryProgressTest {
 
-    /** 받은 폴더를 저장할 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-directory-progress-test").toFile()
-    /** 파일마다 4바이트를 내려주는 MLSD 지원 가짜 클라이언트. */
     private val client = FakeFtpClient().apply {
         streamContent = "data".toByteArray()
         features = setOf("MLST")
@@ -50,7 +47,6 @@ class FtpDownloaderDirectoryProgressTest {
 
     @Test
     fun `받기 전 트리를 수집하는 동안 준비 단계를 알린다`() {
-        // 수집이 오래 걸려도 진행이 보이고, 그 보고에서 취소를 받도록(#284)
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=4; a.txt"))
         val all = mutableListOf<ProgressPhase>()
 
@@ -81,7 +77,6 @@ class FtpDownloaderDirectoryProgressTest {
     }
 
     private fun download(): IoResult<Unit> = runBlocking {
-        // 받기 전 준비 단계(#284)는 빼고 전송 단계의 진행만 본다
         downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
     }
 }

@@ -8,7 +8,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.IOException
 
-/** [replaceFileAtomically]가 대신할 수 없는 자리에서 아무것도 바꾸지 않고 실패하는지 검증하는 단위 테스트. */
 class LocalFileReplaceTest {
 
     @get:Rule

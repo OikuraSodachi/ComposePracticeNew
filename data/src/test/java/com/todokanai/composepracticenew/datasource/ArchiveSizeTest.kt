@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** [ArchiveSize]가 서로 맞지 않는 크기 정보를 받지 않는지, 항목 크기의 합([knownBytesSumOf])이 넘치면 실패로 알리는지 검증하는 단위 테스트. */
 class ArchiveSizeTest {
 
     @Test

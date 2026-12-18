@@ -15,10 +15,6 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 전송 완료 확인이나 크기 조회 중 연결이 끊기면(EOF·421) [FtpDownloader]·[FtpUploader]가 이를 일반 실패가 아닌 연결 끊김으로 알리고,
- * 세션을 끊김 상태로 바꾸며, 폴더 전송의 남은 파일을 시도하지 않는지 검증하는 단위 테스트.
- */
 class FtpTransferConnectionLostTest {
 
     private val dir: File = Files.createTempDirectory("ftp-connection-lost-test").toFile()
@@ -73,7 +69,6 @@ class FtpTransferConnectionLostTest {
         client.onCompletePending = { throw FTPConnectionClosedException("Connection closed without indication.") }
         val first = File(dir, "a.txt").apply { writeText("A") }
         val second = File(dir, "b.txt").apply { writeText("B") }
-        // 끊긴 세션은 명령을 보내지 않으므로, 남은 항목을 시도했는지는 세션을 쓰려 한 횟수로 본다
         var sessionUses = 0
         val counting = object : FtpCommandSession {
             override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T> {

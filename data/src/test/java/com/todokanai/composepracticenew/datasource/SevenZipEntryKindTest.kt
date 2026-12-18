@@ -7,10 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 
-/**
- * RAR 산정·나열·추출이 함께 쓰는 항목 판별 [sevenZipEntryKindOf]와 링크 판별 [isSevenZipLink]를 검증하는 단위 테스트(#315 리뷰, #235, #317, #424).
- * RAR 라이브러리는 Android용 네이티브만 담아 JVM에서 열 수 없으므로, 속성 값으로 판별만 검증한다.
- */
 class SevenZipEntryKindTest {
 
     @Test

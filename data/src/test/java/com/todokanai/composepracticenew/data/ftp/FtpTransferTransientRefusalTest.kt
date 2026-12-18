@@ -14,10 +14,6 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 데이터 스트림 요청이 4xx(일시 거부)로 거부돼도 서버가 응답한 것이므로 연결 끊김으로 보지 않고,
- * 세션을 유지한 채 그 파일만 서버 응답을 담아 실패시키며 폴더 작업은 남은 파일을 계속 진행하는지 검증하는 단위 테스트.
- */
 class FtpTransferTransientRefusalTest {
 
     private val dir: File = Files.createTempDirectory("ftp-transient-refusal-test").toFile()
@@ -81,10 +77,6 @@ class FtpTransferTransientRefusalTest {
         assertTrue(runBlocking { session.isReady() })
     }
 
-    /**
-     * 데이터 스트림 요청을 [refusal] 응답으로 거부하는 가짜 클라이언트에 로그인된 세션과 FTP 명령 부품을 만든다.
-     * @return 가짜 클라이언트, 세션, FTP 명령 부품
-     */
     private fun connectedParts(refusal: ServerBehavior.Refuse): Triple<FakeFtpClient, FtpSession, FtpOperationParts<*>> {
         val client = FakeFtpClient().apply { streamRefusal = refusal }
         val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }

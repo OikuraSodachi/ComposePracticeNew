@@ -14,13 +14,10 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/** [ArchiveEntryWriter]가 폴더·파일 항목을 루트 아래에 만들고, 만들지 못하면 알리며, 루트 밖 항목과 링크 항목만 실패 항목으로 남기는지 검증하는 단위 테스트(#235, #317, #424). */
 class ArchiveEntryWriterTest {
 
-    /** 추출 루트를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("archive-entry-writer-test").toFile()
     private val root = File(dir, "out").also { it.mkdirs() }
-    /** 검증 대상이 쓰지 않은 파일 항목을 넘기는 진행률 보고기. */
     private val tracker = ByteProgressTracker(1, 1, onProgress = {})
     private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder)
 
@@ -74,7 +71,6 @@ class ArchiveEntryWriterTest {
 
     @Test
     fun `폴더나 파일을 만들지 못하면 IOException으로 알린다`() {
-        // 디렉터리 쓰기를 막을 수 없는 환경(Windows, root 계정)에서는 재현할 수 없다
         assumeTrue(root.setWritable(false) && !canCreateIn(root))
         try {
             assertThrows(IOException::class.java) { writer.createFolder("a/") }
@@ -84,7 +80,6 @@ class ArchiveEntryWriterTest {
         }
     }
 
-    /** [folder] 안에 파일을 만들 수 있는지 시험하고, 만들었으면 지운다. */
     private fun canCreateIn(folder: File): Boolean =
         try {
             File(folder, "probe").let { it.createNewFile() && it.delete() }

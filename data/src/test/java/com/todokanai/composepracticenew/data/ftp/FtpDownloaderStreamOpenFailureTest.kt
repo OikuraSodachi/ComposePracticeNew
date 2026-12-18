@@ -11,11 +11,6 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 데이터 스트림을 열지 못했을 때 [FtpDownloader]가 기다릴 응답이 없는 completePendingCommand를 호출하지 않고 바로 실패를 알리는지 검증하는 단위 테스트.
- * 실제 FTPClient라면 그 호출이 soTimeout까지 세션 잠금을 쥔 채 멈추므로, 가짜 클라이언트로 호출 여부를 기록한다.
- * 파일 하나의 스트림 거부는 [FtpCommandContractTest]가, 이 테스트는 폴더 전송을 검증한다.
- */
 class FtpDownloaderStreamOpenFailureTest {
 
     private val dir: File = Files.createTempDirectory("ftp-transfer-test").toFile()

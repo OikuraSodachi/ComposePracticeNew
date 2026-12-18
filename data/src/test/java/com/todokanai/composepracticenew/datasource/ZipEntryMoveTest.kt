@@ -11,10 +11,8 @@ import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [zipMovePlanOf]가 고른 항목을 다른 폴더로 옮기는 계획을 정하고, 겹친 자리를 묻고, 그럴 수 없으면 실패하는지 검증하는 단위 테스트. */
 class ZipEntryMoveTest {
 
-    /** 받은 질문(받은 순서). */
     private val asked = mutableListOf<WriteConflict>()
 
     @Test
@@ -130,16 +128,12 @@ class ZipEntryMoveTest {
 
     private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
 
-    /** UTF-8로 표시한 항목. '/'로 끝나면 폴더다. */
     private fun file(path: String) = ZipRenameEntry(entryInfo(path), isUtf8Name = true)
 
-    /** UTF-8로 표시한 링크 항목. */
     private fun link(path: String) = ZipRenameEntry(entryInfo(path, ArchiveEntryKind.LINK), isUtf8Name = true)
 
-    /** [paths]를 UTF-8로 표시한 항목들로 만든다. '/'로 끝나면 폴더다. */
     private fun entries(vararg paths: String) = paths.map(::file)
 
-    /** 계획을 정한다. 질문은 [asked]에 남기고 [answer]로 답한다. */
     private fun planOf(
         entries: List<ZipRenameEntry>,
         folderNames: List<String>,
@@ -148,7 +142,6 @@ class ZipEntryMoveTest {
         answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("묻지 않아야 함: $it") },
     ) = zipMovePlanOf(entries, folderNames, keys, destination, ARCHIVE) { conflict -> asked += conflict; answer(conflict) }
 
-    /** 계획을 정하고, 성공했으면 그 계획을 돌려준다. */
     private fun planned(
         entries: List<ZipRenameEntry>,
         folderNames: List<String>,
@@ -161,7 +154,6 @@ class ZipEntryMoveTest {
     }
 
     private companion object {
-        /** 질문과 실패 원인에 담을 압축 파일 이름. */
         const val ARCHIVE = "a.zip"
     }
 }

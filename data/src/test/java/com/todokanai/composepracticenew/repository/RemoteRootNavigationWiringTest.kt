@@ -19,19 +19,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/**
- * [FtpRootNavigator]가 만든 루트 URI를 DI가 만드는 원격 탐색 저장소가 거부하지 않는지, 거부되면 배선 오류로 실패하는지 검증하는 단위 테스트(#229, #445).
- * 루트 URI 형식이나 FTP 경로 판정이 바뀌어 둘이 어긋나면 여기서 드러난다.
- */
 class RemoteRootNavigationWiringTest {
 
-    /** 테스트 세션 관리자. 루트 이동은 서버에 접속하지 않는다. */
     private val sessions = FtpSessionManager(ConnectionLossNotices(), TestScope(), { FakeFtpClient() })
-    /** DI에 등록된 원격 파일 시스템. 탐색과 경로 규칙이 함께 쓴다. */
     private val ftpFileSystem = FtpFileSystem(sessions)
-    /** DI에 등록된 로컬 파일 시스템. 탐색과 경로 규칙이 함께 쓴다. */
     private val localFileSystem = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
-    /** DI 공급 함수로 만든 원격 탐색 저장소. */
     private val nav = RepositoryModule.provideRemoteFileNavigatorRepository(
         FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {
             override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
@@ -42,7 +34,6 @@ class RemoteRootNavigationWiringTest {
         pathRules = FileSystemPathRules(setOf(ftpFileSystem, localFileSystem)),
         notices = OperationNotices()
     )
-    /** DI 공급 함수로 만든 루트 이동. */
     private val rootNavigator = RepositoryModule.provideRemoteRootNavigator(nav)
 
     @Test
@@ -58,20 +49,14 @@ class RemoteRootNavigationWiringTest {
         assertThrows(IllegalStateException::class.java) { runBlocking { rejecting.navigateToRoot(serverAt("192.168.0.1")) } }
     }
 
-    /**
-     * [item]의 루트로 이동하면 원격 탐색 저장소의 현재 경로가 [expectedRoot]가 되는지 단언한다.
-     * @param expectedRoot 기대하는 루트 URI
-     */
     private fun assertNavigatesToRoot(item: RemoteStorageItem, expectedRoot: String) {
         runBlocking { rootNavigator.navigateToRoot(item) }
 
         assertEquals(expectedRoot, nav.currentPath.value)
     }
 
-    /** [address]만 다른 접속 정보를 만든다. */
     private fun serverAt(address: String) = RemoteStorageItem(name = "nas", address = address, port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
-    /** 모든 이동을 거부하는 탐색 저장소. 목록 기능은 쓰지 않는다. */
     private object RejectingNavigator : FileNavigatorRepository {
         override val currentPath: StateFlow<String?> = MutableStateFlow(null)
         override val listingRequest: StateFlow<ListingRequest?> = MutableStateFlow(null)

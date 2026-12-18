@@ -21,16 +21,10 @@ import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * [LocalArchiveExtraction.extractEntries]가 내용 보기에서 고른 항목만 고른 폴더 기준 위치로 풀고,
- * 고른 뒤 압축 파일이 바뀌었으면 아무것도 풀지 않으며, 고른 항목 밖의 암호화 항목 때문에 비밀번호를 묻지 않는지 검증하는 단위 테스트.
- */
 class LocalArchiveExtractionEntriesTest {
 
-    /** 아카이브와 목적지를 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("archive-entries-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    /** 검증 대상. ZIP 추출기만 둔다. */
     private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
 
     @After
@@ -107,18 +101,15 @@ class LocalArchiveExtractionEntriesTest {
         assertEquals(0, dest.list()!!.size)
     }
 
-    /** [selection]을 [dest]에 묻지 않고 푼다(충돌·비밀번호 질문이 오면 테스트가 실패한다). */
     private fun extract(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit> = runBlocking {
         extraction.extractEntries(selection, dest.path, UnexpectedConflictResolver, UnexpectedPasswordProvider, onProgress)
     }
 
-    /** 지금 [zip]의 목록으로 [folderNames] 폴더에서 [keys]를 고른 선택을 만든다 — 내용 보기가 목록을 읽고 고른 것과 같다. */
     private fun selectionOf(zip: File, folderNames: List<String>, vararg keys: ArchiveEntryKey): ArchiveEntrySelection {
         val entries = ZipArchiveExtractor().entries(zip.path, unexpectedPasswordSession())
         return ArchiveEntrySelection(zip.path, listingIdOf(entries), folderNames, keys.toSet())
     }
 
-    /** 항목 이름을 내용으로 한 [entryNames]를 담은 [name] ZIP 파일을 목적지 밖에 만든다(있으면 새로 쓴다). */
     private fun zipOf(name: String, vararg entryNames: String): File =
         File(dir, name).also { file ->
             ZipOutputStream(file.outputStream()).use { zos ->

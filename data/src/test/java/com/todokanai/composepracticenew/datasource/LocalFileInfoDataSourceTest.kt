@@ -20,7 +20,6 @@ import java.nio.file.Files
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
 
-/** [LocalFileInfoDataSource]가 위치·속성을 구하고, 하위 항목까지 크기를 더하며, 읽지 못한 항목을 하한으로 구분하고, 링크 순환에서도 끝나는지 검증하는 단위 테스트. */
 class LocalFileInfoDataSourceTest {
 
     @get:Rule
@@ -64,7 +63,6 @@ class LocalFileInfoDataSourceTest {
         val root = temp.newFolder("root")
         root.resolve("a.bin").writeBytes(ByteArray(10))
         val locked = root.resolve("locked").apply { mkdirs(); resolve("hidden.bin").writeBytes(ByteArray(99)) }
-        // 권한을 막을 수 없는 환경(Windows, root 계정)에서는 재현할 수 없다
         assumeTrue(locked.setReadable(false) && !locked.canRead())
         try {
             val measurement = (dataSource.measureSize(listOf(root.absolutePath)) as IoResult.Success).value
@@ -180,7 +178,6 @@ class LocalFileInfoDataSourceTest {
         assertTrue(dataSource.readAttributes(broken.absolutePath) is IoResult.ItemFailed)
     }
 
-    /** 크기를 보고하지만 일반 파일이 아닌 특수 파일(FIFO 등)의 속성. */
     private object SpecialFileAttributes : BasicFileAttributes {
         override fun lastModifiedTime(): FileTime = FileTime.fromMillis(0)
         override fun lastAccessTime(): FileTime = FileTime.fromMillis(0)

@@ -33,14 +33,9 @@ import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
-/**
- * [ZipArchiveAppend]가 로컬 항목을 ZIP 안의 폴더에 넣고, 겹친 이름을 쓰기 전에 묻고, 실패·취소하면 원본을 그대로 두고 임시 사본만 지우는지 검증하는 단위 테스트.
- */
 class ZipArchiveAppendTest {
 
-    /** 압축 파일과 넣을 항목을 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-append-test").toFile()
-    /** 넣을 로컬 항목을 둘 폴더 — 압축 파일과 다른 폴더라 압축 파일 자신이 넣을 항목에 섞이지 않는다. */
     private val local: File = File(dir, "local").apply { mkdirs() }
     private val archives: File = File(dir, "archives").apply { mkdirs() }
 
@@ -198,7 +193,6 @@ class ZipArchiveAppendTest {
             append.addFiles(setOf(localFile("b.txt", "b").path), zip.path, emptyList(), UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
         }
 
-        // 앞의 추가가 질문의 답을 기다리는 동안 뒤의 추가가 끝나면 차례로 실행하지 않은 것이다
         assertNull(withTimeoutOrNull(300) { second.await() })
         answer.complete(ConflictChoice.PROCEED)
 
@@ -218,7 +212,6 @@ class ZipArchiveAppendTest {
             add(setOf(localFile("new.txt", "x".repeat(100_000)).path), zip, onProgress = onProgress)
         }
 
-        // withContext를 건너며 코루틴이 스택 추적을 복원한 사본을 던질 수 있어 인스턴스 대신 메시지로 확인한다 — 입출력 실패로 바뀌지 않았다는 것이 요점이다
         assertEquals(cancelled.message, thrown.message)
         assertArrayEquals(before, zip.readBytes())
         assertEquals(listOf("a.zip"), archives.list()!!.toList())
@@ -308,7 +301,6 @@ class ZipArchiveAppendTest {
         assertArrayEquals(before, zip.readBytes())
     }
 
-    /** [sources]를 [zip]의 [folderNames] 폴더에 넣는다. 질문은 기본적으로 오면 테스트가 실패한다. */
     private fun add(
         sources: Set<String>,
         zip: File,
@@ -319,20 +311,16 @@ class ZipArchiveAppendTest {
         append: ZipArchiveAppend = appendOf(),
     ): IoResult<Unit> = runBlocking { append.addFiles(sources, zip.path, folderNames, resolver, passwords, onProgress) }
 
-    /** 공간이 충분하고 장치 기록을 건너뛰는 검증 대상. */
     private fun appendOf() = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder))
 
-    /** 모든 겹침에 [choice]로 답하고, 받은 질문을 [asked]에 남기는 질문 통로. 건너뛰기만 할 수 있는 겹침에는 건너뛰기로 답한다. */
     private fun answering(choice: ConflictChoice, asked: MutableList<WriteConflict> = mutableListOf()) = WriteConflictResolver { conflict ->
         asked += conflict
         if (conflict.kind.canProceed) choice else ConflictChoice.SKIP
     }
 
-    /** [local] 아래 [path]에 [text]를 담은 파일을 만든다. */
     private fun localFile(path: String, text: String): File =
         File(local, path).apply { parentFile!!.mkdirs(); writeText(text) }
 
-    /** 항목 이름을 내용으로 한 [entryNames]를 담은 [name] ZIP 파일을 만든다. */
     private fun zipOf(name: String, vararg entryNames: String): File =
         File(archives, name).also { file ->
             ZipOutputStream(file.outputStream()).use { zos ->
@@ -344,7 +332,6 @@ class ZipArchiveAppendTest {
             }
         }
 
-    /** [zip]의 항목 이름과 내용. 폴더 항목의 내용은 빈 문자열이다. */
     private fun contentsOf(zip: File, password: String? = null): Map<String, String> =
         ZipFile(zip, password?.toCharArray()).use { zf ->
             zf.fileHeaders.associate { header ->
@@ -352,7 +339,6 @@ class ZipArchiveAppendTest {
             }
         }
 
-    /** AES-256 암호화 쓰기 설정. */
     private fun aes() = ZipParameters().apply {
         isEncryptFiles = true
         encryptionMethod = EncryptionMethod.AES

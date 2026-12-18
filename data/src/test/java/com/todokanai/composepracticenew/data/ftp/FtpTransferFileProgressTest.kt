@@ -17,12 +17,9 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** 단일 파일 다운로드·업로드가 파일 하나짜리 작업으로 폴더 전송과 같은 진행률 규칙을 따르고(#242), 여러 항목 업로드가 묶음 전체로 보고하는지(#356) 검증하는 단위 테스트. */
 class FtpTransferFileProgressTest {
 
-    /** 받을 파일과 올릴 파일을 둘 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-file-progress-test").toFile()
-    /** 데이터 스트림을 주고받는 가짜 클라이언트. */
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
@@ -75,7 +72,6 @@ class FtpTransferFileProgressTest {
 
     @Test
     fun `여러 항목을 올리면 진행률을 묶음 전체로 보고하고 항목마다 처음으로 돌아가지 않는다`() {
-        // 항목마다 따로 계산하면 진행 막대가 항목 수만큼 0→100%를 반복한다(#356)
         val first = File(dir, "a.txt").apply { writeBytes(ByteArray(3)) }
         val second = File(dir, "b.txt").apply { writeBytes(ByteArray(4)) }
 
@@ -92,7 +88,6 @@ class FtpTransferFileProgressTest {
 
     @Test
     fun `여러 항목을 올릴 때 앞 파일을 열지 못해도 다음 파일은 자기 순번으로 보고한다`() {
-        // 열지 못한 파일을 세지 않으면 다음 파일부터 순번이 하나씩 밀린다
         val missing = File(dir, "missing.txt")
         val second = File(dir, "b.txt").apply { writeBytes(ByteArray(4)) }
 
@@ -122,12 +117,9 @@ class FtpTransferFileProgressTest {
         assertEquals(100, progresses.last())
     }
 
-    /** [size] 바이트 파일을 알리는 MLST 응답 줄을 만든다. */
     private fun mlstReply(size: Long) = listOf("250-Listing a.txt", " type=file;size=$size; a.txt", "250 End")
 
-    /** 원격 파일 하나를 받는다. */
     private fun download(): IoResult<Unit> = runBlocking {
-        // 받기 전 준비 단계(#284)는 빼고 전송 단계의 진행만 본다
         downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
     }
 }

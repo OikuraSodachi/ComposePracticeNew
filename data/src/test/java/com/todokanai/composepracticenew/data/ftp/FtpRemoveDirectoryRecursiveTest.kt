@@ -8,10 +8,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * [FtpRemoteDeletion.removeDirectoryRecursive]가 하위 항목 삭제에 실패하면 그 항목을 품은 상위 디렉터리에 RMD를 보내지 않고,
- * 실패 메시지에는 원인 항목만 남기며, 실패와 무관한 형제 항목은 끝까지 삭제하는지 검증하는 단위 테스트.
- */
 class FtpRemoveDirectoryRecursiveTest {
 
     private val client = FakeFtpClient()

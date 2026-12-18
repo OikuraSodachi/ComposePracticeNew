@@ -25,10 +25,6 @@ import java.io.File
 import java.io.IOException
 import java.nio.file.Files
 
-/**
- * 다운로드가 로컬 자리에 같은 이름의 항목이 있을 때 쓰는 시점에 묻고, 답대로 받거나 건너뛰는지 검증하는 단위 테스트(#316).
- * 묻는 것은 세션 잠금 밖에서 하며, 서버가 전송을 거부하면 이 다운로드가 만든 빈 파일만 지우고 덮어쓰기로 한 기존 파일은 비우지 않는다.
- */
 class FtpDownloaderDownloadConflictTest {
 
     private val dir: File = Files.createTempDirectory("ftp-download-conflict-test").toFile()
@@ -37,7 +33,6 @@ class FtpDownloaderDownloadConflictTest {
     private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
     private val local = File(dir, "a.txt")
 
-    /** 받은 겹침(받은 순서). */
     private val asked = mutableListOf<WriteConflict>()
 
     @After
@@ -160,7 +155,6 @@ class FtpDownloaderDownloadConflictTest {
         var sessionFree = false
 
         download(answering {
-            // 잠금을 쥐고 물으면 시간 초과로 null이 된다
             sessionFree = runBlocking { withTimeoutOrNull(1_000) { session.withClient { } } } != null
             ConflictChoice.SKIP
         })
@@ -170,14 +164,11 @@ class FtpDownloaderDownloadConflictTest {
 
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
-    /** 원격 a.txt를 [local]로 받는다. */
     private fun download(resolver: WriteConflictResolver): IoResult<Unit> =
         runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), resolver).singleItemResult() }
 
-    /** 받은 겹침을 [asked]에 기록하고 [choice]로 답하는 resolver. */
     private fun answering(choice: ConflictChoice) = answering { choice }
 
-    /** 받은 겹침을 [asked]에 기록하고 [answer]로 답하는 resolver. */
     private fun answering(answer: (WriteConflict) -> ConflictChoice) = WriteConflictResolver { conflict ->
         asked += conflict
         answer(conflict)

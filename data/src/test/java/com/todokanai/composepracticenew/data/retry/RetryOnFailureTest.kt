@@ -17,7 +17,6 @@ class RetryOnFailureTest {
 
     private val successes = MutableStateFlow(0L)
 
-    /** [outcomes]를 수집마다 하나씩 꺼내, 예외면 던지고 값이면 내보낸 뒤 끝나는 Flow. */
     private fun sourceOf(vararg outcomes: Any) = ArrayDeque(outcomes.toList()).let { queue ->
         flow {
             when (val next = queue.removeFirst()) {

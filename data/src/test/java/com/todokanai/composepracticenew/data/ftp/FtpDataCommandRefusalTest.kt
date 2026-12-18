@@ -15,17 +15,10 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 데이터 연결을 쓰는 명령이 데이터 연결을 열기 전에 거부되면, 보낸 데이터 명령이 아니라 실제로 거부된 명령(준비 명령 PASV 포함)의 이름으로 알리는지 검증하는 테스트(#268).
- * 실제 commons-net FTPClient로 접속해, 준비 명령이 거부되면 데이터 명령을 보내지 않는다는 commons-net의 동작도 함께 고정한다.
- */
 class FtpDataCommandRefusalTest {
 
-    /** 테스트마다 만드는 임시 로컬 디렉터리. 테스트가 끝나면 지운다. */
     private val dir: File = Files.createTempDirectory("ftp-data-refusal-test").toFile()
-    /** 검증 대상이 쓰는 실제 FTP 클라이언트. */
     private val client = SessionFtpClient().apply { defaultTimeout = TIMEOUT_MILLIS }
-    /** 테스트마다 띄운 서버. 테스트가 끝나면 닫는다. */
     private var server: ScriptedFtpServer? = null
 
     @After
@@ -67,9 +60,6 @@ class FtpDataCommandRefusalTest {
         assertEquals(FailureReason.ServerRefused(RemoteStep.DOWNLOAD, "550 No such file"), reason)
     }
 
-    /**
-     * [scripted]에 접속해 파일 하나를 내려받고, 그 파일의 실패 이유를 돌려준다.
-     */
     private fun downloadFailureReason(scripted: ScriptedFtpServer): FailureReason? {
         val session = connectedSession(scripted)
         val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
@@ -80,9 +70,6 @@ class FtpDataCommandRefusalTest {
         return (result as IoResult.PartiallyFailed).failures.single().reason
     }
 
-    /**
-     * [scripted]에 실제 클라이언트로 접속해 수동 모드로 로그인된 세션을 만든다.
-     */
     private fun connectedSession(scripted: ScriptedFtpServer): FtpSession {
         client.connect(scripted.host, scripted.port)
         client.soTimeout = TIMEOUT_MILLIS

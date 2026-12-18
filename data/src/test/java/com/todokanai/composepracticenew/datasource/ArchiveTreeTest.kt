@@ -8,10 +8,6 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * [archiveTreeOf]가 경로 목록을 압축 해제와 같은 위치 규칙으로 폴더 트리로 만들고, 폴더 항목 없는 경로에서 폴더를 만들며,
- * 같은 이름의 폴더는 합치고 파일은 모두 두며, 압축 해제 위치 밖을 가리키는 항목을 숨기지 않고 루트에 두는지 검증하는 단위 테스트.
- */
 class ArchiveTreeTest {
 
     @Test
@@ -112,16 +108,10 @@ class ArchiveTreeTest {
         assertNull(root.folderAt(listOf("x")))
     }
 
-    /** 크기·시각이 없는 파일 항목. */
     private fun file(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, sizeBytes = null, lastModifiedMillis = null, isEncrypted = false)
 
     private fun folder(path: String, lastModified: Long? = null) = ArchiveEntryInfo(path, ArchiveEntryKind.FOLDER, sizeBytes = null, lastModifiedMillis = lastModified, isEncrypted = false)
 
-    /**
-     * 트리를 "종류 경로" 줄로 펼친다(폴더 D, 파일 F, 링크 L, 위험한 경로 U). 폴더는 자기 줄 바로 뒤에 안쪽 항목이 온다.
-     * @param prefix 이 폴더의 경로 접두어
-     * @return 담긴 순서의 줄들
-     */
     private fun describe(folder: ArchiveFolder, prefix: String = ""): List<String> = folder.entries.flatMap { entry ->
         when (entry) {
             is ArchiveEntry.Folder -> listOf("D $prefix${entry.name}") + describe(entry.contents, "$prefix${entry.name}/")

@@ -17,18 +17,11 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * FTP 목록에서 해석하지 못한 줄을 버리지 않고 다루는 규칙(#255)을 검증하는 단위 테스트.
- * 화면 목록은 읽은 항목만 돌려주며 뺀 줄 수를 목록 결과에 담고, 트리를 쓰는 작업(폴더 다운로드·재귀 삭제)은 그 줄만 실패로 알리고 나머지를 처리한다.
- * MLSD의 심볼릭 링크 줄도 commons-net이 해석하지 못하는 줄이라 같은 규칙으로 실패한다(링크는 지원 범위 밖).
- */
 class FtpListingInterpretationTest {
 
-    /** 테스트의 로컬 파일을 두는 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-listing-test").toFile()
     private val client = FakeFtpClient().apply { features = setOf("MLST") }
     private val session = FtpSession(client)
-    /** 검증 대상 명령 실행기. */
     private val commands = FtpOperationParts(session)
 
     @Before
@@ -56,7 +49,6 @@ class FtpListingInterpretationTest {
 
     @Test
     fun `화면 목록은 해석하지 못한 줄을 빼고 읽은 항목과 뺀 줄 수를 돌려준다`() {
-        // 숫자가 아닌 size는 commons-net 해석기가 예외를 던지는 줄이고, 공백이 없는 줄은 해석기가 null을 돌려주는 줄이다
         client.mlsdListings = mapOf("/r" to listOf(UNPARSEABLE_SIZE, "garbage", "type=file;size=3; a.txt", PROFTPD_LINK))
 
         val result = runBlocking { FtpFileSystem(managerConnectedWith(client)).listFiles("ftp://host/r") }
@@ -67,7 +59,6 @@ class FtpListingInterpretationTest {
 
     @Test
     fun `LIST 목록의 total 줄과 자신·상위 항목은 해석하지 못한 줄로 남기지 않고 뺀다`() {
-        // LIST를 쓰는 서버 — 해석기가 total 줄을 거르지 않으면 모든 목록이 불완전해져 폴더 삭제·다운로드가 실패한다
         val listClient = FakeFtpClient().apply {
             listHeaderLines = listOf("total 3", "drwxr-xr-x 1 user group 0 Jan  1 00:00 .", "drwxr-xr-x 1 user group 0 Jan  1 00:00 ..")
             remoteFiles = listOf("a.txt")
@@ -128,7 +119,6 @@ class FtpListingInterpretationTest {
 
     @Test
     fun `설정한 인코딩으로 읽지 못한 이름은 같은 이름이 되지 않고 읽지 못한 줄로 남는다`() {
-        // EUC-KR로 이름을 보내는 서버를 UTF-8로 연결 — 서로 다른 한글 이름이 둘 다 U+FFFD로 바뀐다
         client.controlEncoding = "UTF-8"
         client.listingEncoding = "EUC-KR"
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; 가.txt", "type=file;size=3; 나.txt", "type=file;size=3; a.txt"))
@@ -207,7 +197,6 @@ class FtpListingInterpretationTest {
         assertEquals(Triple("l", false, "ftp://host/r/l"), Triple(entry.name, entry.isDirectory, entry.path))
     }
 
-    /** LIST를 쓰는 서버에서 [headerLines] 뒤에 [files]가 오는 /r 목록을 읽는다. */
     private fun listItems(headerLines: List<String>, files: List<String>): List<ListedItem> {
         val listClient = FakeFtpClient().apply {
             listHeaderLines = headerLines
@@ -310,7 +299,6 @@ class FtpListingInterpretationTest {
         val result = runBlocking {
             commands.downloader(UnexpectedLeftoverDiscarder)
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), WriteConflictResolver { conflict ->
-                    // 받을 폴더 r은 합치고, 그 안의 sub만 건너뛴다
                     if (conflict.name == "sub") ConflictChoice.SKIP else ConflictChoice.PROCEED
                 })
         }
@@ -319,19 +307,12 @@ class FtpListingInterpretationTest {
     }
 
     private companion object {
-        /** ProFTPD 기본 설정이 심볼릭 링크에 보내는 줄. */
-        // commons-net MLSxEntryParser가 권한 자릿수를 세 개로 보고 읽다가 IndexOutOfBoundsException을 내는 값
         const val SHORT_UNIX_MODE = "type=file;size=3;unix.mode=7; b.txt"
         const val PROFTPD_LINK = "type=OS.unix=symlink;modify=20240101000000; ln1"
-        /** Pure-FTPd 기본 설정이 심볼릭 링크에 보내는 줄(대상 경로 포함). */
         const val PURE_FTPD_LINK = "type=OS.unix=slink:/home/u;modify=20240101000000; ln2"
-        /** commons-net 해석기가 예외를 던지는(숫자가 아닌 size) 줄. */
         const val UNPARSEABLE_SIZE = "type=file;size=abc; bad.txt"
-        /** 이름이 상위 폴더를 거쳐 나열한 폴더 밖을 가리키는 MLSD 줄. */
         const val MLSD_PARENT_ESCAPE = "type=file;size=3; ../escape.txt"
-        /** 이름에 경로 구분자가 든 MLSD 줄. */
         const val MLSD_SLASH = "type=file;size=3; sub/b.txt"
-        /** 상위 폴더 이름을 cdir·pdir이 아닌 종류로 보낸 MLSD 줄. */
         const val MLSD_DOT_DOT = "type=dir; .."
     }
 }

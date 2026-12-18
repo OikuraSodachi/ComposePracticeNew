@@ -7,14 +7,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [FileSystemNameRules]가 이름이 놓일 위치를 처리하는 파일 시스템의 제약으로 판정하는지,
- * 로컬·FTP 파일 시스템의 이름 길이 제약(UTF-8 255바이트)을 검증하는 단위 테스트.
- */
 class FileSystemNameRulesTest {
 
     private val local = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
-    /** ftp:// 경로를 처리하는 파일 시스템. */
     private val ftp = FtpFileSystem(unconnectedManager())
 
     @Test
@@ -22,7 +17,6 @@ class FileSystemNameRulesTest {
         listOf(local to "/dir", ftp to "ftp://host/dir").forEach { (fileSystem, location) ->
             assertTrue(fileSystem.nameViolationsOf("a".repeat(255), location).isEmpty())
             assertEquals(setOf(FileNameError.TOO_LONG), fileSystem.nameViolationsOf("a".repeat(256), location))
-            // 한글은 UTF-8 3바이트 — 85자(255바이트)는 허용, 86자(258바이트)는 거부
             assertTrue(fileSystem.nameViolationsOf("가".repeat(85), location).isEmpty())
             assertEquals(setOf(FileNameError.TOO_LONG), fileSystem.nameViolationsOf("가".repeat(86), location))
         }
@@ -43,10 +37,6 @@ class FileSystemNameRulesTest {
         assertEquals(setOf(FileNameError.UNVERIFIABLE_LOCATION), rules.violationsOf("a", "ftp://host/dir"))
     }
 
-    /**
-     * [prefix]로 시작하는 경로만 처리하고 모든 이름을 거부하는 테스트용 파일 시스템. 라우팅을 확인하는 데만 쓴다.
-     * @param prefix 처리할 경로의 앞부분
-     */
     private class RejectingFileSystem(private val prefix: String) : NameRuleFileSystem {
         override fun handles(path: String) = path.startsWith(prefix)
         override fun nameViolationsOf(fullName: String, location: String) = setOf(FileNameError.RESERVED_NAME)

@@ -11,10 +11,8 @@ import java.io.File
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
 
-/** 분할 압축의 이름 규칙(시작 볼륨·다른 볼륨·폴더 이름)과 번호 볼륨 찾기를 검증하는 단위 테스트. */
 class ArchiveVolumeNamesTest {
 
-    /** 번호 볼륨을 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("volume-names-test").toFile()
 
     @After
@@ -101,10 +99,6 @@ class ArchiveVolumeNamesTest {
         assertEquals(listOf("a.7z.001"), numberedVolumesOf(first).map { it.name })
     }
 
-    /**
-     * [names]의 빈 파일을 만든다.
-     * @return 첫 파일
-     */
     private fun volumes(vararg names: String): File = names.map { File(dir, it).apply { writeText("x") } }.first()
 
     private fun assertEntry(folderName: String, role: ArchiveNameRole?, layout: VolumeLayout = VolumeLayout.SELF_LOCATING) {

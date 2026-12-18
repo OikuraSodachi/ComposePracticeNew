@@ -5,10 +5,8 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [IndeterminateProgressReporter]가 보고할 때만 단계를 만드는지 검증하는 단위 테스트. */
 class IndeterminateProgressReporterTest {
 
-    /** 테스트가 정하는 현재 시각(나노초). */
     private var now = 0L
     private val reported = mutableListOf<ProgressPhase>()
     private val reporter = IndeterminateProgressReporter({ reported += it }, ProgressThrottle(intervalNanos = 100, now = { now }))

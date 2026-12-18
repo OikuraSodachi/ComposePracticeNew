@@ -18,16 +18,10 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/**
- * 다운로드가 로컬 목적지의 같은 이름 심볼릭 링크를 따라가지 않고, 묻지 않고 건너뛰어 실패로 알리는지 검증하는 단위 테스트(#338).
- * 링크를 만들 수 없는 환경에서는 건너뛴다.
- */
 class FtpDownloaderSymlinkDownloadTest {
 
-    /** 테스트의 로컬 파일을 두는 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("ftp-symlink-download-test").toFile()
 
-    /** 링크가 가리킬, 다운로드 목적지 밖의 파일. */
     private val outsideFile = File(dir, "keep.txt").apply { writeText("K") }
 
     private val client = FakeFtpClient()
@@ -44,7 +38,6 @@ class FtpDownloaderSymlinkDownloadTest {
 
     @After
     fun tearDown() {
-        // 링크를 따라가지 않고 지운다 — 링크 대상을 두 번 지우지 않도록
         dir.localTreeBottomUp().forEach { it.file.delete() }
     }
 
@@ -88,6 +81,5 @@ class FtpDownloaderSymlinkDownloadTest {
         assertEquals(listOf("keep.txt"), outside.list()!!.toList())
     }
 
-    /** 같은 이름의 항목을 만나면 언제나 진행(폴더는 합치기)을 고르는 충돌 판정자. */
     private val ProceedingConflictResolver = WriteConflictResolver { ConflictChoice.PROCEED }
 }

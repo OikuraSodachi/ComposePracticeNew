@@ -17,11 +17,6 @@ import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.nio.file.Files
 
-/**
- * 제어 채널의 응답을 읽다 실패(타임아웃 등)하면 응답 순서를 알 수 없으므로 세션을 종료하고 연결 끊김으로 알리며,
- * 서버 오류 응답이나 데이터 스트림 오류처럼 응답 순서가 유지된 실패는 그 항목만 실패로 처리하는지 검증하는 단위 테스트.
- * 명령 하나의 응답 단계별 결과는 [FtpCommandContractTest]가, 이 테스트는 완료 확인·크기 조회 단계와 여러 항목 작업을 검증한다.
- */
 class FtpControlChannelFailureTest {
 
     private val dir: File = Files.createTempDirectory("ftp-control-channel-test").toFile()
@@ -126,7 +121,6 @@ class FtpControlChannelFailureTest {
 
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
-    /** 세션이 끊김 상태가 되고 소켓이 닫혔는지 확인한다. */
     private fun assertSessionEnded() {
         assertFalse(runBlocking { session.isReady() })
         assertEquals(1, client.disconnectCalls)

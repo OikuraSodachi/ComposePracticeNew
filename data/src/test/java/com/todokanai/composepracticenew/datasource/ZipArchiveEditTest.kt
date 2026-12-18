@@ -22,13 +22,10 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 
-/** [ZipArchiveEdit]가 실제 ZIP 안의 항목 이름을 바꾸거나 항목을 지우거나 옮기고 남은 내용을 그대로 두며, 목록이 바뀌었으면 압축 파일을 바꾸지 않는지 검증하는 단위 테스트. */
 class ZipArchiveEditTest {
 
-    /** 압축 파일을 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("zip-edit-test").toFile()
 
-    /** 검증 대상. 공간이 충분하고 장치 기록을 건너뛴다. */
     private val edit = ZipArchiveEdit(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder))
 
     @After
@@ -224,7 +221,6 @@ class ZipArchiveEditTest {
         assertArrayEquals(before, zip.readBytes())
     }
 
-    /** [zip]의 지금 목록으로 고른 [keys] 항목을 [destination] 폴더로 옮긴다. 같은 이름의 항목은 [resolveConflict]로 묻는다. */
     private fun move(
         zip: File,
         folderNames: List<String>,
@@ -233,20 +229,16 @@ class ZipArchiveEditTest {
         resolveConflict: WriteConflictResolver = WriteConflictResolver { throw AssertionError("묻지 않아야 함: $it") },
     ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys), destination, resolveConflict) {} }
 
-    /** [zip]의 지금 목록으로 고른 [keys] 항목을 지운다. */
     private fun delete(zip: File, folderNames: List<String>, keys: Set<ArchiveEntryKey>): IoResult<Unit> =
         runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys)) {} }
 
-    /** [zip]의 지금 목록의 식별값. */
     private fun listingOf(zip: File): ArchiveListingId =
         ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
 
-    /** [zip]의 지금 목록으로 고른 [key] 항목의 이름을 바꾼다. */
     private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false): IoResult<Unit> {
         return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listingOf(zip), folderNames, key), newName, overwrite) {} }
     }
 
-    /** [entries](이름 → 내용)를 담은 `a.zip`을 만든다. */
     private fun zipOf(vararg entries: Pair<String, String>): File =
         File(dir, "a.zip").also { file ->
             ZipFile(file).use { zf ->
@@ -254,17 +246,14 @@ class ZipArchiveEditTest {
             }
         }
 
-    /** [zip]의 모든 항목 이름(폴더 항목 포함). */
     private fun namesOf(zip: File): List<String> = ZipFile(zip).use { zf -> zf.fileHeaders.map { it.fileName } }
 
-    /** [zip]의 파일 항목 이름과 내용. */
     private fun contentsOf(zip: File, password: String? = null): Map<String, String> =
         ZipFile(zip, password?.toCharArray()).use { zf ->
             zf.fileHeaders.filter { !it.isDirectory }.associate { header -> header.fileName to zf.getInputStream(header).use { String(it.readBytes()) } }
         }
 
     private companion object {
-        /** 암호화 항목의 비밀번호. */
         const val PASSWORD = "pw"
     }
 }

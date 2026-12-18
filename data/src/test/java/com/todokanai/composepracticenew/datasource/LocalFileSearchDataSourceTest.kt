@@ -18,10 +18,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.attribute.BasicFileAttributes
 
-/**
- * [LocalFileSearchDataSource]가 여러 루트 아래에서 이름이 맞는 파일·폴더를 찾고(루트 자신은 빼고), 읽지 못한 루트를 알리며,
- * 링크 순환에서도 끝나고, 취소되면 멈추며, 결과를 간격마다 묶어 보내는지 검증하는 단위 테스트.
- */
 class LocalFileSearchDataSourceTest {
 
     @get:Rule
@@ -102,7 +98,6 @@ class LocalFileSearchDataSourceTest {
         val file = temp.newFile("file.bin").apply { writeBytes(ByteArray(4)) }
         val dirAttrs = Files.readAttributes(dir.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
 
-        // 파일에 폴더의 속성을 넘기면 다시 읽지 않았음을 종류로 확인할 수 있다
         val entry = LocalFileDataSource().entryOf(file, dirAttrs)
 
         assertTrue(entry.isDirectory)
@@ -192,18 +187,14 @@ class LocalFileSearchDataSourceTest {
         assertEquals(listOf(LocalSearchBatch(listOf(a), emptyList()), LocalSearchBatch(listOf(b), emptyList())), reported)
     }
 
-    /** [roots] 아래에서 [text]를 찾은 결과 묶음을 모두 모은다. */
     private suspend fun search(roots: List<File>, text: String): List<LocalSearchBatch> =
         dataSource.search(roots.map { it.absolutePath }, SearchQuery.of(text)!!).toList()
 
-    /** [roots] 아래에서 [text]를 찾은 항목의 경로를 모두 모은다. */
     private suspend fun foundPaths(roots: List<File>, text: String): List<String> =
         search(roots, text).flatMap { it.found }.map { it.path }
 
-    /** 방문자가 찾은 경로의 목록 항목을 만드는 함수 — 취소 검증에서는 항목 내용을 보지 않는다. */
     @Suppress("UNUSED_PARAMETER")
     private fun entryOf(path: java.nio.file.Path, attrs: BasicFileAttributes?): FileEntry = entry(path.toString())
 
-    /** 이름이 [name]인 파일 항목. */
     private fun entry(name: String): FileEntry = FileEntry(name = name, path = "/$name", isDirectory = false, size = null, lastModifiedMillis = 0L)
 }

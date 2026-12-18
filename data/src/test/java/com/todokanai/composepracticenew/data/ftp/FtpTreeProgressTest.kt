@@ -18,10 +18,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.SocketTimeoutException
 
-/**
- * 트리 수집([FtpTreeCollector.collectRemoteTree])이 받은 항목마다 준비 단계 진행을 알려 그 보고에서 취소를 받고,
- * 삭제([FtpRemoteDeletion.delete])가 모든 대상을 먼저 모은 뒤 작업 전체의 항목 수 기준으로 진행을 보고하고, 대상별 실패를 모아 알리는지 검증하는 단위 테스트(#284).
- */
 class FtpTreeProgressTest {
 
     private val client = FakeFtpClient()
@@ -48,7 +44,6 @@ class FtpTreeProgressTest {
 
     @Test
     fun `수집 중 진행 보고가 취소를 알리면 남은 폴더를 조회하지 않고 멈춘다`() {
-        // 잠금을 바로 얻으면 취소를 확인하지 않으므로, 수집 중 취소는 진행 보고로만 받는다
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf(
@@ -64,7 +59,6 @@ class FtpTreeProgressTest {
 
     @Test
     fun `재귀 삭제는 지우는 동안 처리한 항목 수를 알리고 시작 폴더를 지우기 전까지 100%를 알리지 않는다`() {
-        // 100%는 작업이 끝났다는 뜻이다 — 진행 다이얼로그는 100%인 작업을 끝난 작업으로 본다
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=1; a.txt", "type=file;size=1; b.txt"))
@@ -78,7 +72,6 @@ class FtpTreeProgressTest {
 
     @Test
     fun `여러 대상을 지우면 모든 대상을 먼저 모으고 작업 전체의 항목 수 기준으로 진행을 알린다`() {
-        // 대상마다 진행을 다시 세면 파일 여럿을 지우는 동안 0 / 1에 머문다
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=1; a.txt"))
@@ -149,7 +142,6 @@ class FtpTreeProgressTest {
     fun `여러 파일을 지우는 중 취소하면 지운 파일은 그대로 두고 남은 파일에 명령을 보내지 않는다`() {
         loggedIn()
         var counted = 0
-        // 파일마다 명령을 보내기 전에 진행을 알리므로, 두 번째 보고는 첫 파일을 지운 뒤 둘째 파일 앞이다
         val reporter: (ProgressPhase) -> Unit = { if (it !is IndeterminatePhase && ++counted == 2) throw CancellationException("cancelled") }
 
         assertThrows(CancellationException::class.java) {
@@ -159,7 +151,6 @@ class FtpTreeProgressTest {
         assertEquals(emptyList<String>(), client.storeRequests)
     }
 
-    /** 찾은 항목마다 [onProgress]로 알리는 준비 단계 보고기 — 기본 보고 간격이면 테스트가 시간에 기대게 된다. */
     private fun everyEntry(onProgress: (ProgressPhase) -> Unit) = PreparationProgressReporter(IndeterminateProgressReporter(onProgress, ProgressThrottle(intervalNanos = 0)))
 
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }

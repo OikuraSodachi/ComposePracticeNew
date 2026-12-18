@@ -20,10 +20,8 @@ import java.nio.file.attribute.AclEntryPermission
 import java.nio.file.attribute.AclEntryType
 import java.nio.file.attribute.AclFileAttributeView
 
-/** [SevenZipInput.SelfLocating]이 라이브러리의 볼륨 요청을 기록하고 다시 열 때 그 기록과 읽기 위치를 처음으로 돌리는지, 볼륨을 열지 못한 실패를 보관하는지, [closeAll]이 모두 닫는지 검증하는 단위 테스트. */
 class SevenZipInputTest {
 
-    /** 볼륨 파일을 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("seven-zip-input-test").toFile()
 
     @After
@@ -119,7 +117,6 @@ class SevenZipInputTest {
 
         input.close()
         assertThrows(SevenZipException::class.java) { s1.read(ByteArray(1)) }
-        // s2는 위에서 끝까지 읽었으므로 처음으로 돌려 파일을 다시 읽게 한다
         s2.seek(0, ISeekableStream.SEEK_SET)
         assertThrows(SevenZipException::class.java) { s2.read(ByteArray(1)) }
     }
@@ -137,19 +134,13 @@ class SevenZipInputTest {
         assertThrows(SevenZipException::class.java) { stream.read(ByteArray(1)) }
     }
 
-    /**
-     * [names]의 파일을 만든다.
-     * @return 첫 파일
-     */
     private fun volumes(vararg names: String): File = names.map { File(dir, it).apply { writeText("x") } }.first()
 
-    /** [file]을 열 수 없게 한다. POSIX 권한으로 막지 못하면(Windows) 소유자의 읽기를 거부하는 ACL 항목을 더하고, 어느 쪽으로도 막지 못하면 테스트를 건너뛴다. */
     private fun assumeUnreadable(file: File) {
         if (!(file.setReadable(false) && !canOpen(file))) aclViewOf(file)?.let { view -> view.acl = listOf(readDenialOf(view)) + view.acl }
         assumeTrue(!canOpen(file))
     }
 
-    /** [assumeUnreadable]이 막은 [file]의 읽기를 다시 허용한다. */
     private fun restoreReadable(file: File) {
         file.setReadable(true)
         val view = aclViewOf(file) ?: return
@@ -163,10 +154,8 @@ class SevenZipInputTest {
         false
     }
 
-    /** [file]의 ACL 보기. ACL이 없는 파일 시스템이면 null. */
     private fun aclViewOf(file: File): AclFileAttributeView? = Files.getFileAttributeView(file.toPath(), AclFileAttributeView::class.java)
 
-    /** [view]의 소유자에게 파일 읽기를 거부하는 ACL 항목. */
     private fun readDenialOf(view: AclFileAttributeView): AclEntry = AclEntry.newBuilder()
         .setType(AclEntryType.DENY)
         .setPrincipal(view.owner)

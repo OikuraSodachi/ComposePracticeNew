@@ -13,13 +13,10 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.nio.file.Files
 
-/** [ConcatenatedInStream]이 여러 파일을 이어 붙인 하나의 스트림처럼 읽고 옮기는지 검증하는 단위 테스트. */
 class ConcatenatedInStreamTest {
 
-    /** 볼륨 파일을 둘 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("concatenated-stream-test").toFile()
 
-    /** 스트림이 던진 실패를 남기는 기록. */
     private val failures = StreamFailureLog()
 
     @After
@@ -88,7 +85,6 @@ class ConcatenatedInStreamTest {
         }
     }
 
-    /** [contents]를 내용으로 하는 파일들을 순서대로 만든다. */
     private fun files(vararg contents: String): List<File> =
         contents.mapIndexed { i, content -> File(dir, "a.7z.%03d".format(i + 1)).apply { writeText(content) } }
 
@@ -102,7 +98,6 @@ class ConcatenatedInStreamTest {
         }
     }
 
-    /** [stream]에서 한 번 읽은 내용(최대 [size]바이트)을 문자열로 돌려준다. */
     private fun readString(stream: ConcatenatedInStream, size: Int): String {
         val buffer = ByteArray(size)
         return String(buffer, 0, stream.read(buffer))

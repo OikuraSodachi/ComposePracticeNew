@@ -14,16 +14,10 @@ import java.io.File
 import java.nio.file.Files
 import java.util.zip.ZipFile
 
-/**
- * 로컬 트리 순회가 안을 나열하지 못한 폴더를 빈 폴더와 구분해 내놓고, 그 순회를 쓰는 작업이 그 폴더를 빈 폴더로 다루지 않는지 검증하는 단위 테스트(#422).
- * 순회 계약은 나열 결과를 바꾼 [File]로 어느 환경에서나 검증하고, 작업별 검증은 나열을 막을 수 없는 환경(root 계정 등)에서 건너뛴다.
- */
 class LocalTreeUnlistedFolderTest {
 
-    /** 테스트 트리를 둘 로컬 임시 디렉터리. */
     private val dir: File = Files.createTempDirectory("local-tree-unlisted-test").toFile()
     private val source = File(dir, "src").apply { mkdirs(); File(this, "a.txt").writeText("A") }
-    /** [source] 안의, 안을 나열하지 못하게 할 폴더. */
     private val locked = File(source, "locked").apply { mkdirs(); File(this, "hidden.txt").writeText("H") }
 
     @After

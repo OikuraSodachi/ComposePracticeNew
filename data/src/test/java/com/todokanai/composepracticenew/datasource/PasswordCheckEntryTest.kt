@@ -7,9 +7,6 @@ import org.junit.Test
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
-/**
- * 비밀번호 확인에 쓸 항목을 고르는 기준([passwordCheckEntryOf])을 검증하는 단위 테스트 — ZIP·RAR 추출기가 함께 쓰는 기준이다.
- */
 class PasswordCheckEntryTest {
 
     @Test
@@ -44,7 +41,6 @@ class PasswordCheckEntryTest {
         assertNull(zipPasswordCheckEntryOf(listOf(folder, link, plain)))
     }
 
-    /** 이름·종류·암호화 여부·크기와 외부 속성의 Unix 모드를 정한 ZIP 항목 머리. */
     private fun header(name: String, isDirectory: Boolean, isEncrypted: Boolean, size: Long, unixMode: Int = REGULAR_FILE_MODE) = FileHeader().apply {
         fileName = name
         this.isDirectory = isDirectory
@@ -54,9 +50,7 @@ class PasswordCheckEntryTest {
     }
 
     private companion object {
-        /** 권한 0777의 심볼릭 링크 모드(`lrwxrwxrwx`). */
         const val SYMLINK_MODE = 0xA1FF
-        /** 권한 0644의 일반 파일 모드. */
         const val REGULAR_FILE_MODE = 0x81A4
     }
 }
