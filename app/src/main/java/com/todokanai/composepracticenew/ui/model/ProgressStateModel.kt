@@ -18,7 +18,6 @@ data class ProgressStateModel(
 
 sealed interface ProgressPhaseModel {
 
-    /** 퍼센트를 0%로 지어내지 않고 알 수 없음으로 보인다. */
     data object Starting : ProgressPhaseModel
 
     data class Counted(
@@ -66,14 +65,6 @@ data class CurrentFileModel(
     val size: String?
 )
 
-/**
- * 크기를 아는 파일과 모르는 파일을 나눈 진행의 UI 상태.
- * @param progress 크기를 아는 파일들에 대한 진행도(0~100 퍼센트). 모두 처리 완료되기 전에는 99까지다. 크기를 아는 부분의 합이 0이면(그런 파일이 없거나 모두 빈 파일) null
- * @param writtenSize 크기를 아는 파일들에서 처리한 크기(사람이 읽을 수 있는 문자열)
- * @param totalSize 크기를 아는 파일들의 크기 합(사람이 읽을 수 있는 문자열)
- * @param unknownFileCount 크기를 모르는 파일 수
- * @param unknownWrittenSize 크기를 모르는 파일들에서 처리한 크기(사람이 읽을 수 있는 문자열)
- */
 @Immutable
 data class KnownSizeProgressModel(
     val progress: Int?,
@@ -118,13 +109,6 @@ private fun KnownSizeProgress.toModel(): KnownSizeProgressModel = KnownSizeProgr
     unknownWrittenSize = readableFileSize_td(unknownWrittenBytes)
 )
 
-/**
- * 크기를 아는 부분의 퍼센트를 구한다. 100%는 끝났다는 뜻이므로, 모든 파일이 처리 완료되기 전에는 99까지만 낸다.
- * @param written 진행 바이트
- * @param completed 처리 완료된 파일들의 크기 합
- * @param total 크기 합
- * @return 0~100 퍼센트. [total]이 0이면 나눌 기준이 없어 null
- */
 private fun knownPercentOf(written: Long, completed: Long, total: Long): Int? = when {
     total <= 0 -> null
     completed >= total -> 100

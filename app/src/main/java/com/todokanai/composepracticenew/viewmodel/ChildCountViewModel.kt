@@ -13,40 +13,26 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.sync.Semaphore
 import javax.inject.Inject
 
-/** 화면에 보이는 폴더 행 수보다 작게 두어 디렉터리 읽기가 한꺼번에 몰리지 않게 한다. */
 private const val MAX_CONCURRENT_COUNTS = 4
 
-/**
- * 정렬을 바꾸거나 화면 상태를 다시 구독해 항목 목록이 새로 만들어져도 다시 세지 않는다. / 결과를 이 ViewModel(목록 destination의 백스택 항목에 스코프)에 두므로 화면 회전·스크롤로 행이 다시 나타나도 다시 세지 않는다. / 로컬 목록 화면 전용이다 — [FileInfoUseCase]는 로컬 파일 시스템 구현에 바인딩돼 있다. 원격 목록은 세지 않는다(연결 하나를 사용자 작업과 나눠 써야 하므로 범위 밖).
- */
 @HiltViewModel
 class ChildCountViewModel @Inject constructor(
     private val fileInfoUseCase: FileInfoUseCase
 ) : ViewModel() {
 
-    /** 모든 목록이 함께 쓰는 동시 세기 제한. 목록이 바뀌어도 이전 목록의 남은 세기와 합쳐 상한을 지킨다. */
     private val permits = Semaphore(MAX_CONCURRENT_COUNTS)
 
     private var latest: Pair<ListingKey, ListingChildCounts>? = null
 
-    /**
-     * 목록 조회 요청 [listing]의 결과에 속한 폴더들의 하위 항목 수를 읽는 창구를 돌려준다.
-     * 상태를 바꾸지 않으므로 컴포지션 중에 불러도 되고, 같은 요청이면 서로 같은(equals) 창구를 돌려준다.
-     * @return 그 조회 결과의 하위 항목 수를 읽는 창구
-     */
     fun countsFor(listing: ListingKey): ChildCountSource = ListingSource(listing, this)
 
     private fun currentOf(listing: ListingKey, directory: FileHolderItem): ChildCountInfo =
         latest?.takeIf { (key, _) -> key == listing }?.second?.currentOf(directory) ?: ChildCountInfo.Loading
 
-    /** 결과 보관소는 구독을 시작할 때 고른다 — 컴포지션이 아니라 수집 중에 상태를 바꾸도록. */
     private fun countOf(listing: ListingKey, directory: FileHolderItem): Flow<ChildCountInfo> = flow {
         emitAll(countsOf(listing).countOf(directory))
     }
 
-    /**
-     * 이미 지나간 요청이면 보관하지 않는 보관소를 새로 만든다 — 곧 사라질 이전 목록의 행이 가장 나중 요청의 결과를 버리지 않도록.
-     */
     private fun countsOf(listing: ListingKey): ListingChildCounts {
         val latest = latest
         if (latest != null && latest.first == listing) return latest.second
@@ -57,7 +43,6 @@ class ChildCountViewModel @Inject constructor(
     private fun newCounts(): ListingChildCounts =
         ListingChildCounts(countChildren = { fileInfoUseCase.countChildren(it.toDomain()) }, permits = permits, scope = viewModelScope)
 
-    /** 같은 요청이면 서로 같아(equals) 폴더 행이 구독을 다시 시작하지 않는다. */
     private data class ListingSource(val listing: ListingKey, val owner: ChildCountViewModel) : ChildCountSource {
 
         override fun currentOf(directory: FileHolderItem): ChildCountInfo = owner.currentOf(listing, directory)

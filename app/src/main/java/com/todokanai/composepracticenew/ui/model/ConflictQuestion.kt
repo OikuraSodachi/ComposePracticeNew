@@ -29,15 +29,10 @@ data class ConflictQuestion(
 sealed interface ConflictAnswer {
     fun toDomain(): DomainConflictAnswer
 
-    /**
-     * 이 겹침을 [choice]대로 처리한다.
-     * @param applyToRest true면 같은 작업에서 같은 종류의 남은 겹침에도 묻지 않고 같은 처리를 쓴다
-     */
     data class Choose(val choice: ConflictChoice, val applyToRest: Boolean) : ConflictAnswer {
         override fun toDomain() = DomainConflictAnswer.Choose(choice, applyToRest)
     }
 
-    /** 작업을 취소한다. 이미 쓴 항목은 그대로 둔다. */
     data object Cancel : ConflictAnswer {
         override fun toDomain() = DomainConflictAnswer.Cancel
     }

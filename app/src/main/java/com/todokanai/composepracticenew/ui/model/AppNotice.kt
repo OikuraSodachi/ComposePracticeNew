@@ -7,9 +7,6 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.PreferenceFailure
 import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 
-/**
- * 알림함마다 종류를 하나씩 두어, 알림함을 더하면 문구와 보여 주는 시간을 정하는 when이 컴파일 오류로 알려 준다(#449).
- */
 @Immutable
 sealed interface AppNotice {
 
@@ -19,7 +16,6 @@ sealed interface AppNotice {
 
     data object ConnectionLost : AppNotice
 
-    /** 다시 시도하면 될 수 있는 원격 연결 실패. */
     data class ConnectFailed(val alert: ConnectFailureAlert) : AppNotice
 
     data class RemoteStorageWriteFailed(val alert: RemoteStorageWriteFailureAlert) : AppNotice

@@ -10,9 +10,6 @@ import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.FileType
 
-/**
- * 압축 파일 안의 항목은 저장소 경로가 없어 파일 목록 행([FileHolder])의 모델(경로로 썸네일을 불러오는 FileHolderItem)을 쓰지 않는다.
- */
 @Composable
 fun ArchiveEntryHolder(
     modifier: Modifier,

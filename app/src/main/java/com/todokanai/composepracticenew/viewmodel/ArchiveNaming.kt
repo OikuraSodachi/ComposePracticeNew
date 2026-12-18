@@ -13,17 +13,11 @@ class ArchiveNaming(
     private val folder: FileNavigatorUseCase,
 ) {
 
-    /** 형식을 고르는 화면이 없으므로 ZIP 하나다. */
     val format = ArchiveFormat.ZIP
 
     fun folderOf(selectedList: List<FileHolderItem>): String? =
         selectedList.firstOrNull()?.path?.let(folder::parentOf)
 
-    /**
-     * [targetFolder]에 만들 압축 파일 이름([name]+[format]의 확장자)을 검증한다. 실행 시점의 강제는 UseCase가 한다.
-     * @param targetFolder 다이얼로그를 연 때 [folderOf]로 정한 폴더 — 압축 실행에도 같은 값이 넘어간다
-     * @return 위반한 규칙의 집합. 비어 있으면 유효하다
-     */
     fun validateName(targetFolder: String, name: String): Set<FileNameError> =
         validateArchiveName(name, targetFolder, format)
 
@@ -42,9 +36,6 @@ class ArchiveNaming(
         return if (selectedList.size > 1 && folderName.isNotEmpty()) folderName else nameWithoutExtension(first)
     }
 
-    /**
-     * 폴더 이름의 점은 확장자가 아니므로 그대로 둔다.
-     */
     private fun nameWithoutExtension(item: FileHolderItem): String =
         if (item.isDirectory) item.name else item.name.substring(0, FileNameParts.baseNameEnd(item.name))
 }

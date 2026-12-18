@@ -24,14 +24,11 @@ import dagger.hilt.android.AndroidEntryPoint
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
-    /** AppNavHost가 이 Activity를 owner로 같은 인스턴스를 쓴다. */
     private val progressDialogViewModel: ProgressDialogViewModel by viewModels()
-    /** 런처 등록이 STARTED 전이어야 하므로 속성으로 만든다. */
     private val permissions = StartupPermissionRequester(this)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Android 15+는 targetSdk 35 앱을 강제로 edge-to-edge로 그리므로, 모든 버전을 같게 맞추고 시스템 막대는 HomeScreen이 비켜 둔다
         enableEdgeToEdge()
         setContent {
             HomeScreen(viewModelStoreOwner = this, onExitApp = ::finishAndRemoveTask)
@@ -39,7 +36,6 @@ class MainActivity : ComponentActivity() {
 
         permissions.requestMissing()
 
-        // 시스템은 회전·프로세스 복원·최근 앱 실행 때도 처음 실행한 intent를 다시 넘기므로, 새로 받은 경우만 처리한다
         if (isNewLaunchIntent(hasSavedState = savedInstanceState != null, intentFlags = intent.flags)) {
             showProgressDialogOf(intent)
         }
@@ -63,7 +59,6 @@ private fun HomeScreen(viewModelStoreOwner: ViewModelStoreOwner, onExitApp: () -
             modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.background,
         ) {
-            // 시스템 영역 여백은 여기 한 곳에서만 준다(화면들은 더하지 않는다). 막대 뒤는 Surface 배경색으로 칠해진다
             Box(modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing)) {
                 AppNavHost(viewModelStoreOwner = viewModelStoreOwner, onExitApp = onExitApp)
             }

@@ -60,19 +60,11 @@ import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
 
-/**
- * 내용 보기 목록 행의 LazyColumn 키. 드래그 선택(dragSelectGesture)이 손가락 아래 행을 이 키로 찾으므로 목록과 제스처가 함께 쓴다.
- * 한 폴더의 행만 구분하면 된다([ArchiveEntryKey]) — 파일은 압축 파일 안의 순번(Int), 폴더는 이름(String, 같은 이름의 폴더는 합쳐 있다)으로, 타입이 달라 서로 겹치지 않으며 Bundle에 담긴다.
- * @return 지금 폴더 안에서 행마다 하나인 키
- */
 internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.key) {
     is ArchiveEntryKey.Item -> key.index
     is ArchiveEntryKey.Folder -> key.name
 }
 
-/**
- * 비밀번호 질문은 이 화면이 아니라 [ArchivePasswordHost]가 띄운다 — 고르는 화면이 이 화면 대신 보이는 동안에도 묻도록.
- */
 @Composable
 fun ArchiveViewFrag(
     modifier: Modifier,
@@ -85,13 +77,11 @@ fun ArchiveViewFrag(
     val infoSummary by viewModel.info.summary.collectAsStateWithLifecycle()
     val dialogState = rememberArchiveViewDialogState()
     val listState = rememberSaveable(uiState.folderNames, saver = LazyListState.Saver) { LazyListState() }
-    /** 부를 때의 선택 목록을 읽는 함수. uiState State를 읽어, 모두 선택 바의 derivedStateOf가 선택 변경을 추적한다. */
     val selectedRows: () -> List<ArchiveEntryRow> = { selectedRowsOf(uiState.selection) }
     val rows = (uiState.content as? ArchiveViewContent.Loaded)?.rows.orEmpty()
     val isMultiSelect = uiState.selection is ArchiveViewSelection.MultiSelect
 
     Column(modifier = modifier.fillMaxSize()) {
-        // 다중 선택 중에는 이름 자리 위에 모두 선택 바를 같은 크기로 겹친다 — 목록 위에 새 줄을 더하면 목록이 밀려 진행 중인 드래그 선택이 어긋난다(#520)
         Box(modifier = Modifier.fillMaxWidth()) {
             ArchiveHeader(
                 modifier = if (isMultiSelect) Modifier.clearAndSetSemantics {} else Modifier,
@@ -111,7 +101,6 @@ fun ArchiveViewFrag(
             }
         }
         HorizontalDivider()
-        // 메뉴 줄·복사 버튼은 목록 위에 같은 높이로 겹쳐 그리고 그 높이를 목록 안쪽 여백으로만 받는다 — 다중 선택으로 들어갈 때 목록 크기가 바뀌면 진행 중인 드래그 선택이 어긋난다(#520)
         ListWithBottomButtons(
             modifier = Modifier
                 .weight(1f)
@@ -162,7 +151,6 @@ private fun ArchiveEntryDialogs(
     infoSummary: SelectionSummary?,
 ) {
     infoSummary?.let { InfoDialog(summary = it, onDismiss = viewModel.info::dismiss) }
-    // viewModel을 키로 — 콜백이 모두 이 ViewModel이 가진 [edit]의 함수라, 같은 화면이면 묶음을 다시 만들 필요가 없다
     val rename = remember(viewModel) {
         RenameActions(
             onSubmitItem = viewModel.edit::submitRename,
@@ -190,26 +178,18 @@ private fun ArchiveEntryDialogs(
     }
 }
 
-/** [ArchiveEntryRowKind.UNSAFE_PATH] 항목은 위치가 정해지지 않아 이름을 바꾸지 않는다. */
 private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
 
 private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean = canEdit && selected.isNotEmpty()
 
-/**
- * 고른 행들을 옮길 수 있는지 판정한다. 압축 해제 위치 밖을 가리키는 경로 항목은 위치가 정해지지 않아 옮기지 않는다.
- * @param canEdit 고칠 수 있는 압축 파일이고 목록을 다 읽었는지
- * @return 하나 이상 골랐고 모두 옮길 수 있는 항목이면 true
- */
 private fun canMove(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
     canEdit && selected.isNotEmpty() && selected.none { it.kind == ArchiveEntryRowKind.UNSAFE_PATH }
 
-/** 내용 보기와 고르는 화면 중 어느 쪽이 보이든 묻도록 두 화면 밖에 둔다. */
 @Composable
 fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
     val passwordRequest by viewModel.password.request.collectAsStateWithLifecycle()
     passwordRequest?.let { request ->
-        // 질문 id를 키로 — 다시 물을 때 앞서 입력한 비밀번호가 새 질문에 남지 않도록 다이얼로그 상태를 새로 만든다
         key(request.id) {
             ArchivePasswordDialog(
                 archiveName = request.archiveName,
@@ -242,9 +222,6 @@ private fun ArchiveHeader(modifier: Modifier, archiveName: String, folderNames: 
     }
 }
 
-/**
- * 높이는 [ArchiveSelectionButtons]([BottomButtons])와 같다 — 다중 선택으로 들어가도 목록 둘레가 움직이지 않도록.
- */
 @Composable
 private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -> Unit) {
     Row(
@@ -271,7 +248,6 @@ private fun ArchiveSelectionButtons(
     onMove: () -> Unit,
 ) {
     val primaryActions = remember(onCopy) { listOf(BottomButtonAction(R.string.btn_copy, onCopy)) }
-    // 콜백과 canRename·canDelete·canMove를 키로 — 선택이 바뀌어 이름 변경·삭제·이동을 넣을지가 달라질 때만 항목 목록을 다시 만든다
     val moreActions = remember(canRename, canDelete, canMove, onShowInfo, onRename, onDelete, onMove) {
         buildList {
             add(BottomButtonAction(R.string.btn_info, onShowInfo))
@@ -283,9 +259,6 @@ private fun ArchiveSelectionButtons(
     BottomButtons(modifier = modifier, primaryActions = primaryActions, moreActions = moreActions)
 }
 
-/**
- * @param contentPadding 겹쳐 그린 버튼 높이를 받아 마지막 행이 버튼에 가리지 않게 한다
- */
 @Composable
 private fun ArchiveContent(
     modifier: Modifier,
@@ -337,7 +310,6 @@ private fun ArchiveContent(
     }
 }
 
-/** 길게 누르기는 행이 아니라 목록(dragSelectGesture)만 받는다. */
 @Composable
 private fun ArchiveEntryList(
     modifier: Modifier,
@@ -385,14 +357,6 @@ private fun selectedKeysOf(selection: ArchiveViewSelection): Set<ArchiveEntryKey
     is ArchiveViewSelection.MultiSelect -> selection.keys
 }
 
-/**
- * 선택 상태에 맞춰 드래그 선택을 시작하고 이번 드래그의 범위 선택 규칙을 정한다.
- * 기본 모드에서 시작하면 다중 선택으로 들어가 범위를 선택하고, 다중 선택 중에 시작하면 시작 행의 선택 여부에 따라 범위를 선택하거나 해제한다.
- * 이동 목적지를 찾는 중에는 시작하지 않는다 — 옮길 항목은 이미 꺼냈다.
- * @param selection 드래그를 시작할 때의 선택 상태
- * @param onStartMultiSelect anchor를 선택한 채로 다중 선택으로 들어가는 콜백 — 기본 모드에서만 부른다
- * @return 범위 선택 규칙. 시작하지 않으면 null
- */
 private fun startDragSelection(
     selection: ArchiveViewSelection,
     anchor: ArchiveEntryRow,

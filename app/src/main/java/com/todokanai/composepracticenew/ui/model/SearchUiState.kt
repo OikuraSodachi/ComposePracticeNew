@@ -1,10 +1,5 @@
 package com.todokanai.composepracticenew.ui.model
 
-/**
- * 파일 검색 화면의 결과 표시 상태. 검색어 입력값은 TextField와 같은 프레임에 반영되도록 ViewModel의 Compose 상태로 따로 둔다.
- * @param results 지금까지 찾은 항목. 찾은 순서다
- * @param unreadableCount 읽지 못해 그 아래를 훑지 못한 항목 수. 0이 아니면 결과가 빠졌을 수 있다
- */
 data class SearchUiState(
     val results: List<SearchResult> = emptyList(),
     val unreadableCount: Int = 0,
@@ -20,9 +15,7 @@ enum class SearchStatus {
 
     Finished,
 
-    /** 다 찾은 것으로 보이지 않게 따로 알린다. */
     LimitReached,
 
-    /** 결과 없음과 구별해 알린다. */
     NoStorage
 }

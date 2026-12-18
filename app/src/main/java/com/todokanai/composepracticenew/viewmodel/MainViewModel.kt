@@ -23,7 +23,6 @@ class MainViewModel @Inject constructor(
     fun onExitHandled() = exitHandler.onExitHandled()
 
     init {
-        // 볼륨 목록은 권한 없이 얻을 수 있으므로 권한 허가를 기다리지 않는다 — 권한에 묶으면 허가하고 돌아와도 빈 목록이 남는다(#364)
         viewModelScope.launch(ioDispatcher) { loadStorageListUseCase.execute() }
     }
 

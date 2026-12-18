@@ -25,9 +25,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/**
- * @param ioDispatcher 목록 변환(항목마다 URI 문자열화)을 메인 스레드 밖에서 할 디스패처
- */
 @HiltViewModel
 class FileListViewModel @Inject constructor(
     private val fileNavigatorUseCase: FileNavigatorUseCase,
@@ -44,11 +41,10 @@ class FileListViewModel @Inject constructor(
     )
 
     val uiState: StateFlow<UiState> = flow {
-        // 수집마다 변환기를 새로 만든다 — 변환기는 직전 변환 결과를 기억하므로 하나의 수집 코루틴 안에서만 써야 한다
         val mapper = ListingUiStateMapper(isLocalFile = true)
         emitAll(fileNavigatorUseCase.listing.map { listing -> UiState(mapper.map(listing)) })
     }
-        .flowOn(ioDispatcher) // 항목마다 File().toUri() 문자열화 비용 → 메인 스레드 밖으로 오프로딩
+        .flowOn(ioDispatcher)
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5_000),
@@ -75,10 +71,6 @@ class FileListViewModel @Inject constructor(
         folder = fileNavigatorUseCase,
     )
 
-    /**
-     * [target] 폴더에 [name] 이름의 새 폴더를 생성한다.
-     * @param target 다이얼로그를 연 때 정한 대상 폴더 — [EntryNamingStateHolder.validateNewFolderName]이 판정한 것과 같은 폴더
-     */
     fun newFolder(target: String, name: String) {
         localFileOperationUseCase.makeDirectory(
             parentPath = target,
@@ -89,7 +81,6 @@ class FileListViewModel @Inject constructor(
 
     fun retryListing() = fileNavigatorUseCase.refresh()
 
-    /** 상위 경로가 없으면(로컬은 저장소 볼륨 루트) 아무것도 하지 않는다 — 뒤로가기로 로컬 목록을 나가지 않는다(#90). */
     fun onBackPressed() {
         viewModelScope.launch {
             fileNavigatorUseCase.navigateBack(toRoot = {})
@@ -100,9 +91,6 @@ class FileListViewModel @Inject constructor(
         viewModelScope.launch { itemOpener.open(selected) }
     }
 
-    /**
-     * 같은 이름의 항목은 작업이 그 항목을 쓰려 할 때 묻는다(전역 충돌 질문).
-     */
     fun requestConfirm(selection: SubmittedSelection, mode: SelectMode.LocalOperation) {
         val destPath = fileNavigatorUseCase.currentPath.value ?: return
         val targets = selection.items.mapTo(LinkedHashSet()) { it.path }
@@ -115,13 +103,6 @@ class FileListViewModel @Inject constructor(
         }
     }
 
-    /**
-     * selection의 파일들을 [folder]에 [name]+[ArchiveNaming.format]의 확장자 이름의 아카이브로 압축한다.
-     * @param selection 로컬 화면의 선택에서 꺼낸 압축할 항목
-     * @param folder 다이얼로그를 연 때 [ArchiveNaming.folderOf]로 정한 폴더 — [ArchiveNaming.validateName]이 판정한 것과 같은 폴더
-     * @param name 압축 파일 이름(확장자 제외)
-     * @param password 압축 파일에 걸 비밀번호(AES-256). null이면 비밀번호 없이 만든다
-     */
     fun compress(selection: SubmittedSelection, folder: String, name: String, password: String?) {
         val targets = selection.items.map { it.path }.toSet()
         localFileOperationUseCase.compress(

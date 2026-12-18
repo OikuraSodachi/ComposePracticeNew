@@ -27,8 +27,6 @@ private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): S
     val firstVisibleItemHeight = visibleItems.first().size.toFloat()
     if (firstVisibleItemHeight <= 0f) return null
     val viewportHeight = (info.viewportEndOffset - info.viewportStartOffset).toFloat()
-    // 픽셀 기반 계산 — 아이템 단위 분모는 뷰포트에 아이템이 반쯤 걸릴 때 thumb가 바닥에 닿지 않는 오차를 유발.
-    // 목록 안쪽 여백도 스크롤하는 거리이므로 콘텐츠 높이에 넣는다 — 빼면 마지막 행이 겹친 하단 버튼 뒤에 있을 때 thumb가 먼저 바닥에 닿는다
     val contentHeight = totalItems * firstVisibleItemHeight + info.beforeContentPadding + info.afterContentPadding
     val scrollableHeight = (contentHeight - viewportHeight).coerceAtLeast(1f)
     val thumbHeightFraction = (visibleItems.size.toFloat() / totalItems)
@@ -36,7 +34,6 @@ private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): S
     return ScrollMetrics(firstVisibleItemHeight, scrollableHeight, thumbHeightFraction)
 }
 
-/** Box 안에 align(Alignment.CenterEnd)로 배치한 좁은 Spacer에 적용한다 — 스크롤바 전용 strip이 hit-testing을 맡아 LazyColumn 스크롤 제스처와 충돌하지 않는다. 지원: 항목 높이가 모두 같은 목록. 가변 높이 목록에서는 thumb 위치·크기와 드래그 변환 비율이 어긋난다. */
 fun Modifier.verticalScrollbar(
     state: LazyListState,
     thumbColor: Color = Color.Gray.copy(alpha = 0.6f),
@@ -45,13 +42,8 @@ fun Modifier.verticalScrollbar(
 ): Modifier = this
     .pointerInput(state) {
         awaitEachGesture {
-            // Initial pass 사용 — LazyColumn의 scrollable이 Initial pass에서 수직 드래그를 선점하므로
-            // 같은 pass에서 먼저 소비해야 scrollbar drag가 LazyColumn scroll보다 우선됨
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
-            // 지원: thumb의 상대 드래그. 탭한 위치로 점프하는 것은 범위 밖이다(#613)
 
-            // thumb가 그려지지 않는 상태(스크롤 불필요)면 소비하지 않고 흘려보냄 —
-            // drawWithContent의 thumbHeightFraction >= 1f 가드와 입력 조건을 일치시킴
             val metricsAtDown = state.computeScrollMetrics(minThumbHeightFraction)
             if (metricsAtDown == null || metricsAtDown.thumbHeightFraction >= 1f) return@awaitEachGesture
 
@@ -77,7 +69,6 @@ fun Modifier.verticalScrollbar(
     }
     .drawWithContent {
         drawContent()
-        // DrawScope가 Density를 구현하므로 composed/LocalDensity 불필요
         val thumbWidthPx = thumbWidth.toPx()
 
         val metrics = state.computeScrollMetrics(minThumbHeightFraction) ?: return@drawWithContent

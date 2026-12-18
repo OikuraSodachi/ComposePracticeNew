@@ -16,12 +16,6 @@ private const val MAX_LISTED_FAILURES = 3
 
 private const val BYTES_PER_KB = 1024
 
-/**
- * 파일 입출력 실패의 표시 문구를 만든다(#218). 실패 종류와 원인마다 exhaustive `when`으로 문자열 리소스에 대응시킨다.
- * 실패 원인에는 작업 맥락이 없으므로, 머리말은 여기서 작업으로 정한다(#460).
- * @param kind 실패한 작업. null이면 작업이 아닌 조회다
- * @return 표시 문구. 진행 표시가 있는 작업·조회의 원인을 알 수 없는 항목 실패면 null
- */
 fun failureTextOf(failure: IoResult.Failure, kind: OperationKind?): UiText? = when (kind) {
     is OperationKind.Instant -> instantFailureTextOf(failure, kind)
     is OperationKind.Tracked -> nonInstantFailureTextOf(failure, kind.type)
@@ -51,9 +45,6 @@ private fun instantPrefixRes(operation: InstantOperation): Int = when (operation
     InstantOperation.MAKE_FOLDER -> R.string.notice_failure_prefix_make_folder
 }
 
-/**
- * 원인이 같은 단계면 단계 이름을 되풀이하지 않도록 쓴다.
- */
 private fun instantStepOf(operation: InstantOperation): RemoteStep = when (operation) {
     InstantOperation.RENAME -> RemoteStep.RENAME
     InstantOperation.MAKE_FOLDER -> RemoteStep.MAKE_FOLDER
@@ -135,9 +126,6 @@ private fun serverRefusedTextOf(reason: FailureReason.ServerRefused): UiText = r
 private fun serverReplyTextOf(reason: FailureReason.ServerRefused): UiText =
     if (reason.mayHaveHiddenEntries) UiText.Resource(R.string.failure_hidden_entries_note, listOf(reason.reply)) else UiText.Raw(reason.reply)
 
-/**
- * 원인이 머리말과 같은 원격 단계의 실패면 단계 이름을 빼고 원인만 보인다 — "이름 변경 실패: b (이름 변경 실패: 550)"처럼 같은 말이 겹치지 않도록.
- */
 private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText = when {
     cause is FailureReason.ServerRefused && cause.step == headingStep -> serverReplyTextOf(cause)
     cause is FailureReason.RemoteStepFailed && cause.step == headingStep -> reasonTextOf(cause.cause)
@@ -145,9 +133,6 @@ private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText 
     else -> reasonTextOf(cause)
 }
 
-/**
- * 원래 원인은 머리말 아래의 원인과 같은 규칙으로 만든다 — 머리말과 같은 원격 단계의 이름이 겹치지 않도록.
- */
 private fun leftoverNotRemovedTextOf(reason: FailureReason.LeftoverNotRemoved, headingStep: RemoteStep?): UiText =
     UiText.Resource(
         R.string.failure_leftover_not_removed,
@@ -233,7 +218,6 @@ private fun partialFailureHeadingRes(operationType: FileOperationType?): Int = w
     null -> R.string.failure_partial_heading_generic
 }
 
-/** 머리말과 단계 이름이 같은 말일 때만 단계를 돌려준다. */
 private fun headingStepOf(operationType: FileOperationType?): RemoteStep? = when (operationType) {
     FileOperationType.DOWNLOAD -> RemoteStep.DOWNLOAD
     FileOperationType.UPLOAD -> RemoteStep.UPLOAD

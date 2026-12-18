@@ -22,9 +22,6 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.ConfirmCancelDialog
 import com.todokanai.composepracticenew.model.SortMode
 
-/**
- * 항목을 누르는 즉시 선택이 반영되므로 확정할 값이 없어 확인 버튼을 두지 않고, 하단 버튼은 닫기 하나뿐이다.
- */
 @Composable
 fun SortDialog(
     selected: SortMode,
@@ -37,7 +34,6 @@ fun SortDialog(
         onConfirm = null,
         onDismiss = onDismiss,
         dismissText = stringResource(R.string.btn_dismiss),
-        // 선택지 목록이 LazyColumn으로 스스로 스크롤한다
         contentScrollsItself = true
     ) {
         LazyColumn(modifier = Modifier.selectableGroup()) {
@@ -79,9 +75,6 @@ private fun SortOptionRow(
     }
 }
 
-/**
- * 저장용 [SortMode.id]와 분리해 두어, 문구를 바꿔도 저장값 호환에 영향이 없다.
- */
 @Composable
 private fun sortModeLabel(mode: SortMode): String = when (mode) {
     SortMode.BY_DEFAULT -> stringResource(R.string.sort_by_default)

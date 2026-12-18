@@ -30,7 +30,6 @@ class MyApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannels()
-        // 이 프로세스의 작업이 아직 없는 지금 남아 있는 진행 알림은 죽은 프로세스의 것이므로 중단 알림으로 바꾼다(#300)
         leftoverProgressNotifications.interruptLeftoverProgress()
         observeRemoteConnection()
     }
@@ -40,8 +39,6 @@ class MyApplication : Application(), ImageLoaderFactory {
             .components { addThumbnailComponents() }
             .build()
 
-    // 연결되거나 연결한 서버가 바뀔 때마다 연결 유지 서비스를 시작(알림의 서버 이름 갱신) — 어느 경로로 연결하든 서비스가 연결 상태를 따른다.
-    // 멈춤은 서비스가 연결되지 않은 상태를 보고 스스로 한다(startForeground 전에 여기서 멈추면 앱이 종료된다)
     private fun observeRemoteConnection() {
         appScope.launch {
             connectionServicePolicy.startRequests

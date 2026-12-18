@@ -30,9 +30,6 @@ import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import coil.size.Size as CoilSize
 
-/**
- * 영상에 내장된 표지가 있으면 그것을, 없으면 영상 프레임을 쓴다. / 만든 썸네일은 Coil 디스크 캐시에 WebP로 저장해 앱을 다시 켜도 다시 만들지 않는다. 만들지 못하면 예외가 그대로 Coil 오류 결과가 되어 종류 아이콘이 남는다.
- */
 class VideoThumbnailFetcher(
     private val data: Thumbnail.Video,
     private val options: Options,
@@ -52,13 +49,9 @@ class VideoThumbnailFetcher(
         )
     }
 
-    /** 크기가 정해지지 않은 축은 원본 크기를 요청한 것이므로 제한하지 않는다. */
     private fun targetSize(): Size =
         Size(options.size.width.pxOrElse { Int.MAX_VALUE }, options.size.height.pxOrElse { Int.MAX_VALUE })
 
-    /**
-     * 제한했으면 원본보다 작을 수 있으므로 축소본으로 보고한다. / 캐시 키에 요청 크기가 들어가 같은 크기 요청끼리만 결과를 공유하므로, 축소본 보고가 다른 크기 요청에 쓰이지 않는다.
-     */
     private fun isBounded(): Boolean = options.size.width is Dimension.Pixels || options.size.height is Dimension.Pixels
 
     private fun readFromDiskCache(key: String): SourceResult? {
@@ -72,9 +65,6 @@ class VideoThumbnailFetcher(
         )
     }
 
-    /**
-     * 저장에 실패하면 기록을 버리고 넘어간다 — 썸네일은 이미 만들어져 표시할 수 있으므로 캐시 실패로 표시를 막지 않는다(다음 실행에 다시 만든다).
-     */
     private fun writeToDiskCache(key: String, bitmap: Bitmap) {
         if (!options.diskCachePolicy.writeEnabled) return
         val cache = diskCache.value ?: return
@@ -89,9 +79,6 @@ class VideoThumbnailFetcher(
         }
     }
 
-    /**
-     * 생성 조율기는 팩토리가 하나만 갖고 모든 요청이 공유한다 — ImageLoader당 팩토리가 하나이므로 앱 실행 동안 유지된다.
-     */
     class Factory : Fetcher.Factory<Thumbnail.Video> {
 
         private val generation = VideoThumbnailGeneration()
@@ -107,15 +94,10 @@ class VideoThumbnailFetcher(
     }
 }
 
-/**
- * 플랫폼 함수는 영구 실패(손상 파일)와 일시 실패를 구별하지 않으므로 일시 실패도 기억된다 — 파일이 바뀌거나(수정 시각) 앱을 다시 켜면 다시 시도한다.
- */
 class VideoThumbnailGeneration {
 
-    /** 동시에 실행하는 생성 수를 묶는 세마포어. 기다리는 동안 요청이 취소되면 생성을 시작하지 않는다. */
     private val permits = Semaphore(MAX_PARALLELISM)
 
-    /** 요청 크기와 무관하게 실패하므로 키에 크기는 넣지 않는다. */
     private val failures: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     suspend fun generate(video: Thumbnail.Video, size: Size): Bitmap {
@@ -125,7 +107,6 @@ class VideoThumbnailGeneration {
             try {
                 createCancellable(File(video.path), size)
             } catch (e: IOException) {
-                // 취소 신호로 끝난 경우도 IOException이므로, 취소면 실패로 기억하지 않고 취소를 그대로 전파한다
                 currentCoroutineContext().ensureActive()
                 failures += failureKey
                 throw e
@@ -135,7 +116,6 @@ class VideoThumbnailGeneration {
 
     private suspend fun createCancellable(file: File, size: Size): Bitmap = coroutineScope {
         val signal = CancellationSignal()
-        // UNDISPATCHED — 생성을 시작하기 전에 감시를 걸어, 감시 코루틴이 시작되기 전에 온 취소도 놓치지 않는다
         val watcher = launch(start = CoroutineStart.UNDISPATCHED) {
             try {
                 awaitCancellation()
@@ -151,18 +131,13 @@ class VideoThumbnailGeneration {
     }
 
     private companion object {
-        /** Coil이 이미지 디코딩을 묶는 수와 같게 둔다. */
         const val MAX_PARALLELISM = 4
     }
 }
 
-/** 키가 없으면 Coil이 메모리 캐시를 쓰지 않아 행이 다시 보일 때마다 새로 불러온다. */
 class VideoThumbnailKeyer : Keyer<Thumbnail.Video> {
     override fun key(data: Thumbnail.Video, options: Options): String = videoThumbnailKey(data, options.size)
 }
 
-/**
- * `video:` 접두사로 이미지 파일 키(`경로:수정시각`)와 겹치지 않게 하고, 요청 크기를 넣어 작은 썸네일이 큰 요청에 쓰이지 않게 한다.
- */
 internal fun videoThumbnailKey(data: Thumbnail.Video, size: CoilSize): String =
     "video:${data.path}:${data.lastModifiedMillis}:${size.width}x${size.height}"

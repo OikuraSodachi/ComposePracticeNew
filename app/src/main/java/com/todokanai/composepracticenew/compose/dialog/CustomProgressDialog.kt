@@ -43,11 +43,6 @@ import com.todokanai.composepracticenew.ui.model.phaseTextOf
 import com.todokanai.composepracticenew.ui.model.sizeText
 import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
 
-/**
- * 파일 작업 하나의 진행률을 표시하는 다이얼로그.
- *
- * @param onDismissRequest 다이얼로그 바깥 탭·뒤로가기·닫기 버튼의 콜백. 작업은 계속 진행된다.
- */
 @Composable
 fun CustomProgressDialog(
     progress: ProgressStateModel,
@@ -107,7 +102,6 @@ private fun PercentPart(percent: Int?, sizeText: String?) {
             progress = percent / 100f
         )
     } else {
-        // 진행률을 모르면 0%로 멈춘 막대 대신 계속 움직이는 막대로 작업이 진행 중임을 보여준다
         IndeterminateIndicator()
     }
     Row(
@@ -150,9 +144,6 @@ private fun CountPart(current: Int, total: Int) {
     )
 }
 
-/**
- * 전체를 모르거나 셀 수 없으므로 퍼센트 대신 움직이는 막대와 단계의 문구, 대상 이름을 보여준다.
- */
 @Composable
 private fun IndeterminatePart(phase: IndeterminatePhaseModel) {
     IndeterminateIndicator()
@@ -219,7 +210,6 @@ private fun ProgressLinearIndicator(
     backgroundColor: Color = Color.Red.copy(0.24f),
     clipShape: Shape = RoundedCornerShape(16.dp)
 ) {
-    // 진행 막대를 draw 단계에서 그린다 — 진행률이 바뀌어도 measure/layout 없이 다시 그리기만 한다
     Box(
         modifier = modifier
             .clip(clipShape)

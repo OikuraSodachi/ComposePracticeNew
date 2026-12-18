@@ -7,7 +7,6 @@ import androidx.compose.ui.res.stringResource
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.AppAlertDialog
 
-/** 연결은 이미 종료됐으므로 확인 버튼만 둔다. */
 @Composable
 fun BinaryTypeRefusedDialog(onDismiss: () -> Unit) {
     AppAlertDialog(

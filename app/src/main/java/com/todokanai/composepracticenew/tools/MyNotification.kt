@@ -45,13 +45,8 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     private val icon = android.R.drawable.stat_sys_upload
     private val notificationManager: NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
-    /** 작업별 알림 id. 이전 프로세스가 남긴 파일 작업 알림의 id를 피해 붙인다. */
     private val ids = NotificationIds<Int> { activeOperationNotificationIds() }
 
-    /**
-     * 단계마다 표시 방식을 고른다. 모든 단계가 알림을 그린다 — 답한 뒤 마지막 상태를 다시 그려 '확인 필요' 알림을 되돌리므로,
-     * 그리지 않는 단계가 있으면 첫 보고 전에 물은 작업의 알림이 답한 뒤에도 '확인 필요'로 남는다.
-     */
     override fun progressNotification(state: ProgressState, instanceId: Int) {
         val type = state.operationType
         when (val phase = state.toModel().phase) {
@@ -62,10 +57,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         }
     }
 
-    /**
-     * 진행 알림을 지우고([cancelProgress]) 답을 기다리는 알림을 새로 띄운다. 누르면 앱만 연다 — 질문은 화면이 보이면 화면 호스트가 띄우고, 진행률 다이얼로그를 함께 열면 질문과 겹친다.
-     * 답한 뒤의 진행 보고가 같은 알림을 진행 알림으로 되돌린다.
-     */
     override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {
         cancelProgress(instanceId)
         val notificationId = ids.idFor(instanceId)
@@ -76,7 +67,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    /** 아직 셀 것이 없는 시작 상태를 불확정 막대로 표시한다 — 퍼센트를 0%로 지어내지 않고 진행 중임만 보이도록. */
     private fun showStartingProgress(type: FileOperationType, instanceId: Int) {
         val notificationId = ids.idFor(instanceId)
         val builder = progressBuilder(type)
@@ -86,7 +76,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    /** 퍼센트 없이 보이는 단계(준비 단계, 비밀번호 확인)를 불확정 막대와 단계의 문구로 표시한다 — 전체를 모르거나 셀 수 없는 동안에도 작업이 진행 중임을 보이도록. */
     private fun showIndeterminateProgress(type: FileOperationType, phase: IndeterminatePhaseModel, instanceId: Int) {
         val notificationId = ids.idFor(instanceId)
         val builder = progressBuilder(type)
@@ -125,9 +114,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
     private fun summaryText(fileName: String?, progressText: String?): String? =
         listOfNotNull(fileName, progressText).joinToString(" · ").ifEmpty { null }
 
-    /**
-     * 크기를 아는 부분과 모르는 부분은 진행 다이얼로그처럼 나눠 보인다 — 아는 부분의 처리 / 전체만 보이면 작업 전체의 진행으로 읽혀, 모르는 파일을 처리하는 동안 끝난 것처럼 보인다.
-     */
     private fun byteDetailLines(type: FileOperationType, phase: ProgressPhaseModel.Bytes, progressText: String?): List<String> {
         val knownSizeLines = when (val amount = phase.amount) {
             is ByteAmountModel.Known -> emptyList()
@@ -152,9 +138,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         return this
     }
 
-    /**
-     * 작업 종류를 알림 extras에 남겨, 이 프로세스가 죽은 뒤 다음 프로세스가 그 알림을 중단 알림으로 바꿀 때([interruptLeftoverProgress]) 제목을 정할 수 있게 한다.
-     */
     private fun progressBuilder(type: FileOperationType): NotificationCompat.Builder =
         NotificationCompat.Builder(context, channelId)
             .setSmallIcon(icon)
@@ -164,9 +147,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
 
     private fun titleFor(type: FileOperationType?): String = context.getString(operationLabelRes(type))
 
-    /**
-     * requestCode를 그 작업의 알림 id로 두어, 같은 종류의 작업이 여럿이어도 알림마다 자기 작업을 가리키는 intent를 갖게 한다. 작업 인스턴스 ID는 이 프로세스에서만 유효하므로 이 프로세스의 값([NotificationProcessToken])을 함께 담는다.
-     */
     private fun buildClickIntent(operationTypeId: Int, instanceId: Int, notificationId: Int): PendingIntent? {
         val intent = launchIntent()?.apply {
             putExtra(EXTRA_ACTION_KEY, operationTypeId)
@@ -176,10 +156,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         return activityPendingIntent(notificationId, intent)
     }
 
-    /**
-     * 앱만 여는 PendingIntent를 만든다(완료·중단 알림, 답을 기다리는 알림). 끝난 작업은 진행 상태가 지워져 띄울 진행률 다이얼로그가 없고, 답을 기다리는 작업은 질문이 진행률 다이얼로그와 겹치므로 작업을 가리키지 않는다.
-     * requestCode는 진행 알림과 같은 그 작업의 알림 id라 같은 PendingIntent를 덮어쓴다 — 완료 때 진행 알림은 취소되므로 그 작업 extras를 쓰는 알림은 남지 않는다.
-     */
     private fun buildAppOnlyClickIntent(notificationId: Int): PendingIntent? =
         launchIntent()?.let { activityPendingIntent(notificationId, it) }
 
@@ -194,9 +170,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-    /**
-     * 알림 정체성은 (tag, id) 쌍이므로 태그를 붙여, 같은 정수를 쓰는 포그라운드 서비스 알림(태그 없음)을 덮어쓰지 않게 한다.
-     */
     private fun notifyIfPermitted(tag: String, notificationId: Int, builder: NotificationCompat.Builder) {
         if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         NotificationManagerCompat.from(context).notify(tag, notificationId, builder.build())
@@ -207,9 +180,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             .filter { it.tag == PROGRESS_TAG || it.tag == COMPLETED_TAG }
             .map { it.id }
 
-    /**
-     * 누르면 앱을 열고 알림을 지운다 — 모든 알림이 탭에 반응하도록 한다.
-     */
     override fun completedNotification(kind: OperationKind, instanceId: Int) {
         cancelProgress(instanceId)
         val notificationId = ids.idFor(instanceId)
@@ -222,7 +192,6 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
         ids.release(instanceId)
     }
 
-    /** 남은 진행 알림은 지울 프로세스가 없으므로, 끝나지 않은 작업이 진행 중으로 보이거나 밀어서 지울 수 없는 채로 남지 않게 중단 알림으로 바꾼다. */
     override fun interruptLeftoverProgress() {
         notificationManager.activeNotifications
             .filter { it.tag == PROGRESS_TAG }
@@ -243,24 +212,16 @@ class MyNotification @Inject constructor(@ApplicationContext private val context
             .setContentIntent(buildAppOnlyClickIntent(notificationId))
             .setAutoCancel(true)
 
-    /** 이전 버전이 띄운 진행 알림에는 작업 종류가 없을 수 있다. */
     private fun operationTypeOf(notification: StatusBarNotification): FileOperationType? =
         FileOperationType.fromId(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
 
-    /**
-     * 작업 [instanceId]의 진행 알림을 취소한다. 완료·답 대기 알림은 진행 알림을 덮어쓰지 않고 이것으로 지운 뒤 새로 띄운다 —
-     * 시스템은 앱별 알림 갱신 빈도 한도를 넘은 갱신을 말없이 버리므로(진행이 끝난 진행 막대만 예외) 진행 보고가 몰린 직후의 갱신은 버려질 수 있다.
-     * 취소와 새 알림은 이 한도를 받지 않고, 취소는 아직 게시 전인 같은 알림의 갱신이 게시된 뒤에 적용된다.
-     */
     private fun cancelProgress(instanceId: Int) {
         notificationManager.cancel(PROGRESS_TAG, ids.idFor(instanceId))
     }
 
     private companion object {
-        /** 파일 작업 진행 알림의 태그. 작업별 알림 id를 쓰는 알림들을 태그 없는 다른 알림과 구별한다. */
         const val PROGRESS_TAG = "file_operation"
 
-        /** 끝난 파일 작업(완료·중단) 알림의 태그. 진행 알림과 다른 알림이 되도록 [PROGRESS_TAG]와 구별한다. */
         const val COMPLETED_TAG = "file_operation_completed"
     }
 }

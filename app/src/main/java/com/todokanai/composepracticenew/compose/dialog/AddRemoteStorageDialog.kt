@@ -35,13 +35,6 @@ import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 
-/**
- * 원격 스토리지 연결 정보를 입력받아 추가하거나 수정하는 다이얼로그.
- *
- * 입력 검증 규칙은 [violations]로 주입받고, 이 다이얼로그는 결과에 따라 확인 버튼 활성 여부와 필드 오류 표시만 담당한다.
- * 확인을 누른 순간에도 최신 입력을 다시 검증해, 위반이면 닫지 않고 입력을 유지한다. 위반이 없으면 그 입력을 [onConfirm]으로 넘긴다.
- * 필수 입력이 비어 있다는 오류는 사용자가 그 필드를 한 번이라도 편집한 뒤에만 표시해, 빈 추가 폼을 열자마자 오류가 보이지 않게 한다.
- */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddRemoteStorageDialog(
@@ -51,16 +44,13 @@ fun AddRemoteStorageDialog(
     initialValue: RemoteStorageItem? = null
 ) {
     val encodingOptions = AppConstants.REMOTE_ENCODING_OPTIONS
-    // 입력 필드 6개는 rememberSaveable — 키 없음: 화면 회전 등 구성 변경 후에도 입력 중인 값을 보존하고, initialValue는 최초 진입 시에만 초기값으로 사용
     var name by rememberSaveable { mutableStateOf(initialValue?.name ?: "") }
     var address by rememberSaveable { mutableStateOf(initialValue?.address ?: "") }
     var port by rememberSaveable { mutableStateOf((initialValue?.port ?: RemoteProtocolSettings.Ftp.DEFAULT_PORT).toString()) }
     var id by rememberSaveable { mutableStateOf(initialValue?.userId ?: "") }
     var password by rememberSaveable { mutableStateOf(initialValue?.password ?: "") }
     var selectedEncoding by rememberSaveable { mutableStateOf(initialEncodingOf(initialValue?.settings)) }
-    // 드롭다운 펼침은 일시적 UI 상태라 구성 변경 시 닫혀도 무방 — remember로 충분
     var encodingExpanded by remember { mutableStateOf(false) }
-    // 필드별 편집 여부는 rememberSaveable — 키 없음: 구성 변경 후에도 이미 보이던 오류 표시가 사라지지 않도록 보존
     var nameEdited by rememberSaveable { mutableStateOf(false) }
     var addressEdited by rememberSaveable { mutableStateOf(false) }
     var portEdited by rememberSaveable { mutableStateOf(false) }
@@ -75,10 +65,8 @@ fun AddRemoteStorageDialog(
         settings = RemoteProtocolSettings.Ftp(selectedEncoding)
     )
 
-    // rememberUpdatedState — 아래 derivedStateOf가 재생성 없이 항상 최신 violations를 호출하도록 보장
     val currentViolations by rememberUpdatedState(violations)
 
-    // 입력 필드 6개와 currentViolations를 추적 — 입력이 바뀔 때만 재검증하고, 위반 집합이 같으면 본문을 무효화하지 않음
     val errors by remember { derivedStateOf { currentViolations(currentInput()) } }
     val nameError = nameEdited && RemoteStorageInputError.NAME_BLANK in errors
     val addressError = addressEdited && RemoteStorageInputError.ADDRESS_BLANK in errors
@@ -199,7 +187,6 @@ private fun AddRemoteStorageDialogPreview() {
     AddRemoteStorageDialog(
         onConfirm = {},
         onDismiss = {},
-        // 빈 추가 폼의 실제 검증 결과 — 편집 전이라 오류 문구는 보이지 않는다
         violations = { setOf(RemoteStorageInputError.NAME_BLANK, RemoteStorageInputError.ADDRESS_BLANK) }
     )
 }

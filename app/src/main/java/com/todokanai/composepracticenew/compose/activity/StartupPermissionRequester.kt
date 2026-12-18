@@ -11,12 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 
-/**
- * 런처를 등록하므로 Activity가 STARTED가 되기 전(속성 초기화나 onCreate)에 만든다.
- */
 internal class StartupPermissionRequester(private val activity: ComponentActivity) {
 
-    /** 알림 권한은 없어도 앱이 동작하므로(진행 알림만 보이지 않는다) 결과를 받아 할 일이 없다. */
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
 
@@ -29,7 +25,6 @@ internal class StartupPermissionRequester(private val activity: ComponentActivit
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
-    /** 전체 파일 접근은 요청 창이 없는 특별 권한이라 설정 화면에서만 허가할 수 있다. */
     private fun openAllFilesAccessSettings() {
         activity.startActivity(Intent().apply {
             action = Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION

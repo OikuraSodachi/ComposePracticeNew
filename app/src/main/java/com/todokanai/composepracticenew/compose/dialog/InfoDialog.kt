@@ -23,12 +23,8 @@ import com.todokanai.composepracticenew.ui.model.SizeInfo
 import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.ui.model.asString
 
-/** 정보 다이얼로그에서 속성과 속성 사이의 간격. 한 속성의 이름·값보다 넓게 두어 어느 이름이 어느 값의 것인지 묶여 보이게 한다. */
 private val INFO_ROW_SPACING = 12.dp
 
-/**
- * 확인할 동작이 없으므로 닫기 버튼만 둔다.
- */
 @Composable
 fun InfoDialog(
     summary: SelectionSummary,
@@ -58,7 +54,6 @@ private fun InfoColumn(
         modifier = modifier
             .fillMaxWidth()
     ){
-        // 이름은 짧은 고정 문구라 흐르게 하지 않고, 드물게 잘리면 말줄임표로 잘렸음을 보인다
         Text(
             text = title,
             style = MaterialTheme.typography.labelMedium,

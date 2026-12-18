@@ -11,7 +11,6 @@ import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.RelocateOperation
 
-/** 메시지 종류마다 exhaustive `when`으로 문자열 리소스에 대응시켜, 종류가 늘면 컴파일러가 알린다. */
 fun noticeTextOf(message: NoticeMessage): UiText = when (message) {
     is NoticeMessage.Completed -> UiText.Resource(completionTextRes(message.kind))
     is NoticeMessage.Cancelled -> cancelledTextOf(message.kind)
@@ -45,7 +44,6 @@ fun completionTextRes(kind: OperationKind): Int = when (kind) {
     is OperationKind.Instant -> R.string.noti_complete
 }
 
-/** 취소는 쓰다 만 파일만 지우고 이미 끝난 항목은 되돌리지 않으므로, 그 사실을 함께 알린다. */
 private fun cancelledTextOf(kind: OperationKind): UiText = when (kind) {
     is OperationKind.Tracked ->
         UiText.Resource(R.string.notice_cancelled, listOf(UiText.Resource(operationNameRes(kind.type)), UiText.Resource(cancelRemainderRes(kind.type))))
@@ -99,10 +97,6 @@ private fun openFailureRes(reason: OpenFailure): Int = when (reason) {
     OpenFailure.REFUSED -> R.string.notice_open_refused
 }
 
-/**
- * 쓰다 만 파일을 지우지 못한 알림의 문구를 이유로 고른다. 로컬 파일은 지우지 못한 것이 확실하고,
- * 원격 파일(취소한 업로드)은 중단된 STOR의 파일을 남길지가 서버마다 달라 남았을 수 있다고만 말한다.
- */
 private fun leftoverTextOf(path: String, cause: LeftoverCause): UiText = when (cause) {
     is LeftoverCause.LocalRemovalFailed -> UiText.Resource(R.string.notice_leftover_local, listOf(path, failureReasonTextOf(cause.reason)))
     is LeftoverCause.Refused ->
@@ -110,7 +104,6 @@ private fun leftoverTextOf(path: String, cause: LeftoverCause): UiText = when (c
     LeftoverCause.SessionEnded -> UiText.Resource(R.string.notice_leftover_upload, listOf(path, UiText.Resource(R.string.notice_leftover_session_ended)))
 }
 
-/** 두 리소스는 같은 자리 인자(작업 이름, 질문이 가리킨 이름, 기다린 시간)를 받아야 한다 — 호출부가 질문 종류와 무관하게 한 인자 목록을 넘긴다. */
 private fun unansweredQuestionRes(kind: QuestionKind): Int = when (kind) {
     QuestionKind.CONFLICT -> R.string.notice_unanswered_conflict
     QuestionKind.ARCHIVE_PASSWORD -> R.string.notice_unanswered_archive_password

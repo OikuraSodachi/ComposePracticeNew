@@ -4,9 +4,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/**
- * 대상은 coordinator의 선택 목록이라 플래그만 보관한다.
- */
 class EntryActionDialogs(private val beginOpening: () -> Unit) {
     var renameDialog by mutableStateOf(false); private set
     var deleteDialog by mutableStateOf(false); private set

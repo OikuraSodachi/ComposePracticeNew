@@ -16,9 +16,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * 파일 목록 행과 압축 파일 내용 보기 행이 같은 모양과 선택 표시를 쓰도록 한 곳에 둔다. 길게 누르기는 받지 않는다 — 목록의 드래그 선택(dragSelectGesture)이 맡는다.
- */
 @Composable
 fun SelectableFileRow(
     modifier: Modifier,
@@ -30,7 +27,6 @@ fun SelectableFileRow(
 ) {
     Row(
         modifier = modifier
-            // 길게 누르기를 감지하는 combinedClickable(onLongClick)은 쓰지 않는다 — 그 뒤 이벤트를 모두 소비해 목록의 드래그가 취소된다
             .clickable(enabled = clickEnabled, onClick = onClick)
             .background(if (isSelected) Color.LightGray else Color.Transparent)
             .fillMaxWidth()

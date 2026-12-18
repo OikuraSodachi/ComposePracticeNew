@@ -12,10 +12,6 @@ import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
-/**
- * 확인을 누르면 작업은 확정이므로 그때 선택을 꺼내 비운다 — 충돌 검사와 실행은 ViewModel 쪽이 화면과 무관하게 끝까지 진행한다.
- * @param selectedList 이 컴포저블에서 읽어 선택 변경 시 리컴포지션을 하단 버튼 영역으로 한정한다
- */
 @Composable
 fun BottomButtonListView(
     modifier: Modifier,
@@ -36,13 +32,11 @@ fun BottomButtonListView(
     val dialogState = rememberBottomButtonDialogState()
     val currentSelectedList = selectedList()
 
-    // rememberUpdatedState — 람다를 재생성하지 않고 실행 시점에 최신 선택 목록을 읽도록 보장
     val latestSelectedList by rememberUpdatedState(currentSelectedList)
 
     val onConfirmOperation: (SelectMode.LocalOperation) -> Unit = remember(onRequestConfirm, onSubmitSelection) {
         { mode -> onSubmitSelection()?.let { onRequestConfirm(it, mode) } }
     }
-    // info를 키로 — 선택 목록은 rememberUpdatedState로 실행 시점에 읽고, 콜백 묶음이 바뀔 때만 람다를 새로 만든다
     val onShowSelectedInfo: () -> Unit = remember(info) { { info.onShow(latestSelectedList) } }
 
     ModeAwareButtons(

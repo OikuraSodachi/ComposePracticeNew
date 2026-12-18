@@ -21,12 +21,10 @@ fun ImageHolder(
     if (data != null) {
         val context = LocalContext.current
         val sizePx = with(LocalDensity.current) { AppConstants.THUMBNAIL_SIZE_DP.roundToPx() }
-        // data 또는 sizePx가 바뀔 때만 재빌드 — sizePx를 키에 포함해 밀도 변경 시 stale 요청 재사용 방지
         val imageRequest = remember(data, sizePx) {
             ImageRequest.Builder(context)
                 .data(data)
                 .size(sizePx, sizePx)
-                // crossfade 없음 — 스크롤 중 다수 이미지 동시 페이드 애니메이션 경합 방지를 위해 의도적으로 제거
                 .build()
         }
         AsyncImage(
@@ -34,7 +32,6 @@ fun ImageHolder(
             contentDescription = null,
             modifier = modifier,
             placeholder = icon,
-            // 디코딩 실패(손상·미지원 형식) 시에도 빈 칸이 아닌 종류 아이콘을 남긴다
             error = icon
         )
     } else {

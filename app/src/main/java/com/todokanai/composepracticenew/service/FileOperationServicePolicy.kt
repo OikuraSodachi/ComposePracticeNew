@@ -8,9 +8,6 @@ class FileOperationServicePolicy @Inject constructor(
     private val progressUseCase: ProgressUseCase
 ) {
 
-    /**
-     * 작업은 보호를 요청하기 전에 진행 상태에 등록되므로, 요청한 작업이 끝나기 전에 멈추지 않는다.
-     */
     suspend fun awaitStop() {
         progressUseCase.progressMap.first { it.isEmpty() }
     }

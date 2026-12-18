@@ -9,9 +9,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 
-/**
- * 편집·삭제 대상은 항목 자체가 아닌 id로 보관하고, 표시 시점에 목록에서 다시 찾는다(구성 변경 후 복원을 위해).
- */
 class StorageDialogState(
     showAddDialog: Boolean = false,
     editingId: Long? = null,
@@ -44,8 +41,5 @@ class StorageDialogState(
     }
 }
 
-/**
- * 대상이 저장된 데이터(원격 서버 id)라 복원 뒤에도 대상이 있다(#273).
- */
 @Composable
 fun rememberStorageDialogState() = rememberSaveable(saver = StorageDialogState.Saver) { StorageDialogState() }

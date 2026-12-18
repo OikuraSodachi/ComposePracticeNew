@@ -27,7 +27,6 @@ fun BottomButtons(
     moreActions: List<BottomButtonAction>,
 ) {
     val strMore = stringResource(R.string.btn_more)
-    // remember 없이 매번 만든다 — 항목 목록은 호출부가 기억해 넘기고, stringResource는 컴포지션 안에서 읽어야 구성 변경(언어 등)을 따른다
     val dropdownContents = moreActions.map { DropdownItem(stringResource(it.labelRes), it.onClick) }
 
     Row(
@@ -43,7 +42,6 @@ fun BottomButtons(
                 Text(stringResource(action.labelRes))
             }
         }
-        // 더보기 항목이 없을 때 버튼을 그리면 눌러도 빈 메뉴만 열린다
         if (moreActions.isNotEmpty()) {
             Box(
                 modifier = Modifier

@@ -14,7 +14,6 @@ import dagger.hilt.components.SingletonComponent
 import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
 
-/** 작업 인스턴스 ID 발급과 실행 중인 작업 표를 앱 전체가 함께 쓰도록 FileOperationOrchestrator를 싱글톤으로 제공한다. */
 @Module
 @InstallIn(SingletonComponent::class)
 object OperationModule {
