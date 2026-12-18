@@ -128,8 +128,8 @@ fun AppNavHost(
 }
 
 @Composable
-private fun rememberGraphCoordinator(navController: NavHostController): FileTransferCoordinatorViewModel {
-    val graphEntry = remember { navController.getBackStackEntry(NavDestinations.FILE_BROWSER_GRAPH) }
+private fun rememberGraphCoordinator(navController: NavHostController, entry: NavBackStackEntry): FileTransferCoordinatorViewModel {
+    val graphEntry = remember(entry) { navController.getBackStackEntry(NavDestinations.FILE_BROWSER_GRAPH) }
     return hiltViewModel(graphEntry)
 }
 
@@ -180,7 +180,7 @@ private fun FileListDestination(
     val infoViewModel: FileInfoViewModel = hiltViewModel()
     val childCountViewModel: ChildCountViewModel = hiltViewModel()
     val searchViewModel: FileSearchViewModel = hiltViewModel()
-    val coordinator = rememberGraphCoordinator(navController)
+    val coordinator = rememberGraphCoordinator(navController, entry)
 
     val localSelection = coordinator.localSelection.collectAsStateWithLifecycle()
     val localSelectMode by remember(localSelection) { derivedStateOf { localSelection.value.localMode() } }
@@ -249,7 +249,7 @@ private fun FileListDestination(
 private fun ArchiveViewDestination(navController: NavHostController, entry: NavBackStackEntry) {
     val viewModel: ArchiveViewViewModel = hiltViewModel()
     val pickerViewModel: ArchiveAddPickerViewModel = hiltViewModel()
-    val coordinator = rememberGraphCoordinator(navController)
+    val coordinator = rememberGraphCoordinator(navController, entry)
     val isPicking by pickerViewModel.isOpen.collectAsStateWithLifecycle()
     val archiveState = viewModel.uiState.collectAsStateWithLifecycle()
     val canAdd by remember(archiveState) { derivedStateOf { archiveState.value.canAdd } }
@@ -301,7 +301,7 @@ private fun RemoteFileListDestination(
     mainViewModel: MainViewModel,
     entry: NavBackStackEntry
 ) {
-    val coordinator = rememberGraphCoordinator(navController)
+    val coordinator = rememberGraphCoordinator(navController, entry)
     val remoteViewModel: RemoteFileListViewModel = hiltViewModel()
 
     val remoteSelection = coordinator.remoteSelection.collectAsStateWithLifecycle()
