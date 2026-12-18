@@ -7,19 +7,19 @@
 - 파일 이동, 복사, 삭제, rename
 - 원격 스토리지에서 파일 다운로드 / 업로드
 - (로컬 한정) 파일 압축, 압축 해제 — 지원 형식은 `ArchiveFormat`(압축)·`LocalArchiveExtraction`(압축 해제) KDoc
-- (로컬 한정) 압축 파일 내용 보기 — 압축 파일을 누르면 풀지 않고 안의 항목을 폴더처럼 탐색(고른 항목만 풀기, 항목 정보, 압축 파일에 추가, 안의 항목 이름 변경·삭제·이동 — 범위는 `ArchiveViewViewModel`·`ArchiveEditStateHolder`·`ArchiveEntryCopyRepository`·`ZipArchiveAppend`·`ArchiveEditRepository` KDoc)
+- (로컬 한정) 압축 파일 내용 보기 — 압축 파일을 누르면 풀지 않고 안의 항목을 폴더처럼 탐색(고른 항목만 풀기, 항목 정보, 압축 파일에 추가, 안의 항목 이름 변경·삭제·이동 — 범위는 [app/README](app/README.md) "압축 파일 내용 보기"·"압축 파일 고치기" 절과 `ArchiveEntryCopyRepository`·`ZipArchiveAppend`·`ArchiveEditRepository` KDoc)
 - 진행 표시가 있는 작업은 취소 가능
 
 ### IO 작업 scope
 
 - 사용자 명령에 의한 IO 작업(예: n개의 파일 복사) 하나를 "사용자 IO 작업" 1건으로 취급. 진행 표시가 있는 작업은 시작하기 전에 ForegroundService 1개로 프로세스 보호를 받고, 받은 뒤에만 시작한다. 모든 작업이 완료되면 서비스를 종료
-  - 보호 거부·실행 시간 한도와 그 이후의 범위는 `FileOperationOrchestrator.launch`·`OperationProtection.acquire`·`FileOperationForegroundService` KDoc
+  - 보호 거부·실행 시간 한도와 그 이후의 범위는 `FileOperationOrchestrator.launch`·`OperationProtection.acquire` KDoc과 [app/README](app/README.md) "파일 작업 보호" 절
 - 여러 파일을 대상으로 하는 사용자 IO 작업 도중 오류가 발생하면, 해당 파일은 건너뛰고 나머지 작업을 계속 진행(연결이 끊겼을 때는 `CLAUDE.md` File Operations의 여러 항목 작업 규칙을 따른다)
 
 ## 2. 원격 스토리지 연결 유지
 
 - 원격 스토리지(FTP 등) 연결이 활성화된 동안 ForegroundService를 기동해 프로세스 종료로 인한 연결 끊어짐을 방지
-  - 서비스가 보호를 줄 수 없게 됐을 때의 처리는 `ConnectionProtectionLoss` KDoc
+  - 서비스가 보호를 줄 수 없게 됐을 때의 처리는 [app/README](app/README.md) "연결 유지" 절
 
 ## 3. UI
 
