@@ -7,7 +7,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 화면 단위 다이얼로그 상태가 열 때마다 새 회차를 발급하고, 화면을 떠날 때 모든 다이얼로그를 닫는지 검증하는 단위 테스트. */
 class ScreenDialogStateTest {
 
     @Test

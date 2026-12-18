@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.model.FileNameParts
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [FileNameParts]의 확장자 경계와 번호 형식을 검증하는 단위 테스트. */
 class FileNamePartsTest {
 
     @Test

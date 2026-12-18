@@ -5,7 +5,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
 
-/** 항목 수 진행(`ProgressPhase.Counted`)이 계약을 어긴 값을 만들 때 실패하는지 검증한다. */
 class CountedProgressContractTest {
 
     @Test

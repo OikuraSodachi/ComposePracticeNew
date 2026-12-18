@@ -15,7 +15,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [DirTreeStateHolder]가 현재 경로의 단계를 표시 항목으로 바꾸고, 누른 항목의 경로로 이동을 요청하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirTreeStateHolderTest {
 
@@ -49,15 +48,10 @@ class DirTreeStateHolderTest {
         assertEquals(emptyList<DirectoryItem>(), holder.dirTree.value)
     }
 
-    /** 이동 요청을 기록하고 '/'로 경로를 나누는 테스트용 탐색 저장소. */
     private class RecordingNavigator : FileNavigatorRepository, StoragePathRules {
-        /** 현재 경로. 테스트가 값을 직접 바꾼다. */
         override val currentPath = MutableStateFlow<String?>(null)
-        /** 이 테스트가 검증하지 않는 목록 요청. */
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)
-        /** 이 테스트가 검증하지 않는 디렉터리 목록 상태. */
         override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
-        /** 이동을 요청받은 경로. */
         val navigated = mutableListOf<String>()
 
         override suspend fun navigate(path: String): NavigateResult {

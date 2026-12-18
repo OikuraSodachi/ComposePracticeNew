@@ -16,9 +16,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * [ListWithBottomButtons]가 목록에 넘기는 아래 여백이 겹친 버튼의 높이와 같은지 검증한다.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class ListWithBottomButtonsTest {
@@ -36,7 +33,6 @@ class ListWithBottomButtonsTest {
         assertEquals(48.dp, bottomPaddingWith { Box(Modifier.height(48.dp)) })
     }
 
-    /** [buttons]를 겹쳐 그렸을 때 목록이 받은 아래 여백. */
     private fun bottomPaddingWith(buttons: @Composable () -> Unit): Dp {
         var received: PaddingValues? = null
         composeRule.setContent {

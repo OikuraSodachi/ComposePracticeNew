@@ -15,13 +15,9 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 연결 유지 서비스가 연결 상태를 따르는지 — 연결되거나 서버가 바뀔 때 시작을 요청하고, 연결되지 않은 상태가 되면 멈추는지 — 검증하는 단위 테스트.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ConnectionServicePolicyTest {
 
-    /** 연결 상태를 테스트가 바꾸는 연결 저장소. `Connected("server")`로 시작한다. */
     private val connection = FakeConnectionRepository()
 
     private val policy = ConnectionServicePolicy(
@@ -98,7 +94,6 @@ class ConnectionServicePolicyTest {
 
     @Test
     fun `보호가 끝났을 때 이미 연결이 없으면 끝낸 연결이 없다고 알린다`() = runTest(UnconfinedTestDispatcher()) {
-        // 끝낸 연결이 없는데 한도로 연결을 종료했다고 알리지 않도록
         connection.connectionState.value = RemoteConnectionState.Disconnected
 
         assertFalse(policy.endProtection())
@@ -106,7 +101,6 @@ class ConnectionServicePolicyTest {
         assertEquals(RemoteConnectionState.Disconnected, connection.connectionState.value)
     }
 
-    /** 시작 요청을 테스트가 끝날 때까지 모아 담는 목록을 돌려준다. */
     private fun TestScope.collectStartRequests(): List<String> {
         val requests = mutableListOf<String>()
         backgroundScope.launch { policy.startRequests.toList(requests) }

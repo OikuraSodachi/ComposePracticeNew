@@ -27,23 +27,14 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/**
- * [ProgressDialogViewModel]이 진행 중인 작업 목록·닫기·알림 클릭을 받아 진행률 다이얼로그에 띄울 작업 하나를 내보내는지 검증하는 단위 테스트.
- * 어느 작업을 띄울지의 세부 규칙은 ProgressDialogSelectionTest가 검증한다.
- * 띄울 작업 계산은 주입한 테스트 디스패처에서 바로 끝나며, 기대하는 값이 나왔는지는 그 값을 고를 때까지 기다려 확인한다.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ProgressDialogVisibilityTest {
 
-    /** 테스트가 작업의 진행 상태를 직접 넣는 진행 저장소. */
     private val progressRepo = MutableProgressRepository()
-    /** 연결 상태를 테스트가 바꾸는 연결 저장소. 연결된 상태로 시작한다. */
     private val connection = FakeConnectionRepository()
 
-    /** 검증 대상 ViewModel. 테스트마다 새로 만든다. */
     private lateinit var viewModel: ProgressDialogViewModel
 
-    /** 메인과 ViewModel에 주입하는 포맷 디스패처를 함께 맡는 테스트 디스패처. */
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -174,7 +165,6 @@ class ProgressDialogVisibilityTest {
         progressRepo.setProgressState(1, uploadAt(30))
         viewModel = createViewModel()
         backgroundScope.launch { viewModel.shownProgress.collect {} }
-        // 띄울 작업은 ViewModel을 만들 때 이미 진행 중인 작업을 아는 상태로 정해지고, 계산은 주입한 테스트 디스패처에서 구독하는 즉시 끝난다 — 1초 동안 아무것도 띄우지 않는지 본다
         val shownBeforeNewJob = withContext(Dispatchers.Default) {
             withTimeoutOrNull(1_000) { viewModel.shownProgress.first { it != null } }
         }
@@ -196,7 +186,6 @@ class ProgressDialogVisibilityTest {
         awaitShownId(1)
     }
 
-    /** [progressRepo]의 지금 상태로 ViewModel을 만든다. 앱을 여는 시점에 해당한다. */
     private fun createViewModel() = ProgressDialogViewModel(
         progressUseCase = ProgressUseCase(progressRepo),
         cancelOperationUseCase = idleCancelOperationUseCase(),
@@ -204,12 +193,10 @@ class ProgressDialogVisibilityTest {
         defaultDispatcher = dispatcher
     )
 
-    /** 띄울 작업의 ID가 [expected]가 될 때까지 기다린다. 끝내 되지 않으면 runTest 시간 제한으로 실패한다. */
     private suspend fun awaitShownId(expected: Int?) {
         viewModel.shownProgress.first { it?.instanceId == expected }
     }
 
-    // 업로드·복사가 실제로 보고하는 바이트 단계로 만든다 — 표시 판정의 Bytes 갈래를 테스트가 지나도록
     private fun uploadAt(progress: Int) = ProgressState(FileOperationType.UPLOAD, bytesAt(progress))
 
     private fun copyAt(progress: Int) = ProgressState(FileOperationType.COPY, bytesAt(progress))
@@ -217,7 +204,6 @@ class ProgressDialogVisibilityTest {
     private fun bytesAt(progress: Int) = ProgressPhase.Bytes(ByteAmount.Known(progress, 100), progress.toLong(), 1, 1, null)
 }
 
-/** 진행 상태를 테스트가 직접 넣고 빼는 테스트용 진행 저장소. */
 internal class MutableProgressRepository : ProgressRepository {
     override val progressMap = MutableStateFlow<Map<Int, ProgressState>>(emptyMap())
     fun setProgressState(instanceId: Int, state: ProgressState) {

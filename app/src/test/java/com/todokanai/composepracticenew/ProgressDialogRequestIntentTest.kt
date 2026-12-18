@@ -15,9 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * [progressDialogRequestOf]가 진행 알림 intent의 extra에서 작업을 꺼내는지 검증한다. 꺼낸 값의 판정은 [ProgressDialogRequestTest]가 맡는다.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class ProgressDialogRequestIntentTest {

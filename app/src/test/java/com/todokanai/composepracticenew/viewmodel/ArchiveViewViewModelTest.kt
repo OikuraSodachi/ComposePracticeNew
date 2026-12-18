@@ -61,32 +61,19 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 
-/**
- * [ArchiveViewViewModel]이 압축 파일 목록을 한 번 읽어 정렬해 보이고, 폴더 안팎으로 오가며 루트에서 뒤로가면 화면을 닫고,
- * 읽기 실패를 빈 폴더가 아니라 실패로 보이며, 목록 암호화 압축 파일의 비밀번호를 묻고 취소하면 화면을 닫고,
- * 다중 선택 중에는 행을 누르면 폴더로 들어가지 않고 선택을 토글하며 뒤로가기가 선택만 비우는지 검증하는 단위 테스트.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ArchiveViewViewModelTest {
 
-    /** 압축 파일 저장소. 읽을 때마다 경로를 남긴다. */
     private val archives = ViewableArchives()
     private val sortPreference = InMemorySortPreference()
-    /** 압축 파일에 추가 저장소. */
     private val archiveAdds = RecordingArchiveAddRepository()
-    /** 압축 파일 안 항목 고치기 저장소. */
     private val archiveEdits = RecordingArchiveEditRepository()
-    /** 바꿀 수 있는 형식 판정. `/s/a.zip`만 바꿀 수 있다. */
     private val modifiability = ArchiveModifiability { it == "/s/a.zip" }
-    /** 작업 실행 스코프. 작업이 그 자리에서 끝나도록 Unconfined로 둔다. */
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    /** 추가 뒤 다시 조회하는 로컬 탐색. */
     private val localNav = FakeNavigator()
-    /** 실행 전 거부 알림. */
     private val notices = RecordingOperationNotices()
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
 
-    /** 루트에 파일 둘(b, a)과 폴더 하나(dir — 안에 in.txt)를 둔 트리. */
     private val tree = ArchiveFolder(listOf(
         ArchiveEntry.File("b.txt", 2, null, isEncrypted = false, ArchiveEntryKey.Item(0)),
         ArchiveEntry.Folder(
@@ -96,7 +83,6 @@ class ArchiveViewViewModelTest {
         ),
         ArchiveEntry.File("a.txt", 1, null, isEncrypted = false, ArchiveEntryKey.Item(2)),
     ))
-    /** 메인과 ViewModel에 주입하는 디스패처(정렬·크기 합 계산)를 함께 맡는 테스트 디스패처. 계산이 테스트 스레드에서 끝나 테스트가 끝난 뒤 메인으로 돌아오는 일이 없다. */
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -368,7 +354,6 @@ class ArchiveViewViewModelTest {
 
         viewModel.info.show()
 
-        // 크기 합 계산은 주입한 테스트 디스패처에서 바로 끝나므로, 크기가 채워진 상태를 고르는 데만 쓴다
         val summary = runBlocking { withTimeout(5_000) { viewModel.info.summary.first { it?.size !is SizeInfo.Loading } } }
         assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Exact(readableFileSize_td(2))), summary)
         assertEquals(listOf("dir", "a.txt"), selectedNames(viewModel))
@@ -679,7 +664,6 @@ class ArchiveViewViewModelTest {
         assertNull(viewModel.password.closeRequest.value)
     }
 
-    /** [name] 행 하나를 골라 이름 변경 대상으로 꺼낸다. */
     private fun renameTargetOf(viewModel: ArchiveViewViewModel, name: String): ArchiveEntryTarget {
         viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == name })
         return checkNotNull(viewModel.edit.submitRename())
@@ -693,7 +677,6 @@ class ArchiveViewViewModelTest {
         assertEquals(emptyList<String>(), viewModel.uiState.value.folderNames)
     }
 
-    /** `/s/a.zip`을 보는 ViewModel을 만든다. */
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/a.zip"))) =
         ArchiveViewViewModel(
             handle, ArchiveViewUseCase(archives), SortModeUseCase(sortPreference), ArchiveAddUseCase(orchestrator, archiveAdds, modifiability),
@@ -701,7 +684,6 @@ class ArchiveViewViewModelTest {
             dispatcher
         )
 
-    /** 고르는 화면에서 [paths]를 고른 다중 선택 상태를 만든다. */
     private fun pickingSelection(vararg paths: String) = SelectionStateHolder<Nothing, Nothing>().apply {
         paths.forEachIndexed { index, path -> if (index == 0) startMultiSelect(localItem(path)) else add(localItem(path)) }
     }
@@ -709,23 +691,18 @@ class ArchiveViewViewModelTest {
     private fun localItem(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** 다중 선택 상태가 될 때까지 기다려 선택된 행의 이름을 화면 순서로 돌려준다. */
     private fun selectedNames(viewModel: ArchiveViewViewModel): List<String> =
         (await(viewModel) { it.selection is ArchiveViewSelection.MultiSelect }.selection as ArchiveViewSelection.MultiSelect).selected.map { it.name }
 
-    /** 목록을 다 읽은 상태가 될 때까지 기다려 그 행들을 돌려준다. */
     private fun loadedRows(viewModel: ArchiveViewViewModel) = awaitRows(viewModel) { true }
 
-    /** 다 읽은 상태의 행들이 [predicate]를 만족할 때까지 기다린다. */
     private fun awaitRows(viewModel: ArchiveViewViewModel, predicate: (List<ArchiveEntryRow>) -> Boolean) =
         (await(viewModel) { state -> (state.content as? ArchiveViewContent.Loaded)?.rows?.let(predicate) == true }.content as ArchiveViewContent.Loaded).rows
 
-    /** 화면 상태가 [predicate]를 만족할 때까지 기다린다. 정렬은 주입한 테스트 디스패처에서 바로 끝나므로, 기대하는 상태를 고르는 데만 쓴다. */
     private fun await(viewModel: ArchiveViewViewModel, predicate: (ArchiveViewUiState) -> Boolean): ArchiveViewUiState =
         runBlocking { withTimeout(TIMEOUT_MILLIS) { viewModel.uiState.first(predicate) } }
 
     private companion object {
-        /** 상태를 기다리는 최대 시간. */
         const val TIMEOUT_MILLIS = 5_000L
     }
 }

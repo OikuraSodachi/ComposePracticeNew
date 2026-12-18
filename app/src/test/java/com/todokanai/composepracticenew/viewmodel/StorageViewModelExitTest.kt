@@ -40,7 +40,6 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/** 저장소 화면의 목록 이동 요청이 화면 방문에 묶이는지 — 떠난 뒤 끝난 열기는 요청하지 않고, 백그라운드에서는 요청을 지킨다(#542). */
 class StorageViewModelExitTest {
 
     private val navigator = GatedNavigator()
@@ -137,9 +136,7 @@ class StorageViewModelExitTest {
         id = 1, name = "server", address = "host", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
     )
 
-    /** 이동을 [finish]할 때까지 기다리게 하는 탐색 저장소. 받은 경로를 기록한다. */
     private class GatedNavigator(val paths: FakeNavigator = FakeNavigator()) : FileNavigatorRepository by paths {
-        /** 이동하라고 받은 경로. 받은 순서대로 쌓는다. */
         val requested = mutableListOf<String>()
         private var result = CompletableDeferred<NavigateResult>()
 
@@ -148,14 +145,12 @@ class StorageViewModelExitTest {
             return result.await()
         }
 
-        /** 기다리는 이동을 [outcome]으로 끝내고, 다음 이동은 다시 기다리게 한다. */
         fun finish(outcome: NavigateResult) {
             result.complete(outcome)
             result = CompletableDeferred()
         }
     }
 
-    /** 연결을 [finish]할 때까지 기다리게 하는 연결 저장소. */
     private class GatedConnection(private val base: FakeConnectionRepository = FakeConnectionRepository()) : RemoteConnectionRepository by base {
         var attempts = 0
         private val result = CompletableDeferred<ConnectResult>()
@@ -165,7 +160,6 @@ class StorageViewModelExitTest {
             return result.await()
         }
 
-        /** 기다리는 연결을 [outcome]으로 끝낸다. */
         fun finish(outcome: ConnectResult) {
             result.complete(outcome)
         }

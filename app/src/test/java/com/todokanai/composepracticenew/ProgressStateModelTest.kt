@@ -15,7 +15,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** [toModel]이 진행률을 모르면 0%로 바꾸지 않고, 크기를 아는 부분의 진행을 그 부분의 퍼센트로 바꾸는지 검증하는 단위 테스트. */
 class ProgressStateModelTest {
 
     @Test

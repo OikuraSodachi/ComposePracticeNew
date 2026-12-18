@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.ui.model.FileType
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [FileType.of]가 폴더 여부와 확장자로 항목 종류를 정하는지 검증하는 단위 테스트. */
 class FileTypeTest {
 
     @Test

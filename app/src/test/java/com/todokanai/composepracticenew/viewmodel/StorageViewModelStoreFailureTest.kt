@@ -42,7 +42,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 
-/** 저장소 화면이 저장된 원격 서버의 저장·삭제 실패를 알림함에 맡기고, 목록 읽기 실패를 마지막 목록과 함께 보이는지(#603). */
 @OptIn(ExperimentalCoroutinesApi::class)
 class StorageViewModelStoreFailureTest {
 
@@ -168,7 +167,6 @@ class StorageViewModelStoreFailureTest {
         }),
     )
 
-    /** 목록은 [listing]의 마지막 값부터 내보내고, 쓰기는 모두 [writeResult]로 끝나는 저장소. */
     private class ScriptedRemoteStorages : RemoteStorageRepository {
         val listing = MutableSharedFlow<RemoteStorageListing>(replay = 1).apply { tryEmit(RemoteStorageListing.Loaded(emptyList())) }
         var writeResult: RemoteStorageWriteResult = RemoteStorageWriteResult.Written

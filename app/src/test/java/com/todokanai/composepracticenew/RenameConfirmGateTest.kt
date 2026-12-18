@@ -7,7 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** [RenameConfirmGate]가 겹침 종류에 따라 즉시 실행하거나 덮어쓰기 확인을 기다리는지 검증하는 단위 테스트. */
 class RenameConfirmGateTest {
 
     private val gate = RenameConfirmGate()

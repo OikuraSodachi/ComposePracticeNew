@@ -6,19 +6,15 @@ import com.todokanai.composepracticenew.ui.model.SelectMode
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** 다중 선택 모드 더보기 메뉴의 항목 구성과 순서, 작업 항목이 넘기는 작업 종류를 검증하는 단위 테스트(#238). */
 class MultiSelectMoreActionsTest {
 
     private val archive = item("/a.zip")
     private val other = item("/b.txt")
 
-    /** 눌린 항목이 넘긴 로컬 작업을 기록한다. */
     private val selectedOperations = mutableListOf<SelectMode.LocalOperation>()
 
-    /** 메뉴 항목이 다이얼로그를 여는 상태 홀더. */
     private val dialogState = BottomButtonDialogState()
 
-    /** [selectedList], 선택 전체의 압축 해제 가능 여부 [canUnzip], 압축 파일을 만들 폴더 [archiveFolder]로 메뉴 항목을 만든다. */
     private fun actions(selectedList: List<FileHolderItem>, canUnzip: Boolean = false, archiveFolder: String? = "/") =
         multiSelectMoreActions(
             selectedList = selectedList,

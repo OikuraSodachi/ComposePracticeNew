@@ -15,9 +15,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * [AppNoticeHost]를 화면 위에 겹쳐 두어도 터치가 아래 화면으로 가는지 검증한다.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class AppNoticeHostTest {

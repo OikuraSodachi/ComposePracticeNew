@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 
-/** 늘 같은 연결된 세션을 돌려주는 RemoteSessionProvider. */
 internal object ConnectedSessionProvider : RemoteSessionProvider {
     val session = RemoteSession(1, RemoteStorageItem(name = "server", address = "host", port = 21, userId = "user", password = "password", settings = RemoteProtocolSettings.Ftp("UTF-8")))
 

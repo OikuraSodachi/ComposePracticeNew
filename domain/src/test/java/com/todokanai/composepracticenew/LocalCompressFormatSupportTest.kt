@@ -25,13 +25,11 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [LocalFileOperationUseCase.compress]가 저장소가 지원하지 않는 형식을 진행 표시 없이 실행 전에 거부하는지 검증하는 단위 테스트. */
 class LocalCompressFormatSupportTest {
 
     private val scope = CoroutineScope(Job())
 
     private val notices = RecordingOperationNotices()
-    /** 시작된 진행 상태를 기록하는 진행 저장소. */
     private val progressReporter = RecordingProgressReporter()
 
     @After
@@ -59,9 +57,7 @@ class LocalCompressFormatSupportTest {
     private fun useCaseWith(repo: FileActionRepository) =
         LocalFileOperationUseCase(FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope), notices, repo, FileNameUseCase(NoStorageNameRules), LocalPathRules())
 
-    /** [supported] 형식만 만들 수 있다고 답하고 호출된 작업 이름을 기록하는 테스트용 저장소. */
     private class SupportingRepository(private val supported: Set<ArchiveFormat>) : FileActionRepository {
-        /** 호출된 작업 이름. */
         val calls = mutableListOf<String>()
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done.also { calls += "compress" }
         override fun supportedArchiveFormats() = supported
@@ -74,9 +70,7 @@ class LocalCompressFormatSupportTest {
         override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done
     }
 
-    /** 진행 상태를 받은 작업 인스턴스 ID를 기록하는 테스트용 진행 저장소. */
     private class RecordingProgressReporter : ProgressReporter {
-        /** 진행 상태를 받은 작업 인스턴스 ID. */
         val started = mutableListOf<Int>()
         override fun setProgressState(instanceId: Int, state: ProgressState) { started += instanceId }
         override fun removeProgress(instanceId: Int) {}

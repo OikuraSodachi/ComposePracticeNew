@@ -7,10 +7,8 @@ import com.todokanai.composepracticenew.model.failedItemsAt
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [failedItemsAt]이 실패를 항목 목록으로 옮기는지 검증하는 단위 테스트. */
 class IoResultFailedItemsTest {
 
-    /** 저장소가 알린 원인. */
     private val refused = FailureReason.IoFailed("550")
 
     @Test

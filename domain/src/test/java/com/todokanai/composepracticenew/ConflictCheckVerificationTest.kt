@@ -21,16 +21,11 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [ConflictCheckUseCase]가 현재 조회 요청의 확인된 목록으로만 이름 충돌을 판정하고,
- * 조회 중(직전 목록 표시 포함)·실패·이전 요청의 목록이면 판정하지 않고 거부를 알리는지 검증하는 단위 테스트(#215).
- */
 class ConflictCheckVerificationTest {
 
     private val notices = RecordingOperationNotices()
     private val nav = FakeNavigator()
     private val navigator = FileNavigatorUseCase(nav, nav)
-    /** 대소문자만 다른 이름을 같은 항목으로 보는 목적지 저장소의 이름 비교 규칙. */
     private val nameMatching = RecordingCaseInsensitiveNameMatching()
     private val useCase = ConflictCheckUseCase(notices, nameMatching)
 
@@ -95,12 +90,10 @@ class ConflictCheckVerificationTest {
 
         useCase.previewRenameConflict("/a/x.txt", false, "Y", navigator)
         useCase.previewRenameConflict("/a/x.txt", false, "Y.", navigator)
-        // 항목 2개는 한 번만, 입력한 이름은 판정마다 구한다
         assertEquals(4, nameMatching.locations.size)
 
         show(DirectoryListing.Loaded(current, listing.items + item("/a/z.txt"), unreadableCount = 0))
         useCase.previewRenameConflict("/a/x.txt", false, "Y.T", navigator)
-        // 새 목록이면 항목 3개의 비교 값을 다시 구한다
         assertEquals(8, nameMatching.locations.size)
     }
 
@@ -128,7 +121,6 @@ class ConflictCheckVerificationTest {
 
     @Test
     fun `읽지 못한 항목이 있는 목록이면 판정하지 않고 거부를 알린다`() {
-        // 빠진 항목과 같은 이름을 묻지 않고 덮어쓰지 않도록(#255)
         show(DirectoryListing.Loaded(current, listOf(item("/a/y.txt")), unreadableCount = 1))
 
         assertUnverified(useCase.findUploadConflicts(incoming, navigator) { it.name })
@@ -201,13 +193,11 @@ class ConflictCheckVerificationTest {
         assertEquals("x", useCase.suggestNameBeside("/b/x.txt", "x", ".zip", navigator))
     }
 
-    /** 현재 요청을 [current]로 두고 목록 상태를 [listing]으로 정한다. */
     private fun show(listing: DirectoryListing) {
         nav.listingRequest.value = current
         nav.directoryListing.value = listing
     }
 
-    /** 판정하지 않고(null) 거부를 한 번 알렸는지 확인한다. */
     private fun assertUnverified(result: Any?) {
         assertNull(result)
         assertEquals(listOf(NoticeMessage.DestinationUnverified), notices.failures)
@@ -219,7 +209,6 @@ class ConflictCheckVerificationTest {
     private fun folder(path: String) = item(path).copy(isDirectory = true)
 
 
-    /** 현재 요청과 목록 상태를 테스트가 정하는 테스트용 탐색 저장소. */
     private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
         override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)

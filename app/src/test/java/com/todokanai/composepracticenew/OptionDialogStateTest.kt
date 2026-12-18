@@ -7,7 +7,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** [OptionDialogState]의 열기·닫기, 새 폴더 다이얼로그가 연 때의 대상 폴더를 유지하는지, 열 때마다 새 회차 식별자를 발급하는지 검증하는 단위 테스트. */
 class OptionDialogStateTest {
 
     @Test

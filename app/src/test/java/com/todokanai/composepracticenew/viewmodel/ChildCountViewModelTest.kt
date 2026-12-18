@@ -27,15 +27,12 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 
-/** [ChildCountViewModel]이 목록 조회 요청마다 폴더의 하위 항목 수를 한 번만 세어 다시 쓰고, 새 조회 요청은 다시 세며, 같은 폴더를 한 번만 읽고, 동시에 세는 수를 제한하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ChildCountViewModelTest {
 
-    /** 테스트가 경로별로 세기 결과를 내주는 저장소. */
     private val repo = GatedFileInfoRepository()
     private val viewModel = ChildCountViewModel(FileInfoUseCase(repo, NoParentPaths))
 
-    /** viewModelScope가 쓰는 Main 디스패처를 테스트 디스패처로 바꾼다 — 세기가 즉시 실행되도록. */
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
@@ -49,9 +46,7 @@ class ChildCountViewModelTest {
     private fun folder(name: String) =
         FileHolderItem(path = "/d/$name", isDirectory = true, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** 목록 조회 결과의 폴더 하나. */
     private val music = folder("music")
-    /** music이 나온 목록 조회 요청. */
     private val listing = ListingKey(path = "/d", generation = 1)
 
     @Test
@@ -75,14 +70,12 @@ class ChildCountViewModelTest {
         repo.complete(music.path, IoResult.Success(3))
         first.await()
 
-        // 정렬 변경·화면 상태 재구독 — 같은 조회 요청에서 항목과 창구가 새로 만들어진다
         val resorted = viewModel.countsFor(listing.copy())
         assertEquals(counts, resorted)
         assertEquals(ChildCountInfo.Known(3), resorted.currentOf(music.copy()))
         assertEquals(ChildCountInfo.Known(3), resorted.countOf(music.copy()).first())
         assertEquals(1, repo.requestCount(music.path))
 
-        // 같은 경로라도 새로 조회한 결과다 — 폴더 내용이 바뀌었을 수 있다
         val refreshed = viewModel.countsFor(listing.copy(generation = 2))
         assertNotEquals(counts, refreshed)
         assertEquals(ChildCountInfo.Loading, refreshed.currentOf(music))
@@ -176,11 +169,8 @@ class ChildCountViewModelTest {
         assertEquals(listOf(ChildCountInfo.Known(0)) + List(4) { ChildCountInfo.Known(2) }, results.map { it.await() })
     }
 
-    /** 테스트가 결과를 내줄 때까지 경로별 하위 항목 수 응답을 미루고, 경로별로 센 횟수를 기록하는 저장소. */
     private class GatedFileInfoRepository : FileInfoRepository {
-        /** 경로별로 아직 응답하지 않은 세기. */
         private val pending = mutableMapOf<String, CompletableDeferred<IoResult<Int>>>()
-        /** 경로별로 세기를 시작한 횟수. */
         private val requests = mutableMapOf<String, Int>()
 
         fun requestCount(path: String): Int = requests[path] ?: 0
@@ -201,7 +191,6 @@ class ChildCountViewModelTest {
         }
     }
 
-    /** 어느 경로에도 상위가 없다고 답하는 경로 규칙. 하위 항목 수 세기는 위치를 쓰지 않는다. */
     private object NoParentPaths : StoragePathRules {
         override fun getParentPath(path: String): String? = null
         override fun displayNameOf(path: String): String = path

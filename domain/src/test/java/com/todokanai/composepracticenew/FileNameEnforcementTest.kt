@@ -32,10 +32,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 실행 UseCase(로컬·원격 파일 작업)가 파일 이름 규칙을 직접 강제하는지 검증하는 단위 테스트.
- * 규칙 위반 이름은 저장소를 호출하지 않고 거부를 알려야 하며, 다이얼로그를 거치지 않는 호출도 같은 규칙을 통과해야 한다.
- */
 class FileNameEnforcementTest {
 
     private val scope = CoroutineScope(Job())
@@ -45,7 +41,6 @@ class FileNameEnforcementTest {
     private val fileActionRepo = RecordingFileActionRepository()
     private val mutationRepo = RecordingMutationRepository()
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope)
-    /** 저장소의 제약을 물은 이름과 위치를 기록하는 이름 규칙. */
     private val storageNames = RecordingStorageNameRules()
     private val local = LocalFileOperationUseCase(orchestrator, notices, fileActionRepo, FileNameUseCase(storageNames), LocalPathRules())
     private val remote = RemoteFileOperationUseCase(orchestrator, notices, NoOpTransferRepository, mutationRepo, ConnectedSessionProvider, FileNameUseCase(storageNames))
@@ -112,13 +107,11 @@ class FileNameEnforcementTest {
         assertTrue("저장소가 호출되면 안 됨: ${fileActionRepo.calls}", fileActionRepo.calls.isEmpty())
     }
 
-    /** 진행 상태를 기록하지 않는 테스트용 진행 저장소. */
     private class RecordingProgressReporter : ProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) {}
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** 호출된 작업 이름을 기록하는 테스트용 로컬 파일 작업 저장소. */
     private class RecordingFileActionRepository : FileActionRepository {
         val calls = mutableListOf<String>()
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done.also { calls += "compress" }
@@ -132,7 +125,6 @@ class FileNameEnforcementTest {
         override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done.also { calls += "mkdir" }
     }
 
-    /** 호출된 작업 이름을 기록하는 테스트용 원격 변경 저장소. */
     private class RecordingMutationRepository : RemoteFileMutationRepository {
         val calls = mutableListOf<String>()
         override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done.also { calls += "rename" }
@@ -140,7 +132,6 @@ class FileNameEnforcementTest {
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done.also { calls += "mkdir" }
     }
 
-    /** 전송을 수행하지 않는 테스트용 원격 전송 저장소. 이 테스트의 대상 작업은 전송을 쓰지 않는다. */
     private object NoOpTransferRepository : RemoteFileTransferRepository {
         override suspend fun download(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
         override suspend fun upload(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, remoteDirPath: String, onProgress: (ProgressPhase) -> Unit) = IoResult.Done

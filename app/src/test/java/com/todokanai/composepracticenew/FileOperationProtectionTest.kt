@@ -12,18 +12,10 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 
-/**
- * [FileOperationProtection]이 작업마다 시작 요청을 보내고, 그 요청의 결과로만 보호를 주는지 검증하는 단위 테스트.
- */
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileOperationProtectionTest {
 
-    /**
-     * 보낸 시작 요청의 id를 기록하고, [accepts]에 따라 요청을 받아들이거나 거부하는 테스트용 컨트롤러.
-     * @param accepts 시작 요청을 받아들일지(false면 시스템 거부처럼 false를 돌려준다)
-     */
     private class RecordingController(var accepts: Boolean = true) : FileOperationServiceController {
-        /** 받은 시작 요청 id(보낸 순서). */
         val requests = mutableListOf<Int>()
         override fun start(requestId: Int): Boolean {
             requests += requestId

@@ -14,18 +14,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** [failureTextOf]가 실패 종류·원인·작업 종류로 표시 문구를 조합하는지 검증하는 단위 테스트. */
 class FailureTextTest {
 
     private val denied = FailureReason.IoFailed("권한 없음")
 
-    /** "b.txt"로 바꾸는 이름 변경. */
     private val rename = OperationKind.Instant(InstantOperation.RENAME, "b.txt")
 
-    /** "new" 폴더를 만드는 새 폴더. */
     private val makeFolder = OperationKind.Instant(InstantOperation.MAKE_FOLDER, "new")
 
-    /** 삭제 작업 부분 실패의 머리말. */
     private val deleteHeading = UiText.Resource(R.string.failure_partial_heading_delete)
 
     @Test
@@ -267,6 +263,5 @@ class FailureTextTest {
         )
     }
 
-    /** 시스템 메시지 원인의 표시 문구. */
     private fun FailureReason.IoFailed.asText(): UiText = UiText.Raw(detail)
 }

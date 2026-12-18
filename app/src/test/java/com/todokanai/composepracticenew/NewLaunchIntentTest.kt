@@ -6,13 +6,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * MainActivity.onCreate가 처음 실행한 intent를 다시 받은 경우(회전·프로세스 복원·최근 앱 실행)를 걸러내,
- * 알림 클릭을 새로 받았을 때만 처리하는지 검증하는 단위 테스트.
- */
 class NewLaunchIntentTest {
 
-    /** 알림 클릭 intent에 붙는 flags. MyNotification.launchIntent와 같다. */
     private val notificationFlags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
 
     @Test

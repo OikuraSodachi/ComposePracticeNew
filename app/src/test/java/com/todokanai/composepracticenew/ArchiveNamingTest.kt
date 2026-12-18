@@ -11,26 +11,18 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/**
- * [ArchiveNaming]이 압축 파일의 위치·기본 이름·검증을 정하는지 검증하는 단위 테스트(#450).
- * 위치는 첫 항목의 부모 폴더이고, 기본 이름은 하나면 그 항목의 이름(파일은 확장자 제외), 여러 개면 항목들이 있는 폴더의 이름이다.
- */
 class ArchiveNamingTest {
 
-    /** 목록 조회 상태를 정하지 않는 탐색 저장소 — 목록이 없으므로 이름 제안은 겹침 번호 없이 기본 이름을 낸다. */
     private val nav = FakeNavigator()
 
-    /** '/' 구분 경로의 부모·표시 이름 규칙. "/"는 부모가 없고 이름이 비어 있는 루트다. */
     private val paths = object : StoragePathRules {
         override fun getParentPath(path: String): String? =
             if (path == "/") null else path.substringBeforeLast('/').ifEmpty { "/" }
         override fun displayNameOf(path: String): String = path.substringAfterLast('/')
     }
 
-    /** 이름 규칙에 넘어온 (이름, 폴더, 형식). */
     private val validated = mutableListOf<Triple<String, String, ArchiveFormat>>()
 
-    /** 이름 규칙 호출을 기록하는 람다로 만든 검증 대상. */
     private val naming = ArchiveNaming(
         validateArchiveName = { name, folder, format -> validated += Triple(name, folder, format); setOf(FileNameError.BLANK) },
         conflictCheckUseCase = ConflictCheckUseCase(RecordingOperationNotices(), ExactNameMatching),

@@ -9,12 +9,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * [RemoteConnectionUseCase.connectAndNavigate]가 연결에 성공했을 때만 연결한 서버의 루트로 이동시키는지 검증하는 단위 테스트(#229, #445).
- */
 class RemoteRootNavigationTest {
 
-    /** 검증에 쓰는 접속 정보. */
     private val nas = RemoteStorageItem(id = 5L, name = "nas", address = "192.168.0.1", port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
     @Test

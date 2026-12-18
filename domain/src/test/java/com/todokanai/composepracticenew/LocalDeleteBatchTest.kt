@@ -24,10 +24,6 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/**
- * 로컬 삭제가 고른 대상 전체를 저장소에 한 번에 맡기는지 검증하는 단위 테스트(#355).
- * 저장소 가짜가 일시 중단하지 않으므로 Unconfined 스코프에서 작업이 호출 즉시 끝난다.
- */
 class LocalDeleteBatchTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
@@ -57,9 +53,7 @@ class LocalDeleteBatchTest {
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** 삭제 호출마다 받은 대상을 기록하는 테스트용 로컬 파일 작업 저장소. 삭제 외 작업은 쓰지 않는다. */
     private class RecordingDeleteRepository : FileActionRepository {
-        /** 삭제 호출마다 받은 대상 집합. */
         val deleteCalls = mutableListOf<Set<String>>()
         override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit) = IoResult.Done.also { deleteCalls += targetFiles }
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done

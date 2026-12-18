@@ -13,13 +13,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** [RemoteSessionCheckUseCase]가 연결된 세션이 있을 때만 원격 화면 진입·업로드를 허용하고, 업로드를 거부할 때 알리는지 검증하는 단위 테스트. */
 class RemoteSessionCheckTest {
 
-    /** 넣은 거부 알림을 기록하는 알림함. */
     private val notices = RecordingOperationNotices()
 
-    /** 연결 상태가 [state]인 검증 대상. */
     private fun checkWith(state: RemoteConnectionState) =
         RemoteSessionCheckUseCase(FakeRemoteConnection(state = state), notices)
 
@@ -36,7 +33,6 @@ class RemoteSessionCheckTest {
         val check = RemoteSessionCheckUseCase(connection, notices)
         val states = connection.connectionState as MutableStateFlow
         val emitted = mutableListOf<Boolean>()
-        // Unconfined로 모아 상태를 넣는 즉시 받는다 — 연달아 바꿔도 중간 값이 합쳐져 사라지지 않도록
         val collecting = launch(Dispatchers.Unconfined) { check.sessionPresence.toList(emitted) }
 
         states.value = RemoteConnectionState.Connected("b")

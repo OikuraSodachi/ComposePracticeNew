@@ -24,9 +24,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * [dragSelectGesture]가 드래그를 시작한 뒤에는 손을 뗄 때까지 입력을 독점하는지 검증한다 — 시작한 항목이 사라져 범위 갱신을 멈춘 뒤에도.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class DragSelectGestureTest {
@@ -52,7 +49,6 @@ class DragSelectGestureTest {
                 }
             }
         }
-        // 드래그 중에는 자동 스크롤 루프가 계속 돌아 시계를 저절로 진행하면 멈추지 않으므로, 손으로 진행한다
         composeRule.mainClock.autoAdvance = false
         val px = { dp: Float -> with(composeRule.density) { dp.dp.toPx() } }
 
@@ -75,7 +71,6 @@ class DragSelectGestureTest {
         const val LIST_TAG = "list"
         const val ROW_COUNT = 20
         val ROW_HEIGHT = 50.dp
-        /** 시스템 길게 누르기 시간보다 넉넉히 긴 시간. */
         const val LONG_PRESS_MILLIS = 1_000L
         const val FRAME_MILLIS = 32L
     }

@@ -29,10 +29,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * 원격 전송·삭제가 실패를 "완료"로 처리하지 않고 오류로 알리는지 검증하는 단위 테스트(#169).
- * 저장소 가짜가 일시 중단하지 않으므로 Unconfined 스코프에서 작업이 호출 즉시 끝난다.
- */
 class RemoteFileOperationFailureTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
@@ -87,7 +83,6 @@ class RemoteFileOperationFailureTest {
 
     @Test
     fun `업로드는 고른 항목을 작업 하나로 저장소에 함께 맡긴다`() {
-        // 취소·진행률이 한 번의 확인으로 고른 묶음 전체에 걸려야 한다(#356)
         val items = listOf(item("/local/a.txt", isDirectory = false), item("/local/d", isDirectory = true))
 
         remote.upload(items, "ftp://h/r") {}
@@ -98,7 +93,6 @@ class RemoteFileOperationFailureTest {
 
     @Test
     fun `원격 삭제는 고른 항목을 작업 하나로 저장소에 함께 맡긴다`() {
-        // 진행을 작업 전체 기준으로 보고하도록 대상 전체를 한 번에 넘긴다(#355)
         val items = listOf(item("ftp://h/r/a.txt", false), item("ftp://h/r/dir", true))
 
         remote.deleteRemote(targets = items) {}
@@ -146,24 +140,18 @@ class RemoteFileOperationFailureTest {
         assertEquals(FileOperationType.REMOTE_DELETE, progressReporter.states.first().operationType)
     }
 
-    /** [path]의 마지막 경로 조각을 이름으로 갖는 테스트 항목을 만든다. */
     private fun item(path: String, isDirectory: Boolean) =
         FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), sizeBytes = null, lastModifiedMillis = 0L)
 
-    /** 등록된 진행 상태를 기록하는 테스트용 진행 저장소. */
     private class RecordingProgressReporter : ProgressReporter {
-        /** 등록된 진행 상태(등록 순서). */
         val states = mutableListOf<ProgressState>()
         override fun setProgressState(instanceId: Int, state: ProgressState) { states += state }
         override fun removeProgress(instanceId: Int) {}
     }
 
-    /** [failure]가 있으면 전송 시 그 실패를 돌려주고, 다운로드·업로드 요청을 [downloads]·[uploads]에 기록하는 테스트용 원격 전송 저장소. */
     private class FakeTransferRepository : RemoteFileTransferRepository {
         var failure: IoResult.Failure? = null
-        /** 다운로드 요청마다 받은 항목 목록(요청 순서). */
         val downloads = mutableListOf<List<FileHolderItem>>()
-        /** 업로드 요청마다 받은 항목 목록(요청 순서). */
         val uploads = mutableListOf<List<FileHolderItem>>()
         override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
             downloads += items
@@ -175,15 +163,10 @@ class RemoteFileOperationFailureTest {
         }
     }
 
-    /** 삭제 요청을 기록하고 정해 둔 결과를 돌려주는 테스트용 원격 변경 저장소. */
     private class FakeMutationRepository : RemoteFileMutationRepository {
-        /** 삭제 요청마다 받은 항목 목록. */
         val deletes = mutableListOf<List<FileHolderItem>>()
-        /** 삭제 요청이 돌려줄 결과. */
         var deleteResult: IoResult<Unit> = IoResult.Done
-        /** 이름 변경 요청이 돌려줄 결과. */
         var renameResult: IoResult<Unit> = IoResult.Done
-        /** 폴더 생성 요청이 돌려줄 결과. */
         var makeDirectoryResult: IoResult<Unit> = IoResult.Done
         override suspend fun rename(session: RemoteSession, path: String, newName: String) = renameResult
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit) = deleteResult.also { deletes += items }

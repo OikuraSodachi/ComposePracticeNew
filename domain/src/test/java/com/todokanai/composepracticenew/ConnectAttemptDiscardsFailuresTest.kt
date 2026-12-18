@@ -10,10 +10,8 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [RemoteConnectionUseCase.connectAndNavigate]가 연결 시도를 시작할 때마다 아직 알리지 않은 이전 시도의 실패를 빼게 하는지 검증하는 단위 테스트(#371). */
 class ConnectAttemptDiscardsFailuresTest {
 
-    /** 연결 시작과 맡긴 실패를 기록하는 알림함. */
     private val alerts = RecordingConnectFailureAlerts()
 
     @Test
@@ -37,10 +35,8 @@ class ConnectAttemptDiscardsFailuresTest {
         assertEquals(listOf<ConnectFailureAlert?>(null), alerts.events)
     }
 
-    /** 연결 요청에 [result]로 답하는 검증 대상을 만든다. */
     private fun useCaseAnswering(result: ConnectResult) =
         RemoteConnectionUseCase(FakeRemoteConnection(result), FakeRootNavigator(), alerts)
 
-    /** [port]만 다른 접속 정보를 만든다. */
     private fun itemWithPort(port: Int) = RemoteStorageItem(name = "nas", address = "192.168.0.1", port = port, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 }

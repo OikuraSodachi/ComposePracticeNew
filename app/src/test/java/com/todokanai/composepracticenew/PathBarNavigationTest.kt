@@ -6,7 +6,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 경로 표시줄 이동 규칙 [allowsPathBarNavigation]이 다중 선택 중에만 이동을 막는지 검증하는 단위 테스트(#519). */
 class PathBarNavigationTest {
 
     @Test

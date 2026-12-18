@@ -31,19 +31,14 @@ import org.junit.Before
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-/** 다중 선택이 같은 폴더를 다시 조회한 목록에 맞춰지는지(#524) 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SelectionFollowsListingTest {
 
-    /** 원격 작업 오케스트레이터가 작업을 실행할 범위. 테스트가 끝나면 취소한다. */
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    /** 로컬 목록 조회 상태를 테스트가 정하는 탐색 저장소. */
     private val localNav = FakeNavigator()
-    /** 원격 목록 조회 상태를 테스트가 정하는 탐색 저장소. */
     private val remoteNav = FakeNavigator()
     private lateinit var viewModel: FileTransferCoordinatorViewModel
 
-    /** 테스트가 내보내는 목록 조회 상태가 담는 조회 요청. */
     private val request = ListingRequest("/local", 1L)
 
     @Before
@@ -177,7 +172,6 @@ class SelectionFollowsListingTest {
     private fun domainItem(path: String, sizeBytes: Long? = null) =
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = sizeBytes, lastModifiedMillis = 0L)
 
-    /** [path]의 앱 레이어 파일 항목을 만든다. */
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
 }

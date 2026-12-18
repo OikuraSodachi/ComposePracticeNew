@@ -10,12 +10,10 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [SortModeStateHolder]가 저장된 정렬 기준을 내보내고, 선택한 정렬 기준을 저장하는지 검증하는 단위 테스트. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class SortModeStateHolderTest {
 
     private val preference = InMemorySortPreference()
-    /** 기본값과 구별되는 정렬 기준. */
     private val otherMode = SortMode.entries.first { it != SortMode.BY_DEFAULT }
 
     @Test

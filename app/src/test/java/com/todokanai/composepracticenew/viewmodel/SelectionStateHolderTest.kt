@@ -9,7 +9,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 화면 하나의 선택 상태가 허용된 전환으로만 바뀌고, 기본·전송 목적지 상태에 선택이 남지 않는지 검증하는 단위 테스트. */
 class SelectionStateHolderTest {
 
     private val holder = SelectionStateHolder<SelectMode.LocalOperation, LocalTransferMode>()
@@ -89,7 +88,6 @@ class SelectionStateHolderTest {
 
     @Test
     fun `같은 경로의 항목은 다시 더하거나 범위에 겹쳐도 하나만 남는다`() {
-        // 목록을 다시 조회하면 같은 경로라도 수정 시각이 다른 새 항목이 된다
         val refreshedA = a.copy(lastModifiedMillis = 1L)
         holder.startMultiSelect(a)
 

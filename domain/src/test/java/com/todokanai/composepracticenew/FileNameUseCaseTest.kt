@@ -6,10 +6,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/**
- * [FileNameUseCase.validate]의 공통 이름 규칙(공백뿐·앞뒤 공백 거부, 경로 문자·제어 문자·예약 이름 거부)과,
- * 저장소의 제약을 이름이 놓일 위치의 규칙에 맡기는 동작을 검증하는 단위 테스트.
- */
 class FileNameUseCaseTest {
 
     private val useCase = FileNameUseCase(NoStorageNameRules)
@@ -29,7 +25,6 @@ class FileNameUseCaseTest {
 
     @Test
     fun `앞이나 뒤에 공백이 있으면 거부한다`() {
-        // 탭 등 제어 문자인 공백은 CONTAINS_CONTROL_CHAR도 함께 걸리므로 여기서는 제어 문자가 아닌 공백만 사용
         listOf("  docs ", " docs", "docs ", "docs　").forEach { name ->
             assertEquals("name=\"$name\"", setOf(FileNameError.LEADING_OR_TRAILING_WHITESPACE), useCase.validate(name, LOCATION))
         }
@@ -61,7 +56,6 @@ class FileNameUseCaseTest {
         bidiControls.forEach { c ->
             assertEquals("U+%04X".format(c.code), setOf(FileNameError.CONTAINS_CONTROL_CHAR), useCase.validate("a${c}b", LOCATION))
         }
-        // 화면에는 "reportkpa.pdf"로 보이지만 실제 확장자가 .apk인 위장 이름
         assertEquals(setOf(FileNameError.CONTAINS_CONTROL_CHAR), useCase.validate("report\u202Efdp.apk", LOCATION))
     }
 
@@ -73,7 +67,6 @@ class FileNameUseCaseTest {
 
     @Test
     fun `이모지 결합 문자 같은 폭 없는 문자는 허용한다`() {
-        // ZWJ(U+200D)로 이은 가족 이모지, ZWNJ(U+200C)를 쓰는 페르시아어 이름
         listOf("👨\u200D👩\u200D👧.jpg", "می\u200Cخواهم.txt").forEach { name ->
             assertTrue("name=\"$name\"", useCase.validate(name, LOCATION).isEmpty())
         }
@@ -116,7 +109,6 @@ class FileNameUseCaseTest {
     }
 
     private companion object {
-        /** 이름이 놓일 위치로 넘기는 경로. */
         const val LOCATION = "/dir"
     }
 }

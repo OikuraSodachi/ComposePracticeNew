@@ -7,7 +7,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
-/** [videoThumbnailKey]가 이미지 파일 키와 겹치지 않고, 파일 변경·요청 크기를 구별하는지 검증하는 단위 테스트. */
 class VideoThumbnailKeyTest {
 
     private val video = Thumbnail.Video("/d/clip.mp4", 42L)

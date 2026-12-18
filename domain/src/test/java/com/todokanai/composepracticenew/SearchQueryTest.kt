@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.Normalizer
 
-/** [SearchQuery]가 이름에 들어 있는 검색어를 대소문자·한글 조합 방식과 무관하게 찾고, 빈 검색어는 만들지 않는지 검증하는 단위 테스트. */
 class SearchQueryTest {
 
     @Test

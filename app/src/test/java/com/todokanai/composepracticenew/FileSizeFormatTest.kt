@@ -7,12 +7,8 @@ import org.junit.Before
 import org.junit.Test
 import java.util.Locale
 
-/**
- * readableFileSize_td가 1 PiB 이상(PB·EB 구간)에서도 단위를 붙여 표시하는지 검증하는 단위 테스트.
- */
 class FileSizeFormatTest {
 
-    /** 테스트 전의 기본 Locale. 테스트가 끝나면 되돌린다. */
     private lateinit var previousLocale: Locale
 
     @Before

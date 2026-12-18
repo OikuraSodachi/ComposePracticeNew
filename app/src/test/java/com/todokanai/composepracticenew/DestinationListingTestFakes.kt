@@ -49,14 +49,12 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 현재 경로·조회 요청과 목록 조회 상태를 테스트가 정하는 테스트용 탐색 저장소. */
 internal class FakeNavigator : FileNavigatorRepository, StoragePathRules {
     override val currentPath = MutableStateFlow<String?>(null)
     override val listingRequest = MutableStateFlow<ListingRequest?>(null)
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
     private var generation = 0L
 
-    /** [path]로 이동한 것처럼 현재 경로와 새 조회 요청을 정한다. 목록 상태는 바꾸지 않는다. */
     fun moveTo(path: String): ListingRequest {
         currentPath.value = path
         return ListingRequest(path, ++generation).also { listingRequest.value = it }
@@ -71,13 +69,11 @@ internal class FakeNavigator : FileNavigatorRepository, StoragePathRules {
     override fun displayNameOf(path: String): String = path.substringAfterLast('/').ifEmpty { path }
 }
 
-/** 진행 상태를 기록하지 않는 테스트용 진행 저장소. */
 internal class RecordingProgressReporter : ProgressReporter {
     override fun setProgressState(instanceId: Int, state: ProgressState) {}
     override fun removeProgress(instanceId: Int) {}
 }
 
-/** 요청된 다운로드·업로드를 기록하는 테스트용 원격 전송 저장소. */
 internal class RecordingTransferRepository : RemoteFileTransferRepository {
     val calls = mutableListOf<String>()
     override suspend fun download(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
@@ -90,18 +86,15 @@ internal class RecordingTransferRepository : RemoteFileTransferRepository {
     }
 }
 
-/** 원격 변경을 수행하지 않는 테스트용 원격 변경 저장소. 이 테스트의 대상 작업은 원격 변경을 쓰지 않는다. */
 internal object NoOpMutationRepository : RemoteFileMutationRepository {
     override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done
     override suspend fun delete(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, onProgress: (ProgressPhase) -> Unit) = IoResult.Done
     override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done
 }
 
-/** 호출된 로컬 작업을 기록하는 테스트용 로컬 파일 작업 저장소. */
 internal class RecordingFileActionRepository : FileActionRepository {
     val calls = mutableListOf<String>()
 
-    /** 압축 해제 호출마다 넘어온 배치 방식. */
     val unzipLayouts = mutableListOf<ExtractLayout>()
 
     override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: (ProgressPhase) -> Unit) = IoResult.Done.also { calls += "compress" }
@@ -116,13 +109,11 @@ internal class RecordingFileActionRepository : FileActionRepository {
     override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done.also { calls += "mkdir" }
 }
 
-/** 정렬 기준을 메모리에만 두는 테스트용 정렬 설정 저장소. */
 internal class InMemorySortPreference : SortPreferenceRepository {
     override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
     override fun saveSortBy(value: SortMode) { sortBy.value = value }
 }
 
-/** 알림을 표시하지 않는 테스트용 알림기. */
 internal object NoOpNotifier : FileOperationNotifier {
     override fun progressNotification(state: ProgressState, instanceId: Int) {}
     override fun completedNotification(kind: OperationKind, instanceId: Int) {}
@@ -130,17 +121,14 @@ internal object NoOpNotifier : FileOperationNotifier {
     override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {}
 }
 
-/** 언제나 바로 보호를 주는 테스트용 작업 보호. */
 internal object GrantedProtection : OperationProtection {
     override suspend fun acquire(): IoResult<Unit> = IoResult.Done
 }
 
-/** 고정 문구를 돌려주는 테스트용 메시지 제공자. */
 internal object FixedMessages : NewFolderNameDefaults {
     override val defaultNewFolderName = "새 폴더"
 }
 
-/** 연결 상태를 테스트가 직접 바꾸는 테스트용 원격 연결 저장소. 연결·해제는 상태만 바꾼다. */
 internal class FakeConnectionRepository : RemoteConnectionRepository {
     override val isConnecting = MutableStateFlow(false)
     override val connectionState = MutableStateFlow<RemoteConnectionState>(RemoteConnectionState.Connected("server"))
@@ -150,20 +138,16 @@ internal class FakeConnectionRepository : RemoteConnectionRepository {
     }
     override suspend fun disconnect() { connectionState.value = RemoteConnectionState.Disconnected }
     override suspend fun drop(): Boolean {
-        // 실제 구현과 같이 연결된 세션만 끊김으로 끝낸다
         if (connectionState.value !is RemoteConnectionState.Connected) return false
         connectionState.value = RemoteConnectionState.Lost
         return true
     }
 }
 
-/** 실행한 작업이 없어 취소할 것이 없는 테스트용 취소 UseCase. 취소를 다루지 않는 화면 테스트가 ViewModel을 만들 때 쓴다. */
 internal fun idleCancelOperationUseCase() =
     CancelOperationUseCase(FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), RecordingOperationNotices(), GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, CoroutineScope(Job())))
 
-/** 열려고 한 경로를 기록하고 언제나 다른 앱으로 넘긴 것으로 답하는 테스트용 파일 열기. */
 internal class RecordingFileLauncher : FileLauncher {
-    /** 열려고 한 경로. 받은 순서대로 쌓는다. */
     val launched = mutableListOf<String>()
 
     override fun launch(path: String): FileLaunchResult {
@@ -172,12 +156,9 @@ internal class RecordingFileLauncher : FileLauncher {
     }
 }
 
-/** 넣은 실패·완료 메시지를 종류별로 기록하는 테스트용 메시지 저장소. */
 internal class RecordingOperationNotices : OperationNoticeReporter {
-    /** 넣은 실패(거부 포함) 메시지(넣은 순서). */
     val failures = mutableListOf<NoticeMessage>()
 
-    /** 넣은 완료 메시지(넣은 순서). */
     val completions = mutableListOf<NoticeMessage>()
 
     override fun report(message: NoticeMessage) {
@@ -188,7 +169,6 @@ internal class RecordingOperationNotices : OperationNoticeReporter {
     }
 }
 
-/** 충돌 질문이 오면 테스트를 실패시키는 질문 통로. */
 internal object UnexpectedQuestions : OperationQuestionAsker {
     override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A = when (request) {
         is QuestionRequest.Conflict -> throw AssertionError("예상하지 못한 충돌 질문: ${request.conflict}")
@@ -196,7 +176,6 @@ internal object UnexpectedQuestions : OperationQuestionAsker {
     }
 }
 
-/** 기록한 구현 오류를 버리는 테스트용 기록기. */
 internal object NoOpFailureRecorder : UnexpectedFailureRecorder {
     override fun record(error: Throwable) {}
 }

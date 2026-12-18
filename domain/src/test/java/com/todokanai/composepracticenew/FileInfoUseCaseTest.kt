@@ -12,7 +12,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** [FileInfoUseCase]가 목록 조회 때의 값을 쓰지 않고 모든 항목을 저장소에서 다시 읽는지 검증하는 단위 테스트. */
 class FileInfoUseCaseTest {
 
     @Test
@@ -56,7 +55,6 @@ class FileInfoUseCaseTest {
 
     private fun dir(path: String) = FileHolderItem(path, isDirectory = true, name = path, sizeBytes = null, lastModifiedMillis = 0)
 
-    /** 정해 둔 결과를 돌려주고, 읽기를 요청받은 경로를 기록하는 저장소. */
     private class FakeFileInfoRepository(
         private val measurement: IoResult<SizeMeasurement> = IoResult.Success(SizeMeasurement.Complete(0)),
         private val attributes: IoResult<ItemAttributes> = IoResult.ItemFailed(null)

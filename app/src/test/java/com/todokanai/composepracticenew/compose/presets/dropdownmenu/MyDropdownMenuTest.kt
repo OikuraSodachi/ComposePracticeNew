@@ -13,9 +13,6 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/**
- * [MyDropdownMenu]가 항목을 눌러도 메뉴를 닫지 않고 그 항목의 동작만 실행하는지 검증한다.
- */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
 class MyDropdownMenuTest {
