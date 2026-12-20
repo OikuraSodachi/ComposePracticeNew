@@ -76,7 +76,7 @@ class ZipArchiveEdit @Inject constructor(
         if (plan.isEmpty) return IoResult.Done
         val size = archive.length()
         val tracker = ByteProgressTracker(size, totalFileCount = 1, onProgress)
-        return rewrite.replaceWithCopy(locked, requiredBytes = size, tracker) { copy ->
+        return rewrite.replaceWithCopy(locked, requiredBytes = maxEditedZipBytes(size, entries.map { it.info }, plan), tracker) { copy ->
             tracker.startFile()
             writeEditedZip(archive, copy, listing, plan) { bytes -> tracker.addBytes(bytes, archive.name, size) }
             tracker.onFileCompleted(archive.name, size)

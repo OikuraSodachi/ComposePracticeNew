@@ -23,6 +23,17 @@ internal fun writeEditedZip(original: File, copy: File, listing: ArchiveListingI
     }
 }
 
+internal fun maxEditedZipBytes(originalBytes: Long, infos: List<ArchiveEntryInfo>, plan: ZipEditPlan): Long {
+    val withNames = originalBytes + infos.indices.sumOf { NAME_COPIES_PER_ENTRY * addedNameBytes(infos[it].path, plan.edits[it]) }
+    val needsZip64 = withNames >= InternalZipConstants.ZIP_64_SIZE_LIMIT || infos.any { (it.sizeBytes ?: 0) >= InternalZipConstants.ZIP_64_SIZE_LIMIT }
+    return if (needsZip64) withNames + infos.size * ZIP64_ENTRY_FIELD_BYTES + ZIP64_END_RECORDS_BYTES else withNames
+}
+
+private fun addedNameBytes(oldPath: String, edit: ZipEntryEdit): Long = when (edit) {
+    ZipEntryEdit.Keep, ZipEntryEdit.Remove -> 0L
+    is ZipEntryEdit.Rename -> (edit.path.toByteArray(Charsets.UTF_8).size - oldPath.toByteArray(Charsets.UTF_8).size).coerceAtLeast(0).toLong()
+}
+
 private class EditedZipWriter(
     private val archiveName: String,
     private val input: RandomAccessFile,
@@ -41,6 +52,7 @@ private class EditedZipWriter(
 
     private fun writeEntry(range: EntryRange, header: FileHeader, edit: ZipEntryEdit) {
         val localHeader = readLocalHeader(range)
+        requireDataWithin(range, localHeader, header)
         val newStart = output.filePointer
         when (edit) {
             ZipEntryEdit.Remove -> onProcessed(range.end - range.start)
@@ -51,7 +63,6 @@ private class EditedZipWriter(
             is ZipEntryEdit.Rename -> {
                 val name = edit.path.toByteArray(Charsets.UTF_8)
                 val contentStart = range.start + LOCAL_HEADER_BYTES + shortAt(localHeader, NAME_LENGTH_OFFSET)
-                if (contentStart > range.end) throw unreadable()
                 output.write(withNameLength(localHeader, name.size) + name)
                 onProcessed(contentStart - range.start)
                 copyRange(contentStart, range.end)
@@ -84,6 +95,11 @@ private class EditedZipWriter(
         return bytes
     }
 
+    private fun requireDataWithin(range: EntryRange, localHeader: ByteArray, header: FileHeader) {
+        val dataStart = range.start + LOCAL_HEADER_BYTES + shortAt(localHeader, NAME_LENGTH_OFFSET) + shortAt(localHeader, EXTRA_LENGTH_OFFSET)
+        if (header.compressedSize !in 0..range.end - dataStart) throw unreadable()
+    }
+
     private fun copyRange(start: Long, end: Long) {
         input.seek(start)
         var remaining = end - start
@@ -108,7 +124,11 @@ private class EditedZipWriter(
 
 private class EntryRange(val index: Int, val start: Long, val end: Long)
 
+private const val NAME_COPIES_PER_ENTRY = 2
+private const val ZIP64_ENTRY_FIELD_BYTES = 32L
+private const val ZIP64_END_RECORDS_BYTES = 76L
 private const val COPY_BUFFER_BYTES = 64 * 1024
 private const val LOCAL_HEADER_BYTES = 30
 private const val NAME_LENGTH_OFFSET = 26
+private const val EXTRA_LENGTH_OFFSET = 28
 private val LOCAL_HEADER_SIGNATURE = byteArrayOf(0x50, 0x4B, 0x03, 0x04)
