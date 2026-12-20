@@ -31,7 +31,7 @@ internal fun zipMovePlanOf(
         addedText = destination.joinToString("/"),
     )
     zipRelocationFailureOf(relocation, entries, archiveName)?.let { return it }
-    return zipRelocationPlanOf(relocation, segments, infos, archiveName, AskingResolver(archiveName, ask))
+    return zipRelocationPlanOf(relocation, segments, infos, AskingResolver(archiveName, ask))
 }
 
 private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {

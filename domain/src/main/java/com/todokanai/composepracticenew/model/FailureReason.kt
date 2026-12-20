@@ -52,9 +52,6 @@ sealed interface FailureReason {
     /** 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나 분할 압축). 압축 파일을 바꾸지 않았다. */
     data class ArchiveNotModifiable(val name: String) : FailureReason
 
-    /** 압축 파일이 고른 항목과 이름이 같거나 이름의 앞부분이 겹치는 다른 항목을 담고 있어, 고른 항목만 고칠 수 없다. 압축 파일을 바꾸지 않았다. */
-    data class ArchiveEntriesNotIsolable(val name: String) : FailureReason
-
     /**
      * 고친 뒤의 항목 경로가 압축 형식이 담을 수 있는 길이를 넘는다. 압축 파일을 바꾸지 않았다.
      * @param limitBytes 압축 형식의 경로 길이 한도(UTF-8 바이트)

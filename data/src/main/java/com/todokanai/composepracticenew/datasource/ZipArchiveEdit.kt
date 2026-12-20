@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveListingId
@@ -30,8 +31,8 @@ class ZipArchiveEdit @Inject constructor(
         }
 
     suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
-        edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
-            zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys, archiveName)
+        edit(selection.archivePath, selection.listing, onProgress) { entries, _ ->
+            IoResult.Success(zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys))
         }
 
     suspend fun move(
@@ -73,13 +74,12 @@ class ZipArchiveEdit @Inject constructor(
         if (listingIdOf(entries.map { it.info }) != listing) return IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(archive.name))
         val plan = planOf(entries, archive.name).valueOr { return it }
         if (plan.isEmpty) return IoResult.Done
-        return rewrite.rewrite(locked, archiveSizeMultiple = 2, addedBytes = 0, addedFiles = 0, newEntryPassword = null, onProgress) { zf, _ ->
-            plan.steps.forEach { step ->
-                when (step) {
-                    is ZipEditStep.Remove -> unwrappingZipTask { zf.removeFiles(step.names) }
-                    is ZipEditStep.Rename -> unwrappingZipTask { zf.renameFiles(step.names) }
-                }
-            }
+        val size = archive.length()
+        val tracker = ByteProgressTracker(size, totalFileCount = 1, onProgress)
+        return rewrite.replaceWithCopy(locked, requiredBytes = maxEditedZipBytes(size, entries.map { it.info }, plan), tracker) { copy ->
+            tracker.startFile()
+            writeEditedZip(archive, copy, listing, plan) { bytes -> tracker.addBytes(bytes, archive.name, size) }
+            tracker.onFileCompleted(archive.name, size)
         }
     }
 }

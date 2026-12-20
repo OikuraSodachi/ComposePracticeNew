@@ -8,7 +8,6 @@ import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ZipEntryMoveTest {
@@ -17,82 +16,82 @@ class ZipEntryMoveTest {
 
     @Test
     fun `루트의 파일을 안쪽 폴더로 옮긴다`() {
-        val plan = planned(entries("a.txt", "dir/"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir"))
+        val changes = planned(entries("a.txt", "dir/"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir"))
 
-        assertEquals(listOf(rename("a.txt" to "dir/a.txt")), plan.steps)
+        assertEquals(mapOf("a.txt" to "dir/a.txt"), changes)
     }
 
     @Test
     fun `안쪽 폴더의 파일을 루트로 옮긴다`() {
-        val plan = planned(entries("dir/", "dir/a.txt"), listOf("dir"), setOf(ArchiveEntryKey.Item(1)), emptyList())
+        val changes = planned(entries("dir/", "dir/a.txt"), listOf("dir"), setOf(ArchiveEntryKey.Item(1)), emptyList())
 
-        assertEquals(listOf(rename("dir/a.txt" to "a.txt")), plan.steps)
+        assertEquals(mapOf("dir/a.txt" to "a.txt"), changes)
     }
 
     @Test
     fun `폴더는 폴더 항목과 아래 항목을 함께 옮긴다`() {
-        val plan = planned(entries("x/", "x/y.txt", "dir/"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir"))
+        val changes = planned(entries("x/", "x/y.txt", "dir/"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir"))
 
-        assertEquals(listOf(rename("x/" to "dir/x/", "x/y.txt" to "dir/x/y.txt")), plan.steps)
+        assertEquals(mapOf("x/" to "dir/x/", "x/y.txt" to "dir/x/y.txt"), changes)
     }
 
     @Test
     fun `원래 이름의 고른 폴더까지의 앞부분만 바꾸고 그 뒤 글자는 그대로 둔다`() {
-        val plan = planned(entries("./dir//a.txt", "other/"), listOf("dir"), setOf(ArchiveEntryKey.Item(0)), listOf("other"))
+        val changes = planned(entries("./dir//a.txt", "other/"), listOf("dir"), setOf(ArchiveEntryKey.Item(0)), listOf("other"))
 
-        assertEquals(listOf(rename("./dir//a.txt" to "other/a.txt")), plan.steps)
+        assertEquals(mapOf("./dir//a.txt" to "other/a.txt"), changes)
     }
 
     @Test
     fun `파일끼리 겹치면 묻고 덮어쓰기면 기존 파일을 지우고 옮긴다`() {
-        val plan = planned(entries("a.txt", "dir/a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { ConflictChoice.PROCEED }
+        val changes = planned(entries("a.txt", "dir/a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { ConflictChoice.PROCEED }
 
         assertEquals(listOf(WriteConflict("a.txt", "$ARCHIVE/dir", WriteConflictKind.FILE)), asked)
-        assertEquals(listOf(removeStep("dir/a.txt"), rename("a.txt" to "dir/a.txt")), plan.steps)
+        assertEquals(mapOf("dir/a.txt" to null, "a.txt" to "dir/a.txt"), changes)
     }
 
     @Test
     fun `건너뛴 파일은 원래 자리에 두고 나머지만 옮긴다`() {
-        val plan = planned(entries("a.txt", "b.txt", "dir/a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(1)), listOf("dir")) { ConflictChoice.SKIP }
+        val changes = planned(entries("a.txt", "b.txt", "dir/a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(1)), listOf("dir")) { ConflictChoice.SKIP }
 
-        assertEquals(listOf(rename("b.txt" to "dir/b.txt")), plan.steps)
+        assertEquals(mapOf("b.txt" to "dir/b.txt"), changes)
     }
 
     @Test
     fun `모두 건너뛰면 바꿀 것이 없다`() {
-        assertTrue(planned(entries("a.txt", "dir/a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { ConflictChoice.SKIP }.isEmpty)
+        assertEquals(emptyMap<String, String?>(), planned(entries("a.txt", "dir/a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { ConflictChoice.SKIP })
     }
 
     @Test
     fun `폴더끼리는 묻지 않고 합치며 옮기는 쪽 폴더 항목을 지운다`() {
-        val plan = planned(entries("x/", "x/a.txt", "dir/x/", "dir/x/b.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir"))
+        val changes = planned(entries("x/", "x/a.txt", "dir/x/", "dir/x/b.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir"))
 
         assertEquals(emptyList<WriteConflict>(), asked)
-        assertEquals(listOf(rename("x/a.txt" to "dir/x/a.txt"), removeStep("x/")), plan.steps)
+        assertEquals(mapOf("x/a.txt" to "dir/x/a.txt", "x/" to null), changes)
     }
 
     @Test
     fun `종류가 엇갈리면 건너뛰기만 묻고 원래 자리에 둔다`() {
-        val plan = planned(entries("a", "dir/a/", "dir/a/z"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { ConflictChoice.PROCEED }
+        val changes = planned(entries("a", "dir/a/", "dir/a/z"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { ConflictChoice.PROCEED }
 
         assertEquals(listOf(WriteConflict("a", "$ARCHIVE/dir", WriteConflictKind.TYPE_MISMATCH)), asked)
-        assertTrue(plan.isEmpty)
+        assertEquals(emptyMap<String, String?>(), changes)
     }
 
     @Test
     fun `건너뛴 항목 위의 폴더 항목은 원래 자리에 남긴다`() {
-        val plan = planned(entries("x/", "x/a.txt", "x/b.txt", "dir/x/a.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir")) { ConflictChoice.SKIP }
+        val changes = planned(entries("x/", "x/a.txt", "x/b.txt", "dir/x/a.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir")) { ConflictChoice.SKIP }
 
         assertEquals(listOf(WriteConflict("a.txt", "$ARCHIVE/dir/x", WriteConflictKind.FILE)), asked)
-        assertEquals(listOf(rename("x/b.txt" to "dir/x/b.txt")), plan.steps)
+        assertEquals(mapOf("x/b.txt" to "dir/x/b.txt"), changes)
     }
 
     @Test
     fun `합치는 폴더 안의 항목을 건너뛰면 옮기는 쪽 폴더 항목을 지우지 않는다`() {
-        val plan = planned(entries("x/", "x/a.txt", "x/b.txt", "dir/x/", "dir/x/a.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir")) { ConflictChoice.SKIP }
+        val changes = planned(entries("x/", "x/a.txt", "x/b.txt", "dir/x/", "dir/x/a.txt"), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir")) { ConflictChoice.SKIP }
 
         assertEquals(listOf(WriteConflict("a.txt", "$ARCHIVE/dir/x", WriteConflictKind.FILE)), asked)
-        assertEquals(listOf(rename("x/b.txt" to "dir/x/b.txt")), plan.steps)
+        assertEquals(mapOf("x/b.txt" to "dir/x/b.txt"), changes)
     }
 
     @Test
@@ -100,6 +99,31 @@ class ZipEntryMoveTest {
         val result = planOf(listOf(file("x/"), link("x/l"), file("dir/x/")), emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("dir"))
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("x/l")), result)
+    }
+
+    @Test
+    fun `함께 옮기는 파일이 겹쳐도 겹치지 않는 링크와 링크가 든 폴더는 옮긴다`() {
+        val changes = planned(
+            listOf(link("l"), link("x/l"), file("a.txt"), file("dir/a.txt")),
+            emptyList(),
+            setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Folder("x"), ArchiveEntryKey.Item(2)),
+            listOf("dir"),
+        ) { ConflictChoice.PROCEED }
+
+        assertEquals(mapOf("l" to "dir/l", "x/l" to "dir/x/l", "a.txt" to "dir/a.txt", "dir/a.txt" to null), changes)
+        assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun `건너뛰어 남은 항목의 폴더와 겹치는 자리로 옮겨 갈 링크는 실패한다`() {
+        val result = planOf(
+            listOf(file("b"), file("a/b"), link("a/a")),
+            listOf("a"),
+            setOf(ArchiveEntryKey.Item(1), ArchiveEntryKey.Item(2)),
+            emptyList(),
+        ) { ConflictChoice.SKIP }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("a")), result)
     }
 
     @Test
@@ -112,10 +136,48 @@ class ZipEntryMoveTest {
     }
 
     @Test
-    fun `고르지 않은 항목의 이름이 고른 항목의 이름으로 시작하면 실패한다`() {
-        val result = planOf(entries("a.txt", "a.txt.bak", "dir/"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir"))
+    fun `고르지 않은 항목의 이름이 고른 항목의 이름으로 시작해도 고른 항목만 옮긴다`() {
+        val changes = planned(entries("a.txt", "a.txt.bak", "dir/"), emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir"))
 
-        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(ARCHIVE)), result)
+        assertEquals(mapOf("a.txt" to "dir/a.txt"), changes)
+    }
+
+    @Test
+    fun `같은 이름으로 겹친 폴더를 위로 옮기면 합쳐지는 폴더 항목만 지우고 나머지는 한 단계씩 올린다`() {
+        val changes = planned(entries("a/", "a/a/", "a/a/a/", "a/a/a/f", "a/a/f"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList())
+
+        assertEquals(mapOf("a/a/" to null, "a/a/a/" to "a/a/", "a/a/a/f" to "a/a/f", "a/a/f" to "a/f"), changes)
+    }
+
+    @Test
+    fun `건너뛰어 남은 파일의 자리로 옮겨 갈 파일도 묻고 건너뛰면 함께 남긴다`() {
+        val changes = planned(entries("a/f", "a/a/f", "a/a/a/f"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("f", "$ARCHIVE/a", WriteConflictKind.FILE), WriteConflict("f", "$ARCHIVE/a/a", WriteConflictKind.FILE)), asked)
+        assertEquals(emptyMap<String, String?>(), changes)
+    }
+
+    @Test
+    fun `건너뛰어 남은 파일을 덮어쓰기로 고르면 남은 파일을 지우고 옮긴다`() {
+        val changes = planned(entries("a/f", "a/a/f", "a/a/a/f"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { if (asked.size == 1) ConflictChoice.SKIP else ConflictChoice.PROCEED }
+
+        assertEquals(mapOf("a/a/f" to null, "a/a/a/f" to "a/a/f"), changes)
+    }
+
+    @Test
+    fun `건너뛴 파일 때문에 남은 폴더 항목의 자리로 옮겨 갈 폴더 항목은 지운다`() {
+        val changes = planned(entries("a/", "a/f", "a/a/", "a/a/f", "a/a/a/", "a/a/a/g"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("f", "$ARCHIVE/a", WriteConflictKind.FILE)), asked)
+        assertEquals(mapOf("a/a/a/" to null, "a/a/a/g" to "a/a/g"), changes)
+    }
+
+    @Test
+    fun `더 깊은 자리를 건너뛰어 남은 폴더의 자리로 옮겨 갈 파일도 종류 충돌로 묻는다`() {
+        val changes = planned(entries("a/x/f", "a/a/x/f", "a/a/a"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("f", "$ARCHIVE/a/x", WriteConflictKind.FILE), WriteConflict("a", "$ARCHIVE/a", WriteConflictKind.TYPE_MISMATCH)), asked)
+        assertEquals(emptyMap<String, String?>(), changes)
     }
 
     @Test
@@ -125,8 +187,6 @@ class ZipEntryMoveTest {
         assertThrows(IllegalArgumentException::class.java) { planOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("x")), listOf("x", "sub")) }
         assertThrows(IllegalArgumentException::class.java) { planOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("x")), emptyList()) }
     }
-
-    private fun rename(vararg names: Pair<String, String>) = ZipEditStep.Rename(names.toMap())
 
     private fun file(path: String) = ZipRenameEntry(entryInfo(path), isUtf8Name = true)
 
@@ -148,9 +208,9 @@ class ZipEntryMoveTest {
         keys: Set<ArchiveEntryKey>,
         destination: List<String>,
         answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("묻지 않아야 함: $it") },
-    ): ZipEditPlan {
+    ): Map<String, String?> {
         val result = planOf(entries, folderNames, keys, destination, answer)
-        return (result as? IoResult.Success)?.value ?: throw AssertionError("계획을 정하지 못함: $result")
+        return (result as? IoResult.Success)?.value?.changesOf(entries.map { it.info.path }) ?: throw AssertionError("계획을 정하지 못함: $result")
     }
 
     private companion object {

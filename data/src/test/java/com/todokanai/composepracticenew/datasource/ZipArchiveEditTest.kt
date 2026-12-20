@@ -7,9 +7,11 @@ import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -18,9 +20,14 @@ import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 import java.io.File
 import java.nio.file.Files
+import java.util.zip.CRC32
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlin.random.Random
 
 class ZipArchiveEditTest {
 
@@ -221,6 +228,258 @@ class ZipArchiveEditTest {
         assertArrayEquals(before, zip.readBytes())
     }
 
+    @Test
+    fun `같은 이름으로 겹친 폴더를 위로 옮겨도 항목마다 제 내용을 갖는다`() {
+        listOf(
+            listOf("a/a/a/f" to "DEEP", "a/a/f" to "SHALLOW"),
+            listOf("a/a/f" to "SHALLOW", "a/a/a/f" to "DEEP"),
+            listOf("a/" to "", "a/a/" to "", "a/a/a/" to "", "a/a/a/f" to "DEEP", "a/a/f" to "SHALLOW"),
+        ).forEach { entries ->
+            val zip = zipOf(*entries.toTypedArray())
+
+            val result = move(zip, listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList())
+
+            assertEquals(IoResult.Done, result)
+            assertEquals(mapOf("a/a/f" to "DEEP", "a/f" to "SHALLOW"), contentsOf(zip))
+            assertEquals(namesOf(zip).distinct(), namesOf(zip))
+        }
+    }
+
+    @Test
+    fun `이름이 같은 항목 중 고른 것만 지운다`() {
+        val zip = zipWithDuplicateName("a.txt", "first", "second")
+
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(0)))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("a.txt" to "second"), contentsOf(zip))
+    }
+
+    @Test
+    fun `모든 항목을 지우면 빈 압축 파일이 남는다`() {
+        val zip = zipOf("a.txt" to "A", "b.txt" to "B")
+
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(1)))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(emptyList<String>(), namesOf(zip))
+        java.util.zip.ZipFile(zip).use { assertEquals(0, it.size()) }
+    }
+
+    @Test
+    fun `다른 도구가 만든 압축 파일도 고친 뒤 표준 ZIP으로 읽힌다`() {
+        val zip = javaZipOf("dir/a.txt" to "A", "b.txt" to "B")
+
+        val result = rename(zip, listOf("dir"), ArchiveEntryKey.Item(0), "새 이름.txt")
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("dir/새 이름.txt" to "A", "b.txt" to "B"), javaContentsOf(zip))
+    }
+
+    @Test
+    fun `ZipCrypto로 암호화된 항목도 비밀번호 없이 옮기고 같은 비밀번호로 풀린다`() {
+        val zip = File(dir, "a.zip")
+        ZipFile(zip, PASSWORD.toCharArray()).use { zf ->
+            zf.addStream("secret".byteInputStream(), ZipParameters().apply {
+                fileNameInZip = "s.txt"
+                isEncryptFiles = true
+                encryptionMethod = EncryptionMethod.ZIP_STANDARD
+            })
+        }
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Item(0), "longer-name.txt")
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("longer-name.txt" to "secret"), contentsOf(zip, PASSWORD))
+    }
+
+    @Test
+    fun `항목 수가 ZIP64 한도를 넘는 압축 파일도 고친다`() {
+        val zip = File(dir, "a.zip")
+        ZipOutputStream(zip.outputStream().buffered()).use { out ->
+            repeat(ZIP64_ENTRY_COUNT) { out.putNextEntry(ZipEntry("d/$it")); out.write(it and 0x7F); out.closeEntry() }
+        }
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("d"), "moved")
+
+        assertEquals(IoResult.Done, result)
+        java.util.zip.ZipFile(zip).use { zf ->
+            val last = ZIP64_ENTRY_COUNT - 1
+            assertEquals(ZIP64_ENTRY_COUNT, zf.size())
+            assertEquals(last and 0x7F, zf.getInputStream(zf.getEntry("moved/$last")).use { it.read() })
+        }
+    }
+
+    @Test
+    fun `항목이 가리키는 자리에 항목 헤더가 없으면 바꾸지 않고 실패한다`() {
+        val zip = zipOf("a.txt" to "A", "b.txt" to "B")
+        zip.writeBytes(zip.readBytes().also { it[0] = 0 })
+        val before = zip.readBytes()
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Item(1), "c.txt")
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result)
+        assertArrayEquals(before, zip.readBytes())
+        assertEquals(listOf("a.zip"), dir.list()!!.toList())
+    }
+
+    @Test
+    fun `두 항목이 같은 자리를 가리키면 바꾸지 않고 실패한다`() {
+        val zip = zipOf("a.txt" to "A", "b.txt" to "B")
+        val bytes = zip.readBytes()
+        val secondHeader = centralHeaderOffsetsOf(bytes)[1]
+        repeat(4) { bytes[secondHeader + LOCAL_OFFSET_IN_CENTRAL_HEADER + it] = 0 }
+        zip.writeBytes(bytes)
+
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(0)))
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result)
+        assertArrayEquals(bytes, zip.readBytes())
+    }
+
+    @Test
+    fun `다른 항목의 데이터 안에서 시작하는 항목이 있으면 어느 항목을 고치든 바꾸지 않고 실패한다`() {
+        val edits = listOf<(File) -> IoResult<Unit>>(
+            { delete(it, emptyList(), setOf(ArchiveEntryKey.Item(1))) },
+            { rename(it, emptyList(), ArchiveEntryKey.Item(1), "longer-name.txt") },
+            { delete(it, emptyList(), setOf(ArchiveEntryKey.Item(0))) },
+        )
+
+        edits.forEach { editZip ->
+            val zip = zipWithEntryInsideData()
+            val before = zip.readBytes()
+
+            val result = editZip(zip)
+
+            assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result)
+            assertArrayEquals(before, zip.readBytes())
+            assertEquals(listOf("a.zip"), dir.list()!!.toList())
+        }
+    }
+
+    @Test
+    fun `마지막 항목의 데이터가 목록 자리를 넘는다고 적혀 있으면 바꾸지 않고 실패한다`() {
+        val zip = zipOf("a.txt" to "A", "b.txt" to "B")
+        val bytes = zip.readBytes()
+        bytes[centralHeaderOffsetsOf(bytes)[1] + COMPRESSED_SIZE_IN_CENTRAL_HEADER + 1] = 1
+        zip.writeBytes(bytes)
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Item(0), "c.txt")
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result)
+        assertArrayEquals(bytes, zip.readBytes())
+    }
+
+    @Test
+    fun `길어진 이름의 몫까지 공간이 없으면 바꾸지 않고 실패한다`() {
+        val zip = zipOf("d/a.txt" to "A", "d/b.txt" to "B", "top.txt" to "T")
+        val before = zip.readBytes()
+        val needed = zip.length() + 2 * 2 * ("가나".toByteArray().size - "d".length)
+        val target = ArchiveEntryTarget(zip.path, listingOf(zip), emptyList(), ArchiveEntryKey.Folder("d"))
+
+        val failed = runBlocking { editWithFreeSpace(needed - 1).rename(target, "가나", false) {} }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.NotEnoughSpace(needed, needed - 1)), failed)
+        assertArrayEquals(before, zip.readBytes())
+        assertEquals(listOf("a.zip"), dir.list()!!.toList())
+
+        assertEquals(IoResult.Done, runBlocking { editWithFreeSpace(needed).rename(target, "가나", false) {} })
+        assertEquals(needed, zip.length())
+    }
+
+    @Test
+    fun `지우기는 원본 크기만큼의 공간이 있으면 된다`() {
+        val zip = zipOf("a.txt" to "A", "b.txt" to "B")
+        val selection = ArchiveEntrySelection(zip.path, listingOf(zip), emptyList(), setOf(ArchiveEntryKey.Item(0)))
+
+        assertEquals(IoResult.Done, runBlocking { editWithFreeSpace(zip.length()).delete(selection) {} })
+    }
+
+    @Test
+    fun `항목 수가 ZIP64 한도에 이르면 끝 레코드만 필요한 공간에 더한다`() {
+        fun requiredFor(count: Int) = maxEditedZipBytes(1_000, List(count) { entryInfo("a") }, ZipEditPlan(List(count) { ZipEntryEdit.Keep }))
+
+        assertEquals(1_000L, requiredFor(65_534))
+        assertEquals(1_000L + 76, requiredFor(65_535))
+    }
+
+    @Test
+    fun `사본이 4GB를 넘을 수 있으면 항목마다 늘어나는 ZIP64 정보까지 필요한 공간으로 잡는다`() {
+        val infos = listOf(entryInfo("a.txt"), entryInfo("b.txt"))
+        val plan = ZipEditPlan(listOf(ZipEntryEdit.Rename("ab.txt"), ZipEntryEdit.Keep))
+
+        assertEquals(ZIP64_SIZE_LIMIT - 1, maxEditedZipBytes(ZIP64_SIZE_LIMIT - 3, infos, plan))
+        assertEquals(ZIP64_SIZE_LIMIT + 2 * 32 + 76, maxEditedZipBytes(ZIP64_SIZE_LIMIT - 2, infos, plan))
+        assertEquals(1_000L + 2 + 2 * 32 + 76, maxEditedZipBytes(1_000, listOf(infos[0].copy(sizeBytes = ZIP64_SIZE_LIMIT), infos[1]), plan))
+    }
+
+    @Test
+    fun `고치는 동안 진행을 보고하고 취소하면 원래 압축 파일만 남긴다`() {
+        val content = ByteArray(LARGE_CONTENT_BYTES).also { Random(1).nextBytes(it) }
+        val zip = File(dir, "a.zip")
+        ZipFile(zip).use { zf -> zf.addStream(content.inputStream(), ZipParameters().apply { fileNameInZip = "a.bin" }) }
+        val before = zip.readBytes()
+        val target = ArchiveEntryTarget(zip.path, listingOf(zip), emptyList(), ArchiveEntryKey.Item(0))
+
+        assertThrows(CancellationException::class.java) {
+            runBlocking {
+                edit.rename(target, "b.bin", false) { phase -> if (phase is ProgressPhase.Bytes && phase.writtenBytes in 1 until before.size) throw CancellationException() }
+            }
+        }
+
+        assertArrayEquals(before, zip.readBytes())
+        assertEquals(listOf("a.zip"), dir.list()!!.toList())
+    }
+
+    private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder))
+
+    private fun centralHeaderOffsetsOf(bytes: ByteArray): List<Int> = signatureOffsetsOf(bytes, 1, 2)
+
+    private fun localHeaderOffsetsOf(bytes: ByteArray): List<Int> = signatureOffsetsOf(bytes, 3, 4)
+
+    private fun signatureOffsetsOf(bytes: ByteArray, third: Byte, fourth: Byte): List<Int> =
+        (0..bytes.size - 4).filter { bytes[it] == 0x50.toByte() && bytes[it + 1] == 0x4B.toByte() && bytes[it + 2] == third && bytes[it + 3] == fourth }
+
+    private fun zipWithEntryInsideData(): File {
+        val inner = javaZipOf("b.txt" to "B").readBytes().let { it.copyOf(centralHeaderOffsetsOf(it).single()) }
+        val outer = ZipEntry("a.bin").apply {
+            method = ZipEntry.STORED
+            size = inner.size.toLong()
+            crc = CRC32().apply { update(inner) }.value
+        }
+        val zip = File(dir, "a.zip")
+        ZipOutputStream(zip.outputStream()).use { out ->
+            out.putNextEntry(outer)
+            out.write(inner)
+            out.closeEntry()
+            out.putNextEntry(ZipEntry("b.txt"))
+            out.write("B".toByteArray())
+            out.closeEntry()
+        }
+        val bytes = zip.readBytes()
+        val offsetField = centralHeaderOffsetsOf(bytes)[1] + LOCAL_OFFSET_IN_CENTRAL_HEADER
+        val innerHeader = localHeaderOffsetsOf(bytes)[1]
+        repeat(4) { bytes[offsetField + it] = (innerHeader shr (8 * it)).toByte() }
+        return zip.also { it.writeBytes(bytes) }
+    }
+
+    private fun zipWithDuplicateName(name: String, first: String, second: String): File {
+        val placeholder = name.dropLast(1) + "?"
+        val zip = javaZipOf(name to first, placeholder to second)
+        val replaced = String(zip.readBytes(), Charsets.ISO_8859_1).replace(placeholder, name)
+        return zip.also { it.writeBytes(replaced.toByteArray(Charsets.ISO_8859_1)) }
+    }
+
+    private fun javaZipOf(vararg entries: Pair<String, String>): File =
+        File(dir, "a.zip").also { file ->
+            ZipOutputStream(file.outputStream()).use { out ->
+                entries.forEach { (name, content) -> out.putNextEntry(ZipEntry(name)); out.write(content.toByteArray()); out.closeEntry() }
+            }
+        }
+
+    private fun javaContentsOf(zip: File): Map<String, String> =
+        java.util.zip.ZipFile(zip).use { zf -> zf.entries().toList().associate { it.name to zf.getInputStream(it).use { input -> String(input.readBytes()) } } }
+
     private fun move(
         zip: File,
         folderNames: List<String>,
@@ -241,6 +500,7 @@ class ZipArchiveEditTest {
 
     private fun zipOf(vararg entries: Pair<String, String>): File =
         File(dir, "a.zip").also { file ->
+            file.delete()
             ZipFile(file).use { zf ->
                 entries.forEach { (name, content) -> zf.addStream(content.byteInputStream(), ZipParameters().apply { fileNameInZip = name }) }
             }
@@ -255,5 +515,10 @@ class ZipArchiveEditTest {
 
     private companion object {
         const val PASSWORD = "pw"
+        const val ZIP64_ENTRY_COUNT = 66_000
+        const val ZIP64_SIZE_LIMIT = 0xFFFF_FFFFL
+        const val LARGE_CONTENT_BYTES = 4 * 1024 * 1024
+        const val COMPRESSED_SIZE_IN_CENTRAL_HEADER = 20
+        const val LOCAL_OFFSET_IN_CENTRAL_HEADER = 42
     }
 }
