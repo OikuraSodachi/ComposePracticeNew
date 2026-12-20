@@ -87,10 +87,11 @@ private fun resolvedOverlapsOf(
     while (true) {
         val staying = stayingOf(relocation, skippedPlaces)
         val remaining = existing + underTopsOf(relocation, staying, segments)
+        val remainingTops = remaining.mapTo(HashSet()) { segments[it]!!.subList(0, depth + 1) }
         val remainingAt = kindsAt(remaining.map { segments[it]!! to infos[it].mergeKind }, depth)
         val skippedBefore = skippedPlaces.size
         for ((place, moving) in places) {
-            if (place.isUnderAny(skippedPlaces)) continue
+            if (place.subList(0, depth + 1) !in remainingTops || place.isUnderAny(skippedPlaces)) continue
             when (val action = mergeActionOf(moving, remainingAt[place])) {
                 MergeAction.Move, MergeAction.MergeInto -> Unit
                 MergeAction.Replace ->

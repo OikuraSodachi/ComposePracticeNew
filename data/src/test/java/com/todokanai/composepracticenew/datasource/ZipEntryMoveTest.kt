@@ -102,6 +102,31 @@ class ZipEntryMoveTest {
     }
 
     @Test
+    fun `함께 옮기는 파일이 겹쳐도 겹치지 않는 링크와 링크가 든 폴더는 옮긴다`() {
+        val changes = planned(
+            listOf(link("l"), link("x/l"), file("a.txt"), file("dir/a.txt")),
+            emptyList(),
+            setOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Folder("x"), ArchiveEntryKey.Item(2)),
+            listOf("dir"),
+        ) { ConflictChoice.PROCEED }
+
+        assertEquals(mapOf("l" to "dir/l", "x/l" to "dir/x/l", "a.txt" to "dir/a.txt", "dir/a.txt" to null), changes)
+        assertEquals(1, asked.size)
+    }
+
+    @Test
+    fun `건너뛰어 남은 항목의 폴더와 겹치는 자리로 옮겨 갈 링크는 실패한다`() {
+        val result = planOf(
+            listOf(file("b"), file("a/b"), link("a/a")),
+            listOf("a"),
+            setOf(ArchiveEntryKey.Item(1), ArchiveEntryKey.Item(2)),
+            emptyList(),
+        ) { ConflictChoice.SKIP }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("a")), result)
+    }
+
+    @Test
     fun `UTF-8 표시가 없는 항목을 ASCII 밖의 이름을 가진 폴더로 옮기면 실패한다`() {
         val entries = listOf(ZipRenameEntry(entryInfo("a.txt"), isUtf8Name = false), file("폴더/"))
 
