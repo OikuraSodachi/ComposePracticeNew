@@ -11,7 +11,7 @@ import kotlin.random.Random
 class ZipEntryRelocationRandomTest {
 
     @Test
-    fun `항목 구성과 답이 무엇이든 옮긴 결과에 겹치는 자리가 없고 잃는 항목이 없다`() {
+    fun `같은 경로의 항목이 없는 ZIP에서 항목을 옮기면 무엇을 답해도 겹치는 자리가 없고 잃는 항목이 없다`() {
         val random = Random(645)
         val outcomes = HashMap<Outcome, Int>()
         repeat(ATTEMPTS) { attempt ->
@@ -106,12 +106,18 @@ class ZipEntryRelocationRandomTest {
             assertTrue("겹치지 않는 링크로 실패: $scene", hasLinkUnderSharedTop(scene, scene.selected - staying, remaining))
             return Outcome.LINK_FAILED
         }
+        assertTrue("합치는 폴더로 링크를 옮겼다: $scene", (scene.selected - staying).none { isLinkMovedUnderRemainingTop(scene, it, remaining) })
         checkEdits(scene, result.value.edits, staying, answers)
         return when {
             staying.isNotEmpty() -> Outcome.SKIPPED
             asked.isNotEmpty() -> Outcome.REPLACED
             else -> Outcome.NOT_ASKED
         }
+    }
+
+    private fun isLinkMovedUnderRemainingTop(scene: Scene, moving: Int, remaining: List<Int>): Boolean {
+        val newTop = scene.newPlaces.getValue(moving).take(scene.destination.size + 1)
+        return scene.infos[moving].kind == ArchiveEntryKind.LINK && remaining.any { scene.places[it].startsWith(newTop) }
     }
 
     private fun hasLinkUnderSharedTop(scene: Scene, moving: Set<Int>, remaining: List<Int>): Boolean {
@@ -143,10 +149,12 @@ class ZipEntryRelocationRandomTest {
                 verify("남아야 할 항목을 지웠다", edit != ZipEntryEdit.Remove || (scene.places[i] in answers.proceeded && scene.places[i] in finalPlaces))
             } else if (!scene.infos[i].isFolder) {
                 verify("옮길 항목을 옮기지 않았다", edit is ZipEntryEdit.Rename)
+            } else if (staying.any { scene.places[it].startsWith(scene.places[i]) }) {
+                verify("남은 항목 위의 폴더 항목을 원래 자리에 두지 않았다", edit == ZipEntryEdit.Keep)
             } else when (edit) {
                 is ZipEntryEdit.Rename -> Unit
                 ZipEntryEdit.Remove -> verify("폴더 항목을 잃었다", scene.newPlaces.getValue(i) in finalFolders)
-                ZipEntryEdit.Keep -> verify("폴더 항목을 옮기지 않았다", staying.any { scene.places[it].startsWith(scene.places[i]) })
+                ZipEntryEdit.Keep -> verify("폴더 항목을 옮기지 않았다", false)
             }
         }
     }
