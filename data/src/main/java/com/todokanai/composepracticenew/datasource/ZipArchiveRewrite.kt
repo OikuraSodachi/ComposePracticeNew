@@ -52,17 +52,24 @@ class ZipArchiveRewrite internal constructor(
         edit: (ZipFile, ByteProgressTracker) -> Unit,
     ): IoResult<Unit> {
         val archive = locked.file
-        val dir = archive.absoluteFile.parentFile
-        checkDiskSpace(archive.length() * archiveSizeMultiple + addedBytes, freeSpaceOf(dir))?.let { return IoResult.ItemFailed(it) }
         val tracker = ByteProgressTracker(archive.length() + addedBytes, addedFiles + 1, onProgress)
-        tracker.reportStart()
-        val copy = File.createTempFile(".${archive.name}.", ".tmp", dir)
-        return leftovers.deletingUnlessCompleted(copy) {
+        return replaceWithCopy(locked, archive.length() * archiveSizeMultiple + addedBytes, tracker) { copy ->
             copyWithProgress(archive, copy, tracker)
             ZipFile(copy, newEntryPassword?.toCharArray()).use { zf ->
                 zf.charset = Charsets.UTF_8
                 edit(zf, tracker)
             }
+        }
+    }
+
+    fun replaceWithCopy(locked: LockedZipArchive, requiredBytes: Long, tracker: ByteProgressTracker, writeCopy: (File) -> Unit): IoResult<Unit> {
+        val archive = locked.file
+        val dir = archive.absoluteFile.parentFile
+        checkDiskSpace(requiredBytes, freeSpaceOf(dir))?.let { return IoResult.ItemFailed(it) }
+        tracker.reportStart()
+        val copy = File.createTempFile(".${archive.name}.", ".tmp", dir)
+        return leftovers.deletingUnlessCompleted(copy) {
+            writeCopy(copy)
             syncToDisk(copy)
             tracker.reportComplete()
             replaceFileAtomically(copy, archive)

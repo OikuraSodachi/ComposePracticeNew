@@ -42,26 +42,23 @@ internal fun zipRelocationPlanOf(
     relocation: ZipRelocation,
     segments: List<List<String>?>,
     infos: List<ArchiveEntryInfo>,
-    archiveName: String,
     resolver: ZipOverlapResolver,
 ): IoResult<ZipEditPlan> {
     val selected = relocation.selected
     val existing = existingUnderTopsOf(relocation, segments)
     val resolved = resolvedOverlapsOf(relocation, existing, segments, infos, resolver).valueOr { return it }
-    val moving = movingOf(selected, resolved.skippedPlaces, relocation.newSegments, infos)
+    val moving = movingOf(selected, resolved.skippedPlaces, relocation.newSegments, segments, infos)
     val mergedFolders = moving.filterTo(HashSet()) { i ->
         infos[i].isFolder && existing.any { segments[it] == relocation.newSegments.getValue(i) && infos[it].isFolder }
     }
-    val steps = editStepsOf(moving, relocation.newPaths, resolved.replacedFiles, mergedFolders, segments, infos)
-    val expected = infos.indices.map { i ->
+    val edits = infos.indices.map { i ->
         when (i) {
-            in resolved.replacedFiles, in mergedFolders -> null
-            in moving -> relocation.newPaths.getValue(i)
-            else -> infos[i].path
+            in resolved.replacedFiles, in mergedFolders -> ZipEntryEdit.Remove
+            in moving -> ZipEntryEdit.Rename(relocation.newPaths.getValue(i))
+            else -> ZipEntryEdit.Keep
         }
     }
-    if (isolatedResultOf(steps, infos) != expected) return IoResult.ItemFailed(FailureReason.ArchiveEntriesNotIsolable(archiveName))
-    return IoResult.Success(ZipEditPlan(steps))
+    return IoResult.Success(ZipEditPlan(edits))
 }
 
 internal fun existingUnderTopsOf(relocation: ZipRelocation, segments: List<List<String>?>): List<Int> {
@@ -102,11 +99,17 @@ private fun resolvedOverlapsOf(
 private fun failureAt(action: MergeAction.Blocked, place: List<String>, depth: Int): IoResult.Failure =
     IoResult.ItemFailed(action.reasonAt(place.drop(depth).joinToString("/")))
 
-private fun movingOf(selected: Set<Int>, skippedPlaces: List<List<String>>, newSegments: Map<Int, List<String>>, infos: List<ArchiveEntryInfo>): Set<Int> {
+private fun movingOf(
+    selected: Set<Int>,
+    skippedPlaces: List<List<String>>,
+    newSegments: Map<Int, List<String>>,
+    segments: List<List<String>?>,
+    infos: List<ArchiveEntryInfo>,
+): Set<Int> {
     if (skippedPlaces.isEmpty()) return selected
     val staying = selected.filter { i -> skippedPlaces.any { newSegments.getValue(i).startsWith(it) } }
     return selected.filterTo(HashSet()) { i ->
-        i !in staying && !(infos[i].isFolder && staying.any { isRawAncestor(infos[i].path, infos[it].path) })
+        i !in staying && !(infos[i].isFolder && staying.any { segments[it]!!.startsWith(segments[i]!!) })
     }
 }
 
@@ -115,36 +118,6 @@ private fun kindsAt(items: List<Pair<List<String>, MergeEntryKind>>, depth: Int)
     items.forEach { (place, _) -> properPrefixesOf(place).filter { it.size > depth }.forEach { kinds[it] = MergeEntryKind.FOLDER } }
     items.forEach { (place, kind) -> kinds[place] = kind }
     return kinds
-}
-
-private fun editStepsOf(
-    moving: Set<Int>,
-    newPaths: Map<Int, String>,
-    replacedFiles: Set<Int>,
-    mergedFolders: Set<Int>,
-    segments: List<List<String>?>,
-    infos: List<ArchiveEntryInfo>,
-): List<ZipEditStep> {
-    val deferred = moving.filter { a -> a !in mergedFolders && mergedFolders.any { m -> isRawAncestor(infos[a].path, infos[m].path) } }.toSet()
-    val leveled = mergedFolders + deferred
-    val steps = ArrayList<ZipEditStep>()
-    steps.addRemove(replacedFiles.map { infos[it].path })
-    steps.addRename((moving - leveled).associate { infos[it].path to newPaths.getValue(it) })
-    leveled.groupBy { segments[it]!!.size }.toSortedMap(reverseOrder()).values.forEach { level ->
-        steps.addRemove(level.filter { it in mergedFolders }.map { infos[it].path })
-        steps.addRename(level.filter { it in deferred }.associate { infos[it].path to newPaths.getValue(it) })
-    }
-    return steps
-}
-
-private fun isRawAncestor(ancestor: String, descendant: String): Boolean = ancestor != descendant && descendant.startsWith(ancestor)
-
-private fun MutableList<ZipEditStep>.addRemove(names: List<String>) {
-    if (names.isNotEmpty()) add(ZipEditStep.Remove(names.distinct()))
-}
-
-private fun MutableList<ZipEditStep>.addRename(names: Map<String, String>) {
-    if (names.isNotEmpty()) add(ZipEditStep.Rename(names))
 }
 
 private fun properPrefixesOf(segments: List<String>): List<List<String>> = (1 until segments.size).map { segments.subList(0, it) }

@@ -21,7 +21,7 @@ internal fun zipRenamePlanOf(
     val selected = selectedEntryPathsOf(infos, folderNames, setOf(key)).keys
     require(selected.isNotEmpty()) { "목록에 없는 키로 이름을 바꿀 수 없다" }
     require(selected.all { segments[it] != null }) { "압축 해제 위치 밖을 가리키는 항목은 이름을 바꿀 수 없다" }
-    if (selected.all { segments[it]!![depth] == newName }) return IoResult.Success(ZipEditPlan(emptyList()))
+    if (selected.all { segments[it]!![depth] == newName }) return IoResult.Success(ZipEditPlan(infos.map { ZipEntryEdit.Keep }))
 
     val relocation = ZipRelocation(
         selected = selected,
@@ -33,7 +33,7 @@ internal fun zipRenamePlanOf(
     zipRelocationFailureOf(relocation, entries, archiveName)?.let { return it }
     val nameTaken = existingUnderTopsOf(relocation, segments).isNotEmpty()
     if (nameTaken && !overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
-    return zipRelocationPlanOf(relocation, segments, infos, archiveName, OverwritingResolver)
+    return zipRelocationPlanOf(relocation, segments, infos, OverwritingResolver)
 }
 
 private object OverwritingResolver : ZipOverlapResolver {
