@@ -26,7 +26,9 @@ internal fun writeEditedZip(original: File, copy: File, listing: ArchiveListingI
 internal fun maxEditedZipBytes(originalBytes: Long, infos: List<ArchiveEntryInfo>, plan: ZipEditPlan): Long {
     val withNames = originalBytes + infos.indices.sumOf { NAME_COPIES_PER_ENTRY * addedNameBytes(infos[it].path, plan.edits[it]) }
     val needsZip64 = withNames >= InternalZipConstants.ZIP_64_SIZE_LIMIT || infos.any { (it.sizeBytes ?: 0) >= InternalZipConstants.ZIP_64_SIZE_LIMIT }
-    return if (needsZip64) withNames + infos.size * ZIP64_ENTRY_FIELD_BYTES + ZIP64_END_RECORDS_BYTES else withNames
+    val entryFields = if (needsZip64) infos.size * ZIP64_ENTRY_FIELD_BYTES else 0L
+    val endRecords = if (needsZip64 || infos.size >= InternalZipConstants.ZIP_64_NUMBER_OF_ENTRIES_LIMIT) ZIP64_END_RECORDS_BYTES else 0L
+    return withNames + entryFields + endRecords
 }
 
 private fun addedNameBytes(oldPath: String, edit: ZipEntryEdit): Long = when (edit) {

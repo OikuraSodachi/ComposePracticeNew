@@ -396,6 +396,14 @@ class ZipArchiveEditTest {
     }
 
     @Test
+    fun `항목 수가 ZIP64 한도에 이르면 끝 레코드만 필요한 공간에 더한다`() {
+        fun requiredFor(count: Int) = maxEditedZipBytes(1_000, List(count) { entryInfo("a") }, ZipEditPlan(List(count) { ZipEntryEdit.Keep }))
+
+        assertEquals(1_000L, requiredFor(65_534))
+        assertEquals(1_000L + 76, requiredFor(65_535))
+    }
+
+    @Test
     fun `사본이 4GB를 넘을 수 있으면 항목마다 늘어나는 ZIP64 정보까지 필요한 공간으로 잡는다`() {
         val infos = listOf(entryInfo("a.txt"), entryInfo("b.txt"))
         val plan = ZipEditPlan(listOf(ZipEntryEdit.Rename("ab.txt"), ZipEntryEdit.Keep))
