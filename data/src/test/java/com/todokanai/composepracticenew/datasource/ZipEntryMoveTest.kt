@@ -125,6 +125,37 @@ class ZipEntryMoveTest {
     }
 
     @Test
+    fun `건너뛰어 남은 파일의 자리로 옮겨 갈 파일도 묻고 건너뛰면 함께 남긴다`() {
+        val changes = planned(entries("a/f", "a/a/f", "a/a/a/f"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("f", "$ARCHIVE/a", WriteConflictKind.FILE), WriteConflict("f", "$ARCHIVE/a/a", WriteConflictKind.FILE)), asked)
+        assertEquals(emptyMap<String, String?>(), changes)
+    }
+
+    @Test
+    fun `건너뛰어 남은 파일을 덮어쓰기로 고르면 남은 파일을 지우고 옮긴다`() {
+        val changes = planned(entries("a/f", "a/a/f", "a/a/a/f"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { if (asked.size == 1) ConflictChoice.SKIP else ConflictChoice.PROCEED }
+
+        assertEquals(mapOf("a/a/f" to null, "a/a/a/f" to "a/a/f"), changes)
+    }
+
+    @Test
+    fun `건너뛴 파일 때문에 남은 폴더 항목의 자리로 옮겨 갈 폴더 항목은 지운다`() {
+        val changes = planned(entries("a/", "a/f", "a/a/", "a/a/f", "a/a/a/", "a/a/a/g"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("f", "$ARCHIVE/a", WriteConflictKind.FILE)), asked)
+        assertEquals(mapOf("a/a/a/" to null, "a/a/a/g" to "a/a/g"), changes)
+    }
+
+    @Test
+    fun `더 깊은 자리를 건너뛰어 남은 폴더의 자리로 옮겨 갈 파일도 종류 충돌로 묻는다`() {
+        val changes = planned(entries("a/x/f", "a/a/x/f", "a/a/a"), listOf("a"), setOf(ArchiveEntryKey.Folder("a")), emptyList()) { ConflictChoice.SKIP }
+
+        assertEquals(listOf(WriteConflict("f", "$ARCHIVE/a/x", WriteConflictKind.FILE), WriteConflict("a", "$ARCHIVE/a", WriteConflictKind.TYPE_MISMATCH)), asked)
+        assertEquals(emptyMap<String, String?>(), changes)
+    }
+
+    @Test
     fun `고른 폴더 안이나 고른 항목이 있는 폴더로 옮기려 하면 구현 오류다`() {
         val entries = entries("x/", "x/sub/")
 
