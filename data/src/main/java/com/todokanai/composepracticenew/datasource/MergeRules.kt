@@ -10,8 +10,6 @@ internal enum class MergeEntryKind {
 }
 
 internal sealed interface MergeAction {
-    data object Move : MergeAction
-
     data object Replace : MergeAction
 
     data object MergeInto : MergeAction
@@ -29,18 +27,22 @@ internal sealed interface MergeAction {
     }
 }
 
-internal fun mergeActionOf(moving: MergeEntryKind, existing: MergeEntryKind?): MergeAction = when (moving) {
+internal fun mergeActionOf(moving: MergeEntryKind, existing: MergeEntryKind): MergeAction = when (moving) {
     MergeEntryKind.LINK -> MergeAction.LinkInvolved
     MergeEntryKind.FILE -> when (existing) {
-        null -> MergeAction.Move
         MergeEntryKind.FILE -> MergeAction.Replace
         MergeEntryKind.FOLDER -> MergeAction.KindMismatch
         MergeEntryKind.LINK -> MergeAction.LinkInvolved
     }
     MergeEntryKind.FOLDER -> when (existing) {
-        null -> MergeAction.Move
         MergeEntryKind.FOLDER -> MergeAction.MergeInto
         MergeEntryKind.FILE -> MergeAction.KindMismatch
         MergeEntryKind.LINK -> MergeAction.LinkInvolved
     }
+}
+
+internal fun mergeActionInMergedFolderOf(moving: MergeEntryKind, existing: MergeEntryKind?): MergeAction? = when {
+    existing != null -> mergeActionOf(moving, existing)
+    moving == MergeEntryKind.LINK -> MergeAction.LinkInvolved
+    else -> null
 }

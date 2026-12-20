@@ -44,12 +44,9 @@ internal fun zipRelocationPlanOf(
     infos: List<ArchiveEntryInfo>,
     resolver: ZipOverlapResolver,
 ): IoResult<ZipEditPlan> {
-    val selected = relocation.selected
-    val existing = existingUnderTopsOf(relocation, segments)
-    val resolved = resolvedOverlapsOf(relocation, existing, segments, infos, resolver).valueOr { return it }
-    val moving = movingOf(selected, resolved.staying, segments, infos)
-    val remainingFolders = (existing + (selected - moving)).filter { infos[it].isFolder }.mapTo(HashSet()) { segments[it]!! }
-    val mergedFolders = moving.filterTo(HashSet()) { infos[it].isFolder && relocation.newSegments.getValue(it) in remainingFolders }
+    val resolved = resolvedOverlapsOf(relocation, segments, infos, resolver).valueOr { return it }
+    val moving = relocation.selected - resolved.remaining.selectedStaying
+    val mergedFolders = moving.filterTo(HashSet()) { infos[it].isFolder && resolved.remaining.hasFolderEntryAt(relocation.newSegments.getValue(it)) }
     val edits = infos.indices.map { i ->
         when (i) {
             in resolved.replacedFiles, in mergedFolders -> ZipEntryEdit.Remove
@@ -69,62 +66,106 @@ private fun underTopsOf(relocation: ZipRelocation, items: List<Int>, segments: L
     return items.filter { segments[it]?.let { s -> s.size >= topSize && s.subList(0, topSize) in tops } == true }
 }
 
-private class ResolvedOverlaps(val replacedFiles: Set<Int>, val staying: List<Int>)
+private class ResolvedOverlaps(val remaining: RemainingEntries, val replacedFiles: Set<Int>)
 
 private fun resolvedOverlapsOf(
     relocation: ZipRelocation,
-    existing: List<Int>,
     segments: List<List<String>?>,
     infos: List<ArchiveEntryInfo>,
     resolver: ZipOverlapResolver,
 ): IoResult<ResolvedOverlaps> {
-    if (existing.isEmpty()) return IoResult.Success(ResolvedOverlaps(emptySet(), emptyList()))
-    val depth = relocation.targetFolderDepth
-    val movingAt = kindsAt(relocation.selected.map { relocation.newSegments.getValue(it) to infos[it].mergeKind }, depth)
-    val places = movingAt.entries.sortedBy { it.key.size }
-    val replacedPlaces = HashSet<List<String>>()
-    val skippedPlaces = ArrayList<List<String>>()
+    val existing = existingUnderTopsOf(relocation, segments)
+    val places = movingPlacesOf(relocation, infos)
+    val answers = OverlapAnswers(resolver)
     while (true) {
-        val staying = stayingOf(relocation, skippedPlaces)
-        val remaining = existing + underTopsOf(relocation, staying, segments)
-        val remainingTops = remaining.mapTo(HashSet()) { segments[it]!!.subList(0, depth + 1) }
-        val remainingAt = kindsAt(remaining.map { segments[it]!! to infos[it].mergeKind }, depth)
-        val skippedBefore = skippedPlaces.size
-        for ((place, moving) in places) {
-            if (place.subList(0, depth + 1) !in remainingTops || place.isUnderAny(skippedPlaces)) continue
-            when (val action = mergeActionOf(moving, remainingAt[place])) {
-                MergeAction.Move, MergeAction.MergeInto -> Unit
-                MergeAction.Replace ->
-                    if (place !in replacedPlaces) {
-                        if (resolver.fileOverlapChoice(place) == ConflictChoice.PROCEED) replacedPlaces += place else skippedPlaces += place
-                    }
-                is MergeAction.KindMismatch ->
-                    if (resolver.kindMismatchChoice(place) == KindMismatchChoice.SKIP) skippedPlaces += place else return failureAt(action, place, depth)
-                is MergeAction.LinkInvolved -> return failureAt(action, place, depth)
-            }
-        }
-        if (skippedPlaces.size == skippedBefore) {
-            val replacedFiles = remaining.filterTo(HashSet()) { segments[it]!!.let { s -> s in replacedPlaces && !s.isUnderAny(skippedPlaces) } }
-            return IoResult.Success(ResolvedOverlaps(replacedFiles, staying))
-        }
+        val remaining = RemainingEntries(relocation, existing, stayingOf(relocation, answers), segments, infos)
+        val skippedBefore = answers.skippedCount
+        judgePlaces(places, remaining, answers, relocation.targetFolderDepth)?.let { failure -> return failure }
+        if (answers.skippedCount == skippedBefore) return IoResult.Success(ResolvedOverlaps(remaining, remaining.entriesAt(answers::isReplaced)))
     }
 }
 
-private fun stayingOf(relocation: ZipRelocation, skippedPlaces: List<List<String>>): List<Int> =
-    relocation.selected.filter { relocation.newSegments.getValue(it).isUnderAny(skippedPlaces) }
+private class MovingPlace(val place: List<String>, val kind: MergeEntryKind)
+
+private fun movingPlacesOf(relocation: ZipRelocation, infos: List<ArchiveEntryInfo>): List<MovingPlace> =
+    kindsAt(relocation.selected.map { relocation.newSegments.getValue(it) to infos[it].mergeKind }, relocation.targetFolderDepth)
+        .map { (place, kind) -> MovingPlace(place, kind) }
+        .sortedBy { it.place.size }
+
+private fun judgePlaces(places: List<MovingPlace>, remaining: RemainingEntries, answers: OverlapAnswers, depth: Int): IoResult.Failure? =
+    places.firstNotNullOfOrNull { moving -> if (answers.isSkipped(moving.place)) null else judgePlace(moving, remaining, answers, depth) }
+
+private fun judgePlace(moving: MovingPlace, remaining: RemainingEntries, answers: OverlapAnswers, depth: Int): IoResult.Failure? {
+    when (val action = remaining.overlapActionOf(moving)) {
+        null, MergeAction.MergeInto -> Unit
+        MergeAction.Replace -> answers.askFileOverlap(moving.place)
+        is MergeAction.KindMismatch ->
+            if (answers.askKindMismatch(moving.place) == KindMismatchChoice.FAIL) return failureAt(action, moving.place, depth)
+        is MergeAction.LinkInvolved -> return failureAt(action, moving.place, depth)
+    }
+    return null
+}
+
+private class OverlapAnswers(private val resolver: ZipOverlapResolver) {
+    private val replacedPlaces = HashSet<List<String>>()
+    private val skippedPlaces = ArrayList<List<String>>()
+
+    val skippedCount: Int get() = skippedPlaces.size
+
+    fun isSkipped(place: List<String>): Boolean = place.isUnderAny(skippedPlaces)
+
+    fun isReplaced(place: List<String>): Boolean = place in replacedPlaces && !isSkipped(place)
+
+    fun askFileOverlap(place: List<String>) {
+        if (place in replacedPlaces) return
+        when (resolver.fileOverlapChoice(place)) {
+            ConflictChoice.PROCEED -> replacedPlaces += place
+            ConflictChoice.SKIP -> skippedPlaces += place
+        }
+    }
+
+    fun askKindMismatch(place: List<String>): KindMismatchChoice =
+        resolver.kindMismatchChoice(place).also { if (it == KindMismatchChoice.SKIP) skippedPlaces += place }
+}
+
+private class RemainingEntries(
+    relocation: ZipRelocation,
+    existing: List<Int>,
+    staying: List<Int>,
+    private val segments: List<List<String>?>,
+    infos: List<ArchiveEntryInfo>,
+) {
+    private val topSize = relocation.targetFolderDepth + 1
+    private val entries = existing + underTopsOf(relocation, staying, segments)
+    private val tops = entries.mapTo(HashSet()) { placeOf(it).subList(0, topSize) }
+    private val kinds = kindsAt(entries.map { placeOf(it) to infos[it].mergeKind }, relocation.targetFolderDepth)
+
+    val selectedStaying: Set<Int> by lazy { withFolderEntriesAbove(staying, relocation.selected, segments, infos) }
+
+    private val folderEntryPlaces by lazy { (existing + selectedStaying).filter { infos[it].isFolder }.mapTo(HashSet()) { placeOf(it) } }
+
+    fun overlapActionOf(moving: MovingPlace): MergeAction? =
+        if (moving.place.subList(0, topSize) in tops) mergeActionInMergedFolderOf(moving.kind, kinds[moving.place]) else null
+
+    fun hasFolderEntryAt(place: List<String>): Boolean = place in folderEntryPlaces
+
+    fun entriesAt(matches: (List<String>) -> Boolean): Set<Int> = entries.filterTo(HashSet()) { matches(placeOf(it)) }
+
+    private fun placeOf(entry: Int): List<String> = segments[entry]!!
+}
+
+private fun stayingOf(relocation: ZipRelocation, answers: OverlapAnswers): List<Int> =
+    relocation.selected.filter { answers.isSkipped(relocation.newSegments.getValue(it)) }
+
+private fun withFolderEntriesAbove(staying: List<Int>, selected: Set<Int>, segments: List<List<String>?>, infos: List<ArchiveEntryInfo>): Set<Int> {
+    if (staying.isEmpty()) return emptySet()
+    return staying.toSet() + selected.filter { i -> infos[i].isFolder && staying.any { segments[it]!!.startsWith(segments[i]!!) } }
+}
 
 private fun List<String>.isUnderAny(places: List<List<String>>): Boolean = places.any { startsWith(it) }
 
 private fun failureAt(action: MergeAction.Blocked, place: List<String>, depth: Int): IoResult.Failure =
     IoResult.ItemFailed(action.reasonAt(place.drop(depth).joinToString("/")))
-
-private fun movingOf(selected: Set<Int>, staying: List<Int>, segments: List<List<String>?>, infos: List<ArchiveEntryInfo>): Set<Int> {
-    if (staying.isEmpty()) return selected
-    val stayingIndices = staying.toHashSet()
-    return selected.filterTo(HashSet()) { i ->
-        i !in stayingIndices && !(infos[i].isFolder && staying.any { segments[it]!!.startsWith(segments[i]!!) })
-    }
-}
 
 private fun kindsAt(items: List<Pair<List<String>, MergeEntryKind>>, depth: Int): Map<List<String>, MergeEntryKind> {
     val kinds = HashMap<List<String>, MergeEntryKind>()
