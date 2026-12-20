@@ -151,10 +151,9 @@ class ZipEntryRelocationRandomTest {
                 verify("옮길 항목을 옮기지 않았다", edit is ZipEntryEdit.Rename)
             } else if (staying.any { scene.places[it].startsWith(scene.places[i]) }) {
                 verify("남은 항목 위의 폴더 항목을 원래 자리에 두지 않았다", edit == ZipEntryEdit.Keep)
-            } else when (edit) {
-                is ZipEntryEdit.Rename -> Unit
-                ZipEntryEdit.Remove -> verify("폴더 항목을 잃었다", scene.newPlaces.getValue(i) in finalFolders)
-                ZipEntryEdit.Keep -> verify("폴더 항목을 옮기지 않았다", false)
+            } else {
+                verify("폴더 항목을 옮기지 않았다", edit != ZipEntryEdit.Keep)
+                verify("폴더 항목을 잃었다", edit != ZipEntryEdit.Remove || scene.newPlaces.getValue(i) in finalFolders)
             }
         }
     }
