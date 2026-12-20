@@ -42,7 +42,6 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
                 IoResult.Done
             }
             is MergeAction.Blocked -> IoResult.ItemFailed(action.reasonAt(newName))
-            MergeAction.Move -> error("있는 자리를 빈 자리로 판정했다")
         }
     }
 
@@ -59,7 +58,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             val counterpart = dest.toPath().resolve(source.toPath().relativize(entry.file.toPath()))
             val counterpartKind = counterpart.toFile().entryKind.takeIf { Files.exists(counterpart, LinkOption.NOFOLLOW_LINKS) }
             val location = mergeLocationOf(source, dest, entry.file)
-            val blocked = mergeActionOf(entry.kind.entryKind.mergeKind, counterpartKind?.mergeKind) as? MergeAction.Blocked
+            val blocked = mergeActionInMergedFolderOf(entry.kind.entryKind.mergeKind, counterpartKind?.mergeKind) as? MergeAction.Blocked
             when {
                 entry.kind == LocalTreeEntryKind.UNLISTED_DIRECTORY && counterpartKind == LocalEntryKind.DIRECTORY -> FailureReason.FolderUnreadable(location)
                 else -> blocked?.reasonAt(location)
