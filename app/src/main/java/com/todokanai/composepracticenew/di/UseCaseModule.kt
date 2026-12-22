@@ -21,6 +21,7 @@ import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
+import com.todokanai.composepracticenew.repository.RemoteStorageResetRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepository
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
@@ -60,6 +61,7 @@ import com.todokanai.composepracticenew.usecase.RemoteConnectionUseCase
 import com.todokanai.composepracticenew.usecase.RemoteDisconnectUseCase
 import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
+import com.todokanai.composepracticenew.usecase.RemoteStorageResetUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureAlertUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
@@ -146,6 +148,10 @@ object UseCaseModule {
     @Provides
     fun provideRemoteStorageWriteFailureAlertUseCase(repo: RemoteStorageWriteFailureRepository) =
         RemoteStorageWriteFailureAlertUseCase(repo)
+
+    @Provides
+    fun provideRemoteStorageResetUseCase(repo: RemoteStorageResetRepository) =
+        RemoteStorageResetUseCase(repo)
 
     @Provides
     fun provideRemoteStorageWriteFailureReportUseCase(reporter: RemoteStorageWriteFailureReporter) =

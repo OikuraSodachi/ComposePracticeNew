@@ -19,6 +19,8 @@ sealed interface AppNotice {
     data class ConnectFailed(val alert: ConnectFailureAlert) : AppNotice
 
     data class RemoteStorageWriteFailed(val alert: RemoteStorageWriteFailureAlert) : AppNotice
+
+    data object RemoteStorageListReset : AppNotice
 }
 
 fun appNoticeTextOf(notice: AppNotice): UiText = when (notice) {
@@ -27,6 +29,7 @@ fun appNoticeTextOf(notice: AppNotice): UiText = when (notice) {
     AppNotice.ConnectionLost -> UiText.Resource(R.string.notice_connection_lost)
     is AppNotice.ConnectFailed -> UiText.Resource(connectFailureMessage(notice.alert))
     is AppNotice.RemoteStorageWriteFailed -> remoteStorageWriteFailureTextOf(notice.alert)
+    AppNotice.RemoteStorageListReset -> UiText.Resource(R.string.notice_remote_storage_list_reset)
 }
 
 @StringRes

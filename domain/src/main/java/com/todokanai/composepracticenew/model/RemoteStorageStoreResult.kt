@@ -1,6 +1,6 @@
 package com.todokanai.composepracticenew.model
 
-/** 실패하면 저장된 목록은 바뀌지 않는다. */
+/** 실패하면 이 쓰기는 반영되지 않는다. 쓰는 동안 저장된 목록의 손상이 드러나면 목록이 [RemoteStorageReset]으로 비워질 수 있다. */
 sealed interface RemoteStorageWriteResult {
 
     data object Written : RemoteStorageWriteResult

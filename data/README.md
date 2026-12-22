@@ -4,11 +4,21 @@ domain 인터페이스의 구현이 코드만으로 드러나지 않는 지원 �
 
 ## 저장된 원격 서버 (Room, `RemoteStorageRepositoryImpl`)
 
-지원: 기기 저장 공간 부족(`SQLiteFullException`)과 디스크 입출력 오류(`SQLiteDiskIOException`). 쓰기는 실패 결과로 돌려주고, 목록 읽기는 실패를 내보낸 뒤 다시 읽는다(#603). 그 밖은 범위 밖이며 예외로 전파된다 — 예: 제약 위반(구현 오류).
+지원: 기기 저장 공간 부족(`SQLiteFullException`), 디스크 입출력 오류(`SQLiteDiskIOException`), DB 파일 손상(`SQLiteDatabaseCorruptException`), DB v1·v3에서 올리는 업데이트. 앞의 둘은 쓰기는 실패 결과로 돌려주고, 목록 읽기는 실패를 내보낸 뒤 다시 읽는다(#603). 그 밖은 범위 밖이며 예외로 전파되고 저장된 목록은 지우지 않는다 — 예: 제약 위반, 마이그레이션 누락(구현 오류).
 
-다음 두 경우는 저장된 서버 목록이 사라지고, 사용자에게 알리지 않는다(#617):
-- DB 파일 손상: Room의 open helper 콜백을 재정의하지 않아, 손상을 감지하면 `SupportSQLiteOpenHelper.Callback.onCorruption`의 기본 구현이 DB 파일을 지운다. 감지 시점에 따라 예외가 함께 전파되는지는 확인하지 않았다.
-- 마이그레이션 누락: `DatabaseModule`이 `fallbackToDestructiveMigration()`을 써서, 최신 스키마로 가는 마이그레이션이 없으면 테이블을 지우고 다시 만든다.
+DB를 여는 단계와 읽기·쓰기의 실패 정책은 `data/room`에서 정한다(#653). 저장소는 그 결과로 남은 예외를 `RemoteStorageStoreFailure`로 바꾸기만 한다.
+
+손상되면 DB 파일을 치우고 새로 만든 뒤 접근을 한 번 다시 하고, 새 DB에 처음 성공한 접근에서 `RemoteStorageReset`을 알린다 — 설정 파일(`CorruptionReset`)과 같은 정책이다. 손상된 파일을 치우지 못하면 초기화하지 않고 `DISK_IO`로 알린다. 새 DB에서도 손상이 나면 저장 장치의 실패로 보고 `DISK_IO`로 알리고, 되풀이는 `retryOnFailure`의 대기에 맡긴다.
+- Android가 손상을 감지한 자리(`onCorruption`)에서는 표시만 하고 지우지 않는다. 지우는 곳이 둘이면 새로 만든 파일을 다른 쪽이 지울 수 있다.
+- 손상된 파일은 지우지 않고 백업에서 빠지는 폴더로 이름을 바꿔 옮긴다(`CorruptDatabaseRecord`). 옮긴 파일이 '아직 알리지 않은 초기화'의 표시라서, 알리기 전에 프로세스가 끝나도 다음 실행에서 알린다(#617). 표시 파일을 따로 만들면 삭제와 표시 사이에 끝났을 때 알림이 빠지거나 거짓 알림이 난다. 다 보여 준 뒤에 지우므로, 지우기 전에 프로세스가 끝나면 같은 초기화를 한 번 더 알릴 수 있고, 파일을 지우지 못하는 동안은 실행마다 다시 알린다.
+- DB를 연 뒤의 콜백(`onOpen`)에서 난 `SQLiteException`은 다른 예외로 감싸 넘긴다. androidx.sqlite는 `onOpen`이 재시도에서도 `SQLiteException`으로 실패하면 `allowDataLossOnRecovery`와 상관없이 DB 파일을 지운다(androidx.sqlite 2.4.0).
+- 파일만 바꾸지 않고 Room 인스턴스째 바꾼다. Room은 DB를 다시 열어도 변경 추적(`InvalidationTracker`)을 다시 초기화하지 않아, 이후의 저장이 목록에 나타나지 않는다(Room 2.6.1). 손상으로 표시된 인스턴스는 다시 열리지 않는다. 이미 열린 인스턴스는 막지 않는다 — 막으면 진행 중인 트랜잭션을 끝내지 못해 연결이 샌다. 대신 그 인스턴스에서 끝난 접근은 성공으로 보지 않고 새 DB에 다시 한다.
+- 옛 DB의 작업이 모두 끝난 뒤에 닫고 파일을 옮긴다(`DatabaseWork`). Room의 `close()`는 실행 중인 작업을 기다리지 않는다. 트랜잭션 도중에 닫으면 Room이 옛 연결에서 트랜잭션을 끝내지 못해 그 연결을 기다리는 작업이 멈추고, 남은 연결이 나중에 닫히면서 같은 경로에 새로 만든 DB의 WAL을 지울 수 있다.
+- 커밋처럼 `onCorruption`을 부르지 않는 경로가 있어, 예외 타입으로도 손상을 표시한다.
+
+`FailurePreservingDatabase`는 트랜잭션 안에서 처음 실패한 문장의 예외를 보관했다가, 트랜잭션을 끝내다 난 예외 대신 던진다(#622). 저장 공간이 부족하면 SQLite가 트랜잭션을 스스로 되돌릴 수 있고, 그 뒤의 ROLLBACK은 "no transaction is active"로 실패해 원래 예외를 덮는다. DB를 만들거나 버전을 바꾸는 트랜잭션은 Android의 `SQLiteOpenHelper`가 열고 끝내므로, `GuardedOpenHelperFactory`가 콜백에서 난 예외를 보관했다가 DB 열기가 실패할 때 대신 던진다. 콜백 뒤에 Android가 버전 번호를 적다 난 예외는 보관하지 못한다.
+
+DB v1에는 서버 목록 테이블이 없어 v1에서만 테이블을 다시 만든다(`fallbackToDestructiveMigrationFrom`). v2는 출시된 적이 없어 마이그레이션을 두지 않는다(#368).
 
 목록 읽기의 재시도는 `retryOnFailure`로 DataStore(`PreferencesStore`)와 같은 정책을 쓰고, 쓰기 성공을 `successes`로 넘긴다.
 
@@ -408,7 +418,7 @@ zip4j는 목록을 쓸 때 항목의 UTF-8 표시를 그대로 두므로, UTF-8 
 
 ## 알림함·질문함 (`NoticeBox`, `OperationQuestions`)
 
-알림함 목록(`NoticeBox`)에는 상한을 두지 않는다 — 알림은 사용자 동작(연결 시도, 원격 서버 저장·삭제, 파일 작업)마다 하나이고, 끊김은 연결마다 한 번, 설정 실패는 읽기 실패 구간·저장 호출마다 하나라 사용자 동작 수를 넘지 않는다.
+알림함 목록(`NoticeBox`)에는 상한을 두지 않는다 — 알림은 사용자 동작(연결 시도, 원격 서버 저장·삭제, 파일 작업)마다 하나이고, 끊김은 연결마다 한 번, 설정 실패는 읽기 실패 구간·저장 호출마다 하나, 원격 서버 목록 초기화는 DB를 새로 만들어 접근에 성공할 때마다 하나라 쌓이지 않는다.
 
 `NoticeBox`의 `_pending`·`claimed`·`nextId`와 `OperationQuestions`의 `entries`·`lastIssuedId`는 각자의 `lock` 안에서만 읽고 쓴다 — 넣는/묻는 작업과 꺼내는/답하는 화면이 다른 스레드에서 부르고, 알림은 두 목록 중 한 곳에만 있어야 한다. `OperationQuestions._current`는 `publish`만 바꾸고, `publish`는 `lock` 안에서 부른다.
 
