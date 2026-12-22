@@ -1,9 +1,16 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import java.io.File
 
-internal class CollectedArchiveSources(val entries: List<ArchiveSource>, val skipped: List<FailedItem>)
+internal class CollectedArchiveSources(val entries: List<ArchiveSource>, val skipped: List<FailedItem>) {
+
+    fun skippingRefused(refusalOf: (ArchiveSource) -> FailureReason?): CollectedArchiveSources {
+        val refused = entries.mapNotNull { entry -> refusalOf(entry)?.let { FailedItem(entry.name, it) } }
+        return CollectedArchiveSources(entries.filter { refusalOf(it) == null }, skipped + refused)
+    }
+}
 
 internal fun collectArchiveSources(targetFiles: Collection<String>): CollectedArchiveSources {
     val entries = mutableListOf<ArchiveSource>()

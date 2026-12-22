@@ -53,7 +53,7 @@ class ZipArchiveAppend @Inject constructor(
         onProgress: (ProgressPhase) -> Unit
     ): IoResult<Unit> {
         val archive = locked.file
-        val collected = collectArchiveSources(sources)
+        val collected = collectArchiveSources(sources).skippingRefused(::zipRefusalOf)
         if (containsArchive(collected.entries, archive)) return IoResult.ItemFailed(FailureReason.ArchiveAddedIntoItself(archive.name))
         if (collected.entries.isEmpty()) {
             return if (collected.skipped.isEmpty()) IoResult.ItemFailed(FailureReason.NothingToCompress) else IoResult.PartiallyFailed(collected.skipped)
@@ -106,7 +106,9 @@ class ZipArchiveAppend @Inject constructor(
         if (edits.isEmpty) {
             archive.inputStream().use { input -> copy.outputStream().use { output -> tracker.pump(input, output, archive.name, size) } }
         } else {
-            writeEditedZip(archive, copy, listingIdOf(infos), edits) { bytes -> tracker.addBytes(bytes, archive.name, size) }
+            writeEditedZip(archive, copy, listingIdOf(infos), edits, FailureReason.ArchiveChangedWhileReading(archive.name)) { bytes ->
+                tracker.addBytes(bytes, archive.name, size)
+            }
         }
         tracker.onFileCompleted(archive.name, size)
     }

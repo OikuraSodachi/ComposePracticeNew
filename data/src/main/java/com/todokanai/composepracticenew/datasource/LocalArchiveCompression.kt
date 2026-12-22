@@ -35,7 +35,7 @@ class LocalArchiveCompression @Inject constructor(
     }
 
     private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
-        val collected = collectArchiveSources(targetFiles)
+        val collected = collectArchiveSources(targetFiles).skippingRefused(compressor::refusalOf)
         val entries = collected.entries
         val skipped = collected.skipped
         if (entries.isEmpty()) {
