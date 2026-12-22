@@ -28,26 +28,31 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         openZip(path).use { zf ->
             val scoped = scopedHeadersOf(zf, scope)
             val checkEntry = zipPasswordCheckEntryOf(scoped.map { it.header })
-            scoped.forEach { (header, entryPath) ->
+            scoped.forEach { entry ->
+                val (header, entryPath) = entry
                 when (zipEntryKindOf(header)) {
                     ArchiveEntryKind.FOLDER -> writer.createFolder(entryPath)
                     ArchiveEntryKind.LINK -> writer.skipLink(entryPath, zipEntrySizeOf(header))
-                    ArchiveEntryKind.FILE -> {
-                        openEntry(zf, header, checkEntry, passwords).use { input ->
-                            val output = writer.openFile(entryPath, zipEntrySizeOf(header)) ?: return@forEach
-                            tracker.startFile()
-                            try {
-                                output.use { tracker.pump(input, it, entryPath, zipEntrySizeOf(header)) }
-                            } catch (e: CancellationException) {
-                                writer.discardFile(entryPath)
-                                throw e
-                            }
-                        }
-                        tracker.onFileCompleted(entryPath, zipEntrySizeOf(header))
-                    }
+                    ArchiveEntryKind.FILE -> extractFile(entry, writer, tracker) { openEntry(zf, header, checkEntry, passwords) }
                 }
             }
         }
+    }
+
+    private fun extractFile(entry: ScopedHeader, writer: ArchiveEntryWriter, tracker: ByteProgressTracker, open: () -> InputStream) {
+        val (header, entryPath) = entry
+        val size = zipEntrySizeOf(header)
+        open().use { input ->
+            val output = writer.openFile(entryPath, size) ?: return
+            tracker.startFile()
+            try {
+                output.use { tracker.pump(input, it, entryPath, size) }
+            } catch (e: CancellationException) {
+                writer.discardFile(entryPath)
+                throw e
+            }
+        }
+        tracker.onFileCompleted(entryPath, size)
     }
 
     private fun scopedHeadersOf(zf: ZipFile, scope: ExtractionScope): List<ScopedHeader> =
