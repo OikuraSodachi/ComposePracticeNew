@@ -214,7 +214,9 @@ NFD 정규화는 조합형·분해형을 같은 이름으로 보는 볼륨(ext4 
 
 ## 이름의 역슬래시 (`slashRelativePathOf`)
 
-`\`는 구분자가 아니라 이름의 글자로 본다 — Android의 구분자도 ZIP 표준(APPNOTE 4.4.17)의 구분자도 `/`뿐이다. 구분자로 바꾸면 `a\b.txt`가 폴더 `a` 안의 `b.txt`가 되어 다른 파일과 같은 자리에 놓인다(#652). 상대 경로는 실행 중인 시스템의 구분자만 `/`로 바꾼다 — 단위 테스트가 도는 Windows에서도 같은 형태가 되도록. 다르게 다루는 곳: 이름이 `\`로 끝나는 파일의 ZIP 저장(`refusalOf`), ZIP을 읽을 때의 폴더 판정(zip4j의 `header.isDirectory`는 이름이 `\`로 끝나는 항목을 폴더로 보며, 그런 파일 항목을 풀면 내용을 잃는다 — #657), 7-Zip 형식의 항목 경로(`sevenZipEntryKindOf`). 사용자가 입력하는 새 이름에는 `\`를 받지 않는다(`CommonNameRules`) — 이미 있는 이름의 해석과는 별개의 제한이다.
+`\`는 구분자가 아니라 이름의 글자로 본다 — Android의 구분자도 ZIP 표준(APPNOTE 4.4.17)의 구분자도 `/`뿐이다. 구분자로 바꾸면 `a\b.txt`가 폴더 `a` 안의 `b.txt`가 되어 다른 파일과 같은 자리에 놓인다(#652). 상대 경로는 실행 중인 시스템의 구분자만 `/`로 바꾼다 — 단위 테스트가 도는 Windows에서도 같은 형태가 되도록. 다르게 다루는 곳: 이름이 `\`로 끝나는 파일의 ZIP 저장(`refusalOf`), ZIP을 읽을 때의 종류 판정(`zipEntryKindOf`), 7-Zip 형식의 항목 경로(`sevenZipEntryKindOf`). 사용자가 입력하는 새 이름에는 `\`를 받지 않는다(`CommonNameRules`) — 이미 있는 이름의 해석과는 별개의 제한이다.
+
+ZIP 항목의 종류는 `zipEntryKindOf`로만 정하고 zip4j의 `header.isDirectory`를 쓰지 않는다 — zip4j는 이름이 `\`로 끝나면 내용이 있어도 폴더로 보아, 풀 때 내용을 버리고 성공으로 끝난다(#657). 이름이 `\`로 끝나는 항목을 폴더로 보는 경우를 남긴 것은 .NET Framework의 `ZipFile.CreateFromDirectory`가 빈 폴더를 폴더 속성 없이 `empty\`로 담기 때문이다(PowerShell 5.1에서 확인). 조건은 7-Zip(`CItem::IsDir`)을, 만든 시스템 번호는 APPNOTE 4.4.2를 따랐다.
 
 받는 쪽이 `\`를 구분자로 읽는 경우(Windows의 압축 프로그램, Windows FTP 서버)는 지원 범위 밖이다.
 

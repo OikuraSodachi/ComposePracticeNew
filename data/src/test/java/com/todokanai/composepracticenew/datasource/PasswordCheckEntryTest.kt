@@ -32,18 +32,17 @@ class PasswordCheckEntryTest {
 
     @Test
     fun `ZIP은 암호화된 파일 항목만 고르고 폴더·링크·암호화하지 않은 항목은 고르지 않는다`() {
-        val folder = header("d/", isDirectory = true, isEncrypted = true, size = 1)
-        val link = header("l", isDirectory = false, isEncrypted = true, size = 1, unixMode = SYMLINK_MODE)
-        val plain = header("p", isDirectory = false, isEncrypted = false, size = 1)
-        val file = header("f", isDirectory = false, isEncrypted = true, size = 5)
+        val folder = header("d/", isEncrypted = true, size = 1)
+        val link = header("l", isEncrypted = true, size = 1, unixMode = SYMLINK_MODE)
+        val plain = header("p", isEncrypted = false, size = 1)
+        val file = header("f", isEncrypted = true, size = 5)
 
         assertEquals(file, zipPasswordCheckEntryOf(listOf(folder, link, plain, file)))
         assertNull(zipPasswordCheckEntryOf(listOf(folder, link, plain)))
     }
 
-    private fun header(name: String, isDirectory: Boolean, isEncrypted: Boolean, size: Long, unixMode: Int = REGULAR_FILE_MODE) = FileHeader().apply {
+    private fun header(name: String, isEncrypted: Boolean, size: Long, unixMode: Int = REGULAR_FILE_MODE) = FileHeader().apply {
         fileName = name
-        this.isDirectory = isDirectory
         this.isEncrypted = isEncrypted
         uncompressedSize = size
         externalFileAttributes = ByteBuffer.allocate(4).order(ByteOrder.LITTLE_ENDIAN).putInt(unixMode shl 16).array()

@@ -16,7 +16,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
     override fun measure(path: String, passwords: ArchivePasswordSession, scope: ExtractionScope): ArchiveSize =
         openZip(path).use { zf ->
-            val files = scopedHeadersOf(zf, scope).map { it.header }.filter { !it.isDirectory }
+            val files = scopedHeadersOf(zf, scope).map { it.header }.filter { zipEntryKindOf(it) != ArchiveEntryKind.FOLDER }
             val knownSizes = files.mapNotNull(::zipEntrySizeOf)
             ArchiveSize(knownBytes = knownBytesSumOf(knownSizes, File(path).name),fileCount = files.size, unknownSizeCount = files.size - knownSizes.size)
         }
@@ -29,25 +29,23 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
             val scoped = scopedHeadersOf(zf, scope)
             val checkEntry = zipPasswordCheckEntryOf(scoped.map { it.header })
             scoped.forEach { (header, entryPath) ->
-                if (header.isDirectory) {
-                    writer.createFolder(entryPath)
-                    return@forEach
-                }
-                if (isZipLinkEntry(header)) {
-                    writer.skipLink(entryPath, zipEntrySizeOf(header))
-                    return@forEach
-                }
-                openEntry(zf, header, checkEntry, passwords).use { input ->
-                    val output = writer.openFile(entryPath, zipEntrySizeOf(header)) ?: return@forEach
-                    tracker.startFile()
-                    try {
-                        output.use { tracker.pump(input, it, entryPath, zipEntrySizeOf(header)) }
-                    } catch (e: CancellationException) {
-                        writer.discardFile(entryPath)
-                        throw e
+                when (zipEntryKindOf(header)) {
+                    ArchiveEntryKind.FOLDER -> writer.createFolder(entryPath)
+                    ArchiveEntryKind.LINK -> writer.skipLink(entryPath, zipEntrySizeOf(header))
+                    ArchiveEntryKind.FILE -> {
+                        openEntry(zf, header, checkEntry, passwords).use { input ->
+                            val output = writer.openFile(entryPath, zipEntrySizeOf(header)) ?: return@forEach
+                            tracker.startFile()
+                            try {
+                                output.use { tracker.pump(input, it, entryPath, zipEntrySizeOf(header)) }
+                            } catch (e: CancellationException) {
+                                writer.discardFile(entryPath)
+                                throw e
+                            }
+                        }
+                        tracker.onFileCompleted(entryPath, zipEntrySizeOf(header))
                     }
                 }
-                tracker.onFileCompleted(entryPath, zipEntrySizeOf(header))
             }
         }
     }
@@ -86,12 +84,6 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
 }
 
-internal fun isZipSymlink(externalAttributes: ByteArray?): Boolean {
-    if (externalAttributes == null || externalAttributes.size < 4) return false
-    val unixMode = ((externalAttributes[3].toInt() and 0xFF) shl 8) or (externalAttributes[2].toInt() and 0xFF)
-    return isSymlinkMode(unixMode)
-}
-
 internal fun zipHeadersOf(zf: ZipFile): List<FileHeader> =
     zf.fileHeaders.also { headers ->
         if (headers.any { UNDECODABLE_MARK in it.fileName }) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
@@ -99,11 +91,7 @@ internal fun zipHeadersOf(zf: ZipFile): List<FileHeader> =
 
 internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntryInfo(
     path = header.fileName,
-    kind = when {
-        header.isDirectory -> ArchiveEntryKind.FOLDER
-        isZipLinkEntry(header) -> ArchiveEntryKind.LINK
-        else -> ArchiveEntryKind.FILE
-    },
+    kind = zipEntryKindOf(header),
     sizeBytes = zipEntrySizeOf(header),
     lastModifiedMillis = header.lastModifiedTimeEpoch,
     isEncrypted = header.isEncrypted,
