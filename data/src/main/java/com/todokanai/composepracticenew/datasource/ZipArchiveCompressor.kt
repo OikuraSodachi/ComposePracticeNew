@@ -2,9 +2,6 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
-import net.lingala.zip4j.model.ZipParameters
-import net.lingala.zip4j.model.enums.AesKeyStrength
-import net.lingala.zip4j.model.enums.EncryptionMethod
 import java.io.File
 import javax.inject.Inject
 
@@ -12,36 +9,7 @@ class ZipArchiveCompressor @Inject constructor() : ArchiveCompressor {
 
     override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
         ZipOutputStream(output.outputStream(), password?.toCharArray()).use { zos ->
-            entries.forEach { entry ->
-                when (entry) {
-                    is ArchiveSource.Folder -> writeFolder(zos, entry)
-                    is ArchiveSource.Regular -> writeFile(zos, entry, password != null, tracker)
-                }
-            }
-        }
-    }
-
-    private fun writeFolder(zos: ZipOutputStream, entry: ArchiveSource.Folder) {
-        zos.putNextEntry(ZipParameters().apply { fileNameInZip = "${entry.name}/" })
-        zos.closeEntry()
-    }
-
-    private fun writeFile(zos: ZipOutputStream, entry: ArchiveSource.Regular, encrypt: Boolean, tracker: ByteProgressTracker) {
-        tracker.startFile()
-        zos.putNextEntry(fileParameters(entry.name, encrypt))
-        entry.file.inputStream().use { input ->
-            tracker.pump(input, zos, entry.file.name, entry.bytes)
-        }
-        zos.closeEntry()
-        tracker.onFileCompleted(entry.file.name, entry.bytes)
-    }
-
-    private fun fileParameters(name: String, encrypt: Boolean): ZipParameters = ZipParameters().apply {
-        fileNameInZip = name
-        if (encrypt) {
-            isEncryptFiles = true
-            encryptionMethod = EncryptionMethod.AES
-            aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+            entries.forEach { writeZipSource(zos, it.name, it, password != null, tracker) }
         }
     }
 }

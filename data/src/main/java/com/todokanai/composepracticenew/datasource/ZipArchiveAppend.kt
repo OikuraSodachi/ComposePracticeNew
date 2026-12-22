@@ -16,14 +16,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
-import net.lingala.zip4j.ZipFile
-import net.lingala.zip4j.model.ZipParameters
-import net.lingala.zip4j.model.enums.AesKeyStrength
-import net.lingala.zip4j.model.enums.EncryptionMethod
-import java.io.ByteArrayInputStream
 import java.io.File
-import java.io.FilterInputStream
-import java.io.InputStream
 import java.nio.file.Files
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -67,16 +60,16 @@ class ZipArchiveAppend @Inject constructor(
         }
         val checking = IndeterminateProgressReporter(onProgress)
         val passwords = askingPasswordSession(archive.name, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archive.name) } }
-        val (plan, password) = rewrite.openOriginal(locked).use { original ->
+        val (plan, infos, password) = rewrite.openOriginal(locked).use { original ->
             val verified = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
                 passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
             }
-            appendPlanOf(collected.entries, original.fileHeaders, folderNames, archive.name, ask) to verified
+            Triple(appendPlanOf(collected.entries, original.fileHeaders, folderNames, archive.name, ask), original.fileHeaders.map(::zipEntryInfoOf), verified)
         }
         if (plan.writes.isEmpty()) {
             return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
         }
-        writeAndReplace(locked, plan, password, onProgress).valueOr { return it }
+        writeAndReplace(locked, plan, infos, password, onProgress).valueOr { return it }
         return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
     }
 
@@ -86,49 +79,35 @@ class ZipArchiveAppend @Inject constructor(
         return entries.any { it is ArchiveSource.Regular && it.bytes == size && Files.isSameFile(it.file.toPath(), archive.toPath()) }
     }
 
-    private fun writeAndReplace(archive: LockedZipArchive, plan: AppendPlan, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    private fun writeAndReplace(
+        locked: LockedZipArchive,
+        plan: AppendPlan,
+        infos: List<ArchiveEntryInfo>,
+        password: String?,
+        onProgress: (ProgressPhase) -> Unit,
+    ): IoResult<Unit> {
+        val archive = locked.file
+        val size = archive.length()
         val files = plan.writes.mapNotNull { it.source as? ArchiveSource.Regular }
-        val copies = if (plan.replacedFileHeaderNames.isEmpty()) 1 else 2
-        return rewrite.rewrite(archive, copies, files.sumOf { it.bytes }, files.size, password, onProgress) { zf, tracker ->
-            if (plan.replacedFileHeaderNames.isNotEmpty()) unwrappingZipTask { zf.removeFiles(plan.replacedFileHeaderNames) }
-            plan.writes.forEach { write(zf, it, password != null, tracker) }
-        }
-    }
-
-    private fun write(zf: ZipFile, write: PlannedWrite, encrypt: Boolean, tracker: ByteProgressTracker) {
-        when (val source = write.source) {
-            is ArchiveSource.Folder -> unwrappingZipTask {
-                zf.addStream(ByteArrayInputStream(ByteArray(0)), ZipParameters().apply { fileNameInZip = "${write.target}/" })
-            }
-            is ArchiveSource.Regular -> {
-                tracker.startFile()
-                ReportingInputStream(source.file.inputStream(), tracker, source.file.name, source.bytes).use { input ->
-                    unwrappingZipTask { zf.addStream(input, fileParameters(write.target, encrypt)) }
-                }
-                tracker.onFileCompleted(source.file.name, source.bytes)
+        val addedBytes = files.sumOf { it.bytes }
+        val copyBytes = if (plan.existingEdits.isEmpty) size else maxEditedZipBytes(size, infos, plan.existingEdits)
+        val tracker = ByteProgressTracker(size + addedBytes, files.size + 1, onProgress)
+        return rewrite.replaceWithCopy(locked, requiredBytes = copyBytes + addedBytes, tracker) { copy ->
+            copyExisting(archive, copy, plan.existingEdits, infos, tracker)
+            appendToZip(copy, password) { zos ->
+                plan.writes.forEach { writeZipSource(zos, it.target, it.source, password != null, tracker) }
             }
         }
     }
 
-    private fun fileParameters(name: String, encrypt: Boolean): ZipParameters = ZipParameters().apply {
-        fileNameInZip = name
-        if (encrypt) {
-            isEncryptFiles = true
-            encryptionMethod = EncryptionMethod.AES
-            aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+    private fun copyExisting(archive: File, copy: File, edits: ZipEditPlan, infos: List<ArchiveEntryInfo>, tracker: ByteProgressTracker) {
+        val size = archive.length()
+        tracker.startFile()
+        if (edits.isEmpty) {
+            archive.inputStream().use { input -> copy.outputStream().use { output -> tracker.pump(input, output, archive.name, size) } }
+        } else {
+            writeEditedZip(archive, copy, listingIdOf(infos), edits) { bytes -> tracker.addBytes(bytes, archive.name, size) }
         }
-    }
-
-    private class ReportingInputStream(
-        input: InputStream,
-        private val tracker: ByteProgressTracker,
-        private val fileName: String,
-        private val fileBytes: Long,
-    ) : FilterInputStream(input) {
-
-        override fun read(): Int = super.read().also { if (it != -1) tracker.addBytes(1, fileName, fileBytes) }
-
-        override fun read(b: ByteArray, off: Int, len: Int): Int =
-            super.read(b, off, len).also { if (it > 0) tracker.addBytes(it.toLong(), fileName, fileBytes) }
+        tracker.onFileCompleted(archive.name, size)
     }
 }

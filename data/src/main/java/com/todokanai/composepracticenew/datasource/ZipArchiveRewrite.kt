@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import java.io.File
@@ -42,26 +41,6 @@ class ZipArchiveRewrite internal constructor(
         return zf
     }
 
-    fun rewrite(
-        locked: LockedZipArchive,
-        archiveSizeMultiple: Int,
-        addedBytes: Long,
-        addedFiles: Int,
-        newEntryPassword: String?,
-        onProgress: (ProgressPhase) -> Unit,
-        edit: (ZipFile, ByteProgressTracker) -> Unit,
-    ): IoResult<Unit> {
-        val archive = locked.file
-        val tracker = ByteProgressTracker(archive.length() + addedBytes, addedFiles + 1, onProgress)
-        return replaceWithCopy(locked, archive.length() * archiveSizeMultiple + addedBytes, tracker) { copy ->
-            copyWithProgress(archive, copy, tracker)
-            ZipFile(copy, newEntryPassword?.toCharArray()).use { zf ->
-                zf.charset = Charsets.UTF_8
-                edit(zf, tracker)
-            }
-        }
-    }
-
     fun replaceWithCopy(locked: LockedZipArchive, requiredBytes: Long, tracker: ByteProgressTracker, writeCopy: (File) -> Unit): IoResult<Unit> {
         val archive = locked.file
         val dir = archive.absoluteFile.parentFile
@@ -77,13 +56,6 @@ class ZipArchiveRewrite internal constructor(
     }
 
     private class Held(override val file: File) : LockedZipArchive
-
-    private fun copyWithProgress(archive: File, copy: File, tracker: ByteProgressTracker) {
-        val size = archive.length()
-        tracker.startFile()
-        archive.inputStream().use { input -> copy.outputStream().use { output -> tracker.pump(input, output, archive.name, size) } }
-        tracker.onFileCompleted(archive.name, size)
-    }
 }
 
 internal inline fun <T> unwrappingZipTask(block: () -> T): T =
