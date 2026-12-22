@@ -71,14 +71,15 @@ class ZipArchiveEdit @Inject constructor(
         val entries = rewrite.openOriginal(locked).use { zf ->
             zipHeadersOf(zf).map { ZipRenameEntry(zipEntryInfoOf(it), it.isFileNameUTF8Encoded) }
         }
-        if (listingIdOf(entries.map { it.info }) != listing) return IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(archive.name))
+        val changedReason = FailureReason.ArchiveChangedSinceViewed(archive.name)
+        if (listingIdOf(entries.map { it.info }) != listing) return IoResult.ItemFailed(changedReason)
         val plan = planOf(entries, archive.name).valueOr { return it }
         if (plan.isEmpty) return IoResult.Done
         val size = archive.length()
         val tracker = ByteProgressTracker(size, totalFileCount = 1, onProgress)
         return rewrite.replaceWithCopy(locked, requiredBytes = maxEditedZipBytes(size, entries.map { it.info }, plan), tracker) { copy ->
             tracker.startFile()
-            writeEditedZip(archive, copy, listing, plan) { bytes -> tracker.addBytes(bytes, archive.name, size) }
+            writeEditedZip(archive, copy, listing, plan, changedReason) { bytes -> tracker.addBytes(bytes, archive.name, size) }
             tracker.onFileCompleted(archive.name, size)
         }
     }

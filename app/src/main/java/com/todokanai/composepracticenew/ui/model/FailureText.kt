@@ -78,6 +78,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
         ?.let { UiText.Resource(R.string.failure_unreadable_archive_entry, listOf(it, reason.result)) }
         ?: UiText.Resource(R.string.failure_unreadable_archive_entry_unnamed, listOf(reason.result))
     FailureReason.NothingToCompress -> UiText.Resource(R.string.failure_nothing_to_compress)
+    FailureReason.FileNameEndsWithBackslash -> UiText.Resource(R.string.failure_file_name_ends_with_backslash)
     is FailureReason.NameTaken -> UiText.Resource(R.string.failure_name_taken, listOf(reason.name))
     is FailureReason.KindConflict -> UiText.Resource(R.string.failure_kind_conflict, listOf(reason.location))
     is FailureReason.MergedSourceNotRemoved -> UiText.Resource(R.string.failure_merged_source_not_removed, listOf(reason.name))

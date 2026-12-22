@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ByteAmount
@@ -12,6 +13,7 @@ import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -179,6 +181,29 @@ class LocalArchiveCompressionTest {
     }
 
     @Test
+    fun `형식이 담을 수 없는 항목은 넘기지 않고 건너뛴 항목으로 알리며 나머지는 담는다`() = runBlocking {
+        val src = folderWith("a.txt", "hello")
+        File(src, "b.txt").writeText("world")
+        val recorder = RecordingCompressor(refusalOf = { source -> FailureReason.FileNameEndsWithBackslash.takeIf { source.name == "src/b.txt" } })
+
+        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("src/b.txt", FailureReason.FileNameEndsWithBackslash))), result)
+        assertEquals(listOf("src", "src/a.txt"), recorder.entries.map { it.name })
+    }
+
+    @Test
+    fun `ZIP은 이름이 구분자로 끝나는 파일만 담지 않는다`() {
+        fun refusalOf(source: ArchiveSource) = ZipArchiveCompressor().refusalOf(source)
+        fun file(name: String) = ArchiveSource.Regular(name, File(dir, "a"), 1)
+
+        assertEquals(FailureReason.FileNameEndsWithBackslash, refusalOf(file("x\\")))
+        assertEquals(FailureReason.FileNameEndsWithBackslash, refusalOf(file("src/x/")))
+        assertNull(refusalOf(file("a\\b.txt")))
+        assertNull(refusalOf(ArchiveSource.Folder("x\\")))
+    }
+
+    @Test
     fun `형식별 구현이 쓰는 도중 실패하면 예외를 던지지 않고 실패를 돌려준다`() = runBlocking {
         val src = folderWith("a.txt", "hello")
         val failing = RecordingCompressor { throw IOException("쓰기 실패") }
@@ -193,6 +218,8 @@ class LocalArchiveCompressionTest {
         val src = folderWith("a.txt", "hello")
         val gone = File(src, "b.txt").apply { writeText("world") }
         val vanishing = object : ArchiveCompressor {
+            override fun refusalOf(source: ArchiveSource): FailureReason? = null
+
             override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
                 gone.delete()
                 ZipArchiveCompressor().write(entries.sortedBy { it is ArchiveSource.Regular && it.file == gone }, output, password, tracker)
@@ -232,7 +259,13 @@ class LocalArchiveCompressionTest {
         assertEquals(0L, outputLength)
     }
 
-    private class RecordingCompressor(private val onWrite: () -> Unit = {}) : ArchiveCompressor {
+    private class RecordingCompressor(
+        private val refusalOf: (ArchiveSource) -> FailureReason? = { null },
+        private val onWrite: () -> Unit = {},
+    ) : ArchiveCompressor {
+
+        override fun refusalOf(source: ArchiveSource): FailureReason? = refusalOf.invoke(source)
+
         var entries: List<ArchiveSource> = emptyList()
         var output: File? = null
 

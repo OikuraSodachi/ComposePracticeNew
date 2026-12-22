@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
@@ -26,9 +27,13 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeFalse
 import org.junit.Test
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -290,16 +295,133 @@ class ZipArchiveAppendTest {
     }
 
     @Test
-    fun `덮어쓰면 공간 검사에 원본 크기를 두 번 센다`() {
+    fun `덮어써도 공간 검사에 원본 크기를 한 번만 센다`() {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
         val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder))
 
         val result = add(setOf(localFile("a.txt", "new").path), zip, resolver = answering(ConflictChoice.PROCEED), append = append)
 
-        assertEquals(IoResult.ItemFailed(FailureReason.NotEnoughSpace(2 * zip.length() + 3, 0)), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.NotEnoughSpace(zip.length() + 3, 0)), result)
         assertArrayEquals(before, zip.readBytes())
     }
+
+    @Test
+    fun `빗금과 역슬래시만 다른 기존 항목은 다른 자리라 묻지 않고 그대로 둔다`() {
+        val zip = zipOf("a.zip", "a\\b.txt", "keep.txt")
+        localFile("a/b.txt", "new")
+
+        val result = add(setOf(File(local, "a").path), zip)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("a\\b.txt" to "a\\b.txt", "keep.txt" to "keep.txt", "a/" to "", "a/b.txt" to "new"), contentsOf(zip))
+    }
+
+    @Test
+    fun `이름에 역슬래시가 든 항목을 이어 써도 빗금으로 같은 이름의 기존 항목을 그대로 둔다`() {
+        val zip = zipOf("a.zip", "a/b.txt")
+        val source = localFile("new.txt", "new")
+        val tracker = ByteProgressTracker(3, totalFileCount = 1, onProgress = {})
+
+        appendToZip(zip, password = null) { zos -> writeZipSource(zos, "a\\b.txt", ArchiveSource.Regular("a\\b.txt", source, 3), encrypt = false, tracker) }
+
+        assertEquals(mapOf("a/b.txt" to "a/b.txt", "a\\b.txt" to "new"), contentsOf(zip))
+    }
+
+    @Test
+    fun `하나뿐인 항목을 덮어써도 새 항목만 남는다`() {
+        val zip = zipOf("a.zip", "a.txt")
+
+        val result = add(setOf(localFile("a.txt", "new").path), zip, resolver = answering(ConflictChoice.PROCEED))
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("a.txt" to "new"), contentsOf(zip))
+    }
+
+    @Test
+    fun `빈 ZIP에도 추가한다`() {
+        val zip = zipOf("a.zip")
+
+        val result = add(setOf(localFile("new.txt", "new").path), zip)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("new.txt" to "new"), contentsOf(zip))
+    }
+
+    @Test
+    fun `항목의 범위를 정할 수 없는 ZIP은 덮어쓰면 원본을 그대로 두고 실패하지만, 추가만 하면 추가한다`() {
+        val zip = zipOf("a.zip", "a.txt", "b.txt").also(::breakFirstLocalHeader)
+        val before = zip.readBytes()
+
+        val overwritten = add(setOf(localFile("b.txt", "new").path), zip, resolver = answering(ConflictChoice.PROCEED))
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), overwritten)
+        assertArrayEquals(before, zip.readBytes())
+        assertEquals(listOf("a.zip"), archives.list()!!.toList())
+
+        assertEquals(IoResult.Done, add(setOf(localFile("new.txt", "new").path), zip))
+        assertEquals(listOf("a.txt", "b.txt", "new.txt"), ZipFile(zip).use { zf -> zf.fileHeaders.map { it.fileName } })
+    }
+
+    @Test
+    fun `목록이 추가한 항목보다 많이 줄어도 옛 목록을 남기지 않아 모든 항목이 열린다`() {
+        val names = List(20) { "f$it.txt" }
+        val zip = zipOf("a.zip", *names.toTypedArray()).also(::addZip64InfoToListing)
+        val before = zip.length()
+
+        val result = add(setOf(localFile("new.txt", "new").path), zip)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(names.associateWith { it } + ("new.txt" to "new"), contentsOf(zip))
+        assertTrue(zip.length() < before)
+    }
+
+    private fun addZip64InfoToListing(zip: File) {
+        val old = ByteBuffer.wrap(zip.readBytes()).order(ByteOrder.LITTLE_ENDIAN)
+        val end = old.capacity() - END_RECORD_BYTES
+        val listingStart = old.getInt(end + 16)
+        val new = ByteBuffer.allocate(old.capacity() + old.getShort(end + 10) * ZIP64_INFO_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        new.put(old.array(), 0, listingStart)
+        var entry = listingStart
+        while (entry < end) {
+            val nameLength = old.getShort(entry + 28).toInt()
+            val start = new.position()
+            new.put(old.array(), entry, LISTING_ENTRY_BYTES + nameLength)
+            new.putInt(start + 20, -1).putInt(start + 24, -1).putShort(start + 30, ZIP64_INFO_BYTES.toShort()).putInt(start + 42, -1)
+            new.putShort(1).putShort(24).putLong(old.getInt(entry + 24).toLong()).putLong(old.getInt(entry + 20).toLong()).putLong(old.getInt(entry + 42).toLong())
+            entry += LISTING_ENTRY_BYTES + nameLength
+        }
+        val newEnd = new.position()
+        new.put(old.array(), end, END_RECORD_BYTES).putInt(newEnd + 12, newEnd - listingStart)
+        zip.writeBytes(new.array())
+        assertEquals(old.getShort(end + 10).toInt(), contentsOf(zip).size)
+    }
+
+    @Test
+    fun `이름이 역슬래시로 끝나는 파일은 비밀번호가 있어도 담지 않고 알리며 나머지는 추가한다`() {
+        assumeFalse(System.getProperty("os.name").startsWith("Windows"))
+        val zip = File(archives, "a.zip")
+        ZipFile(zip, "pw".toCharArray()).use { it.addFile(localFile("secret.txt", "secret"), aes()) }
+
+        val result = add(setOf(localFile("x\\", "TOPSECRET").path, localFile("new.txt", "new").path), zip, passwords = ArchivePasswordProvider { _, _ -> "pw" })
+
+        assertEquals(listOf(FailureReason.FileNameEndsWithBackslash), (result as IoResult.PartiallyFailed).failures.map { it.reason })
+        assertEquals(mapOf("secret.txt" to "secret", "new.txt" to "new"), contentsOf(zip, "pw"))
+    }
+
+    @Test
+    fun `덮어쓸지 묻는 동안 압축 파일이 바뀌면 읽는 동안 바뀌었다고 알리고 바뀐 압축 파일을 그대로 둔다`() {
+        val zip = zipOf("a.zip", "a.txt")
+        val changingArchive = WriteConflictResolver { zipOf("a.zip", "other.txt", "a.txt"); ConflictChoice.PROCEED }
+
+        val result = add(setOf(localFile("a.txt", "new").path), zip, resolver = changingArchive)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveChangedWhileReading("a.zip")), result)
+        assertEquals(mapOf("other.txt" to "other.txt", "a.txt" to "a.txt"), contentsOf(zip))
+        assertEquals(listOf("a.zip"), archives.list()!!.toList())
+    }
+
+    private fun breakFirstLocalHeader(zip: File) = RandomAccessFile(zip, "rw").use { it.write(0) }
 
     private fun add(
         sources: Set<String>,
@@ -345,3 +467,7 @@ class ZipArchiveAppendTest {
         aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
     }
 }
+
+private const val END_RECORD_BYTES = 22
+private const val LISTING_ENTRY_BYTES = 46
+private const val ZIP64_INFO_BYTES = 28

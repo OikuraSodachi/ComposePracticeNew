@@ -81,6 +81,9 @@ sealed interface FailureReason {
 
     data object NothingToCompress : FailureReason
 
+    /** 이름이 `\`로 끝나는 파일이라 압축 파일에 담지 않았다(압축 형식이 폴더로 다뤄 내용을 잃는다). */
+    data object FileNameEndsWithBackslash : FailureReason
+
     data class NameTaken(val name: String) : FailureReason
 
     data class KindConflict(val location: String) : FailureReason

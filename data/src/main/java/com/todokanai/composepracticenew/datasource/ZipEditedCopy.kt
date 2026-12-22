@@ -2,21 +2,26 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FailureReason
-import net.lingala.zip4j.headers.HeaderReader
 import net.lingala.zip4j.headers.HeaderWriter
 import net.lingala.zip4j.io.outputstream.SplitOutputStream
 import net.lingala.zip4j.model.FileHeader
-import net.lingala.zip4j.model.Zip4jConfig
 import net.lingala.zip4j.model.ZipModel
 import net.lingala.zip4j.util.InternalZipConstants
 import java.io.File
 import java.io.RandomAccessFile
 
-internal fun writeEditedZip(original: File, copy: File, listing: ArchiveListingId, plan: ZipEditPlan, onProcessed: (Long) -> Unit) {
+internal fun writeEditedZip(
+    original: File,
+    copy: File,
+    listing: ArchiveListingId,
+    plan: ZipEditPlan,
+    changedReason: FailureReason,
+    onProcessed: (Long) -> Unit,
+) {
     RandomAccessFile(original, "r").use { input ->
-        val model = HeaderReader().readAllHeaders(input, Zip4jConfig(Charsets.UTF_8, InternalZipConstants.BUFF_SIZE, InternalZipConstants.USE_UTF8_FOR_PASSWORD_ENCODING_DECODING))
+        val model = readZipModel(input)
         val headers = model.centralDirectory.fileHeaders
-        if (listingIdOf(headers.map(::zipEntryInfoOf)) != listing) throw LocalFailureException(FailureReason.ArchiveChangedSinceViewed(original.name))
+        if (listingIdOf(headers.map(::zipEntryInfoOf)) != listing) throw LocalFailureException(changedReason)
         SplitOutputStream(copy).use { output ->
             EditedZipWriter(original.name, input, output, onProcessed).write(model, headers, plan)
         }
@@ -84,10 +89,6 @@ private class EditedZipWriter(
             EntryRange(index, start, end)
         }
     }
-
-    private fun centralDirectoryStartOf(model: ZipModel): Long =
-        if (model.isZip64Format) model.zip64EndOfCentralDirectoryRecord.offsetStartCentralDirectoryWRTStartDiskNumber
-        else model.endOfCentralDirectoryRecord.offsetOfStartOfCentralDirectory
 
     private fun readLocalHeader(range: EntryRange): ByteArray {
         val bytes = ByteArray(LOCAL_HEADER_BYTES)
