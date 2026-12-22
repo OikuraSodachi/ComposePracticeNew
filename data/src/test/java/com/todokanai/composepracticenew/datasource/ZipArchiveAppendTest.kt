@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.ConflictChoice
+import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
@@ -405,7 +406,7 @@ class ZipArchiveAppendTest {
 
         val result = add(setOf(localFile("x\\", "TOPSECRET").path, localFile("new.txt", "new").path), zip, passwords = ArchivePasswordProvider { _, _ -> "pw" })
 
-        assertEquals(listOf(FailureReason.FileNameEndsWithBackslash), (result as IoResult.PartiallyFailed).failures.map { it.reason })
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("x\\", FailureReason.FileNameEndsWithBackslash))), result)
         assertEquals(mapOf("secret.txt" to "secret", "new.txt" to "new"), contentsOf(zip, "pw"))
     }
 
