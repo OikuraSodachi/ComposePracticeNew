@@ -32,6 +32,8 @@ class NoticeBox<T> : NoticeInbox<T> {
         }
     }
 
+    fun isEmpty(): Boolean = synchronized(lock) { _pending.value.isEmpty() && claimed.value.isEmpty() }
+
     override fun claim(id: Long): Boolean = synchronized(lock) {
         val notice = _pending.value.find { it.id == id } ?: return false
         _pending.value -= notice

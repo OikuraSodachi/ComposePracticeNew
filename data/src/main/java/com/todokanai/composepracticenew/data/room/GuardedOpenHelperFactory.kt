@@ -42,13 +42,18 @@ private class FailureReportingCallback(
     override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
         recordingFailure(openingFailures::record) { delegate.onDowngrade(db, oldVersion, newVersion) }
 
-    override fun onOpen(db: SupportSQLiteDatabase) {
-        corruption.throwIfDetected()
-        delegate.onOpen(db)
-    }
+    override fun onOpen(db: SupportSQLiteDatabase) =
+        try {
+            corruption.throwIfDetected()
+            delegate.onOpen(db)
+        } catch (e: SQLiteException) {
+            throw OnOpenFailure(e)
+        }
 
     override fun onCorruption(db: SupportSQLiteDatabase) = corruption.mark()
 }
+
+private class OnOpenFailure(override val cause: SQLiteException) : RuntimeException(cause)
 
 private class GuardedOpenHelper(
     private val delegate: SupportSQLiteOpenHelper,
@@ -74,6 +79,8 @@ private class GuardedOpenHelper(
     private fun preservingOpeningFailure(open: () -> SupportSQLiteDatabase): SupportSQLiteDatabase =
         try {
             open()
+        } catch (e: OnOpenFailure) {
+            throw e.cause
         } catch (openFailure: SQLiteException) {
             throw openingFailures.originalOf(openFailure)
         } finally {

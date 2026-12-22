@@ -56,6 +56,6 @@ class RemoteStorageResetNotices @Inject constructor(
     }
 
     private fun eraseShownRecord() = synchronized(lock) {
-        if (recordChecked && pending.value.isEmpty()) record.erase()
+        if (recordChecked && box.isEmpty()) record.erase()
     }
 }

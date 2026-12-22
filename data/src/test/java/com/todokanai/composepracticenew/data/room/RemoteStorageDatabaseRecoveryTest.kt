@@ -14,11 +14,14 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -201,6 +204,27 @@ class RemoteStorageDatabaseRecoveryTest {
 
         val laterRun = newResets().apply { onDatabaseAccessSucceeded() }
         assertEquals(emptyList<RemoteStorageReset>(), laterRun.pending.value.map { it.content })
+    }
+
+    @Test
+    fun `먼저 난 초기화를 다 보여 줘도 보여 주는 중인 다음 초기화의 표시는 남는다`() = runBlocking {
+        val first = resetAndClaim()
+        val second = resetAndClaim()
+
+        resets.complete(first)
+        scope.coroutineContext.job.children.toList().joinAll()
+        assertTrue(recordFile.exists())
+
+        resets.complete(second)
+        scope.coroutineContext.job.children.toList().joinAll()
+        assertFalse(recordFile.exists())
+    }
+
+    private suspend fun resetAndClaim(): Long {
+        writeCorruptFile()
+        resets.moveAway(context.getDatabasePath("room_db"))
+        resets.onDatabaseAccessSucceeded()
+        return resets.pending.value.single().id.also { resets.claim(it) }
     }
 
     private val recordFile get() = File(context.noBackupFilesDir, "room_db_corrupt")
