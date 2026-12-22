@@ -3,16 +3,24 @@ package com.todokanai.composepracticenew.datasource
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 
 @RunWith(AndroidJUnit4::class)
 class BackslashNameDeviceTest {
@@ -65,6 +73,47 @@ class BackslashNameDeviceTest {
 
         assertEquals(IoResult.Done, result)
         assertEquals(mapOf("a/" to "", "a/b.txt" to "nested", "a\\b.txt" to "backslash"), contentsOf(File(dir, "out.zip")))
+    }
+
+    @Test
+    fun 역슬래시로_끝나는_ZIP_항목은_내용이_있으면_파일로_빈_폴더면_폴더로_푼다() {
+        val zip = File(dir, "in.zip")
+        ZipOutputStream(zip.outputStream()).use { zos ->
+            zos.putNextEntry(ZipEntry("x\\"))
+            zos.write("content".toByteArray())
+            zos.closeEntry()
+            zos.putNextEntry(ZipEntry("empty\\").apply { method = ZipEntry.STORED; size = 0; crc = 0 })
+            zos.closeEntry()
+        }
+
+        val result = extract(zip) { _, _ -> error("비밀번호 없음") }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals("content", File(dir, "restored/x\\").readText())
+        assertTrue(File(dir, "restored/empty\\").isDirectory)
+    }
+
+    @Test
+    fun 역슬래시로_끝나는_암호화된_ZIP_항목은_비밀번호를_물어_파일로_푼다() {
+        val zip = File(dir, "in.zip")
+        ZipFile(zip, "pw".toCharArray()).use { it.addFile(fileOf("nameQ", "secret"), aes()) }
+        zip.writeBytes(String(zip.readBytes(), Charsets.ISO_8859_1).replace("nameQ", "name\\").toByteArray(Charsets.ISO_8859_1))
+
+        val result = extract(zip) { _, _ -> "pw" }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals("secret", File(dir, "restored/name\\").readText())
+    }
+
+    private fun extract(zip: File, passwords: ArchivePasswordProvider): IoResult<Unit> = runBlocking {
+        LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
+            .unzip(setOf(zip.path), File(dir, "restored").apply { mkdirs() }.path, ExtractLayout.IntoDestination, { error("겹침 없음: $it") }, passwords) {}
+    }
+
+    private fun aes() = ZipParameters().apply {
+        isEncryptFiles = true
+        encryptionMethod = EncryptionMethod.AES
+        aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
     }
 
     private fun compress(source: File): IoResult<Unit> = runBlocking {

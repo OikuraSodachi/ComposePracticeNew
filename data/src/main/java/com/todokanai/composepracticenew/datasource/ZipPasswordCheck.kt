@@ -8,10 +8,8 @@ import java.io.InputStream
 
 internal fun zipEntrySizeOf(header: FileHeader): Long? = header.uncompressedSize.takeIf { it >= 0 }
 
-internal fun isZipLinkEntry(header: FileHeader): Boolean = isZipSymlink(header.externalFileAttributes)
-
 internal fun zipPasswordCheckEntryOf(headers: List<FileHeader>): FileHeader? =
-    passwordCheckEntryOf(headers.filter { !it.isDirectory && !isZipLinkEntry(it) && it.isEncrypted }, ::zipEntrySizeOf)
+    passwordCheckEntryOf(headers.filter { zipEntryKindOf(it) == ArchiveEntryKind.FILE && it.isEncrypted }, ::zipEntrySizeOf)
 
 internal fun openZipEntryWith(zf: ZipFile, header: FileHeader, password: String): InputStream? {
     zf.setPassword(password.toCharArray())

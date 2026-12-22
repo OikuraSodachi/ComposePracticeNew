@@ -411,6 +411,18 @@ class ZipArchiveAppendTest {
     }
 
     @Test
+    fun `이름이 역슬래시로 끝나는 기존 파일은 같은 이름의 새 폴더와 종류가 다르다고 판정한다`() {
+        val zip = zipOf("a.zip", "x\\")
+        val asked = mutableListOf<WriteConflict>()
+
+        ZipFile(zip).use { zf ->
+            appendPlanOf(listOf(ArchiveSource.Folder("x\\")), zf.fileHeaders, emptyList(), "a.zip") { asked += it; ConflictChoice.SKIP }
+        }
+
+        assertEquals(listOf(WriteConflict("x\\", "a.zip", WriteConflictKind.TYPE_MISMATCH)), asked)
+    }
+
+    @Test
     fun `덮어쓸지 묻는 동안 압축 파일이 바뀌면 읽는 동안 바뀌었다고 알리고 바뀐 압축 파일을 그대로 둔다`() {
         val zip = zipOf("a.zip", "a.txt")
         val changingArchive = WriteConflictResolver { zipOf("a.zip", "other.txt", "a.txt"); ConflictChoice.PROCEED }
