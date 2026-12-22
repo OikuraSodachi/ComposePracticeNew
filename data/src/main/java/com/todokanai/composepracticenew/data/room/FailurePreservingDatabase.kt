@@ -12,7 +12,8 @@ internal class TransactionFailures {
         if (first.get() == null) first.set(failure)
     }
 
-    fun current(): SQLiteException? = first.get()
+    fun originalOf(failure: SQLiteException): SQLiteException =
+        first.get()?.takeIf { it !== failure }?.apply { addSuppressed(failure) } ?: failure
 
     fun clear() = first.remove()
 }
@@ -29,7 +30,7 @@ internal class FailurePreservingDatabase(
         try {
             delegate.endTransaction()
         } catch (rollbackFailure: SQLiteException) {
-            throw originalOf(rollbackFailure)
+            throw failures.originalOf(rollbackFailure)
         } finally {
             if (!delegate.inTransaction()) failures.clear()
         }
@@ -38,9 +39,6 @@ internal class FailurePreservingDatabase(
     private fun recordInTransaction(failure: SQLiteException) {
         if (delegate.inTransaction()) failures.record(failure)
     }
-
-    private fun originalOf(rollbackFailure: SQLiteException): SQLiteException =
-        failures.current()?.apply { addSuppressed(rollbackFailure) } ?: rollbackFailure
 }
 
 private class FailureRecordingStatement(
@@ -54,11 +52,13 @@ private class FailureRecordingStatement(
 
     override fun executeInsert(): Long = recording { delegate.executeInsert() }
 
-    private fun <T> recording(run: () -> T): T =
-        try {
-            run()
-        } catch (e: SQLiteException) {
-            record(e)
-            throw e
-        }
+    private fun <T> recording(run: () -> T): T = recordingFailure(record, run)
 }
+
+internal inline fun <T> recordingFailure(record: (SQLiteException) -> Unit, run: () -> T): T =
+    try {
+        run()
+    } catch (e: SQLiteException) {
+        record(e)
+        throw e
+    }

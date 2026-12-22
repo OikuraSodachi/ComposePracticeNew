@@ -38,7 +38,10 @@ class RecoveringRemoteStorageInfoDao @Inject constructor(
 
     private fun rowsOf(opened: OpenedDatabase): Flow<List<RemoteStorageInfo>> =
         merge(opened.database.remoteStorageInfoDao().getAll(), opened.corruption.asFailure())
-            .onEach { resets.onDatabaseAccessSucceeded() }
+            .onEach {
+                opened.corruption.throwIfDetected()
+                resets.onDatabaseAccessSucceeded()
+            }
             .catch { throw opened.failureOf(it) }
 
     private suspend fun <T> recovering(access: suspend (RemoteStorageInfoDao) -> T): T =
@@ -51,8 +54,9 @@ class RecoveringRemoteStorageInfoDao @Inject constructor(
 
     private suspend fun <T> attempt(access: suspend (RemoteStorageInfoDao) -> T): T {
         val opened = databases.current.value
+        opened.corruption.throwIfDetected()
         val result = try {
-            access(opened.database.remoteStorageInfoDao())
+            access(opened.database.remoteStorageInfoDao()).also { opened.corruption.throwIfDetected() }
         } catch (e: RuntimeException) {
             throw opened.failureOf(e)
         }

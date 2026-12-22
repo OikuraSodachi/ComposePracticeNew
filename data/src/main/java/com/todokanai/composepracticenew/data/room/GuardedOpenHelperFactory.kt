@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.room
 
+import android.database.sqlite.SQLiteException
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
@@ -8,49 +9,74 @@ internal class GuardedOpenHelperFactory(private val corruption: DatabaseCorrupti
 
     private val framework = FrameworkSQLiteOpenHelperFactory()
 
-    override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper =
-        GuardedOpenHelper(framework.create(configuration.withCorruptionMarked()), corruption)
+    override fun create(configuration: SupportSQLiteOpenHelper.Configuration): SupportSQLiteOpenHelper {
+        val openingFailures = TransactionFailures()
+        return GuardedOpenHelper(framework.create(configuration.reportingTo(openingFailures)), corruption, openingFailures)
+    }
 
-    private fun SupportSQLiteOpenHelper.Configuration.withCorruptionMarked() =
+    private fun SupportSQLiteOpenHelper.Configuration.reportingTo(openingFailures: TransactionFailures) =
         SupportSQLiteOpenHelper.Configuration.builder(context)
             .name(name)
-            .callback(CorruptionMarkingCallback(callback, corruption))
+            .callback(FailureReportingCallback(callback, corruption, openingFailures))
             .noBackupDirectory(useNoBackupDirectory)
             .allowDataLossOnRecovery(allowDataLossOnRecovery)
             .build()
 }
 
-private class CorruptionMarkingCallback(
+private class FailureReportingCallback(
     private val delegate: SupportSQLiteOpenHelper.Callback,
-    private val corruption: DatabaseCorruption
+    private val corruption: DatabaseCorruption,
+    private val openingFailures: TransactionFailures
 ) : SupportSQLiteOpenHelper.Callback(delegate.version) {
 
-    override fun onConfigure(db: SupportSQLiteDatabase) = delegate.onConfigure(db)
+    override fun onConfigure(db: SupportSQLiteDatabase) {
+        corruption.throwIfDetected()
+        delegate.onConfigure(db)
+    }
 
-    override fun onCreate(db: SupportSQLiteDatabase) = delegate.onCreate(db)
+    override fun onCreate(db: SupportSQLiteDatabase) = recordingFailure(openingFailures::record) { delegate.onCreate(db) }
 
-    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = delegate.onUpgrade(db, oldVersion, newVersion)
+    override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
+        recordingFailure(openingFailures::record) { delegate.onUpgrade(db, oldVersion, newVersion) }
 
-    override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = delegate.onDowngrade(db, oldVersion, newVersion)
+    override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) =
+        recordingFailure(openingFailures::record) { delegate.onDowngrade(db, oldVersion, newVersion) }
 
-    override fun onOpen(db: SupportSQLiteDatabase) = delegate.onOpen(db)
+    override fun onOpen(db: SupportSQLiteDatabase) {
+        corruption.throwIfDetected()
+        delegate.onOpen(db)
+    }
 
     override fun onCorruption(db: SupportSQLiteDatabase) = corruption.mark()
 }
 
 private class GuardedOpenHelper(
     private val delegate: SupportSQLiteOpenHelper,
-    private val corruption: DatabaseCorruption
+    private val corruption: DatabaseCorruption,
+    private val openingFailures: TransactionFailures
 ) : SupportSQLiteOpenHelper by delegate {
 
     private val failures = TransactionFailures()
+
+    @Volatile
+    private var opened: SupportSQLiteDatabase? = null
 
     override val writableDatabase: SupportSQLiteDatabase get() = guarded { delegate.writableDatabase }
 
     override val readableDatabase: SupportSQLiteDatabase get() = guarded { delegate.readableDatabase }
 
     private fun guarded(open: () -> SupportSQLiteDatabase): SupportSQLiteDatabase {
-        corruption.throwIfDetected()
-        return FailurePreservingDatabase(open(), failures).also { corruption.throwIfDetected() }
+        if (opened?.isOpen != true) corruption.throwIfDetected()
+        val database = preservingOpeningFailure(open).also { opened = it }
+        return FailurePreservingDatabase(database, failures)
     }
+
+    private fun preservingOpeningFailure(open: () -> SupportSQLiteDatabase): SupportSQLiteDatabase =
+        try {
+            open()
+        } catch (openFailure: SQLiteException) {
+            throw openingFailures.originalOf(openFailure)
+        } finally {
+            openingFailures.clear()
+        }
 }

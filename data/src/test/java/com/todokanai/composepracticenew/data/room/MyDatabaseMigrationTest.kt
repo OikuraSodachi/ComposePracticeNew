@@ -6,6 +6,8 @@ import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.repository.RemoteStorageRepositoryImpl
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -22,12 +24,12 @@ import org.robolectric.annotation.Config
 class MyDatabaseMigrationTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()
-    private val resets = RemoteStorageResetNotices()
+    private val resets = RemoteStorageResetNotices(CorruptDatabaseRecord(context), CoroutineScope(Dispatchers.Unconfined))
     private val databases by lazy { RemoteStorageDatabases(context, resets) }
 
     @After
     fun tearDown() {
-        databases.current.value.database.close()
+        runBlocking { databases.current.value.closeAfterWork() }
     }
 
     @Test
@@ -64,8 +66,13 @@ class MyDatabaseMigrationTest {
     }
 
     @Test
-    fun `마이그레이션이 없는 버전은 목록을 지우지 않고 예외로 알린다`() {
-        createDatabase(version = 2) { db ->
+    fun `마이그레이션이 없는 버전은 목록을 지우지 않고 예외로 알린다`() = assertOpeningFailsKeepingRows(version = 2)
+
+    @Test
+    fun `더 높은 버전의 DB는 목록을 지우지 않고 예외로 알린다`() = assertOpeningFailsKeepingRows(version = 99)
+
+    private fun assertOpeningFailsKeepingRows(version: Int) {
+        createDatabase(version) { db ->
             db.execSQL("CREATE TABLE remote_storage_info (id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, name TEXT NOT NULL)")
             db.execSQL("INSERT INTO remote_storage_info VALUES (7, 'nas')")
         }
