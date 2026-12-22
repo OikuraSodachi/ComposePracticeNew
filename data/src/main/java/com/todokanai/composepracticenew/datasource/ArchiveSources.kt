@@ -7,8 +7,10 @@ import java.io.File
 internal class CollectedArchiveSources(val entries: List<ArchiveSource>, val skipped: List<FailedItem>) {
 
     fun skippingRefused(refusalOf: (ArchiveSource) -> FailureReason?): CollectedArchiveSources {
-        val refused = entries.mapNotNull { entry -> refusalOf(entry)?.let { FailedItem(entry.name, it) } }
-        return CollectedArchiveSources(entries.filter { refusalOf(it) == null }, skipped + refused)
+        val judged = entries.map { it to refusalOf(it) }
+        val accepted = judged.mapNotNull { (entry, refusal) -> entry.takeIf { refusal == null } }
+        val refused = judged.mapNotNull { (entry, refusal) -> refusal?.let { FailedItem(entry.name, it) } }
+        return CollectedArchiveSources(accepted, skipped + refused)
     }
 }
 
