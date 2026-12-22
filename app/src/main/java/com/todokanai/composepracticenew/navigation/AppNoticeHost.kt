@@ -36,7 +36,7 @@ fun AppNoticeHost(showNotices: suspend (suspend (AppNotice) -> Unit) -> Nothing)
 }
 
 private fun snackbarDurationOf(notice: AppNotice): SnackbarDuration = when (notice) {
-    is AppNotice.PreferenceFailed, is AppNotice.RemoteStorageWriteFailed -> SnackbarDuration.Long
+    is AppNotice.PreferenceFailed, is AppNotice.RemoteStorageWriteFailed, AppNotice.RemoteStorageListReset -> SnackbarDuration.Long
     is AppNotice.Operation -> when (notice.notice.kind) {
         OperationNoticeKind.FAILURE -> SnackbarDuration.Long
         OperationNoticeKind.COMPLETION -> SnackbarDuration.Short

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteException
 import android.database.sqlite.SQLiteFullException
@@ -54,7 +55,7 @@ class RemoteStorageRepositoryImpl @Inject constructor(
 
 private fun Throwable.storeFailureOrNull(): RemoteStorageStoreFailure? = when (this) {
     is SQLiteFullException -> RemoteStorageStoreFailure.STORAGE_FULL
-    is SQLiteDiskIOException -> RemoteStorageStoreFailure.DISK_IO
+    is SQLiteDiskIOException, is SQLiteDatabaseCorruptException -> RemoteStorageStoreFailure.DISK_IO
     else -> null
 }
 

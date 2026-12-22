@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.di
 import android.os.Environment
 import com.todokanai.composepracticenew.data.datastore.DataStoreRepository
 import com.todokanai.composepracticenew.data.datastore.PreferenceFailureNotices
+import com.todokanai.composepracticenew.data.room.RemoteStorageResetNotices
 import com.todokanai.composepracticenew.datasource.ArchiveCompressor
 import com.todokanai.composepracticenew.datasource.ArchiveExtractor
 import com.todokanai.composepracticenew.datasource.SevenZipArchiveExtractor
@@ -64,6 +65,7 @@ import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.repository.RemoteSessionProvider
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageRepositoryImpl
+import com.todokanai.composepracticenew.repository.RemoteStorageResetRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailures
@@ -95,6 +97,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindRemoteStorageRepository(impl: RemoteStorageRepositoryImpl): RemoteStorageRepository
+
+    @Binds
+    abstract fun bindRemoteStorageResetRepository(impl: RemoteStorageResetNotices): RemoteStorageResetRepository
 
     @Binds
     abstract fun bindStorageRepository(impl: StorageVolumeRepositoryImpl): StorageVolumeRepository
