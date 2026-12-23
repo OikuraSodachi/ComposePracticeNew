@@ -75,6 +75,25 @@ class FtpUnencodableNameTest {
     }
 
     @Test
+    fun `폴더를 올리면 적을 수 없는 이름의 하위 폴더와 그 안의 파일만 실패하고 나머지는 같은 세션으로 올린다`() {
+        connect("ISO-8859-1")
+        folder.newFolder("d", "가")
+        folder.newFile("d/가/a.txt")
+        folder.newFile("d/b.txt")
+        folder.newFile("c.txt")
+
+        val result = uploadExisting("d", "c.txt")
+
+        assertEquals(
+            setOf("d/가", "d/가/a.txt").associateWith { FailureReason.UnencodableText("ISO-8859-1") },
+            (result as IoResult.PartiallyFailed).failures.associate { it.path to it.reason }
+        )
+        assertEquals(1, server.received.count { it == "MKD" })
+        assertTrue("CWD" !in server.received)
+        assertEquals(2, server.received.count { it == "STOR" })
+    }
+
+    @Test
     fun `UTF-8에서는 한글과 이모지 이름을 모두 보낸다`() {
         connect("UTF-8")
 
@@ -117,8 +136,13 @@ class FtpUnencodableNameTest {
         fixture.manager.withBrowsingSession { it.executor.rename(source, source.sibling(to)) }
     }
 
-    private fun upload(vararg names: String): IoResult<Unit> = runBlocking {
-        val sources = names.map { UploadSource(folder.newFile(it).apply { writeText("x") }.path, FtpUri("ftp://host/r").child(it)) }
+    private fun upload(vararg names: String): IoResult<Unit> {
+        names.forEach { folder.newFile(it).writeText("x") }
+        return uploadExisting(*names)
+    }
+
+    private fun uploadExisting(vararg names: String): IoResult<Unit> = runBlocking {
+        val sources = names.map { UploadSource(folder.root.resolve(it).path, FtpUri("ftp://host/r").child(it)) }
         fixture.manager.withOperationSession(checkNotNull(fixture.manager.current())) { it.uploader(OperationNotices()).upload(sources) }
     }
 }
