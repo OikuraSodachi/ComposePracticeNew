@@ -8,7 +8,7 @@ paths: "**/ftp/**, **/*Ftp*.kt"
 
 - 지원 범위는 프로토콜 표준(RFC 959·1123·3659)을 따르는 서버다. 표준 밖 동작을 받는 처리(비표준 LIST 옵션 `-a`, 서버별 응답 문구 해석 등)는 고치기가 아니라 별도 기능으로 제안한다.
 - 서버 응답 해석(명령별 예외 규칙 포함)은 `FtpReplyRules`에만 둔다.
-- 명령 실패의 의미는 `FtpSession.withConnectedClient` 한 곳이 정한다. 세션을 유지할 실패는 블록 안에서 던지지 말고 결과로 돌려준다. 예외는 명령을 보내기 전에 막은 `UnencodableCommandException` 하나이며, `withConnectedClient`가 결과로 바꾼다(#662). 취소 뒤의 정리 명령은 `DataCommandRunner.cleanUpAfterCancel`의 같은 규칙을 따른다.
+- 명령 실패의 의미는 `FtpSession.withConnectedClient` 한 곳이 정한다. 세션을 유지할 실패는 블록 안에서 던지지 말고 결과로 돌려준다. 예외는 명령을 보내기 전에 막은 `UnencodableCommandException` 하나다(#662) — 본 명령에서 나면 `withConnectedClient`가 결과로 바꾸고, 실패해도 본 명령을 보내는 사전 조치(`leavingTarget`)에서 나면 그 단계가 잡는다. 취소 뒤의 정리 명령은 `DataCommandRunner.cleanUpAfterCancel`의 같은 규칙을 따른다.
 - 세션은 접속 한 번만 살고(`FtpSession`), 어느 세션을 열고 닫을지는 `FtpSessionManager`가 정한다. 탐색 세션은 `FtpBrowsingParts`, 작업 세션은 `FtpOperationParts`만 받는다 — 새 명령 부품도 맞는 쪽에만 담는다.
 - FTPClient는 스레드에 안전하지 않으므로 ioMutex를 쥔 쪽만 명령을 보낸다. 잠금 밖에서 할 수 있는 것은 소켓 닫기(`FtpSession.close`)뿐이다.
 - 소켓 I/O 상한은 `FtpSession`의 `ioTimeoutMillis`로만 정한다. 다른 곳에서 timeout을 따로 정하지 않는다. 데이터 연결은 수동 모드만 연다.
