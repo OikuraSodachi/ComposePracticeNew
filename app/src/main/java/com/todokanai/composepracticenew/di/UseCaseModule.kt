@@ -11,6 +11,7 @@ import com.todokanai.composepracticenew.repository.FileLauncher
 import com.todokanai.composepracticenew.repository.FileSearchRepository
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.FolderEntryNamesRepository
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.OperationNoticeRepository
@@ -78,7 +79,7 @@ import dagger.hilt.components.SingletonComponent
 object UseCaseModule {
 
     @Provides
-    fun provideOpenFileUseCase(nav: FileNavigatorRepository, launcher: FileLauncher, notices: OperationNoticeReporter) =
+    fun provideOpenFileUseCase(nav: PathNavigator, launcher: FileLauncher, notices: OperationNoticeReporter) =
         OpenFileUseCase(nav, launcher, notices)
 
     @Provides
@@ -100,7 +101,7 @@ object UseCaseModule {
         FileInfoUseCase(repo, paths)
 
     @Provides
-    fun provideFileSearchUseCase(repo: FileSearchRepository, storage: StorageVolumeRepository, nav: FileNavigatorRepository, paths: StoragePathRules) =
+    fun provideFileSearchUseCase(repo: FileSearchRepository, storage: StorageVolumeRepository, nav: PathNavigator, paths: StoragePathRules) =
         FileSearchUseCase(repo, storage, nav, paths)
 
     @Provides

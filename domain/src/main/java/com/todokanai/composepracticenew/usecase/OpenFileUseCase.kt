@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.FileLaunchResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OpenFailure
 import com.todokanai.composepracticenew.repository.FileLauncher
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
 /**
@@ -13,7 +13,7 @@ import com.todokanai.composepracticenew.repository.OperationNoticeReporter
  * 원격 파일은 열지 않는다(먼저 내려받아야 하는 별도 기능이며 지원 범위 밖이다).
  */
 class OpenFileUseCase(
-    private val nav: FileNavigatorRepository,
+    private val nav: PathNavigator,
     private val launcher: FileLauncher,
     private val notices: OperationNoticeReporter
 ) {

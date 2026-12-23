@@ -4,7 +4,7 @@ import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.SearchBatch
 import com.todokanai.composepracticenew.model.SearchQuery
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.FileSearchRepository
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.transformWhile
 class FileSearchUseCase(
     private val repo: FileSearchRepository,
     private val storage: StorageVolumeRepository,
-    private val nav: FileNavigatorRepository,
+    private val nav: PathNavigator,
     private val paths: StoragePathRules
 ) {
 

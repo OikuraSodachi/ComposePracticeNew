@@ -2,13 +2,11 @@ package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.ConnectResult
-import com.todokanai.composepracticenew.model.DirectoryListing
-import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -42,19 +40,13 @@ internal class FakeRootNavigator(private val failure: Exception? = null) : Remot
     }
 }
 
-internal class FakeNavigator : FileNavigatorRepository {
+internal class FakeNavigator : PathNavigator {
     val navigated = mutableListOf<String>()
-
-    override val currentPath: StateFlow<String?> = MutableStateFlow(null)
-    override val listingRequest: StateFlow<ListingRequest?> = MutableStateFlow(null)
-    override val directoryListing: StateFlow<DirectoryListing> = MutableStateFlow(DirectoryListing.NoPath)
 
     override suspend fun navigate(path: String): NavigateResult {
         navigated += path
         return NavigateResult.Navigated
     }
-
-    override fun refresh() = Unit
 }
 
 internal class RecordingConnectFailureAlerts : ConnectFailureAlertReporter {
