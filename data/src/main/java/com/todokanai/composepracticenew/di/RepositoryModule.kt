@@ -43,6 +43,7 @@ import com.todokanai.composepracticenew.repository.OperationNoticeRepository
 import com.todokanai.composepracticenew.repository.OperationQuestionAsker
 import com.todokanai.composepracticenew.repository.OperationQuestionRepository
 import com.todokanai.composepracticenew.repository.OperationQuestions
+import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertRepository
 import com.todokanai.composepracticenew.repository.ConnectFailureAlerts
@@ -166,6 +167,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindConnectFailureAlertReporter(impl: ConnectFailureAlerts): ConnectFailureAlertReporter
+
+    @Binds
+    abstract fun bindConnectAttemptListener(impl: ConnectFailureAlerts): ConnectAttemptListener
 
     @Binds
     abstract fun bindRemoteStorageWriteFailureRepository(impl: RemoteStorageWriteFailures): RemoteStorageWriteFailureRepository

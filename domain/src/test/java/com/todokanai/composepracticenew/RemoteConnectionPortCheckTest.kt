@@ -12,7 +12,7 @@ import org.junit.Test
 class RemoteConnectionPortCheckTest {
 
     private val connection = FakeRemoteConnection()
-    private val useCase = RemoteConnectionUseCase(connection, FakeRootNavigator(), RecordingConnectFailureAlerts())
+    private val useCase = RemoteConnectionUseCase(connection, FakeRootNavigator(), RecordingConnectAttemptListener())
 
     @Test
     fun `포트가 범위를 벗어나면 연결을 시도하지 않고 포트 오류로 알린다`() {

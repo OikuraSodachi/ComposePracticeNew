@@ -1,11 +1,10 @@
 package com.todokanai.composepracticenew
 
-import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.model.RemoteStorageItem
-import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
+import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
@@ -50,14 +49,11 @@ internal class FakeNavigator : PathNavigator {
     }
 }
 
-internal class RecordingConnectFailureAlerts : ConnectFailureAlertReporter {
-    val events = mutableListOf<ConnectFailureAlert?>()
-
-    override fun report(alert: ConnectFailureAlert) {
-        events += alert
-    }
+internal class RecordingConnectAttemptListener : ConnectAttemptListener {
+    var startedCount = 0
+        private set
 
     override fun connectionStarted() {
-        events += null
+        startedCount++
     }
 }

@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
+import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.RemoteConnectionController
@@ -101,7 +102,7 @@ class StorageOpeningStateHolderTest {
 
     private fun opening() = StorageOpeningStateHolder(
         scope = CoroutineScope(UnconfinedTestDispatcher()),
-        remoteConnectionUseCase = RemoteConnectionUseCase(connection, NoOpRootNavigator, NoOpFailureAlerts),
+        remoteConnectionUseCase = RemoteConnectionUseCase(connection, NoOpRootNavigator, NoOpAttemptListener),
         connectionStateUseCase = RemoteConnectionStateUseCase(connection),
         localNavigator = navigator.let { FileNavigatorUseCase(it, it.paths) },
         connectFailureReportUseCase = ConnectFailureReportUseCase(NoOpFailureAlerts),
@@ -147,6 +148,9 @@ class StorageOpeningStateHolderTest {
 
     private object NoOpFailureAlerts : ConnectFailureAlertReporter {
         override fun report(alert: ConnectFailureAlert) {}
+    }
+
+    private object NoOpAttemptListener : ConnectAttemptListener {
         override fun connectionStarted() {}
     }
 }

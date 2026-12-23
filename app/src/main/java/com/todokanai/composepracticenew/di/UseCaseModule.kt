@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.di
 
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.OperationQuestionRepository
+import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertRepository
 import com.todokanai.composepracticenew.repository.ConnectionLossNoticeRepository
@@ -185,8 +186,8 @@ object UseCaseModule {
     fun provideRemoteConnectionUseCase(
         controller: RemoteConnectionController,
         rootNavigator: RemoteRootNavigator,
-        failureAlerts: ConnectFailureAlertReporter
-    ) = RemoteConnectionUseCase(controller, rootNavigator, failureAlerts)
+        attemptListener: ConnectAttemptListener
+    ) = RemoteConnectionUseCase(controller, rootNavigator, attemptListener)
 
     @Provides
     fun provideAllFilesAccessUseCase(notices: OperationNoticeReporter) = AllFilesAccessUseCase(notices)
