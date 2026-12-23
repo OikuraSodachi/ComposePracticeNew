@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.datasource.ZipArchiveAppend
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NonEmptySet
 import javax.inject.Inject
 
 class ArchiveAddRepositoryImpl @Inject constructor(
@@ -9,7 +10,7 @@ class ArchiveAddRepositoryImpl @Inject constructor(
 ) : ArchiveAddRepository {
 
     override suspend fun addFiles(
-        sources: Set<String>,
+        sources: NonEmptySet<String>,
         archivePath: String,
         folderNames: List<String>,
         resolveConflict: WriteConflictResolver,

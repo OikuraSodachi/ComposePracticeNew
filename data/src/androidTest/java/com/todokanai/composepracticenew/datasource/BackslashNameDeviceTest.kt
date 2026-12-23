@@ -107,7 +107,7 @@ class BackslashNameDeviceTest {
 
     private fun extract(zip: File, passwords: ArchivePasswordProvider): IoResult<Unit> = runBlocking {
         LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
-            .unzip(setOf(zip.path), File(dir, "restored").apply { mkdirs() }.path, ExtractLayout.IntoDestination, { error("겹침 없음: $it") }, passwords) {}
+            .unzip(zip.path, File(dir, "restored").apply { mkdirs() }.path, ExtractLayout.IntoDestination, { error("겹침 없음: $it") }, passwords) {}
     }
 
     private fun aes() = ZipParameters().apply {

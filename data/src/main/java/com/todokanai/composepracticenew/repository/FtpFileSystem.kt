@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.data.ftp.ListedItem
 import com.todokanai.composepracticenew.data.ftp.isFtpUri
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.map
 import com.todokanai.fileexplorer.defaultDisplayName
 import javax.inject.Inject
@@ -25,7 +26,7 @@ class FtpFileSystem @Inject internal constructor(
 
     override fun getParent(path: String): String? = FtpUri(path).parent?.value
     override fun displayName(path: String): String = defaultDisplayName(path)
-    override fun nameViolationsOf(fullName: String, location: String): Set<FileNameError> = nameByteLimitViolations(fullName)
+    override fun nameViolationsOf(fullName: String, location: NameLocation): Set<FileNameError> = nameByteLimitViolations(fullName)
     override fun nameMatchKeyOf(name: String, location: String): String = caseAndNormalizationInsensitiveKey(name)
     override suspend fun resolveNavigationPath(path: String): String = FtpUri.of(path).value
 }

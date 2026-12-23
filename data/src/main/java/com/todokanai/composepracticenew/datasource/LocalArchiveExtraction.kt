@@ -29,7 +29,7 @@ class LocalArchiveExtraction @Inject constructor(
 ) {
 
     suspend fun unzip(
-        zipFiles: Set<String>,
+        openPath: String,
         destPath: String,
         layout: ExtractLayout,
         resolveConflict: WriteConflictResolver,
@@ -39,11 +39,8 @@ class LocalArchiveExtraction @Inject constructor(
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         localIo {
-            val archive = when (val grouping = groupIntoArchives(zipFiles)) {
-                is ArchiveGrouping.Archive -> grouping.archive
-                is ArchiveGrouping.NotOneArchive -> throw IllegalArgumentException("아카이브 하나로 묶이는 경로만 받는다: 아카이브 ${grouping.count}개")
-                is ArchiveGrouping.Unextractable -> return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(File(grouping.firstPath).name))
-            }
+            val archive = targetArchiveOf(openPath)
+                ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(File(openPath).name))
             val passwords = passwordSessionOf(File(archive.openPath).name, askPassword, job, IndeterminateProgressReporter(onProgress))
             val size = archive.extractor.measure(archive.openPath, passwords, ExtractionScope.Whole)
             checkDiskSpace(size.knownBytes, File(destPath).freeSpace)?.let { return@localIo IoResult.ItemFailed(it) }
@@ -113,16 +110,16 @@ class LocalArchiveExtraction @Inject constructor(
         ExtractLayout.IntoDestination -> dest
     }
 
-    fun extractionTargetOf(paths: Set<String>): String? =
-        (groupIntoArchives(paths) as? ArchiveGrouping.Archive)?.archive?.openPath
-
-    private fun groupIntoArchives(paths: Collection<String>): ArchiveGrouping {
-        val named = paths.map { path -> namedPathOf(path) ?: return ArchiveGrouping.Unextractable(path) }
-        val entrySets = named.filter { it.role is ArchiveNameRole.Entry }.mapTo(HashSet()) { it.setKey }
-        named.firstOrNull { it.role is ArchiveNameRole.LaterVolume && it.setKey !in entrySets }?.let { return ArchiveGrouping.Unextractable(it.path) }
-        val archives = named.filter { it.role is ArchiveNameRole.Entry }.map { TargetArchive(it.path, it.extractor, it.role.set.folderName) }
-        return archives.singleOrNull()?.let(ArchiveGrouping::Archive) ?: ArchiveGrouping.NotOneArchive(archives.size)
+    fun extractionTargetOf(paths: Set<String>): String? {
+        val named = paths.map { namedPathOf(it) ?: return null }
+        val entries = named.filter { it.role is ArchiveNameRole.Entry }
+        val entrySets = entries.mapTo(HashSet()) { it.setKey }
+        if (named.any { it.setKey !in entrySets }) return null
+        return entries.singleOrNull()?.path
     }
+
+    private fun targetArchiveOf(openPath: String): TargetArchive? =
+        namedPathOf(openPath)?.takeIf { it.role is ArchiveNameRole.Entry }?.let { TargetArchive(it.path, it.extractor, it.role.set.folderName) }
 
     private fun namedPathOf(path: String): NamedPath? =
         extractors.matchOf(File(path).name)?.let { NamedPath(path, it.extractor, it.role) }
@@ -132,13 +129,4 @@ class LocalArchiveExtraction @Inject constructor(
     }
 
     private data class TargetArchive(val openPath: String, val extractor: ArchiveExtractor, val folderName: String)
-
-    private sealed interface ArchiveGrouping {
-
-        data class Archive(val archive: TargetArchive) : ArchiveGrouping
-
-        data class NotOneArchive(val count: Int) : ArchiveGrouping
-
-        data class Unextractable(val firstPath: String) : ArchiveGrouping
-    }
 }

@@ -29,7 +29,7 @@ class ZipUndecodableEntryTest {
 
     @Test
     fun `UTF-8이 아닌 이름의 ZIP은 풀지 않고 실패 결과로 돌려준다`() {
-        val result = runBlocking { extraction.unzip(setOf(cp949Zip().path), dest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
+        val result = runBlocking { extraction.unzip(cp949Zip().path, dest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
 
         assertTrue(result !is IoResult.Success)
         assertTrue(dest.list()!!.isEmpty())

@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
@@ -68,12 +69,12 @@ class ArchiveEditStateHolder(
     fun addPicked(take: () -> PickedEntries?) {
         if (!isAddable || loadedContents() == null) return
         val picked = take() ?: return
-        val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }
+        val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }.toNonEmptySetOrNull() ?: return
         archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
     }
 
     private fun submitSelection(): ArchiveEntrySelection? =
-        submitEdit(pick = { keys -> keys.takeIf { it.isNotEmpty() } }) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
+        submitEdit(pick = { it.toNonEmptySetOrNull() }) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
 
     private fun <K, T> submitEdit(pick: (Set<ArchiveEntryKey>) -> K?, build: (ArchiveListingId, List<String>, K) -> T): T? {
         if (!isEditable) return null

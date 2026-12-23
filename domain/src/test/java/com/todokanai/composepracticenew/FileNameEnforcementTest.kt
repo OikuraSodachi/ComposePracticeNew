@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.EntryName
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.model.QuestionKind
@@ -14,6 +16,7 @@ import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.RemoteSession
+import com.todokanai.composepracticenew.model.UnzipTarget
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.FileActionRepository
@@ -90,7 +93,7 @@ class FileNameEnforcementTest {
         remote.makeDirectoryRemote("/r", "sub") {}
 
         assertEquals(
-            listOf("a.md" to "/dir/a.txt", "new folder" to "/dir", "archive.zip" to "/dir", "b.txt" to "/r/a.txt", "sub" to "/r"),
+            listOf("a.md" to NameLocation.RenameOf("/dir/a.txt"), "new folder" to NameLocation.NewIn("/dir"), "archive.zip" to NameLocation.NewIn("/dir"), "b.txt" to NameLocation.RenameOf("/r/a.txt"), "sub" to NameLocation.NewIn("/r")),
             storageNames.calls
         )
     }
@@ -114,22 +117,22 @@ class FileNameEnforcementTest {
 
     private class RecordingFileActionRepository : FileActionRepository {
         val calls = mutableListOf<String>()
-        override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: ProgressListener) = IoResult.Done.also { calls += "compress" }
+        override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: String?, onProgress: ProgressListener) = IoResult.Done.also { calls += "compress" }
         override fun supportedArchiveFormats() = ArchiveFormat.entries.toSet()
         override suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done.also { calls += "copy" }
-        override suspend fun renameFile(targetFile: String, newName: String, overwrite: Boolean) = IoResult.Done.also { calls += "rename" }
+        override suspend fun renameFile(targetFile: String, newName: EntryName, overwrite: Boolean) = IoResult.Done.also { calls += "rename" }
         override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: ProgressListener) = IoResult.Done.also { calls += "delete" }
         override suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done.also { calls += "move" }
-        override suspend fun unzipAction(zipFiles: Set<String>, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) = IoResult.Done.also { calls += "unzip" }
-        override fun extractionTargetOf(paths: Set<String>): String? = null
-        override suspend fun makeDirectory(parentPath: String, name: String) = IoResult.Done.also { calls += "mkdir" }
+        override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) = IoResult.Done.also { calls += "unzip" }
+        override fun extractionTargetOf(paths: Set<String>): UnzipTarget? = null
+        override suspend fun makeDirectory(parentPath: String, name: EntryName) = IoResult.Done.also { calls += "mkdir" }
     }
 
     private class RecordingMutationRepository : RemoteFileMutationRepository {
         val calls = mutableListOf<String>()
-        override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done.also { calls += "rename" }
+        override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) = IoResult.Done.also { calls += "rename" }
         override suspend fun delete(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, onProgress: ProgressListener) = IoResult.Done.also { calls += "delete" }
-        override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done.also { calls += "mkdir" }
+        override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) = IoResult.Done.also { calls += "mkdir" }
     }
 
     private object NoOpTransferRepository : RemoteFileTransferRepository {

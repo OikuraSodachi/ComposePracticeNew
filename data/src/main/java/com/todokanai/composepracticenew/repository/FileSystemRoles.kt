@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NameLocation
 
 interface PathHandlingFileSystem {
     fun handles(path: String): Boolean
@@ -20,7 +21,7 @@ interface PathRuleFileSystem : PathHandlingFileSystem {
 }
 
 interface NameRuleFileSystem : PathHandlingFileSystem {
-    fun nameViolationsOf(fullName: String, location: String): Set<FileNameError>
+    fun nameViolationsOf(fullName: String, location: NameLocation): Set<FileNameError>
 }
 
 interface NameMatchFileSystem : PathHandlingFileSystem {

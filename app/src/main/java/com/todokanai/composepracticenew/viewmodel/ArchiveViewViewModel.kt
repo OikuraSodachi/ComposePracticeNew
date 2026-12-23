@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SortMode
+import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.UiText
@@ -115,7 +116,7 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     fun submitCopy(): ArchiveEntrySelection? {
-        val keys = selectedKeys()?.takeIf { it.isNotEmpty() } ?: return null
+        val keys = selectedKeys()?.toNonEmptySetOrNull() ?: return null
         val loaded = loadedContents() ?: return null
         selection.value = ArchiveSelection.None
         return ArchiveEntrySelection(archivePath, loaded.listing, folderNames.value.toList(), keys)

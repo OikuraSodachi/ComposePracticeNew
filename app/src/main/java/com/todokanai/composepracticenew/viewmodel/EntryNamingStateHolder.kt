@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
@@ -11,7 +12,7 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.flow.StateFlow
 
 class EntryNamingStateHolder(
-    private val validateEntryName: (name: String, location: String) -> Set<FileNameError>,
+    private val validateEntryName: (name: String, location: NameLocation) -> Set<FileNameError>,
     private val renameOverwriteOf: (isDirectory: Boolean) -> RenameOverwrite,
     private val conflictCheckUseCase: ConflictCheckUseCase,
     private val folder: FileNavigatorUseCase,
@@ -23,7 +24,7 @@ class EntryNamingStateHolder(
     val pendingRename: StateFlow<PendingRename?> = renameGate.pending
 
     fun validateRename(item: FileHolderItem, name: String): Set<FileNameError> {
-        val errors = validateEntryName(name, item.path)
+        val errors = validateEntryName(name, NameLocation.RenameOf(item.path))
         val conflict = conflictCheckUseCase.previewRenameConflict(
             targetPath = item.path,
             targetIsDirectory = item.isDirectory,
@@ -50,7 +51,7 @@ class EntryNamingStateHolder(
         folder = folder,
     )
 
-    fun validateNewFolderName(target: String, name: String): Set<FileNameError> = validateEntryName(name, target)
+    fun validateNewFolderName(target: String, name: String): Set<FileNameError> = validateEntryName(name, NameLocation.NewIn(target))
 
     private fun renameConflictOf(item: FileHolderItem, name: String): RenameConflict? =
         conflictCheckUseCase.findRenameConflict(

@@ -1,6 +1,4 @@
-package com.todokanai.composepracticenew.usecase
-
-import com.todokanai.composepracticenew.model.FileNameError
+package com.todokanai.composepracticenew.model
 
 internal object CommonNameRules {
 

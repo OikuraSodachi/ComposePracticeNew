@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.data.ftp.RemoteDeletionTarget
 import com.todokanai.composepracticenew.data.ftp.UploadSource
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.model.ConnectResult
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.model.RemoteSession
@@ -45,14 +46,14 @@ class FtpRepositoryImpl @Inject internal constructor(
             parts.uploader(notices).upload(items.map { UploadSource(it.path, FtpUri(remoteDirPath).child(it.name)) }, onProgress)
         }
 
-    override suspend fun rename(session: RemoteSession, path: String, newName: String) =
-        sessions.withBrowsingSession(session) { parts -> FtpUri(path).let { from -> parts.executor.rename(from, from.sibling(newName)) } }
+    override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) =
+        sessions.withBrowsingSession(session) { parts -> FtpUri(path).let { from -> parts.executor.rename(from, from.sibling(newName.value)) } }
 
     override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener) =
         sessions.withOperationSession(session) { parts ->
             parts.deletion.delete(items.map { RemoteDeletionTarget(FtpUri(it.path), it.name, it.isDirectory) }, onProgress)
         }
 
-    override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) =
-        sessions.withBrowsingSession(session) { parts -> parts.executor.makeDirectory(FtpUri(parentPath).child(name)) }
+    override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) =
+        sessions.withBrowsingSession(session) { parts -> parts.executor.makeDirectory(FtpUri(parentPath).child(name.value)) }
 }

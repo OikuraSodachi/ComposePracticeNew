@@ -28,6 +28,7 @@ import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.model.SortMode
+import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
@@ -212,7 +213,7 @@ class ArchiveViewViewModelTest {
 
         val selection = viewModel.submitCopy()
 
-        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, listOf("dir"), setOf(ArchiveEntryKey.Item(1))), selection)
+        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, listOf("dir"), setOf(ArchiveEntryKey.Item(1)).toNonEmptySetOrNull()!!), selection)
         assertEquals(ArchiveViewSelection.None, await(viewModel) { it.selection == ArchiveViewSelection.None }.selection)
     }
 
@@ -468,7 +469,7 @@ class ArchiveViewViewModelTest {
 
         val selection = viewModel.edit.submitDelete()
 
-        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), rows.take(2).mapTo(HashSet()) { it.key }), selection)
+        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), rows.take(2).mapTo(HashSet()) { it.key }.toNonEmptySetOrNull()!!), selection)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
     }
 
@@ -514,7 +515,7 @@ class ArchiveViewViewModelTest {
         viewModel.confirmMove()
         viewModel.confirmMove()
 
-        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(file.key))
+        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(file.key).toNonEmptySetOrNull()!!)
         assertEquals(listOf(selection to listOf("dir")), archiveEdits.moves)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
         assertEquals(2, archives.reads.size)

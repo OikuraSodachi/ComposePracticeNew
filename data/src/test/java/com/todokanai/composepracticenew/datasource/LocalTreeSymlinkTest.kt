@@ -254,7 +254,7 @@ class LocalTreeSymlinkTest {
         }
         assumeSymlink(File(target, "d"), outside.absoluteFile)
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(setOf(archive.path), target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("d", FailureReason.UnsupportedLink()))), result)
         assertFalse(File(outside, "new.txt").exists())
@@ -272,7 +272,7 @@ class LocalTreeSymlinkTest {
         }
         assumeSymlink(File(target, "d"), outside.absoluteFile)
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(setOf(archive.path), target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
 
         val expected = listOf(FailedItem("d", FailureReason.UnsupportedLink()), FailedItem("../evil.txt", FailureReason.UnsafeArchiveEntryPath))
         assertEquals(IoResult.PartiallyFailed(expected), result)
@@ -290,7 +290,7 @@ class LocalTreeSymlinkTest {
         val linkedDest = File(dir, "linkedDest")
         assumeSymlink(linkedDest, target.absoluteFile)
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(setOf(archive.path), linkedDest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, linkedDest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
 
         assertEquals(IoResult.Done, result)
         assertEquals("N", File(target, "new.txt").readText())
@@ -303,7 +303,7 @@ class LocalTreeSymlinkTest {
         assumeSymlink(link, outside.absoluteFile)
         val states = mutableListOf<ProgressPhase>()
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(setOf(archive.path), target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("in", FailureReason.UnsupportedLink()))), result)
         assertFalse(File(outside, "new.txt").exists())
@@ -319,7 +319,7 @@ class LocalTreeSymlinkTest {
         assumeSymlink(link, outside.absoluteFile)
         val states = mutableListOf<ProgressPhase>()
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(setOf(archive.path), target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("in/d", FailureReason.UnsupportedLink()))), result)
         assertFalse(File(outside, "new.txt").exists())
@@ -334,7 +334,7 @@ class LocalTreeSymlinkTest {
         assumeSymlink(link, File(outside, "keep.txt").absoluteFile)
         val states = mutableListOf<ProgressPhase>()
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(setOf(archive.path), target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", FailureReason.UnsupportedLink()))), result)
         assertEquals("K", File(outside, "keep.txt").readText())

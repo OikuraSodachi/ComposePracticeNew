@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.NoticeMessage
@@ -168,9 +169,9 @@ class RemoteFileOperationFailureTest {
         var deleteResult: IoResult<Unit> = IoResult.Done
         var renameResult: IoResult<Unit> = IoResult.Done
         var makeDirectoryResult: IoResult<Unit> = IoResult.Done
-        override suspend fun rename(session: RemoteSession, path: String, newName: String) = renameResult
+        override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) = renameResult
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener) = deleteResult.also { deletes += items }
-        override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = makeDirectoryResult
+        override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) = makeDirectoryResult
     }
 
     private object NoOpNotifier : FileOperationNotifier {

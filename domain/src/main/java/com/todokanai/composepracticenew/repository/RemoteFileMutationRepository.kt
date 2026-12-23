@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import com.todokanai.composepracticenew.model.IoResult
@@ -12,11 +13,8 @@ import com.todokanai.composepracticenew.model.RemoteSession
  */
 interface RemoteFileMutationRepository {
 
-    /**
-     * [path]의 파일 또는 디렉토리를 같은 디렉터리 안에서 [newName]으로 이름 변경한다.
-     * @param newName 새 이름(경로가 아닌 이름만)
-     */
-    suspend fun rename(session: RemoteSession, path: String, newName: String): IoResult<Unit>
+    /** [path]의 파일 또는 디렉토리를 같은 디렉터리 안에서 [newName]으로 이름 변경한다. */
+    suspend fun rename(session: RemoteSession, path: String, newName: EntryName): IoResult<Unit>
 
     /**
      * [items]의 파일과 디렉터리(모든 하위 항목 포함)를 하나의 작업으로 삭제한다. 일부가 실패해도 나머지를 끝까지 삭제한 뒤 실패를 모아 알린다.
@@ -24,5 +22,5 @@ interface RemoteFileMutationRepository {
      */
     suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener): IoResult<Unit>
 
-    suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String): IoResult<Unit>
+    suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName): IoResult<Unit>
 }

@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.usecase.FileNameUseCase
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -109,6 +110,6 @@ class FileNameUseCaseTest {
     }
 
     private companion object {
-        const val LOCATION = "/dir"
+        val LOCATION = NameLocation.NewIn("/dir")
     }
 }

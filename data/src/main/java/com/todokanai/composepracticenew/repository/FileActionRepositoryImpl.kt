@@ -5,7 +5,9 @@ import com.todokanai.composepracticenew.datasource.LocalArchiveExtraction
 import com.todokanai.composepracticenew.datasource.LocalEntryMutator
 import com.todokanai.composepracticenew.datasource.LocalTreeTransfer
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.ExtractLayout
+import com.todokanai.composepracticenew.model.UnzipTarget
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -16,17 +18,17 @@ class FileActionRepositoryImpl @Inject constructor(
     private val archiveExtraction: LocalArchiveExtraction,
     private val entryMutator: LocalEntryMutator
 ) : FileActionRepository {
-    override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: String, format: ArchiveFormat, password: String?, onProgress: ProgressListener) =
-        archiveCompression.compress(targetFiles, parentPath, baseName, format, password, onProgress)
+    override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: String?, onProgress: ProgressListener) =
+        archiveCompression.compress(targetFiles, parentPath, baseName.value, format, password, onProgress)
     override fun supportedArchiveFormats() = archiveCompression.supportedFormats()
     override suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) =
         treeTransfer.copy(targetFiles, targetPath, resolveConflict, onProgress)
-    override suspend fun renameFile(targetFile: String, newName: String, overwrite: Boolean) = entryMutator.rename(targetFile, newName, overwrite)
+    override suspend fun renameFile(targetFile: String, newName: EntryName, overwrite: Boolean) = entryMutator.rename(targetFile, newName.value, overwrite)
     override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: ProgressListener) = entryMutator.delete(targetFiles, onProgress)
     override suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) =
         treeTransfer.move(targetFiles, targetPath, resolveConflict, onProgress)
-    override suspend fun unzipAction(zipFiles: Set<String>, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) =
-        archiveExtraction.unzip(zipFiles, destPath, layout, resolveConflict, askPassword, onProgress)
-    override fun extractionTargetOf(paths: Set<String>) = archiveExtraction.extractionTargetOf(paths)
-    override suspend fun makeDirectory(parentPath: String, name: String) = entryMutator.makeDirectory(parentPath, name)
+    override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) =
+        archiveExtraction.unzip(target.openPath, destPath, layout, resolveConflict, askPassword, onProgress)
+    override fun extractionTargetOf(paths: Set<String>) = archiveExtraction.extractionTargetOf(paths)?.let(::UnzipTarget)
+    override suspend fun makeDirectory(parentPath: String, name: EntryName) = entryMutator.makeDirectory(parentPath, name.value)
 }

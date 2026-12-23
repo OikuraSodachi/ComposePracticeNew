@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
+import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
@@ -188,7 +189,7 @@ class ZipArchiveEditTest {
         val zip = zipOf("a.txt" to "A")
         val before = zip.readBytes()
 
-        val result = runBlocking { edit.delete(ArchiveEntrySelection(zip.path, ArchiveListingId("old"), emptyList(), setOf(ArchiveEntryKey.Item(0)))) {} }
+        val result = runBlocking { edit.delete(ArchiveEntrySelection(zip.path, ArchiveListingId("old"), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)) {} }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed("a.zip")), result)
         assertArrayEquals(before, zip.readBytes())
@@ -390,7 +391,7 @@ class ZipArchiveEditTest {
     @Test
     fun `지우기는 원본 크기만큼의 공간이 있으면 된다`() {
         val zip = zipOf("a.txt" to "A", "b.txt" to "B")
-        val selection = ArchiveEntrySelection(zip.path, listingOf(zip), emptyList(), setOf(ArchiveEntryKey.Item(0)))
+        val selection = ArchiveEntrySelection(zip.path, listingOf(zip), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 
         assertEquals(IoResult.Done, runBlocking { editWithFreeSpace(zip.length()).delete(selection) {} })
     }
@@ -486,10 +487,10 @@ class ZipArchiveEditTest {
         keys: Set<ArchiveEntryKey>,
         destination: List<String>,
         resolveConflict: WriteConflictResolver = WriteConflictResolver { throw AssertionError("묻지 않아야 함: $it") },
-    ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys), destination, resolveConflict) {} }
+    ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys.toNonEmptySetOrNull()!!), destination, resolveConflict) {} }
 
     private fun delete(zip: File, folderNames: List<String>, keys: Set<ArchiveEntryKey>): IoResult<Unit> =
-        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys)) {} }
+        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys.toNonEmptySetOrNull()!!)) {} }
 
     private fun listingOf(zip: File): ArchiveListingId =
         ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
