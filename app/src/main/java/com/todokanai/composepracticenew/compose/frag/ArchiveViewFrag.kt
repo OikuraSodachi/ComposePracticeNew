@@ -60,6 +60,7 @@ import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.asString
 import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.viewmodel.ArchiveEditActions
+import com.todokanai.composepracticenew.viewmodel.ArchivePasswordStateHolder
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
@@ -181,15 +182,15 @@ private fun ArchiveEntryDialogs(
 }
 
 @Composable
-fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
-    val passwordRequest by viewModel.password.request.collectAsStateWithLifecycle()
+fun ArchivePasswordHost(passwordState: ArchivePasswordStateHolder) {
+    val passwordRequest by passwordState.request.collectAsStateWithLifecycle()
     passwordRequest?.let { request ->
         key(request.id) {
             ArchivePasswordDialog(
                 archiveName = request.archiveName,
                 prompt = request.prompt,
-                onConfirm = { password -> viewModel.password.answer(request.id, password) },
-                onCancel = { viewModel.password.cancel(request.id) }
+                onConfirm = { password -> passwordState.answer(request.id, password) },
+                onCancel = { passwordState.cancel(request.id) }
             )
         }
     }
