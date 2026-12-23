@@ -158,7 +158,6 @@ class StorageViewModelTest {
 
     private object NoVolumes : StorageVolumeRepository {
         override val storageList = MutableStateFlow(emptyList<StorageVolumeInfo>())
-        override fun load() {}
     }
 
     private object NoOpRootNavigator : RemoteRootNavigator {

@@ -14,7 +14,7 @@ import javax.inject.Singleton
 @Singleton
 class StorageVolumeRepositoryImpl @Inject constructor(
     @ApplicationContext private val context: Context
-) : StorageVolumeRepository {
+) : StorageVolumeRepository, StorageVolumeLoader {
     private val _storageList = MutableStateFlow<List<StorageVolumeInfo>>(emptyList())
     override val storageList: StateFlow<List<StorageVolumeInfo>> = _storageList.asStateFlow()
 

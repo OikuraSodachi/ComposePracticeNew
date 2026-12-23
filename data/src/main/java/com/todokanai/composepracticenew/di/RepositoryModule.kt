@@ -75,6 +75,7 @@ import com.todokanai.composepracticenew.repository.SortPreferenceRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
 import com.todokanai.composepracticenew.repository.StoragePathRules
+import com.todokanai.composepracticenew.repository.StorageVolumeLoader
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.repository.StorageVolumeRepositoryImpl
 import dagger.Binds
@@ -105,6 +106,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindStorageRepository(impl: StorageVolumeRepositoryImpl): StorageVolumeRepository
+
+    @Binds
+    abstract fun bindStorageVolumeLoader(impl: StorageVolumeRepositoryImpl): StorageVolumeLoader
 
     @Binds
     abstract fun bindLocalPathNavigator(nav: FileNavigatorRepository): PathNavigator
