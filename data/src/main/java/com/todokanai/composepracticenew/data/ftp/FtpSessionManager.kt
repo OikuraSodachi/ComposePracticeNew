@@ -68,6 +68,8 @@ internal class FtpSessionManager(
 
     fun current(): RemoteSession? = connected
 
+    fun currentEncoding(): String? = connected?.let { endpointOf(it.server).controlEncoding }
+
     suspend fun connect(server: RemoteStorageItem): ConnectResult = connectMutex.withLock {
         val token = RemoteSession(lastSessionId.incrementAndGet(), server)
         val mine = Browsing(token, newSession(onLost = { markBrowsingLost(token) }))
@@ -109,7 +111,7 @@ internal class FtpSessionManager(
     private fun connectFailureReasonOf(opening: SessionOpening): ConnectFailureReason = when (opening) {
         SessionOpening.ListingFormatUnknown -> ConnectFailureReason.LISTING_FORMAT_UNKNOWN
         is SessionOpening.BinaryTypeRefused -> ConnectFailureReason.BINARY_TYPE_REFUSED
-        is SessionOpening.LoginRefused -> ConnectFailureReason.LOGIN_REFUSED
+        is SessionOpening.LoginRefused, is SessionOpening.CredentialsUnencodable -> ConnectFailureReason.LOGIN_REFUSED
         is SessionOpening.IoFailed -> unreachableReasonOf(opening.cause)
         SessionOpening.Opened, is SessionOpening.ServiceUnavailable, SessionOpening.ClosedWhileOpening -> ConnectFailureReason.CONNECTION_FAILED
     }
@@ -162,6 +164,7 @@ internal class FtpSessionManager(
                 SessionOpening.Opened -> runKeepingAlive(session, block)
                 is SessionOpening.ServerRefusal -> openFailure(FailureReason.ServerRefused(RemoteStep.OPEN_SESSION, opening.reply))
                 SessionOpening.ListingFormatUnknown -> openFailure(FailureReason.RemoteStepFailed(RemoteStep.OPEN_SESSION, FailureReason.ListingFormatUnknown))
+                is SessionOpening.CredentialsUnencodable -> openFailure(FailureReason.RemoteStepFailed(RemoteStep.OPEN_SESSION, FailureReason.UnencodableText(opening.encoding)))
                 is SessionOpening.IoFailed -> openFailure(FailureReason.RemoteStepFailed(RemoteStep.OPEN_SESSION, connectionFailureReason(opening.cause)))
                 SessionOpening.ClosedWhileOpening -> openFailure(FailureReason.RemoteStepFailed(RemoteStep.OPEN_SESSION, FailureReason.ConnectionClosed))
             }
