@@ -104,10 +104,10 @@ fun AppNavHost(
                 route = NavDestinations.FILE_BROWSER_GRAPH
             ) {
                 composable(NavDestinations.FILE_LIST) { entry ->
-                    FileListDestination(navController, mainViewModel, entry)
+                    FileListDestination(navController, mainViewModel::exit, entry)
                 }
                 composable(NavDestinations.REMOTE_FILE_LIST) { entry ->
-                    RemoteFileListDestination(navController, mainViewModel, entry)
+                    RemoteFileListDestination(navController, mainViewModel::exit, entry)
                 }
                 composable(NavDestinations.ARCHIVE_VIEW) { entry ->
                     ArchiveViewDestination(navController, entry)
@@ -173,7 +173,7 @@ private fun canNavigateToRemoteFrom(route: String?): Boolean =
 @Composable
 private fun FileListDestination(
     navController: NavHostController,
-    mainViewModel: MainViewModel,
+    onExit: () -> Unit,
     entry: NavBackStackEntry
 ) {
     val viewModel: FileListViewModel = hiltViewModel()
@@ -239,7 +239,7 @@ private fun FileListDestination(
             navController.switchListTab(NavDestinations.REMOTE_FILE_LIST)
         },
         navigateToStorage = { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
-        onExit = mainViewModel::exit,
+        onExit = onExit,
         viewModel = viewModel,
         searchViewModel = searchViewModel
     )
@@ -290,7 +290,7 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
         }
     }
 
-    ArchivePasswordHost(viewModel)
+    ArchivePasswordHost(viewModel.password)
 }
 
 private const val ARCHIVE_CONTENT_STATE_KEY = "archiveContent"
@@ -298,7 +298,7 @@ private const val ARCHIVE_CONTENT_STATE_KEY = "archiveContent"
 @Composable
 private fun RemoteFileListDestination(
     navController: NavHostController,
-    mainViewModel: MainViewModel,
+    onExit: () -> Unit,
     entry: NavBackStackEntry
 ) {
     val coordinator = rememberGraphCoordinator(navController, entry)
@@ -336,7 +336,7 @@ private fun RemoteFileListDestination(
         onConfirmUpload = coordinator::confirmUpload,
         onNoSession = { navController.popBackStack(NavDestinations.REMOTE_FILE_LIST, true) },
         navigateToStorage = { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
-        onExit = mainViewModel::exit,
+        onExit = onExit,
         viewModel = remoteViewModel
     )
 
