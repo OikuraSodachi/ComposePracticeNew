@@ -48,8 +48,6 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 충돌만 묻는 작업에는 `WriteConflictResolver`만 넘긴다(`OperationPrompts`를 넘기지 않는다) — 비밀번호를 묻지 않는 작업의 계약이 비밀번호 통로에 묶이지 않도록.
 
-`PasswordAnswer.Enter.toString`은 비밀번호를 숨긴다 — 로그·예외 메시지에 찍히지 않도록.
-
 ## 알림함 (`NoticeInbox`)
 
 알림 UseCase의 `deliver`는 알림을 한 번에 하나만 꺼낸다. 꺼냈는데 보여 주지 못하고 쌓이는 알림이 없어, 표시 수단의 한도를 넘어 버려지는 일이 없다.
@@ -65,8 +63,6 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 `RemoteConnectionUseCase`는 연결(`RemoteConnectionRepository`)과 루트 이동(`RemoteRootNavigator`)을 따로 받는다 — 탐색 계약이 연결 수명주기를 알지 않도록. 연결 전 포트 검사는 입력 검증이 생기기 전에 저장된 접속 정보 때문에 한다.
 
 `RemoteRootNavigator`는 루트 경로를 만드는 일과 그 경로로 이동하는 일을 한 구현에 둔다 — 경로 형식이 탐색 저장소와 어긋날 수 없도록(#445). 이동을 거부하는 결과가 없는 것은, 루트에 접근할 권한이 없을 때 목록 조회 실패로 드러내 연결을 유지한 채 다시 시도할 수 있게 하기 위해서다.
-
-`RemoteStorageItem.PORT_RANGE`는 0(예약 포트)을 뺀다. 입력 검증과 연결 전 검사가 같은 범위를 쓴다.
 
 원격 삭제(`RemoteFileOperationUseCase.deleteRemote`)를 진행 표시·보호·취소가 있는 작업으로 실행하는 것은, 폴더 삭제가 하위 항목 수에 비례해 오래 걸릴 수 있기 때문이다(#334).
 
@@ -106,8 +102,6 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 ## 검색·열기
 
-검색 결과는 `FileSearchUseCase.MAX_RESULTS`(1,000)에서 멈춘다 — 결과가 메모리를 끝없이 차지하지 않도록.
-
 `SearchQuery`가 이름과 검색어를 NFC로 맞춰 비교하는 것은, 같은 글자도 조합형(NFD — macOS에서 만든 한글 이름 등)과 완성형(NFC — 키보드 입력)으로 다르게 저장될 수 있기 때문이다. `SearchQuery.of`가 빈 검색어에 null을 돌려주는 것은 모든 항목과 맞는 검색이 시작되지 않도록이다.
 
 `FileSearchUseCase.openLocation`이 상위 폴더가 없는 항목을 거부로 돌려주지 않고 구현 오류로 실패하는 것은, 거부로 돌려주면 탐색 저장소를 거치지 않아 아무도 알리지 않는 거부가 되기 때문이다.
@@ -117,8 +111,6 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 ## 목록 조회 (`DirectoryListing`)
 
 `DirectoryListing`은 목록이 어느 조회 요청(`ListingRequest`)의 것인지와 조회 결과를 한 값으로 묶는다 — 조회 실패·조회 중을 빈 폴더와 구분하고, 다른 요청의 목록과 섞이지 않도록.
-
-파일 목록 항목(`FileHolderItem`)과 압축 파일 안의 항목(`ArchiveEntry`)은 같은 정렬 규칙(`SortMode`)을 쓰도록 `SortableEntry`를 함께 구현한다.
 
 ## 테스트
 
