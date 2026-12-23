@@ -63,10 +63,18 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
     private fun openZip(path: String): ZipFile {
         val file = File(path)
-        if (zipNameRoleOf(file.name)?.set?.layout == VolumeLayout.NUMBERED) {
-            numberedVolumesOf(file)
-            return openZipFile(file)
+        return when (zipNameRoleOf(file.name)?.set?.layout) {
+            VolumeLayout.NUMBERED -> openNumberedZip(file)
+            VolumeLayout.SELF_LOCATING, null -> openSelfLocatingZip(file)
         }
+    }
+
+    private fun openNumberedZip(file: File): ZipFile {
+        numberedVolumesOf(file)
+        return openZipFile(file)
+    }
+
+    private fun openSelfLocatingZip(file: File): ZipFile {
         val zf = openZipFile(file)
         try {
             checkSplitVolumes(zf, file.name)
