@@ -67,7 +67,7 @@ class RenameOverwriteTest {
         override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: ProgressListener) = IoResult.Done
         override suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done
         override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) = IoResult.Done
-        override fun extractionTargetOf(paths: Set<String>): UnzipTarget? = null
+        override fun extractionTargetOf(paths: Set<String>): String? = null
         override suspend fun makeDirectory(parentPath: String, name: EntryName) = IoResult.Done
     }
 

@@ -112,7 +112,7 @@ class LocalFileOperationUseCase(
      * @return 폴더가 있거나 아카이브 하나로 묶이지 않으면 null
      */
     fun unzipTargetOf(items: List<FileHolderItem>): UnzipTarget? =
-        if (items.any { it.isDirectory }) null else fileActionRepo.extractionTargetOf(items.mapTo(HashSet()) { it.path })
+        if (items.any { it.isDirectory }) null else fileActionRepo.extractionTargetOf(items.mapTo(HashSet()) { it.path })?.let(::UnzipTarget)
 
     /** [unzipTargetOf]와 같이 묶되, 묶이지 않으면 압축 해제 실패를 알린다. */
     fun unzipTargetOrReject(items: List<FileHolderItem>): UnzipTarget? =

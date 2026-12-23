@@ -29,6 +29,6 @@ class FileActionRepositoryImpl @Inject constructor(
         treeTransfer.move(targetFiles, targetPath, resolveConflict, onProgress)
     override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) =
         archiveExtraction.unzip(target.openPath, destPath, layout, resolveConflict, askPassword, onProgress)
-    override fun extractionTargetOf(paths: Set<String>) = archiveExtraction.extractionTargetOf(paths)?.let(::UnzipTarget)
+    override fun extractionTargetOf(paths: Set<String>) = archiveExtraction.extractionTargetOf(paths)
     override suspend fun makeDirectory(parentPath: String, name: EntryName) = entryMutator.makeDirectory(parentPath, name.value)
 }

@@ -39,10 +39,10 @@ interface FileActionRepository {
     suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
 
     /**
-     * [paths]가 아카이브 하나로 묶이면 [unzipAction]이 풀 대상을 돌려준다: 단일 아카이브, 또는 [paths]에 있는 같은 아카이브의 다음 볼륨들과 묶인 분할 압축의 첫 볼륨.
-     * [unzipAction]이 풀 수 없는 경로(지원하지 않는 형식, 첫 볼륨이 [paths]에 없는 다음 볼륨)가 있거나, [paths]가 어느 아카이브로도 묶이지 않거나 여러 아카이브로 묶이면 null을 돌려준다.
+     * [paths]가 아카이브 하나로 묶이면 [unzipAction]이 열 경로를 돌려준다: 단일 아카이브, 또는 [paths]에 있는 같은 아카이브의 다음 볼륨들과 묶인 분할 압축의 시작 볼륨.
+     * [unzipAction]이 풀 수 없는 경로(지원하지 않는 형식, 시작 볼륨이 [paths]에 없는 다음 볼륨)가 있거나, [paths]가 어느 아카이브로도 묶이지 않거나 여러 아카이브로 묶이면 null을 돌려준다.
      */
-    fun extractionTargetOf(paths: Set<String>): UnzipTarget?
+    fun extractionTargetOf(paths: Set<String>): String?
 
     suspend fun makeDirectory(parentPath: String, name: EntryName): IoResult<Unit>
 }

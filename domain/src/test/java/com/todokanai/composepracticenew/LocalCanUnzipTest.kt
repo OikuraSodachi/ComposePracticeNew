@@ -95,8 +95,8 @@ class LocalCanUnzipTest {
         override suspend fun renameFile(targetFile: String, newName: EntryName, overwrite: Boolean) = IoResult.Done
         override suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done
         override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) = IoResult.Done
-        override fun extractionTargetOf(paths: Set<String>): UnzipTarget? =
-            paths.filterNot { it.endsWith(".z01") }.takeIf { targets -> targets.all { it.endsWith(".zip") } }?.singleOrNull()?.let(::UnzipTarget)
+        override fun extractionTargetOf(paths: Set<String>): String? =
+            paths.filterNot { it.endsWith(".z01") }.takeIf { targets -> targets.all { it.endsWith(".zip") } }?.singleOrNull()
         override suspend fun makeDirectory(parentPath: String, name: EntryName) = IoResult.Done
     }
 
