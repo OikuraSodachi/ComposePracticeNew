@@ -2,11 +2,10 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 
 /**
  * 형식·비밀번호·분할 압축·충돌 처리는 압축 해제([FileActionRepository.unzipAction])와 같다.
- * 작업이 취소되면 onProgress가 CancellationException을 던진다. 구현은 그것을 잡아 결과로 바꾸지 않고, 쓰다 만 파일을 지운 뒤 전파한다(이미 다 쓴 파일은 남긴다).
+ * 작업이 취소되면([ProgressListener]) 쓰다 만 파일을 지운다(이미 다 쓴 파일은 남긴다).
  */
 interface ArchiveEntryCopyRepository {
 
@@ -22,6 +21,6 @@ interface ArchiveEntryCopyRepository {
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit = {}
+        onProgress: ProgressListener = ProgressListener {}
     ): IoResult<Unit>
 }

@@ -7,12 +7,12 @@ import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.ArchiveAddRepository
 import com.todokanai.composepracticenew.repository.ArchiveContentRepository
 import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 
 internal val TEST_LISTING = ArchiveListingId("test-listing")
@@ -27,7 +27,7 @@ internal class RecordingArchiveCopyRepository : ArchiveEntryCopyRepository {
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> {
         calls += selection to destPath
         return IoResult.Done
@@ -43,7 +43,7 @@ internal class RecordingArchiveAddRepository : ArchiveAddRepository {
         folderNames: List<String>,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> {
         calls += Triple(sources, archivePath, folderNames)
         return IoResult.Done
@@ -57,12 +57,12 @@ internal class RecordingArchiveEditRepository : ArchiveEditRepository {
 
     val moves = mutableListOf<Pair<ArchiveEntrySelection, List<String>>>()
 
-    override suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    override suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit> {
         renames += Triple(target, newName, overwrite)
         return IoResult.Done
     }
 
-    override suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    override suspend fun delete(selection: ArchiveEntrySelection, onProgress: ProgressListener): IoResult<Unit> {
         deletes += selection
         return IoResult.Done
     }
@@ -71,7 +71,7 @@ internal class RecordingArchiveEditRepository : ArchiveEditRepository {
         selection: ArchiveEntrySelection,
         destination: List<String>,
         resolveConflict: WriteConflictResolver,
-        onProgress: (ProgressPhase) -> Unit,
+        onProgress: ProgressListener,
     ): IoResult<Unit> {
         moves += selection to destination
         return IoResult.Done

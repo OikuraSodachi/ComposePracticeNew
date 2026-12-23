@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.repository
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.RemoteSession
 
 /**
@@ -23,7 +22,7 @@ interface RemoteFileMutationRepository {
      * [items]의 파일과 디렉터리(모든 하위 항목 포함)를 하나의 작업으로 삭제한다. 일부가 실패해도 나머지를 끝까지 삭제한 뒤 실패를 모아 알린다.
      * @param onProgress 하위 항목을 훑는 동안에는 준비 단계([IndeterminatePhase.Preparing])를, 지우는 동안에는 작업 전체의 항목 수 기준 진행을 보고한다
      */
-    suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit>
+    suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener): IoResult<Unit>
 
     suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String): IoResult<Unit>
 }

@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
+import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -101,7 +102,7 @@ class LocalArchiveExtractionEntriesTest {
         assertEquals(0, dest.list()!!.size)
     }
 
-    private fun extract(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit> = runBlocking {
+    private fun extract(selection: ArchiveEntrySelection, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit> = runBlocking {
         extraction.extractEntries(selection, dest.path, UnexpectedConflictResolver, UnexpectedPasswordProvider, onProgress)
     }
 

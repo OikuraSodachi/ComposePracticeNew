@@ -1,11 +1,10 @@
 package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 
 /**
  * 압축 파일은 끝까지 쓴 사본으로 한 번에 교체해, 실패·취소하면 원래 압축 파일이 그대로 남는다.
- * 작업이 취소되면 onProgress가 CancellationException을 던진다. 구현은 그것을 잡아 결과로 바꾸지 않고, 쓰던 사본을 지운 뒤 전파한다.
+ * 작업이 취소되면([ProgressListener]) 쓰던 사본을 지운다.
  */
 interface ArchiveAddRepository {
 
@@ -24,6 +23,6 @@ interface ArchiveAddRepository {
         folderNames: List<String>,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit = {}
+        onProgress: ProgressListener = ProgressListener {}
     ): IoResult<Unit>
 }

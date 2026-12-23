@@ -11,9 +11,9 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -34,7 +34,7 @@ class LocalArchiveExtraction @Inject constructor(
         layout: ExtractLayout,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> = withContext(Dispatchers.IO) {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
@@ -66,7 +66,7 @@ class LocalArchiveExtraction @Inject constructor(
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> = withContext(Dispatchers.IO) {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
@@ -87,7 +87,7 @@ class LocalArchiveExtraction @Inject constructor(
         }
     }
 
-    private fun startedTrackerOf(size: ArchiveSize, onProgress: (ProgressPhase) -> Unit): ByteProgressTracker =
+    private fun startedTrackerOf(size: ArchiveSize, onProgress: ProgressListener): ByteProgressTracker =
         ByteProgressTracker(TransferTotal.of(size.knownBytes, size.unknownSizeCount), size.fileCount, onProgress).also { it.reportStart() }
 
     private fun extractInto(

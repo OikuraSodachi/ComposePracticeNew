@@ -7,9 +7,9 @@ import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.valueOr
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -25,12 +25,12 @@ class ZipArchiveEdit @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
 ) {
 
-    suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
+    suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit> =
         edit(target.archivePath, target.listing, onProgress) { entries, archiveName ->
             zipRenamePlanOf(entries, target.folderNames, target.key, newName, overwrite, archiveName)
         }
 
-    suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> =
+    suspend fun delete(selection: ArchiveEntrySelection, onProgress: ProgressListener): IoResult<Unit> =
         edit(selection.archivePath, selection.listing, onProgress) { entries, _ ->
             IoResult.Success(zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys))
         }
@@ -39,7 +39,7 @@ class ZipArchiveEdit @Inject constructor(
         selection: ArchiveEntrySelection,
         destination: List<String>,
         resolveConflict: WriteConflictResolver,
-        onProgress: (ProgressPhase) -> Unit,
+        onProgress: ProgressListener,
     ): IoResult<Unit> {
         val job = currentCoroutineContext().job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
@@ -51,7 +51,7 @@ class ZipArchiveEdit @Inject constructor(
     private suspend fun edit(
         archivePath: String,
         listing: ArchiveListingId,
-        onProgress: (ProgressPhase) -> Unit,
+        onProgress: ProgressListener,
         planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
     ): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo {
@@ -64,7 +64,7 @@ class ZipArchiveEdit @Inject constructor(
     private fun editLocked(
         locked: LockedZipArchive,
         listing: ArchiveListingId,
-        onProgress: (ProgressPhase) -> Unit,
+        onProgress: ProgressListener,
         planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
     ): IoResult<Unit> {
         val archive = locked.file

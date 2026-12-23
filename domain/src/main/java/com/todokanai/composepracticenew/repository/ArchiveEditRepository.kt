@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.repository
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 
 /**
  * 압축 파일은 끝까지 쓴 사본으로 한 번에 교체해, 실패·취소하면 원래 압축 파일이 그대로 남는다.
@@ -11,7 +10,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
  * 고르지 않은 항목은 고른 항목과 이름이 같거나 앞부분이 겹쳐도 바꾸지 않는다. 덮어쓰기로 지우는 기존 파일만 예외다.
  * 항목의 위치 정보가 손상된 압축 파일은 바꾸지 않고 [com.todokanai.composepracticenew.model.FailureReason.UnreadableArchive]로 실패한다.
  * 이름은 압축 파일 안의 이름 그대로(대소문자 구별) 비교한다.
- * 작업이 취소되면 onProgress가 CancellationException을 던진다. 구현은 그것을 잡아 결과로 바꾸지 않고, 쓰던 사본을 지운 뒤 전파한다.
+ * 작업이 취소되면([ProgressListener]) 쓰던 사본을 지운다.
  */
 interface ArchiveEditRepository {
 
@@ -22,7 +21,7 @@ interface ArchiveEditRepository {
      * @return 결과. 이름이 같으면 압축 파일을 다시 쓰지 않고 성공한다. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나, [overwrite]가 아닌데 같은 이름이 있거나,
      * 파일과 폴더가 같은 자리에 놓이게 되거나, 덮어쓰기·합치기에 링크가 끼거나, 바뀐 경로가 ZIP 경로 길이 한도를 넘거나, UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣게 되면 실패한다
      */
-    suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
+    suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
 
     /**
      * [selection]으로 고른 항목을 지운다. 폴더면 그 아래 항목 전체를, 링크면 링크 자신을 지운다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
@@ -30,7 +29,7 @@ interface ArchiveEditRepository {
      * @param selection 키가 하나 이상이어야 한다
      * @return 결과. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이면 실패한다
      */
-    suspend fun delete(selection: ArchiveEntrySelection, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit>
+    suspend fun delete(selection: ArchiveEntrySelection, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
 
     /**
      * [selection]으로 고른 항목을 같은 압축 파일 안의 [destination] 폴더로 옮긴다. 폴더면 그 아래 항목 전체가, 링크면 링크 자신이 옮겨진다. 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
@@ -46,6 +45,6 @@ interface ArchiveEditRepository {
         selection: ArchiveEntrySelection,
         destination: List<String>,
         resolveConflict: WriteConflictResolver,
-        onProgress: (ProgressPhase) -> Unit = {},
+        onProgress: ProgressListener = ProgressListener {},
     ): IoResult<Unit>
 }

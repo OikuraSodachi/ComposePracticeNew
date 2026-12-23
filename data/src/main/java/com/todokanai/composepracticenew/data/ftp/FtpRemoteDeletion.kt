@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.map
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.fileexplorer.defaultDisplayName
 
 class FtpRemoteDeletion internal constructor(
@@ -14,7 +15,7 @@ class FtpRemoteDeletion internal constructor(
     private val commands: FtpCommandRunner
 ) {
 
-    internal suspend fun delete(targets: List<RemoteDeletionTarget>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    internal suspend fun delete(targets: List<RemoteDeletionTarget>, onProgress: ProgressListener): IoResult<Unit> {
         val preparation = PreparationProgressReporter(onProgress)
         val plans = targets.map { target -> target to deletionPlanOf(target, preparation).also { if (it is IoResult.ConnectionLost) return it } }
         val progress = DeletionProgress(plans.sumOf { (_, plan) -> (plan as? IoResult.Success)?.value?.itemCount ?: 0 }, onProgress)
@@ -77,7 +78,7 @@ private sealed interface DeletionPlan {
     }
 }
 
-private class DeletionProgress(private val total: Int, private val onProgress: (ProgressPhase) -> Unit) {
+private class DeletionProgress(private val total: Int, private val onProgress: ProgressListener) {
     private var processed = 0
 
     fun beforeDeleting(name: String) {

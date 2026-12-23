@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
+import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -90,7 +91,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             false
         }
 
-    suspend fun delete(targetFiles: Set<String>, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun delete(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit> = withContext(Dispatchers.IO) {
         onProgress(ProgressPhase.Starting)
         val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().map { entry -> entry.file }.toList() } }
         val progress = LocalDeletionProgress(trees.sumOf { (_, files) -> files.size }, onProgress)
@@ -122,7 +123,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
     }
 }
 
-private class LocalDeletionProgress(total: Int, private val onProgress: (ProgressPhase) -> Unit) {
+private class LocalDeletionProgress(total: Int, private val onProgress: ProgressListener) {
     private val total = total.coerceAtLeast(1)
 
     private var processed = 0

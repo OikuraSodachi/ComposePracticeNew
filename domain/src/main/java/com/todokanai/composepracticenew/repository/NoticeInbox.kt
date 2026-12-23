@@ -6,7 +6,6 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 화면이 알림을 꺼내 알릴 때까지 보관한다. 알림은 다 알릴 때까지([complete]) 지우지 않고, 꺼낸 뒤 알리기를 마치지 못하면([release]) 돌려놓는다.
- * 알림 UseCase의 `deliver`는 화면이 보이는 동안만 부른다.
  */
 interface NoticeInbox<out T> {
     /** 아직 아무도 꺼내지 않은 알림(넣은 순서). 꺼내기([claim]) 전까지 남는다. */

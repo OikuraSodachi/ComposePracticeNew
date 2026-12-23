@@ -3,19 +3,20 @@ package com.todokanai.composepracticenew.data.progress
 import com.todokanai.composepracticenew.model.ByteAmount
 import com.todokanai.composepracticenew.model.CurrentFile
 import com.todokanai.composepracticenew.model.ProgressPhase
+import com.todokanai.composepracticenew.repository.ProgressListener
 import java.io.InputStream
 import java.io.OutputStream
 
 class ByteProgressTracker internal constructor(
     total: TransferTotal,
     private val totalFileCount: Int,
-    private val onProgress: (ProgressPhase) -> Unit,
+    private val onProgress: ProgressListener,
     throttle: ProgressThrottle = ProgressThrottle()
 ) {
     internal constructor(
         totalBytes: Long,
         totalFileCount: Int,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ) : this(TransferTotal.Known(totalBytes), totalFileCount, onProgress)
 
     private val counting: ProgressCounting = when (total) {

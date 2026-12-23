@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.ByteAmount
 import com.todokanai.composepracticenew.model.ProgressPhase
@@ -25,7 +26,7 @@ class CancelledLocalWriteTest {
     private val b = File(dir, "b.txt").apply { writeText("BBBB") }
     private val out = File(dir, "out").apply { mkdirs() }
 
-    private val cancelOnB: (ProgressPhase) -> Unit = { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == "b.txt") throw CancellationException("취소") }
+    private val cancelOnB = ProgressListener { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == "b.txt") throw CancellationException("취소") }
 
     @After
     fun tearDown() {
