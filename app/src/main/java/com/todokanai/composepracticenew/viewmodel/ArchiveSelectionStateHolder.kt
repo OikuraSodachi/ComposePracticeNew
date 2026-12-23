@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -61,9 +62,17 @@ class ArchiveSelectionStateHolder {
 }
 
 sealed interface ArchiveSelection {
-    data object None : ArchiveSelection
+    val mode: ArchiveSelectMode
 
-    data class MultiSelect(val keys: Set<ArchiveEntryKey>) : ArchiveSelection
+    data object None : ArchiveSelection {
+        override val mode = ArchiveSelectMode.NONE
+    }
 
-    data class Moving(val selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>) : ArchiveSelection
+    data class MultiSelect(val keys: Set<ArchiveEntryKey>) : ArchiveSelection {
+        override val mode = ArchiveSelectMode.MULTI_SELECT
+    }
+
+    data class Moving(val selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>) : ArchiveSelection {
+        override val mode = ArchiveSelectMode.MOVING
+    }
 }

@@ -11,8 +11,10 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
-import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
+import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode
+import com.todokanai.composepracticenew.ui.model.ItemClickAction
 import com.todokanai.composepracticenew.ui.model.UiText
+import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.ui.model.failureTextOf
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
@@ -97,9 +99,10 @@ class ArchiveViewViewModel @Inject constructor(
     fun retry() = load()
 
     fun onRowClick(row: ArchiveEntryRow) {
-        when (selection.state.value) {
-            ArchiveSelection.None, is ArchiveSelection.Moving -> openFolder(row)
-            is ArchiveSelection.MultiSelect -> selection.toggle(row.key)
+        when (selection.state.value.mode.clickActionOf(row)) {
+            ItemClickAction.TOGGLE -> selection.toggle(row.key)
+            ItemClickAction.OPEN -> openFolder(row)
+            ItemClickAction.IGNORE -> {}
         }
     }
 
@@ -132,7 +135,6 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     private fun openFolder(row: ArchiveEntryRow) {
-        if (row.kind != ArchiveEntryRowKind.FOLDER) return
         savedStateHandle[KEY_FOLDER_NAMES] = ArrayList(folderNames.value + row.name)
     }
 
@@ -194,11 +196,23 @@ data class ArchiveViewUiState(
 )
 
 sealed interface ArchiveViewSelection {
-    data object None : ArchiveViewSelection
+    val mode: ArchiveSelectMode
 
-    data class MultiSelect(val selected: List<ArchiveEntryRow>, val keys: Set<ArchiveEntryKey>, val actions: ArchiveEditActions) : ArchiveViewSelection
+    data object None : ArchiveViewSelection {
+        override val mode = ArchiveSelectMode.NONE
+    }
 
-    data object Moving : ArchiveViewSelection
+    data class MultiSelect(
+        val selected: List<ArchiveEntryRow>,
+        val keys: Set<ArchiveEntryKey>,
+        val actions: ArchiveEditActions,
+    ) : ArchiveViewSelection {
+        override val mode = ArchiveSelectMode.MULTI_SELECT
+    }
+
+    data object Moving : ArchiveViewSelection {
+        override val mode = ArchiveSelectMode.MOVING
+    }
 }
 
 sealed interface ArchiveViewContent {

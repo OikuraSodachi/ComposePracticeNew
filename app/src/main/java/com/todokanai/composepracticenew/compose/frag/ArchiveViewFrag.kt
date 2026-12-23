@@ -51,11 +51,14 @@ import com.todokanai.composepracticenew.compose.listview.rememberTypeIcons
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
+import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode
 import com.todokanai.composepracticenew.ui.model.DragSelection
 import com.todokanai.composepracticenew.ui.model.ARCHIVE_FOLDER_SEPARATOR
+import com.todokanai.composepracticenew.ui.model.ItemClickAction
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.asString
+import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.viewmodel.ArchiveEditActions
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
@@ -129,7 +132,7 @@ fun ArchiveViewFrag(
                 content = uiState.content,
                 listState = listState,
                 contentPadding = contentPadding,
-                isMultiSelect = isMultiSelect,
+                selectMode = uiState.selection.mode,
                 selectedKeys = selectedKeysOf(uiState.selection),
                 onRetry = viewModel::retry,
                 onRowClick = viewModel::onRowClick,
@@ -254,7 +257,7 @@ private fun ArchiveContent(
     content: ArchiveViewContent,
     listState: LazyListState,
     contentPadding: PaddingValues,
-    isMultiSelect: Boolean,
+    selectMode: ArchiveSelectMode,
     selectedKeys: Set<ArchiveEntryKey>,
     onRetry: () -> Unit,
     onRowClick: (ArchiveEntryRow) -> Unit,
@@ -289,7 +292,7 @@ private fun ArchiveContent(
                     rows = content.rows,
                     listState = listState,
                     contentPadding = contentPadding,
-                    isMultiSelect = isMultiSelect,
+                    selectMode = selectMode,
                     selectedKeys = selectedKeys,
                     onRowClick = onRowClick,
                     startSelection = startSelection,
@@ -305,7 +308,7 @@ private fun ArchiveEntryList(
     rows: List<ArchiveEntryRow>,
     listState: LazyListState,
     contentPadding: PaddingValues,
-    isMultiSelect: Boolean,
+    selectMode: ArchiveSelectMode,
     selectedKeys: Set<ArchiveEntryKey>,
     onRowClick: (ArchiveEntryRow) -> Unit,
     startSelection: (ArchiveEntryRow) -> DragSelection<ArchiveEntryRow>?,
@@ -328,7 +331,7 @@ private fun ArchiveEntryList(
                 modifier = Modifier,
                 row = row,
                 isSelected = row.key in selectedKeys,
-                clickEnabled = isMultiSelect || row.kind == ArchiveEntryRowKind.FOLDER,
+                clickEnabled = selectMode.clickActionOf(row) != ItemClickAction.IGNORE,
                 typeIcons = typeIcons,
                 onClick = { onRowClick(row) }
             )
