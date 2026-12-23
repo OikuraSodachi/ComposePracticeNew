@@ -1,5 +1,5 @@
 ---
-paths: "**/*Selection*.kt, **/SelectMode*.kt, **/FileTransferCoordinator*.kt, **/*Upload*.kt, **/ConflictGate*.kt"
+paths: "**/*Selection*.kt, **/*SelectMode*.kt, **/FileTransferCoordinator*.kt, **/*Upload*.kt, **/ConflictGate*.kt"
 ---
 
 # 선택 상태
