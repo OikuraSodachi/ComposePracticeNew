@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.compose.activity
 
 import android.app.Application
 import android.content.ComponentName
+import android.content.Intent
 import android.content.IntentFilter
 import android.os.Environment
 import android.provider.Settings
@@ -52,6 +53,15 @@ class StartupPermissionRequesterTest {
     }
 
     @Test
+    fun `앱별 설정 화면이 시작을 거부하면 전체 목록 설정 화면을 연다`() {
+        addSettingsScreen(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, scheme = "package")
+        addSettingsScreen(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)
+
+        assertEquals(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION, requestedSettingsAction(AppSettingsRefusedActivity::class.java))
+        assertEquals(0, unavailableCount)
+    }
+
+    @Test
     fun `설정 화면이 하나도 없으면 크래시하지 않고 열 수 없음을 한 번 알린다`() {
         assertNull(requestedSettingsAction())
         assertEquals(1, unavailableCount)
@@ -65,8 +75,8 @@ class StartupPermissionRequesterTest {
         assertEquals(0, unavailableCount)
     }
 
-    private fun requestedSettingsAction(): String? {
-        val activity = Robolectric.buildActivity(ComponentActivity::class.java).get()
+    private fun requestedSettingsAction(activityClass: Class<out ComponentActivity> = ComponentActivity::class.java): String? {
+        val activity = Robolectric.buildActivity(activityClass).get()
         StartupPermissionRequester(activity) { unavailableCount++ }.requestMissing()
         return shadowOf(application).nextStartedActivity?.action
     }
@@ -74,13 +84,20 @@ class StartupPermissionRequesterTest {
     private fun addSettingsScreen(action: String, scheme: String? = null) {
         val screen = ComponentName("com.android.settings", action)
         val filter = IntentFilter(action).apply {
-            addCategory(android.content.Intent.CATEGORY_DEFAULT)
+            addCategory(Intent.CATEGORY_DEFAULT)
             scheme?.let(::addDataScheme)
         }
         shadowOf(application.packageManager).run {
             addActivityIfNotPresent(screen)
             addIntentFilterForActivity(screen, filter)
         }
+    }
+}
+
+class AppSettingsRefusedActivity : ComponentActivity() {
+    override fun startActivity(intent: Intent) {
+        if (intent.action == Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION) throw SecurityException("거부")
+        super.startActivity(intent)
     }
 }
 

@@ -322,7 +322,7 @@ rename으로 기존 파일을 교체하는 곳은 `replaceFileAtomically` 하나
 
 `ArchiveEntryInfo.path`는 라이브러리가 알린 그대로라 루트 밖을 가리킬 수 있다. `extractionSegmentsOf`의 판정은 항목 경로만 보고 풀 폴더는 보지 않는다 — 풀 폴더에 붙여 정리하면 루트 위로 올라갔다 다시 들어오는 경로(`../<풀 폴더 이름>/x`)가 풀 폴더 이름에 따라 풀리거나 건너뛰어, 풀 폴더를 모르는 내용 보기와 어긋난다.
 
-이름에 NUL이 든 경로도 풀 수 없는 경로로 판정한다 — 파일 시스템 이름에 쓸 수 없고, `File.toPath`가 IOException이 아닌 `InvalidPathException`을 던져 나머지 항목까지 멈춘다(#654).
+이름에 NUL이 든 경로는 `ExtractionRoot.targetOf`가 거부한다 — 그대로 쓰면 `File.toPath`가 IOException이 아닌 `InvalidPathException`을 던져 나머지 항목까지 멈춘다(#654). `extractionSegmentsOf`에서 거부하면 폴더를 골라 풀거나 고칠 때 그 항목이 말없이 빠진다.
 
 고른 항목 풀기(`ExtractionScope`)는 위치를 검증하지 않고, 루트의 풀 수 없는 경로 항목도 원래 경로 그대로 넘긴다 — 위치 검증(루트 밖·루트 자신)은 풀 경로를 받는 `ArchiveEntryWriter`가 해서, 압축 해제와 같은 판정·실패(`UnsafeArchiveEntryPath`)로 알리도록.
 

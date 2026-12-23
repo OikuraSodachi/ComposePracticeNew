@@ -23,7 +23,6 @@ app 모듈의 코드로 되찾을 수 없는 근거와 숨은 제약을 적는�
   - `MainViewModel`: 시작 때 한 번 부르는 스토리지 목록과 앱 종료 요청.
   - `ProgressDialogViewModel`: 알림 클릭으로 `MainActivity`가 띄우라고 요청한 진행률 다이얼로그. 알림 intent를 받는 `MainActivity`와 화면을 그리는 `AppNavHost`가 같은 인스턴스를 써야 한다.
   - `AppNoticeViewModel`: 저장소 화면을 포함한 어느 화면에서든 앱 알림을 알린다.
-  - `StartupPermissionViewModel`: `MainActivity`가 권한 설정 화면을 열지 못했음을 앱 알림으로 넘긴다.
   - `OperationQuestionViewModel`: 작업 질문(충돌·비밀번호)을 하나만 묻는다.
 
 ## Activity와 창
