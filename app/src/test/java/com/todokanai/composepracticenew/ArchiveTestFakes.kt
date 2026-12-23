@@ -23,10 +23,10 @@ internal val TEST_LISTING = ArchiveListingId("test-listing")
 internal val archiveSelection = ArchiveEntrySelection("/storage/a.zip", TEST_LISTING, emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 
 internal class RecordingArchiveCopyRepository : ArchiveEntryCopyRepository {
-    val calls = mutableListOf<Pair<ArchiveEntrySelection, String>>()
+    val calls = mutableListOf<Pair<ArchiveEntrySelection<ArchiveEntryKey>, String>>()
 
     override suspend fun extractEntries(
-        selection: ArchiveEntrySelection,
+        selection: ArchiveEntrySelection<ArchiveEntryKey>,
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
@@ -56,22 +56,22 @@ internal class RecordingArchiveAddRepository : ArchiveAddRepository {
 internal class RecordingArchiveEditRepository : ArchiveEditRepository {
     val renames = mutableListOf<Triple<ArchiveEntryTarget, String, Boolean>>()
 
-    val deletes = mutableListOf<ArchiveEntrySelection>()
+    val deletes = mutableListOf<ArchiveEntrySelection<ArchiveEntryKey>>()
 
-    val moves = mutableListOf<Pair<ArchiveEntrySelection, List<String>>>()
+    val moves = mutableListOf<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>()
 
     override suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit> {
         renames += Triple(target, newName.value, overwrite)
         return IoResult.Done
     }
 
-    override suspend fun delete(selection: ArchiveEntrySelection, onProgress: ProgressListener): IoResult<Unit> {
+    override suspend fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener): IoResult<Unit> {
         deletes += selection
         return IoResult.Done
     }
 
     override suspend fun move(
-        selection: ArchiveEntrySelection,
+        selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>,
         destination: List<String>,
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener,

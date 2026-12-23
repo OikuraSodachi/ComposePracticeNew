@@ -51,7 +51,7 @@ class ArchiveTreeTest {
     fun `압축 해제 위치 밖을 가리키는 항목도 압축 파일이 알려준 크기를 갖는다`() {
         val root = archiveTreeOf(listOf(ArchiveEntryInfo("../evil.txt", ArchiveEntryKind.FILE, sizeBytes = 5, lastModifiedMillis = 7L, isEncrypted = false)))
 
-        assertEquals(ArchiveEntry.UnsafePath("../evil.txt", 5, 7L, ArchiveEntryKey.Item(0)), root.entries[0])
+        assertEquals(ArchiveEntry.UnsafePath("../evil.txt", 5, 7L, ArchiveEntryKey.UnsafePath(0)), root.entries[0])
     }
 
     @Test
@@ -77,7 +77,7 @@ class ArchiveTreeTest {
         val root = archiveTreeOf(listOf(file("a.txt"), file("../up.txt"), folder("d/"), file("a.txt")))
 
         assertEquals(
-            listOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(1), ArchiveEntryKey.Folder("d"), ArchiveEntryKey.Item(3)),
+            listOf(ArchiveEntryKey.Item(0), ArchiveEntryKey.UnsafePath(1), ArchiveEntryKey.Folder("d"), ArchiveEntryKey.Item(3)),
             root.entries.map { it.key }
         )
     }

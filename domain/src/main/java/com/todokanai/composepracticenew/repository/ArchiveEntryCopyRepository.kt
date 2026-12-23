@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.IoResult
 
@@ -16,7 +17,7 @@ interface ArchiveEntryCopyRepository {
      * 풀 수 없는 경로·링크 항목은 건너뛰고 그 항목들을 담은 [IoResult.PartiallyFailed]
      */
     suspend fun extractEntries(
-        selection: ArchiveEntrySelection,
+        selection: ArchiveEntrySelection<ArchiveEntryKey>,
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,

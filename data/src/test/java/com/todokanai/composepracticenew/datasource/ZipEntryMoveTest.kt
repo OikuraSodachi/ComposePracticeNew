@@ -197,7 +197,7 @@ class ZipEntryMoveTest {
     private fun planOf(
         entries: List<ZipRenameEntry>,
         folderNames: List<String>,
-        keys: Set<ArchiveEntryKey>,
+        keys: Set<ArchiveEntryKey.Placed>,
         destination: List<String>,
         answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("묻지 않아야 함: $it") },
     ) = zipMovePlanOf(entries, folderNames, keys, destination, ARCHIVE) { conflict -> asked += conflict; answer(conflict) }
@@ -205,7 +205,7 @@ class ZipEntryMoveTest {
     private fun planned(
         entries: List<ZipRenameEntry>,
         folderNames: List<String>,
-        keys: Set<ArchiveEntryKey>,
+        keys: Set<ArchiveEntryKey.Placed>,
         destination: List<String>,
         answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("묻지 않아야 함: $it") },
     ): Map<String, String?> {

@@ -29,7 +29,7 @@ class ZipEntryDeleteTest {
 
     @Test
     fun `루트의 풀 수 없는 경로 항목도 지운다`() {
-        val changes = planned(infos("../evil.txt", "ok.txt"), emptyList(), setOf(ArchiveEntryKey.Item(0)))
+        val changes = planned(infos("../evil.txt", "ok.txt"), emptyList(), setOf(ArchiveEntryKey.UnsafePath(0)))
 
         assertEquals(mapOf("../evil.txt" to null), changes)
     }

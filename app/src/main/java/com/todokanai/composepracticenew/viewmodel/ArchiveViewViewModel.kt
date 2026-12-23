@@ -89,7 +89,7 @@ class ArchiveViewViewModel @Inject constructor(
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
-                ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canAdd = false, canEdit = false)
+                ArchiveViewUiState(archiveNameOf(), emptyList(), ArchiveViewContent.Loading, ArchiveViewSelection.None, canAdd = false)
             )
 
     private val loading = LatestLauncher(viewModelScope)
@@ -115,7 +115,7 @@ class ArchiveViewViewModel @Inject constructor(
         if (selection.value is ArchiveSelection.MultiSelect) selection.value = ArchiveSelection.MultiSelect(rows.mapTo(HashSet()) { it.key })
     }
 
-    fun submitCopy(): ArchiveEntrySelection? {
+    fun submitCopy(): ArchiveEntrySelection<ArchiveEntryKey>? {
         val keys = selectedKeys()?.toNonEmptySetOrNull() ?: return null
         val loaded = loadedContents() ?: return null
         selection.value = ArchiveSelection.None
@@ -185,7 +185,7 @@ class ArchiveViewViewModel @Inject constructor(
             is ArchiveListing.Loaded -> loadedContentOf(listing.contents.root, names, sortMode)
         }
         return ArchiveViewUiState(archiveNameOf(), names, content, ArchiveViewSelection.None,
-            canAdd = edit.isAddable && listing is ArchiveListing.Loaded, canEdit = edit.isEditable && listing is ArchiveListing.Loaded)
+            canAdd = edit.isAddable && listing is ArchiveListing.Loaded)
     }
 
     private fun selectionOf(content: ArchiveViewContent, selection: ArchiveSelection): ArchiveViewSelection = when (selection) {
@@ -193,7 +193,8 @@ class ArchiveViewViewModel @Inject constructor(
         is ArchiveSelection.Moving -> ArchiveViewSelection.Moving
         is ArchiveSelection.MultiSelect -> {
             val selected = (content as? ArchiveViewContent.Loaded)?.rows.orEmpty().filter { it.key in selection.keys }
-            ArchiveViewSelection.MultiSelect(selected, selected.mapTo(HashSet()) { it.key })
+            val keys = selected.mapTo(HashSet()) { it.key }
+            ArchiveViewSelection.MultiSelect(selected, keys, edit.actionsFor(keys))
         }
     }
 
@@ -219,7 +220,7 @@ class ArchiveViewViewModel @Inject constructor(
             fun toggled(key: ArchiveEntryKey): MultiSelect = MultiSelect(if (key in keys) keys - key else keys + key)
         }
 
-        data class Moving(val selection: ArchiveEntrySelection) : ArchiveSelection
+        data class Moving(val selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>) : ArchiveSelection
     }
 
     companion object {
@@ -235,13 +236,12 @@ data class ArchiveViewUiState(
     val content: ArchiveViewContent,
     val selection: ArchiveViewSelection,
     val canAdd: Boolean,
-    val canEdit: Boolean,
 )
 
 sealed interface ArchiveViewSelection {
     data object None : ArchiveViewSelection
 
-    data class MultiSelect(val selected: List<ArchiveEntryRow>, val keys: Set<ArchiveEntryKey>) : ArchiveViewSelection
+    data class MultiSelect(val selected: List<ArchiveEntryRow>, val keys: Set<ArchiveEntryKey>, val actions: ArchiveEditActions) : ArchiveViewSelection
 
     data object Moving : ArchiveViewSelection
 }

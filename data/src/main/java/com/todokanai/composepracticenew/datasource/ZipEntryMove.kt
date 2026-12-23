@@ -9,7 +9,7 @@ import com.todokanai.composepracticenew.model.WriteConflictKind
 internal fun zipMovePlanOf(
     entries: List<ZipRenameEntry>,
     folderNames: List<String>,
-    keys: Set<ArchiveEntryKey>,
+    keys: Set<ArchiveEntryKey.Placed>,
     destination: List<String>,
     archiveName: String,
     ask: (WriteConflict) -> ConflictChoice,
@@ -19,7 +19,6 @@ internal fun zipMovePlanOf(
     val segments = infos.map { extractionSegmentsOf(it.path) }
     val selected = selectedEntryPathsOf(infos, folderNames, keys).keys
     require(selected.isNotEmpty()) { "목록에 없는 키로 항목을 옮길 수 없다" }
-    require(selected.all { segments[it] != null }) { "압축 해제 위치 밖을 가리키는 항목은 옮길 수 없다" }
     require(destination != folderNames) { "고른 항목이 있는 폴더로 옮길 수 없다" }
     require(keys.none { it is ArchiveEntryKey.Folder && destination.startsWith(folderNames + it.name) }) { "고른 폴더 안으로 옮길 수 없다" }
 

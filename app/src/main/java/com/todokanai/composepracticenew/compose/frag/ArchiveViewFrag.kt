@@ -56,6 +56,7 @@ import com.todokanai.composepracticenew.ui.model.ARCHIVE_FOLDER_SEPARATOR
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.asString
+import com.todokanai.composepracticenew.viewmodel.ArchiveEditActions
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
@@ -63,6 +64,7 @@ import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
 internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.key) {
     is ArchiveEntryKey.Item -> key.index
     is ArchiveEntryKey.Folder -> key.name
+    is ArchiveEntryKey.UnsafePath -> key.index
 }
 
 @Composable
@@ -106,22 +108,19 @@ fun ArchiveViewFrag(
                 .weight(1f)
                 .fillMaxWidth(),
             buttons = {
-                if (isMultiSelect) {
-                    ArchiveSelectionButtons(
+                when (val selection = uiState.selection) {
+                    is ArchiveViewSelection.MultiSelect -> ArchiveSelectionButtons(
                         modifier = Modifier,
-                        canRename = canRename(selectedRowsOf(uiState.selection), uiState.canEdit),
-                        canDelete = canDelete(selectedRowsOf(uiState.selection), uiState.canEdit),
-                        canMove = canMove(selectedRowsOf(uiState.selection), uiState.canEdit),
+                        actions = selection.actions,
                         onCopy = onCopy,
                         onShowInfo = viewModel.info::show,
                         onRename = dialogState.entryActions::openRename,
                         onDelete = dialogState.entryActions::openDelete,
                         onMove = viewModel::startMove
                     )
-                } else if (uiState.selection == ArchiveViewSelection.Moving) {
-                    ConfirmButtons(modifier = Modifier, confirm = viewModel::confirmMove, cancel = viewModel::cancelMove, confirmLabelRes = R.string.btn_move_here)
-                } else {
-                    ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canAdd, onAddFiles = onAddFiles)
+                    ArchiveViewSelection.Moving ->
+                        ConfirmButtons(modifier = Modifier, confirm = viewModel::confirmMove, cancel = viewModel::cancelMove, confirmLabelRes = R.string.btn_move_here)
+                    ArchiveViewSelection.None -> ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canAdd, onAddFiles = onAddFiles)
                 }
             }
         ) { contentPadding ->
@@ -178,14 +177,6 @@ private fun ArchiveEntryDialogs(
     }
 }
 
-private fun canRename(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
-    canEdit && selected.singleOrNull()?.let { it.kind != ArchiveEntryRowKind.UNSAFE_PATH } == true
-
-private fun canDelete(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean = canEdit && selected.isNotEmpty()
-
-private fun canMove(selected: List<ArchiveEntryRow>, canEdit: Boolean): Boolean =
-    canEdit && selected.isNotEmpty() && selected.none { it.kind == ArchiveEntryRowKind.UNSAFE_PATH }
-
 @Composable
 fun ArchivePasswordHost(viewModel: ArchiveViewViewModel) {
     val passwordRequest by viewModel.password.request.collectAsStateWithLifecycle()
@@ -238,9 +229,7 @@ private fun ArchiveMenuBar(modifier: Modifier, canAdd: Boolean, onAddFiles: () -
 @Composable
 private fun ArchiveSelectionButtons(
     modifier: Modifier,
-    canRename: Boolean,
-    canDelete: Boolean,
-    canMove: Boolean,
+    actions: ArchiveEditActions,
     onCopy: () -> Unit,
     onShowInfo: () -> Unit,
     onRename: () -> Unit,
@@ -248,12 +237,12 @@ private fun ArchiveSelectionButtons(
     onMove: () -> Unit,
 ) {
     val primaryActions = remember(onCopy) { listOf(BottomButtonAction(R.string.btn_copy, onCopy)) }
-    val moreActions = remember(canRename, canDelete, canMove, onShowInfo, onRename, onDelete, onMove) {
+    val moreActions = remember(actions, onShowInfo, onRename, onDelete, onMove) {
         buildList {
             add(BottomButtonAction(R.string.btn_info, onShowInfo))
-            if (canRename) add(BottomButtonAction(R.string.btn_rename, onRename))
-            if (canMove) add(BottomButtonAction(R.string.btn_move, onMove))
-            if (canDelete) add(BottomButtonAction(R.string.btn_delete, onDelete))
+            if (actions.canRename) add(BottomButtonAction(R.string.btn_rename, onRename))
+            if (actions.canMove) add(BottomButtonAction(R.string.btn_move, onMove))
+            if (actions.canDelete) add(BottomButtonAction(R.string.btn_delete, onDelete))
         }
     }
     BottomButtons(modifier = modifier, primaryActions = primaryActions, moreActions = moreActions)

@@ -10,7 +10,7 @@ internal data class ZipRenameEntry(val info: ArchiveEntryInfo, val isUtf8Name: B
 internal fun zipRenamePlanOf(
     entries: List<ZipRenameEntry>,
     folderNames: List<String>,
-    key: ArchiveEntryKey,
+    key: ArchiveEntryKey.Placed,
     newName: String,
     overwrite: Boolean,
     archiveName: String,
@@ -20,7 +20,6 @@ internal fun zipRenamePlanOf(
     val segments = infos.map { extractionSegmentsOf(it.path) }
     val selected = selectedEntryPathsOf(infos, folderNames, setOf(key)).keys
     require(selected.isNotEmpty()) { "목록에 없는 키로 이름을 바꿀 수 없다" }
-    require(selected.all { segments[it] != null }) { "압축 해제 위치 밖을 가리키는 항목은 이름을 바꿀 수 없다" }
     if (selected.all { segments[it]!![depth] == newName }) return IoResult.Success(ZipEditPlan(infos.map { ZipEntryEdit.Keep }))
 
     val relocation = ZipRelocation(

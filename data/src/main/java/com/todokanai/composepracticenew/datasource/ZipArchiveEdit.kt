@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveListingId
@@ -30,13 +31,13 @@ class ZipArchiveEdit @Inject constructor(
             zipRenamePlanOf(entries, target.folderNames, target.key, newName, overwrite, archiveName)
         }
 
-    suspend fun delete(selection: ArchiveEntrySelection, onProgress: ProgressListener): IoResult<Unit> =
+    suspend fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener): IoResult<Unit> =
         edit(selection.archivePath, selection.listing, onProgress) { entries, _ ->
             IoResult.Success(zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys))
         }
 
     suspend fun move(
-        selection: ArchiveEntrySelection,
+        selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>,
         destination: List<String>,
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener,

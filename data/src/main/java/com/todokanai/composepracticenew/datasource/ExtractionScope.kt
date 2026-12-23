@@ -28,7 +28,7 @@ internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: 
     entries.forEachIndexed { index, entry ->
         val segments = extractionSegmentsOf(entry.path)
         if (segments == null) {
-            if (folderNames.isEmpty() && ArchiveEntryKey.Item(index) in keys) paths[index] = entry.path
+            if (folderNames.isEmpty() && ArchiveEntryKey.UnsafePath(index) in keys) paths[index] = entry.path
             return@forEachIndexed
         }
         val relative = relativeSegmentsOf(segments, folderNames) ?: return@forEachIndexed

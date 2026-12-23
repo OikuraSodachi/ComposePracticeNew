@@ -13,11 +13,11 @@ data class ArchiveListingId(val digest: String)
  * @param archivePath 분할 압축이면 시작 볼륨의 경로
  * @param folderNames 고른 항목이 있는 폴더의 이름들(루트부터). 루트면 빈 목록
  */
-data class ArchiveEntrySelection(
+data class ArchiveEntrySelection<out K : ArchiveEntryKey>(
     val archivePath: String,
     val listing: ArchiveListingId,
     val folderNames: List<String>,
-    val keys: NonEmptySet<ArchiveEntryKey>,
+    val keys: NonEmptySet<K>,
 )
 
 /** @param folderNames 고른 항목이 있는 폴더의 이름들(루트부터). 루트면 빈 목록 */
@@ -25,5 +25,5 @@ data class ArchiveEntryTarget(
     val archivePath: String,
     val listing: ArchiveListingId,
     val folderNames: List<String>,
-    val key: ArchiveEntryKey,
+    val key: ArchiveEntryKey.Placed,
 )
