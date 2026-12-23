@@ -58,6 +58,21 @@ class SevenZipInputTest {
     }
 
     @Test
+    fun `준 볼륨 수는 이번 열기에서 실제로 준 볼륨만 센다`() {
+        val first = volumes("a.part1.rar", "a.part2.rar")
+
+        SevenZipInput.SelfLocating(first).use { input ->
+            input.stream()
+            input.open("a.part2.rar")
+            input.open("a.part3.rar")
+            assertEquals(2, input.suppliedVolumeCount)
+
+            input.stream()
+            assertEquals(1, input.suppliedVolumeCount)
+        }
+    }
+
+    @Test
     fun `이전 열기가 읽다 만 볼륨도 다시 주면 처음부터 읽는다`() {
         val first = volumes("a.part1.rar", "a.part2.rar")
 

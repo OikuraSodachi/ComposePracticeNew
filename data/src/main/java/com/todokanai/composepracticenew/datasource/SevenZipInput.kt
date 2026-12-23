@@ -26,9 +26,15 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
 
     abstract val missingVolume: String?
 
+    abstract val suppliedVolumeCount: Int
+
     class SelfLocating(private val first: File) : SevenZipInput() {
 
         private val opened = LinkedHashMap<String, ConcatenatedInStream>()
+
+        private val supplied = mutableSetOf<String>()
+
+        override val suppliedVolumeCount: Int get() = supplied.size
 
         override var currentVolumeName: String = first.path
             private set
@@ -39,6 +45,7 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
         override fun stream(): IInStream {
             currentVolumeName = first.path
             missingVolume = null
+            supplied.clear()
             failures.clear()
             return streamOf(first)
         }
@@ -56,7 +63,10 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
         override fun close() = closeAll(opened.values)
 
         private fun streamOf(file: File): IInStream =
-            opened.getOrPut(file.path) { ConcatenatedInStream(listOf(file), failures) }.also { it.seek(0, ISeekableStream.SEEK_SET) }
+            opened.getOrPut(file.path) { ConcatenatedInStream(listOf(file), failures) }.also {
+                it.seek(0, ISeekableStream.SEEK_SET)
+                supplied += file.path
+            }
     }
 
     class Numbered(volumes: List<File>) : SevenZipInput() {
@@ -70,6 +80,8 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
         override val currentVolumeName: String = volumes.first().path
 
         override val missingVolume: String? = null
+
+        override val suppliedVolumeCount: Int = 1
 
         override fun stream(): IInStream {
             failures.clear()

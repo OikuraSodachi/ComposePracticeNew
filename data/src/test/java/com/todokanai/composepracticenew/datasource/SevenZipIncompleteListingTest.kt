@@ -43,12 +43,25 @@ class SevenZipIncompleteListingTest {
         assertNull(reasonOf(errorFlags = HEADERS_ERROR, errorFlagsMeanIncompleteListing = false))
     }
 
+    @Test
+    fun `라이브러리에 준 볼륨을 다 읽지 못했으면 오류 표시가 없어도 손상으로 알린다`() {
+        assertEquals(FailureReason.UnreadableArchive("a.rar"), reasonOf(errorFlags = 0, suppliedVolumes = 2, readVolumes = 1))
+    }
+
+    @Test
+    fun `준 볼륨을 모두 읽었거나 읽은 볼륨 수를 알리지 않는 형식이면 실패로 보지 않는다`() {
+        assertNull(reasonOf(errorFlags = 0, suppliedVolumes = 2, readVolumes = 2))
+        assertNull(reasonOf(errorFlags = 0, suppliedVolumes = 1, readVolumes = null))
+    }
+
     private fun reasonOf(
         missingVolume: String? = null,
         error: Any? = null,
         errorFlags: Int?,
         errorFlagsMeanIncompleteListing: Boolean = true,
-    ): FailureReason? = incompleteListingFailureOf("a.rar", missingVolume, error, errorFlags, errorFlagsMeanIncompleteListing)?.reason
+        suppliedVolumes: Int = 1,
+        readVolumes: Int? = null,
+    ): FailureReason? = incompleteListingFailureOf("a.rar", missingVolume, error, errorFlags, errorFlagsMeanIncompleteListing, suppliedVolumes, readVolumes)?.reason
 
     private companion object {
         const val HEADERS_ERROR = 1 shl 1

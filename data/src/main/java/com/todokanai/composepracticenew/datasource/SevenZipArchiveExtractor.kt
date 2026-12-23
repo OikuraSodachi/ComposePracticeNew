@@ -93,6 +93,8 @@ class SevenZipArchiveExtractor(
             error = archive.getArchiveProperty(PropID.ERROR),
             errorFlags = archive.getArchiveProperty(PropID.ERROR_FLAGS) as Int?,
             errorFlagsMeanIncompleteListing = errorFlagsMeanIncompleteListing,
+            suppliedVolumes = input.suppliedVolumeCount,
+            readVolumes = archive.getArchiveProperty(PropID.NUM_VOLUMES) as Int?,
         )?.let { throw it }
     }
 
@@ -234,9 +236,12 @@ internal fun incompleteListingFailureOf(
     error: Any?,
     errorFlags: Int?,
     errorFlagsMeanIncompleteListing: Boolean,
+    suppliedVolumes: Int,
+    readVolumes: Int?,
 ): LocalFailureException? = when {
     missingVolume != null && error != null -> MissingArchiveVolumeException(archiveName, missingVolume)
     errorFlagsMeanIncompleteListing && errorFlags != null && errorFlags != 0 -> LocalFailureException(FailureReason.UnreadableArchive(archiveName))
+    readVolumes != null && readVolumes < suppliedVolumes -> LocalFailureException(FailureReason.UnreadableArchive(archiveName))
     else -> null
 }
 
