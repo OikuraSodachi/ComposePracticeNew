@@ -28,6 +28,7 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
     private val client = FakeFtpClient()
     private val session = FtpSession(client)
     private val parts = FtpOperationParts(session)
+    private val browsing = FtpBrowsingParts(session)
     private val downloader = parts.downloader(UnexpectedLeftoverDiscarder)
     private val uploader = parts.uploader(OperationNotices())
 
@@ -41,7 +42,7 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
         command.prepare(client)
         behavior.serverBehavior?.let { client.serverBehaviors = mapOf(command.ftpName to it) }
         if (behavior != BehaviorColumn.NOT_CONNECTED) runBlocking { session.markLoggedIn(home = null) }
-        val run = suspend { command.run(Fixture(parts, downloader, uploader, dir)) }
+        val run = suspend { command.run(Fixture(parts, browsing, downloader, uploader, dir)) }
 
         when (expectedOutcome(command, behavior)) {
             Outcome.ITEM_FAILED -> {
@@ -81,7 +82,7 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
         assertEquals(1, client.disconnectCalls)
     }
 
-    internal class Fixture(val parts: FtpOperationParts<*>, val downloader: FtpDownloader, val uploader: FtpUploader, val dir: File)
+    internal class Fixture(val parts: FtpOperationParts<*>, val browsing: FtpBrowsingParts<*>, val downloader: FtpDownloader, val uploader: FtpUploader, val dir: File)
 
     internal class CommandRow(
         val ftpName: String,
@@ -115,9 +116,9 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
             CommandRow("MLSD", step = RemoteStep.LIST_FOLDER, prepare = { it.features = setOf("MLST"); it.mlsdListings = mapOf("/r" to emptyList()) }) {
                 it.parts.listing.listFiles(FtpUri("ftp://host/r"))
             },
-            CommandRow("RENAME", step = RemoteStep.RENAME) { it.parts.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) },
+            CommandRow("RENAME", step = RemoteStep.RENAME) { it.browsing.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) },
             CommandRow("DELE", step = RemoteStep.DELETE_FILE) { it.parts.deletion.delete(listOf(fileTarget("ftp://host/r/a.txt"))) {}.singleItemResult() },
-            CommandRow("MKD", step = RemoteStep.MAKE_FOLDER) { it.parts.executor.makeDirectory(FtpUri("ftp://host/r/new")) },
+            CommandRow("MKD", step = RemoteStep.MAKE_FOLDER) { it.browsing.executor.makeDirectory(FtpUri("ftp://host/r/new")) },
             CommandRow(
                 "RMD",
                 step = RemoteStep.REMOVE_FOLDER,

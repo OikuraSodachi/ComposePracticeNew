@@ -77,7 +77,7 @@ class FtpTransferConnectionLostTest {
             }
         }
         val dataCommands = DataCommandRunner(session)
-        val observed = FtpOperationParts(session).let { parts -> FtpUploader(counting, parts.executor, DataCommandRunner(session), OperationNotices()) }
+        val observed = FtpUploader(counting, DataCommandRunner(session), OperationNotices())
 
         val result = runBlocking { observed.upload(listOf(UploadSource(first.path, FtpUri("ftp://host/r/a.txt")), UploadSource(second.path, FtpUri("ftp://host/r/b.txt")))) }
 

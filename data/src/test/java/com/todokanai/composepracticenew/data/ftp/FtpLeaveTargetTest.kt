@@ -12,6 +12,7 @@ class FtpLeaveTargetTest {
     private val client = FakeFtpClient()
     private val session = FtpSession(client)
     private val commands = FtpOperationParts(session)
+    private val browsing = FtpBrowsingParts(session)
 
     @Test
     fun `폴더를 지우면 트리 수집이 들어간 폴더에서 상위 폴더로 한 번 나간 뒤 RMD를 보낸다`() {
@@ -71,7 +72,7 @@ class FtpLeaveTargetTest {
         client.onChangeWorkingDirectory = ::refuseParentAndBlockHome
         runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
-        val result = runBlocking { commands.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
+        val result = runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
         assertEquals(IoResult.Done, result)
         assertEquals("CWD $UNENCODABLE_HOME", client.listRequests.last())
@@ -107,7 +108,7 @@ class FtpLeaveTargetTest {
         loggedIn()
         runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
-        val result = runBlocking { commands.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
+        val result = runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
         assertEquals(IoResult.Done, result)
         assertEquals("CWD /r", client.listRequests.last())
@@ -119,7 +120,7 @@ class FtpLeaveTargetTest {
         loggedIn()
         runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
 
-        runBlocking { commands.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) }
+        runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) }
 
         assertEquals(listOf("CWD /r", "LIST"), client.listRequests)
     }

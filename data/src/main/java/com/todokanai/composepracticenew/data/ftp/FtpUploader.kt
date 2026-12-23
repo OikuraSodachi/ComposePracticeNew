@@ -24,7 +24,6 @@ import kotlinx.coroutines.withContext
 
 class FtpUploader internal constructor(
     private val session: FtpCommandSession,
-    private val cmd: FtpCommandExecutor,
     private val dataCommands: DataCommandRunner,
     private val notices: OperationNoticeReporter
 ) {
@@ -98,11 +97,23 @@ class FtpUploader internal constructor(
             val entryFtpPath = if (relativePath.isEmpty()) ftpPath else "$ftpPath/$relativePath"
             when (val action = uploadActionOf(treeEntry.kind)) {
                 is UploadAction.Skip -> IoResult.ItemFailed(action.reason)
-                UploadAction.CreateDirectory -> cmd.ensureDirectory(entryFtpPath)
+                UploadAction.CreateDirectory -> ensureDirectory(entryFtpPath)
                 UploadAction.UploadFile -> uploadFile(entry, entryFtpPath, progress)
             }
         }
     }
+
+    private suspend fun ensureDirectory(ftpPath: String): IoResult<Unit> =
+        session.withConnectedClient { client ->
+            withContext(Dispatchers.IO) {
+                if (client.makeDirectory(ftpPath)) {
+                    IoResult.Done
+                } else {
+                    val refused = FtpReplyRules.refusal(FtpCommand.MKD, client.getReplyString())
+                    if (client.changeDirectory(ftpPath)) IoResult.Done else refused
+                }
+            }
+        }
 
     private suspend fun uploadingFrom(localFile: File, upload: suspend (InputStream) -> IoResult<Unit>): IoResult<Unit> {
         val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(localFile.inputStream()) }.valueOr { return it }
