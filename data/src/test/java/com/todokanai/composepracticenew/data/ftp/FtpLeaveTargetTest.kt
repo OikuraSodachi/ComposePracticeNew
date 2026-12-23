@@ -70,7 +70,7 @@ class FtpLeaveTargetTest {
     fun `상위 폴더 이동이 거부되고 로그인 홈을 서버 인코딩으로 적을 수 없어도 RENAME을 보낸다`() {
         loggedIn(home = UNENCODABLE_HOME)
         client.onChangeWorkingDirectory = ::refuseParentAndBlockHome
-        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
+        runBlocking { browsing.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
         val result = runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
@@ -106,7 +106,7 @@ class FtpLeaveTargetTest {
     @Test
     fun `방금 연 폴더의 이름을 바꾸면 상위 폴더로 나간 뒤 RENAME을 보낸다`() {
         loggedIn()
-        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
+        runBlocking { browsing.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
         val result = runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
@@ -118,7 +118,7 @@ class FtpLeaveTargetTest {
     @Test
     fun `세션이 대상 밖에 있으면 이름을 바꿀 때 디렉터리를 옮기지 않는다`() {
         loggedIn()
-        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
+        runBlocking { browsing.listing.listFiles(FtpUri("ftp://host/r")) }
 
         runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) }
 
