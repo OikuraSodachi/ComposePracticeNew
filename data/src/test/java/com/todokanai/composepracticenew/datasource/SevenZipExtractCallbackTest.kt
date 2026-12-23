@@ -41,6 +41,21 @@ class SevenZipExtractCallbackTest {
     }
 
     @Test
+    fun `내용이 있는 폴더 항목은 폴더만 만들고 실패로 알린 뒤 나머지를 계속 푼다`() {
+        val callback = callbackOf(SevenZipEntryKind.FolderWithContent("d"), SevenZipEntryKind.File("a.txt"))
+
+        assertNull(callback.getStream(0, ExtractAskMode.EXTRACT))
+        callback.setOperationResult(ExtractOperationResult.OK)
+        callback.getStream(1, ExtractAskMode.EXTRACT)!!.write("a".toByteArray())
+        callback.setOperationResult(ExtractOperationResult.OK)
+
+        assertTrue(File(root, "d").isDirectory)
+        assertEquals("a", File(root, "a.txt").readText())
+        assertEquals(listOf(FailedItem("d", FailureReason.ArchiveFolderEntryHasContent)), writer.failures)
+        assertNull(callback.failure)
+    }
+
+    @Test
     fun `파일 항목은 기록한 내용으로 만든다`() {
         val callback = callbackOf(SevenZipEntryKind.File("d/a.txt"))
 
