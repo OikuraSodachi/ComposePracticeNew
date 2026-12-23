@@ -15,7 +15,7 @@ class RemoteConnectionUseCase(
     /**
      * 원격 스토리지에 연결하고, 연결되면 루트 경로로 이동한다.
      * 포트가 범위를 벗어난 접속 정보는 연결을 시도하지 않고 [ConnectFailureReason.INVALID_PORT]로 알린다.
-     * 시작할 때 아직 알리지 않은 이전 시도의 실패를 알림함에서 뺀다([attemptListener]) — 이 시도가 성공한 뒤 이전 실패가 보여 이 연결이 실패한 것처럼 보이지 않도록.
+     * 시작할 때 아직 알리지 않은 이전 시도의 실패를 알림함에서 뺀다([ConnectAttemptListener.connectionStarted]).
      * @return 연결 결과. 실패하면 이동하지 않는다
      */
     suspend fun connectAndNavigate(item: RemoteStorageItem): ConnectResult {
