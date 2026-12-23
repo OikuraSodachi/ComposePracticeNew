@@ -1,12 +1,12 @@
 package com.todokanai.composepracticenew.data.progress
 
 import com.todokanai.composepracticenew.model.IndeterminatePhase
-import com.todokanai.composepracticenew.model.ProgressPhase
+import com.todokanai.composepracticenew.repository.ProgressListener
 
 class PreparationProgressReporter internal constructor(
     private val reporter: IndeterminateProgressReporter
 ) {
-    internal constructor(onProgress: (ProgressPhase) -> Unit) : this(IndeterminateProgressReporter(onProgress))
+    internal constructor(onProgress: ProgressListener) : this(IndeterminateProgressReporter(onProgress))
 
     private var foundEntries = 0
 

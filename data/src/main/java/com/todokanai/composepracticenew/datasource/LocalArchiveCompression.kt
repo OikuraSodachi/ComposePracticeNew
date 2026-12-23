@@ -6,8 +6,8 @@ import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.valueOr
+import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -26,7 +26,7 @@ class LocalArchiveCompression @Inject constructor(
         baseName: String,
         format: ArchiveFormat,
         password: String?,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo {
             val compressor = compressors[format] ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
@@ -34,7 +34,7 @@ class LocalArchiveCompression @Inject constructor(
         }
     }
 
-    private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> {
+    private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: ProgressListener): IoResult<Unit> {
         val collected = collectArchiveSources(targetFiles).skippingRefused(compressor::refusalOf)
         val entries = collected.entries
         val skipped = collected.skipped

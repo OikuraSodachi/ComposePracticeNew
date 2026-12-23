@@ -12,6 +12,7 @@ import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.operation.UnexpectedFailureRecorder
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
@@ -209,7 +210,7 @@ class OperationLauncherTest {
 
     private fun launch(
         operationType: FileOperationType,
-        block: suspend (onProgress: (ProgressPhase) -> Unit) -> IoResult<Unit>
+        block: suspend (onProgress: ProgressListener) -> IoResult<Unit>
     ) = orchestrator.launch(operationType = operationType, onRefresh = {}, block = block)
 
     private fun launchFailingRefresh(block: suspend () -> IoResult<Unit>) =

@@ -6,10 +6,10 @@ import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -32,7 +32,7 @@ class ZipArchiveAppend @Inject constructor(
         folderNames: List<String>,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> = withContext(Dispatchers.IO) {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
@@ -50,7 +50,7 @@ class ZipArchiveAppend @Inject constructor(
         ask: (WriteConflict) -> ConflictChoice,
         askPassword: ArchivePasswordProvider,
         job: Job,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> {
         val archive = locked.file
         val collected = collectArchiveSources(sources).skippingRefused(::zipRefusalOf)
@@ -84,7 +84,7 @@ class ZipArchiveAppend @Inject constructor(
         plan: AppendPlan,
         infos: List<ArchiveEntryInfo>,
         password: String?,
-        onProgress: (ProgressPhase) -> Unit,
+        onProgress: ProgressListener,
     ): IoResult<Unit> {
         val archive = locked.file
         val size = archive.length()

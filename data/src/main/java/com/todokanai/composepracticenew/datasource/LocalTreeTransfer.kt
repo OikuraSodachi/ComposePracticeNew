@@ -5,10 +5,10 @@ import com.todokanai.composepracticenew.data.progress.ProgressMark
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.failedItemsAt
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +29,7 @@ class LocalTreeTransfer internal constructor(
 
     @Inject constructor(leftovers: LeftoverDiscarder) : this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers)
 
-    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo copy@{
             val roots = targetFiles.map(::File)
             val totals = treeTotalsOf(roots)
@@ -44,7 +44,7 @@ class LocalTreeTransfer internal constructor(
         }
     }
 
-    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = withContext(Dispatchers.IO) {
         localIo move@{
             val roots = targetFiles.map(::File)
             val destDir = File(targetPath)

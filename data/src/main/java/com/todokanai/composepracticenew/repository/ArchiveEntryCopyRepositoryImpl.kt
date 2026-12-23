@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.repository
 import com.todokanai.composepracticenew.datasource.LocalArchiveExtraction
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressPhase
 import javax.inject.Inject
 
 class ArchiveEntryCopyRepositoryImpl @Inject constructor(
@@ -14,6 +13,6 @@ class ArchiveEntryCopyRepositoryImpl @Inject constructor(
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: (ProgressPhase) -> Unit
+        onProgress: ProgressListener
     ): IoResult<Unit> = archiveExtraction.extractEntries(selection, destPath, resolveConflict, askPassword, onProgress)
 }

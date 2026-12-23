@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew
 
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.FileOperationType
@@ -15,6 +14,7 @@ import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.operation.OperationProtection
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
 import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
@@ -101,16 +101,16 @@ class RemoteOperationSessionBindingTest {
 
     private class SessionRecordingTransfers : RemoteFileTransferRepository {
         val sessionIds = mutableListOf<Long>()
-        override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: (ProgressPhase) -> Unit) =
+        override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) =
             IoResult.Done.also { sessionIds += session.id }
-        override suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: (ProgressPhase) -> Unit) =
+        override suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: ProgressListener) =
             IoResult.Done.also { sessionIds += session.id }
     }
 
     private class SessionRecordingMutations : RemoteFileMutationRepository {
         val sessionIds = mutableListOf<Long>()
         override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done.also { sessionIds += session.id }
-        override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: (ProgressPhase) -> Unit) = IoResult.Done.also { sessionIds += session.id }
+        override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener) = IoResult.Done.also { sessionIds += session.id }
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done.also { sessionIds += session.id }
     }
 

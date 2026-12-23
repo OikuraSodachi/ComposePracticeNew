@@ -11,13 +11,13 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.LeftoverCause
 import com.todokanai.composepracticenew.model.NoticeMessage
-import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.onSuccess
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import java.io.File
 import java.io.InputStream
+import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -29,7 +29,7 @@ class FtpUploader internal constructor(
     private val notices: OperationNoticeReporter
 ) {
 
-    internal suspend fun upload(sources: List<UploadSource>, onProgress: (ProgressPhase) -> Unit = {}): IoResult<Unit> =
+    internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit> =
         withContext(Dispatchers.IO) {
             val plans = sources.map { uploadPlanOf(it) }
             val files = plans.flatMap { it.files }

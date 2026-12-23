@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
@@ -212,7 +213,7 @@ class ZipArchiveAppendTest {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
         val cancelled = CancellationException("취소")
-        val onProgress: (ProgressPhase) -> Unit = { phase -> if (phase is ProgressPhase.Bytes && phase.currentFile?.name == "new.txt") throw cancelled }
+        val onProgress: ProgressListener = ProgressListener { phase -> if (phase is ProgressPhase.Bytes && phase.currentFile?.name == "new.txt") throw cancelled }
 
         val thrown = assertThrows(CancellationException::class.java) {
             add(setOf(localFile("new.txt", "x".repeat(100_000)).path), zip, onProgress = onProgress)
@@ -442,7 +443,7 @@ class ZipArchiveAppendTest {
         folderNames: List<String> = emptyList(),
         resolver: WriteConflictResolver = UnexpectedConflictResolver,
         passwords: ArchivePasswordProvider = UnexpectedPasswordProvider,
-        onProgress: (ProgressPhase) -> Unit = {},
+        onProgress: ProgressListener = ProgressListener {},
         append: ZipArchiveAppend = appendOf(),
     ): IoResult<Unit> = runBlocking { append.addFiles(sources, zip.path, folderNames, resolver, passwords, onProgress) }
 

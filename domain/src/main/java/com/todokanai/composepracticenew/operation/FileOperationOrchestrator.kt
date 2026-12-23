@@ -11,6 +11,7 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.OperationQuestionAsker
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -55,14 +56,14 @@ class FileOperationOrchestrator(
     internal fun launch(
         operationType: FileOperationType,
         onRefresh: suspend () -> Unit,
-        block: suspend (onProgress: (ProgressPhase) -> Unit) -> IoResult<Unit>
+        block: suspend (onProgress: ProgressListener) -> IoResult<Unit>
     ) {
         val kind = OperationKind.Tracked(operationType)
         val handle = startHandle(kind)
         val callback = OperationCallback(kind, onRefresh)
         launchOperation(handle, callback) {
             protection.acquire().valueOr { return@launchOperation OperationOutcome.Finished(it) }
-            OperationOutcome.Finished(block(progressReporterOf(handle, operationType)))
+            OperationOutcome.Finished(block(progressListenerOf(handle, operationType)))
         }
     }
 
@@ -75,7 +76,7 @@ class FileOperationOrchestrator(
     internal fun launchAsking(
         operationType: FileOperationType,
         onRefresh: suspend () -> Unit,
-        block: suspend (onProgress: (ProgressPhase) -> Unit, prompts: OperationPrompts) -> IoResult<Unit>
+        block: suspend (onProgress: ProgressListener, prompts: OperationPrompts) -> IoResult<Unit>
     ) {
         val kind = OperationKind.Tracked(operationType)
         val handle = startHandle(kind)
@@ -89,16 +90,16 @@ class FileOperationOrchestrator(
                 onAnswered = { handle.latest?.let { notifier.progressNotification(it, handle.instanceId) } },
             )
             try {
-                OperationOutcome.Finished(block(progressReporterOf(handle, operationType), prompter))
+                OperationOutcome.Finished(block(progressListenerOf(handle, operationType), prompter))
             } catch (e: UnansweredQuestion) {
                 OperationOutcome.Unanswered(operationType, e.kind, e.name)
             }
         }
     }
 
-    private suspend fun progressReporterOf(handle: ProgressHandle, operationType: FileOperationType): (ProgressPhase) -> Unit {
+    private suspend fun progressListenerOf(handle: ProgressHandle, operationType: FileOperationType): ProgressListener {
         val job = currentCoroutineContext().job
-        return { phase ->
+        return ProgressListener { phase ->
             job.ensureActive()
             val state = ProgressState(operationType, phase)
             handle.set(state)
