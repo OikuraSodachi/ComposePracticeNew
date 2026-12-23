@@ -80,7 +80,7 @@ class FtpTransferLocalFileFailureTest {
             }
         }
         val dataCommands = DataCommandRunner(session)
-        val observed = FtpOperationParts(session).let { parts -> FtpDownloader(observing, parts.trees, DataCommandRunner(session), UnexpectedLeftoverDiscarder) }
+        val observed = FtpOperationParts(session).let { parts -> FtpDownloader(observing, parts.trees, dataCommands, UnexpectedLeftoverDiscarder) }
 
         val result = runBlocking { observed.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), target.path, false)), resolveConflict = UnexpectedConflictResolver) }
 
