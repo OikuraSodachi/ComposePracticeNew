@@ -27,7 +27,7 @@ class StorageOpeningStateHolder(
 
     private val opening = ExhaustLauncher(scope)
 
-    val isTaskRunning: StateFlow<Boolean> = opening.isRunning
+    val isOpeningTaskRunning: StateFlow<Boolean> = opening.isRunning
 
     val isOpening: StateFlow<Boolean> = combine(connectionStateUseCase.isConnecting, opening.isRunning) { session, task -> session || task }
         .stateIn(scope, SharingStarted.WhileSubscribed(5_000), false)

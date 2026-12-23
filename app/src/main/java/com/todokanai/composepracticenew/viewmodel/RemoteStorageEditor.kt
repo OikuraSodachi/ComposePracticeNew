@@ -16,7 +16,7 @@ class RemoteStorageEditor(
     private val scope: CoroutineScope,
     private val remoteStorageUseCase: RemoteStorageUseCase,
     private val writeFailureReportUseCase: RemoteStorageWriteFailureReportUseCase,
-    private val isStorageOpening: () -> Boolean,
+    private val isOpeningTaskRunning: () -> Boolean,
 ) {
 
     fun inputViolations(input: RemoteStorageInput): Set<RemoteStorageInputError> =
@@ -28,12 +28,12 @@ class RemoteStorageEditor(
     fun add(input: RemoteStorageInput) = save(input)
 
     fun update(input: RemoteStorageInput) {
-        if (isStorageOpening()) return
+        if (isOpeningTaskRunning()) return
         save(input)
     }
 
     fun delete(item: RemoteStorageItem) {
-        if (isStorageOpening()) return
+        if (isOpeningTaskRunning()) return
         scope.launch { reportIfFailed(RemoteStorageWriteAction.DELETE, remoteStorageUseCase.delete(item.toDomain())) }
     }
 

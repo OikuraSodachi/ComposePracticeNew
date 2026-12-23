@@ -61,7 +61,7 @@ class StorageViewModel @Inject constructor(
         scope = viewModelScope,
         remoteStorageUseCase = remoteStorageUseCase,
         writeFailureReportUseCase = writeFailureReportUseCase,
-        isStorageOpening = opening.isTaskRunning::value,
+        isOpeningTaskRunning = opening.isOpeningTaskRunning::value,
     )
 
     private var heldRemoteList = RemoteList(RemoteStorageListDisplay.Loaded(emptyList()), emptyList())

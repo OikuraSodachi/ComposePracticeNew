@@ -26,7 +26,7 @@ class RemoteStorageEditorTest {
     private val storages = RecordingRemoteStorages()
     private val reported = mutableListOf<RemoteStorageWriteFailureAlert>()
     private val cause = RuntimeException()
-    private var isStorageOpening = false
+    private var isOpeningTaskRunning = false
 
     private val editor = RemoteStorageEditor(
         scope = CoroutineScope(UnconfinedTestDispatcher()),
@@ -36,7 +36,7 @@ class RemoteStorageEditorTest {
                 reported += alert
             }
         }),
-        isStorageOpening = { isStorageOpening },
+        isOpeningTaskRunning = { isOpeningTaskRunning },
     )
 
     @Test
@@ -76,7 +76,7 @@ class RemoteStorageEditorTest {
 
     @Test
     fun `저장소를 여는 동안 수정과 삭제는 무시하고 추가는 저장한다`() {
-        isStorageOpening = true
+        isOpeningTaskRunning = true
 
         editor.update(input())
         editor.delete(item)
