@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
@@ -125,7 +126,8 @@ class StorageOpeningStateHolderTest {
         }
     }
 
-    private class GatedConnection(private val base: FakeConnectionRepository = FakeConnectionRepository()) : RemoteConnectionRepository by base {
+    private class GatedConnection(private val base: FakeConnectionRepository = FakeConnectionRepository()) :
+        RemoteConnectionRepository by base, RemoteConnectionController by base {
         var attempts = 0
         private val result = CompletableDeferred<ConnectResult>()
 

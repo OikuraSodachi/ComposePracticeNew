@@ -22,7 +22,7 @@ class FtpRepositoryImpl @Inject internal constructor(
     private val sessions: FtpSessionManager,
     private val notices: OperationNoticeReporter,
     private val leftovers: LeftoverDiscarder
-): RemoteConnectionRepository, RemoteSessionProvider, RemoteFileTransferRepository, RemoteFileMutationRepository {
+): RemoteConnectionRepository, RemoteConnectionController, RemoteSessionProvider, RemoteFileTransferRepository, RemoteFileMutationRepository {
 
     override val isConnecting: StateFlow<Boolean> = sessions.isConnecting
 

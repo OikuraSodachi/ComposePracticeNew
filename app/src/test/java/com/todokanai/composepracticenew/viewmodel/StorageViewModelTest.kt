@@ -11,7 +11,7 @@ import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
-import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
@@ -100,7 +100,7 @@ class StorageViewModelTest {
 
     @Test
     fun `저장소를 여는 동안에는 원격 서버를 삭제하지 않는다`() {
-        val viewModel = viewModel(NeverFinishingConnection())
+        val viewModel = viewModel(controller = NeverFinishingConnection())
 
         viewModel.opening.openRemoteStorage(item)
         viewModel.remoteStorageEditor.delete(item)
@@ -125,10 +125,13 @@ class StorageViewModelTest {
         id = 1, name = "server", address = "host", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
     )
 
-    private fun viewModel(connection: RemoteConnectionRepository = FakeConnectionRepository()) = StorageViewModel(
+    private fun viewModel(
+        connection: FakeConnectionRepository = FakeConnectionRepository(),
+        controller: RemoteConnectionController = connection,
+    ) = StorageViewModel(
         storageVolumeUseCase = StorageVolumeUseCase(NoVolumes),
         remoteStorageUseCase = RemoteStorageUseCase(storages),
-        remoteConnectionUseCase = RemoteConnectionUseCase(connection, NoOpRootNavigator, NoOpFailureAlerts),
+        remoteConnectionUseCase = RemoteConnectionUseCase(controller, NoOpRootNavigator, NoOpFailureAlerts),
         connectionStateUseCase = RemoteConnectionStateUseCase(connection),
         localNavigator = FakeNavigator().let { FileNavigatorUseCase(it, it) },
         connectFailureReportUseCase = ConnectFailureReportUseCase(NoOpFailureAlerts),
@@ -150,7 +153,7 @@ class StorageViewModelTest {
         override suspend fun getById(id: Long): DomainRemoteStorageItem? = null
     }
 
-    private class NeverFinishingConnection : RemoteConnectionRepository by FakeConnectionRepository() {
+    private class NeverFinishingConnection : RemoteConnectionController by FakeConnectionRepository() {
         override suspend fun connect(item: DomainRemoteStorageItem): ConnectResult = awaitCancellation()
     }
 

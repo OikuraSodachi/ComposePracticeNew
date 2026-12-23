@@ -39,6 +39,7 @@ import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.ProgressReporter
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
 import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
@@ -131,7 +132,7 @@ internal object FixedMessages : NewFolderNameDefaults {
     override val defaultNewFolderName = "새 폴더"
 }
 
-internal class FakeConnectionRepository : RemoteConnectionRepository {
+internal class FakeConnectionRepository : RemoteConnectionRepository, RemoteConnectionController {
     override val isConnecting = MutableStateFlow(false)
     override val connectionState = MutableStateFlow<RemoteConnectionState>(RemoteConnectionState.Connected("server"))
     override suspend fun connect(item: RemoteStorageItem): ConnectResult {

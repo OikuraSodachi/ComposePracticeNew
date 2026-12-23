@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.PathNavigator
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,7 +16,7 @@ import kotlinx.coroutines.flow.StateFlow
 internal class FakeRemoteConnection(
     private val result: ConnectResult = ConnectResult.Connected,
     state: RemoteConnectionState = RemoteConnectionState.Disconnected,
-) : RemoteConnectionRepository {
+) : RemoteConnectionRepository, RemoteConnectionController {
     val connected = mutableListOf<RemoteStorageItem>()
 
     override val isConnecting: StateFlow<Boolean> = MutableStateFlow(false)

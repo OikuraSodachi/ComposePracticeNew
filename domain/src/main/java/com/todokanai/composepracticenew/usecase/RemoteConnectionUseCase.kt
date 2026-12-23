@@ -4,11 +4,11 @@ import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
-import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 
 class RemoteConnectionUseCase(
-    private val connection: RemoteConnectionRepository,
+    private val controller: RemoteConnectionController,
     private val rootNavigator: RemoteRootNavigator,
     private val failureAlerts: ConnectFailureAlertReporter
 ) {
@@ -21,7 +21,7 @@ class RemoteConnectionUseCase(
     suspend fun connectAndNavigate(item: RemoteStorageItem): ConnectResult {
         failureAlerts.connectionStarted()
         if (item.port !in RemoteStorageItem.PORT_RANGE) return ConnectResult.Failed(ConnectFailureReason.INVALID_PORT)
-        val result = connection.connect(item)
+        val result = controller.connect(item)
         if (result == ConnectResult.Connected) rootNavigator.navigateToRoot(item)
         return result
     }
