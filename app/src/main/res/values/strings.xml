@@ -262,6 +262,7 @@
     <string name="failure_no_free_space">디스크 공간 부족: 여유 공간 없음</string>
     <string name="failure_unsupported_link">심볼릭 링크는 지원하지 않습니다</string>
     <string name="failure_unsafe_archive_entry_path">경로 검증 실패</string>
+    <string name="failure_archive_folder_entry_has_content">폴더로 표시된 항목에 내용이 있어 내용을 풀지 않았습니다</string>
     <string name="failure_unsupported_archive_format">지원하지 않는 압축 형식: %1$s</string>
     <string name="failure_missing_archive_volume">분할 압축 %1$s의 볼륨이 없습니다: %2$s</string>
     <string name="failure_unreadable_archive">압축 파일이 아니거나 손상되어 열 수 없습니다: %1$s</string>

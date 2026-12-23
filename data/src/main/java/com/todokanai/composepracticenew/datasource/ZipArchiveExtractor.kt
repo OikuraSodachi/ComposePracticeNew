@@ -16,7 +16,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
     override fun measure(path: String, passwords: ArchivePasswordSession, scope: ExtractionScope): ArchiveSize =
         openZip(path).use { zf ->
-            val files = scopedHeadersOf(zf, scope).map { it.header }.filter { zipEntryKindOf(it) != ArchiveEntryKind.FOLDER }
+            val files = scopedHeadersOf(zf, scope).map { it.header }.filter { !zipEntryKindOf(it).isFolder }
             val knownSizes = files.mapNotNull(::zipEntrySizeOf)
             ArchiveSize(knownBytes = knownBytesSumOf(knownSizes, File(path).name),fileCount = files.size, unknownSizeCount = files.size - knownSizes.size)
         }
@@ -32,6 +32,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
                 val (header, entryPath) = entry
                 when (zipEntryKindOf(header)) {
                     ArchiveEntryKind.FOLDER -> writer.createFolder(entryPath)
+                    ArchiveEntryKind.FOLDER_WITH_CONTENT -> writer.createFolderWithoutContent(entryPath)
                     ArchiveEntryKind.LINK -> writer.skipLink(entryPath, zipEntrySizeOf(header))
                     ArchiveEntryKind.FILE -> extractFile(entry, writer, tracker) { openEntry(zf, header, checkEntry, passwords) }
                 }

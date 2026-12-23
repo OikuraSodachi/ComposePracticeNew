@@ -30,6 +30,9 @@ sealed interface FailureReason {
 
     data object UnsafeArchiveEntryPath : FailureReason
 
+    /** 폴더로 표시된 항목에 내용이 들어 있다. 폴더만 만들고 내용은 풀지 않았다(지원 범위 밖). */
+    data object ArchiveFolderEntryHasContent : FailureReason
+
     /** @param name 형식을 알아본 이름(확장자나 파일 이름) */
     data class UnsupportedArchiveFormat(val name: String) : FailureReason
 

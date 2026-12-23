@@ -11,26 +11,47 @@ class SevenZipEntryKindTest {
 
     @Test
     fun `폴더 항목은 경로를 슬래시 구분으로 바꿔 폴더로 판별한다`() {
-        assertEquals(SevenZipEntryKind.Folder("dir/sub"), sevenZipEntryKindOf(true, "dir\\sub", isLink = false))
+        assertEquals(SevenZipEntryKind.Folder("dir/sub"), sevenZipEntryKindOf(true, "dir\\sub", isLink = false, hasContent = false))
     }
 
     @Test
     fun `경로가 없는 항목은 폴더 여부와 관계없이 읽지 못하는 아카이브로 알린다`() {
-        assertThrows(IOException::class.java) { sevenZipEntryKindOf(false, null, isLink = false) }
-        assertThrows(IOException::class.java) { sevenZipEntryKindOf(true, null, isLink = false) }
-        assertThrows(IOException::class.java) { sevenZipEntryKindOf(null, 1, isLink = true) }
+        assertThrows(IOException::class.java) { sevenZipEntryKindOf(false, null, isLink = false, hasContent = false) }
+        assertThrows(IOException::class.java) { sevenZipEntryKindOf(true, null, isLink = false, hasContent = false) }
+        assertThrows(IOException::class.java) { sevenZipEntryKindOf(null, 1, isLink = true, hasContent = false) }
     }
 
     @Test
     fun `폴더가 아닌 항목은 경로를 슬래시 구분으로 바꿔 파일로 판별한다`() {
-        assertEquals(SevenZipEntryKind.File("dir/a.txt"), sevenZipEntryKindOf(false, "dir\\a.txt", isLink = false))
-        assertEquals(SevenZipEntryKind.File("a.txt"), sevenZipEntryKindOf(null, "a.txt", isLink = false))
+        assertEquals(SevenZipEntryKind.File("dir/a.txt"), sevenZipEntryKindOf(false, "dir\\a.txt", isLink = false, hasContent = false))
+        assertEquals(SevenZipEntryKind.File("a.txt"), sevenZipEntryKindOf(null, "a.txt", isLink = false, hasContent = false))
     }
 
     @Test
     fun `링크 항목은 폴더로 표시돼 있어도 링크로 판별한다`() {
-        assertEquals(SevenZipEntryKind.Link("dir/link"), sevenZipEntryKindOf(false, "dir\\link", isLink = true))
-        assertEquals(SevenZipEntryKind.Link("junction"), sevenZipEntryKindOf(true, "junction", isLink = true))
+        assertEquals(SevenZipEntryKind.Link("dir/link"), sevenZipEntryKindOf(false, "dir\\link", isLink = true, hasContent = false))
+        assertEquals(SevenZipEntryKind.Link("junction"), sevenZipEntryKindOf(true, "junction", isLink = true, hasContent = false))
+    }
+
+    @Test
+    fun `내용은 폴더일 때만 종류를 가른다`() {
+        assertEquals(SevenZipEntryKind.FolderWithContent("dir/sub"), sevenZipEntryKindOf(true, "dir\\sub", isLink = false, hasContent = true))
+        assertEquals(SevenZipEntryKind.File("a.txt"), sevenZipEntryKindOf(false, "a.txt", isLink = false, hasContent = true))
+        assertEquals(SevenZipEntryKind.Link("junction"), sevenZipEntryKindOf(true, "junction", isLink = true, hasContent = true))
+    }
+
+    @Test
+    fun `압축한 크기가 있고 압축을 푼 크기가 0이 아니거나 모르면 내용이 있다`() {
+        assertTrue(hasSevenZipContent(size = 4L, packedSize = 6L))
+        assertTrue(hasSevenZipContent(size = null, packedSize = 6L))
+        assertFalse(hasSevenZipContent(size = 0L, packedSize = 2L))
+        assertFalse(hasSevenZipContent(size = 4L, packedSize = 0L))
+        assertFalse(hasSevenZipContent(size = 0L, packedSize = 0L))
+    }
+
+    @Test
+    fun `크기를 알리지 않는 폴더는 내용이 있다고 보지 않는다`() {
+        assertFalse(hasSevenZipContent(size = null, packedSize = null))
     }
 
     @Test

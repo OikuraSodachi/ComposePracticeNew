@@ -32,7 +32,7 @@ class SevenZipArchiveExtractor(
         withArchive(path, passwords) { archive ->
             val files = (0 until archive.numberOfItems).filter { i ->
                 val kind = entryKindOf(archive, i)
-                kind !is SevenZipEntryKind.Folder && scope.pathOf(i, kind.path) != null
+                !kind.archiveKind.isFolder && scope.pathOf(i, kind.path) != null
             }
             val knownSizes = files.mapNotNull { knownBytesOf(archive, it) }
             ArchiveSize(knownBytesSumOf(knownSizes, File(path).name), files.size, files.size - knownSizes.size)
@@ -182,6 +182,7 @@ internal class SevenZipExtractCallback(
         currentPath = entry.path
         when (entry) {
             is SevenZipEntryKind.Folder -> { currentItemBytes = null; writer.createFolder(entry.path); null }
+            is SevenZipEntryKind.FolderWithContent -> { currentItemBytes = null; writer.createFolderWithoutContent(entry.path); null }
             is SevenZipEntryKind.File -> openFile(entry.path, sizeOf(index))
             is SevenZipEntryKind.Link -> { currentItemBytes = null; writer.skipLink(entry.path, sizeOf(index)); null }
         }
@@ -251,11 +252,7 @@ private fun entryInfoOf(archive: IInArchive, index: Int): ArchiveEntryInfo {
     val kind = entryKindOf(archive, index)
     return ArchiveEntryInfo(
         path = kind.path,
-        kind = when (kind) {
-            is SevenZipEntryKind.Folder -> ArchiveEntryKind.FOLDER
-            is SevenZipEntryKind.File -> ArchiveEntryKind.FILE
-            is SevenZipEntryKind.Link -> ArchiveEntryKind.LINK
-        },
+        kind = kind.archiveKind,
         sizeBytes = knownBytesOf(archive, index),
         lastModifiedMillis = (archive.getProperty(index, PropID.LAST_MODIFICATION_TIME) as? Date)?.time,
         isEncrypted = archive.getProperty(index, PropID.ENCRYPTED) == true,
@@ -263,7 +260,12 @@ private fun entryInfoOf(archive: IInArchive, index: Int): ArchiveEntryInfo {
 }
 
 private fun entryKindOf(archive: IInArchive, index: Int): SevenZipEntryKind =
-    sevenZipEntryKindOf(archive.getProperty(index, PropID.IS_FOLDER), archive.getProperty(index, PropID.PATH), isLinkEntry(archive, index))
+    sevenZipEntryKindOf(
+        isFolder = archive.getProperty(index, PropID.IS_FOLDER),
+        path = archive.getProperty(index, PropID.PATH),
+        isLink = isLinkEntry(archive, index),
+        hasContent = hasSevenZipContent(size = archive.getProperty(index, PropID.SIZE), packedSize = archive.getProperty(index, PropID.PACKED_SIZE)),
+    )
 
 private fun isLinkEntry(archive: IInArchive, index: Int): Boolean =
     isSevenZipLink(
@@ -273,15 +275,18 @@ private fun isLinkEntry(archive: IInArchive, index: Int): Boolean =
         attributes = archive.getProperty(index, PropID.ATTRIBUTES),
     )
 
-internal fun sevenZipEntryKindOf(isFolder: Any?, path: Any?, isLink: Boolean): SevenZipEntryKind {
+internal fun sevenZipEntryKindOf(isFolder: Any?, path: Any?, isLink: Boolean, hasContent: Boolean): SevenZipEntryKind {
     if (path !is String) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
     val normalized = path.replace('\\', '/')
     return when {
         isLink -> SevenZipEntryKind.Link(normalized)
-        isFolder as? Boolean == true -> SevenZipEntryKind.Folder(normalized)
+        isFolder as? Boolean == true -> if (hasContent) SevenZipEntryKind.FolderWithContent(normalized) else SevenZipEntryKind.Folder(normalized)
         else -> SevenZipEntryKind.File(normalized)
     }
 }
+
+internal fun hasSevenZipContent(size: Any?, packedSize: Any?): Boolean =
+    packedSize is Long && packedSize != 0L && size != 0L
 
 internal fun isSevenZipLink(symLink: Any?, hardLink: Any?, posixAttrib: Any?, attributes: Any?): Boolean =
     isLinkTarget(symLink) || isLinkTarget(hardLink) ||
@@ -301,12 +306,23 @@ internal sealed interface SevenZipEntryKind {
 
     data class Folder(override val path: String) : SevenZipEntryKind
 
+    data class FolderWithContent(override val path: String) : SevenZipEntryKind
+
     data class File(override val path: String) : SevenZipEntryKind
 
     data class Link(override val path: String) : SevenZipEntryKind
 
+    val archiveKind: ArchiveEntryKind
+        get() = when (this) {
+            is Folder -> ArchiveEntryKind.FOLDER
+            is FolderWithContent -> ArchiveEntryKind.FOLDER_WITH_CONTENT
+            is File -> ArchiveEntryKind.FILE
+            is Link -> ArchiveEntryKind.LINK
+        }
+
     fun at(path: String): SevenZipEntryKind = when (this) {
         is Folder -> copy(path = path)
+        is FolderWithContent -> copy(path = path)
         is File -> copy(path = path)
         is Link -> copy(path = path)
     }

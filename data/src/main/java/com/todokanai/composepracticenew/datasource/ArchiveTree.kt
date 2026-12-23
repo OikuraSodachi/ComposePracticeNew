@@ -17,7 +17,8 @@ internal fun archiveTreeOf(entries: List<ArchiveEntryInfo>): ArchiveFolder {
         val parent = segments.dropLast(1).fold(root) { folder, name -> folder.childFolder(name, created) }
         val name = segments.last()
         when (entry.kind) {
-            ArchiveEntryKind.FOLDER -> parent.childFolder(name, created).apply { lastModifiedMillis = entry.lastModifiedMillis ?: lastModifiedMillis }
+            ArchiveEntryKind.FOLDER, ArchiveEntryKind.FOLDER_WITH_CONTENT ->
+                parent.childFolder(name, created).apply { lastModifiedMillis = entry.lastModifiedMillis ?: lastModifiedMillis }
             ArchiveEntryKind.FILE -> parent.items += Item.Leaf(ArchiveEntry.File(name, entry.sizeBytes, entry.lastModifiedMillis, entry.isEncrypted, key))
             ArchiveEntryKind.LINK -> parent.items += Item.Leaf(ArchiveEntry.Link(name, entry.sizeBytes, entry.lastModifiedMillis, key))
         }

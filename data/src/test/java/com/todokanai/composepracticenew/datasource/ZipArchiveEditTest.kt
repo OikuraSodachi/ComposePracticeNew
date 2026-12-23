@@ -84,6 +84,17 @@ class ZipArchiveEditTest {
     }
 
     @Test
+    fun `합치는 폴더 항목에 내용이 있으면 지우지 않고 새 이름으로 옮긴다`() {
+        val zip = javaZipOf("x/" to "content", "x/1.txt" to "1", "y/" to "")
+
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("y/", "y/", "y/1.txt"), namesOf(zip).sorted())
+        assertEquals(listOf(0L, 7L), ZipFile(zip).use { zf -> zf.fileHeaders.filter { it.fileName == "y/" }.map { it.uncompressedSize }.sorted() })
+    }
+
+    @Test
     fun `합칠 폴더 위의 폴더 항목은 아래를 합친 뒤 새 이름으로 바꾼다`() {
         val zip = zipOf("x/" to "", "x/sub/" to "", "x/sub/1.txt" to "1", "x/sub/deep/" to "", "y/sub/" to "")
 

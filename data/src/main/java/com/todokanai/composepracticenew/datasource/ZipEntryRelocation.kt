@@ -46,7 +46,7 @@ internal fun zipRelocationPlanOf(
 ): IoResult<ZipEditPlan> {
     val resolved = resolvedOverlapsOf(relocation, segments, infos, resolver).valueOr { return it }
     val moving = relocation.selected - resolved.remaining.skippedWithFoldersAbove
-    val mergedFolders = moving.filterTo(HashSet()) { infos[it].isFolder && resolved.remaining.hasFolderEntryAt(relocation.newSegments.getValue(it)) }
+    val mergedFolders = moving.filterTo(HashSet()) { infos[it].kind == ArchiveEntryKind.FOLDER && resolved.remaining.hasFolderEntryAt(relocation.newSegments.getValue(it)) }
     val edits = infos.indices.map { i ->
         when (i) {
             in resolved.replacedFiles, in mergedFolders -> ZipEntryEdit.Remove
@@ -180,7 +180,7 @@ internal fun List<String>.startsWith(prefix: List<String>): Boolean = size >= pr
 
 private val ArchiveEntryInfo.mergeKind: MergeEntryKind
     get() = when (kind) {
-        ArchiveEntryKind.FOLDER -> MergeEntryKind.FOLDER
+        ArchiveEntryKind.FOLDER, ArchiveEntryKind.FOLDER_WITH_CONTENT -> MergeEntryKind.FOLDER
         ArchiveEntryKind.FILE -> MergeEntryKind.FILE
         ArchiveEntryKind.LINK -> MergeEntryKind.LINK
     }

@@ -61,6 +61,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.NoFreeSpace -> UiText.Resource(R.string.failure_no_free_space)
     is FailureReason.UnsupportedLink -> withLocation(UiText.Resource(R.string.failure_unsupported_link), reason.location)
     FailureReason.UnsafeArchiveEntryPath -> UiText.Resource(R.string.failure_unsafe_archive_entry_path)
+    FailureReason.ArchiveFolderEntryHasContent -> UiText.Resource(R.string.failure_archive_folder_entry_has_content)
     is FailureReason.UnsupportedArchiveFormat -> UiText.Resource(R.string.failure_unsupported_archive_format, listOf(reason.name))
     is FailureReason.MissingArchiveVolume -> UiText.Resource(R.string.failure_missing_archive_volume, listOf(reason.archiveName, reason.volumeName))
     is FailureReason.UnreadableArchive -> UiText.Resource(R.string.failure_unreadable_archive, listOf(reason.name))

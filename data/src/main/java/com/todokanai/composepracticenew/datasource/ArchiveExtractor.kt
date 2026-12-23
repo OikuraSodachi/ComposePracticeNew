@@ -24,9 +24,16 @@ data class ArchiveEntryInfo(
 
 enum class ArchiveEntryKind {
     FOLDER,
+    FOLDER_WITH_CONTENT,
     FILE,
     LINK,
 }
+
+internal val ArchiveEntryKind.isFolder: Boolean
+    get() = when (this) {
+        ArchiveEntryKind.FOLDER, ArchiveEntryKind.FOLDER_WITH_CONTENT -> true
+        ArchiveEntryKind.FILE, ArchiveEntryKind.LINK -> false
+    }
 
 data class ArchiveSize(val knownBytes: Long, val fileCount: Int, val unknownSizeCount: Int) {
     init {
