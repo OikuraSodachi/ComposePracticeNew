@@ -49,12 +49,12 @@ class MyDatabaseMigrationTest {
         val item = RemoteStorageItem(id = 3, name = "nas", address = "a", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
         val repository = repository()
 
-        val saved = runBlocking {
+        val listing = runBlocking {
             repository.insert(item)
-            repository.getById(3)
+            repository.getAll().first()
         }
 
-        assertEquals(item, saved)
+        assertEquals(RemoteStorageListing.Loaded(listOf(item)), listing)
     }
 
     @Test

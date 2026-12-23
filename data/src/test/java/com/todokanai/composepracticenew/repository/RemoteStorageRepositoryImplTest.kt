@@ -135,7 +135,5 @@ class RemoteStorageRepositoryImplTest {
             writeError?.let { throw it }
             state.update { rows -> rows.filterNot { it.id == info.id } }
         }
-
-        override suspend fun getById(id: Long): RemoteStorageInfo? = state.value.find { it.id == id }
     }
 }

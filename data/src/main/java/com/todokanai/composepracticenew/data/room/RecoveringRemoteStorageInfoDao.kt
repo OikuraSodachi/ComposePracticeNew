@@ -34,8 +34,6 @@ class RecoveringRemoteStorageInfoDao @Inject constructor(
 
     override suspend fun delete(info: RemoteStorageInfo) = recovering { it.delete(info) }
 
-    override suspend fun getById(id: Long): RemoteStorageInfo? = recovering { it.getById(id) }
-
     private fun rowsOf(opened: OpenedDatabase): Flow<List<RemoteStorageInfo>> =
         merge(opened.database.remoteStorageInfoDao().getAll(), opened.corruption.asFailure())
             .onEach {
