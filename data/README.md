@@ -26,7 +26,7 @@ Room은 `StoredProtocol` 상수 이름을 TEXT로 저장하므로 상수 이름�
 
 ## 원격 연결 (`FtpRepositoryImpl`)
 
-지원: 한 번에 한 프로토콜(FTP). 그 밖은 범위 밖이다 — `RemoteConnectionRepository`를 FTP 구현에 바로 바인딩하므로 여러 프로토콜을 함께 지원하지 않는다. 두 번째 프로토콜을 더할 때 저장 항목의 프로토콜(`RemoteStorageItem.settings`)로 구현을 고르는 라우터를 함께 더한다.
+지원: 한 번에 한 프로토콜(FTP). 그 밖은 범위 밖이다 — `RemoteConnectionRepository`와 `RemoteConnectionController`를 FTP 구현에 바로 바인딩하므로 여러 프로토콜을 함께 지원하지 않는다. 두 번째 프로토콜을 더할 때 저장 항목의 프로토콜(`RemoteStorageItem.settings`)로 구현을 고르는 라우터를 함께 더한다.
 
 ## FTP 세션 관리 (`FtpSessionManager`)
 

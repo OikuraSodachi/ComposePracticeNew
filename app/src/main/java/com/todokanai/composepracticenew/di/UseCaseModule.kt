@@ -16,6 +16,7 @@ import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.OperationNoticeRepository
 import com.todokanai.composepracticenew.repository.ProgressRepository
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
 import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
@@ -172,19 +173,19 @@ object UseCaseModule {
         RemoteConnectionStateUseCase(repo)
 
     @Provides
-    fun provideRemoteDisconnectUseCase(repo: RemoteConnectionRepository) =
-        RemoteDisconnectUseCase(repo)
+    fun provideRemoteDisconnectUseCase(controller: RemoteConnectionController) =
+        RemoteDisconnectUseCase(controller)
 
     @Provides
-    fun provideRemoteConnectionDropUseCase(repo: RemoteConnectionRepository) =
-        RemoteConnectionDropUseCase(repo)
+    fun provideRemoteConnectionDropUseCase(controller: RemoteConnectionController) =
+        RemoteConnectionDropUseCase(controller)
 
     @Provides
     fun provideRemoteConnectionUseCase(
-        connection: RemoteConnectionRepository,
+        controller: RemoteConnectionController,
         rootNavigator: RemoteRootNavigator,
         failureAlerts: ConnectFailureAlertReporter
-    ) = RemoteConnectionUseCase(connection, rootNavigator, failureAlerts)
+    ) = RemoteConnectionUseCase(controller, rootNavigator, failureAlerts)
 
     @Provides
     fun provideAllFilesAccessUseCase(notices: OperationNoticeReporter) = AllFilesAccessUseCase(notices)

@@ -59,6 +59,7 @@ import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import com.todokanai.composepracticenew.repository.ProgressRepository
 import com.todokanai.composepracticenew.repository.ProgressTracker
+import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
 import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
@@ -176,6 +177,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindRemoteConnectionRepository(impl: FtpRepositoryImpl): RemoteConnectionRepository
+
+    @Binds
+    abstract fun bindRemoteConnectionController(impl: FtpRepositoryImpl): RemoteConnectionController
 
     @Binds
     abstract fun bindRemoteSessionProvider(impl: FtpRepositoryImpl): RemoteSessionProvider

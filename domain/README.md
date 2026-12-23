@@ -64,7 +64,7 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 연결 종료는 앱이 요청한 종료(`RemoteDisconnectUseCase`)와 보호를 잃었을 때의 끊김 종료(`RemoteConnectionDropUseCase`)로 나누고, 상태만 읽는 쪽(`RemoteConnectionStateUseCase`)은 연결을 끝낼 수 없다(#453).
 
-`RemoteConnectionUseCase`는 연결(`RemoteConnectionRepository`)과 루트 이동(`RemoteRootNavigator`)을 따로 받는다 — 탐색 계약이 연결 수명주기를 알지 않도록. 연결 전 포트 검사는 입력 검증이 생기기 전에 저장된 접속 정보 때문에 한다.
+`RemoteConnectionUseCase`는 연결(`RemoteConnectionController`)과 루트 이동(`RemoteRootNavigator`)을 따로 받는다 — 탐색 계약이 연결 수명주기를 알지 않도록. 연결 전 포트 검사는 입력 검증이 생기기 전에 저장된 접속 정보 때문에 한다.
 
 `RemoteRootNavigator`는 루트 경로를 만드는 일과 그 경로로 이동하는 일을 한 구현에 둔다 — 경로 형식이 탐색 저장소와 어긋날 수 없도록(#445). 이동을 거부하는 결과가 없는 것은, 루트에 접근할 권한이 없을 때 목록 조회 실패로 드러내 연결을 유지한 채 다시 시도할 수 있게 하기 위해서다.
 
