@@ -18,6 +18,8 @@ internal sealed interface SessionOpening {
 
     data class BinaryTypeRefused(override val reply: String) : ServerRefusal
 
+    data class CredentialsUnencodable(val encoding: String) : SessionOpening
+
     data object ListingFormatUnknown : SessionOpening
 
     data class IoFailed(val cause: IOException) : SessionOpening

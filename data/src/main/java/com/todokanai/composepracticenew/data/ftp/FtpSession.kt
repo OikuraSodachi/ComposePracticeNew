@@ -49,6 +49,8 @@ internal class FtpSession(
         if (!isReady()) return@withClient IoResult.ConnectionLost(FailureReason.NotConnected)
         try {
             block(client)
+        } catch (e: UnencodableCommandException) {
+            IoResult.ItemFailed(FailureReason.UnencodableText(e.encoding))
         } catch (e: IOException) {
             endUnusableSession()
             IoResult.ConnectionLost(connectionFailureReason(e))
@@ -112,7 +114,12 @@ internal class FtpSession(
     }
 
     private fun loginAndCheck(client: SessionFtpClient, endpoint: FtpEndpoint): SessionOpening {
-        if (!client.login(endpoint.userId, endpoint.password)) return SessionOpening.LoginRefused(client.replyString.trim())
+        val loggedIn = try {
+            client.login(endpoint.userId, endpoint.password)
+        } catch (e: UnencodableCommandException) {
+            return SessionOpening.CredentialsUnencodable(e.encoding)
+        }
+        if (!loggedIn) return SessionOpening.LoginRefused(client.replyString.trim())
         client.enterLocalPassiveMode()
         if (!client.setFileType(FTP.BINARY_FILE_TYPE)) return SessionOpening.BinaryTypeRefused(client.replyString.trim())
         if (!FtpListingFormat.isReadable(client)) return SessionOpening.ListingFormatUnknown

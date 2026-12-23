@@ -25,10 +25,17 @@ class FtpCommandRunner internal constructor(
         return { client ->
             val current = client.workingDirectory
             if (current != null && isSameOrInside(current, targetFtpPath)) {
-                exitCandidates(client, targetFtpPath, outside).firstOrNull { client.changeDirectory(it) }
+                exitCandidates(client, targetFtpPath, outside).firstOrNull { tryLeaveTo(client, it) }
             }
         }
     }
+
+    private fun tryLeaveTo(client: FtpCommandClient, directoryPath: String): Boolean =
+        try {
+            client.changeDirectory(directoryPath)
+        } catch (_: UnencodableCommandException) {
+            false
+        }
 
     private fun exitCandidates(client: FtpCommandClient, targetFtpPath: String, outside: String): List<String> {
         val home = client.homeDirectory?.takeUnless { isSameOrInside(it, targetFtpPath) }

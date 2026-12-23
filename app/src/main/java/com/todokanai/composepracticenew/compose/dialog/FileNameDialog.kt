@@ -48,6 +48,7 @@ private fun fileNameErrorMessage(error: FileNameError): String = when (error) {
     FileNameError.CONTAINS_CONTROL_CHAR -> stringResource(R.string.error_file_name_control_char)
     FileNameError.RESERVED_NAME -> stringResource(R.string.error_file_name_reserved)
     FileNameError.TOO_LONG -> stringResource(R.string.error_file_name_too_long)
+    FileNameError.NOT_ENCODABLE -> stringResource(R.string.error_file_name_not_encodable)
     FileNameError.EXISTS_AS_OTHER_TYPE -> stringResource(R.string.error_file_name_other_type)
     FileNameError.UNVERIFIABLE_LOCATION -> stringResource(R.string.error_file_name_unverifiable_location)
 }
