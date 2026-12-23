@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.data.progress.IndeterminateProgressReporter
 import com.todokanai.composepracticenew.data.progress.TransferTotal
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.ExtractLayout
@@ -59,7 +60,7 @@ class LocalArchiveExtraction @Inject constructor(
     }
 
     suspend fun extractEntries(
-        selection: ArchiveEntrySelection,
+        selection: ArchiveEntrySelection<ArchiveEntryKey>,
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,

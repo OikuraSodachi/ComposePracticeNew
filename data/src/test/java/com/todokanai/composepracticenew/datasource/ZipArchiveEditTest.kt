@@ -495,7 +495,7 @@ class ZipArchiveEditTest {
     private fun move(
         zip: File,
         folderNames: List<String>,
-        keys: Set<ArchiveEntryKey>,
+        keys: Set<ArchiveEntryKey.Placed>,
         destination: List<String>,
         resolveConflict: WriteConflictResolver = WriteConflictResolver { throw AssertionError("묻지 않아야 함: $it") },
     ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys.toNonEmptySetOrNull()!!), destination, resolveConflict) {} }
@@ -506,7 +506,7 @@ class ZipArchiveEditTest {
     private fun listingOf(zip: File): ArchiveListingId =
         ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
 
-    private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false): IoResult<Unit> {
+    private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false): IoResult<Unit> {
         return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listingOf(zip), folderNames, key), newName, overwrite) {} }
     }
 

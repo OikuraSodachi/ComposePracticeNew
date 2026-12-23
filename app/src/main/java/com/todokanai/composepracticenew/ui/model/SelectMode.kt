@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.ui.model
 
 import androidx.annotation.StringRes
 import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 
 sealed interface SelectMode {
@@ -21,7 +22,7 @@ sealed interface SelectMode {
         @StringRes override val labelRes: Int = R.string.btn_download
     }
 
-    data class ArchiveCopy(val selection: ArchiveEntrySelection) : LocalTransferMode {
+    data class ArchiveCopy(val selection: ArchiveEntrySelection<ArchiveEntryKey>) : LocalTransferMode {
         @StringRes override val labelRes: Int = R.string.btn_copy_here
     }
 

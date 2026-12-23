@@ -177,10 +177,10 @@ class ZipEntryRenameTest {
 
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(entryInfo(it), isUtf8Name = true) }
 
-    private fun planOf(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false) =
+    private fun planOf(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false) =
         zipRenamePlanOf(entries, folderNames, key, newName, overwrite, ARCHIVE)
 
-    private fun planned(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey, newName: String, overwrite: Boolean = false): Map<String, String?> {
+    private fun planned(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false): Map<String, String?> {
         val result = planOf(entries, folderNames, key, newName, overwrite)
         return (result as? IoResult.Success)?.value?.changesOf(entries.map { it.info.path }) ?: throw AssertionError("계획을 정하지 못함: $result")
     }

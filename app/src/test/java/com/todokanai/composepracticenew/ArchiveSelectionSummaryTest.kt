@@ -113,7 +113,7 @@ class ArchiveSelectionSummaryTest {
 
     private fun link(name: String, size: Long?) = ArchiveEntry.Link(name, size, null, ArchiveEntryKey.Item(name.hashCode()))
 
-    private fun unsafe(name: String, size: Long?) = ArchiveEntry.UnsafePath(name, size, null, ArchiveEntryKey.Item(name.hashCode()))
+    private fun unsafe(name: String, size: Long?) = ArchiveEntry.UnsafePath(name, size, null, ArchiveEntryKey.UnsafePath(name.hashCode()))
 
     private fun folder(name: String, vararg entries: ArchiveEntry) =
         ArchiveEntry.Folder(name, null, ArchiveFolder(entries.toList()), ArchiveEntryKey.Folder(name))

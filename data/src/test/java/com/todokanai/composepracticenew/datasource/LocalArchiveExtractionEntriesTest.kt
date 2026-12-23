@@ -64,7 +64,7 @@ class LocalArchiveExtractionEntriesTest {
     fun `루트에서 고른 풀 수 없는 경로는 풀지 않고 실패로 알리며 나머지 고른 항목은 푼다`() {
         val zip = zipOf("a.zip", "../evil.txt", "ok.txt")
 
-        val result = extract(selectionOf(zip, emptyList(), ArchiveEntryKey.Item(0), ArchiveEntryKey.Item(1)))
+        val result = extract(selectionOf(zip, emptyList(), ArchiveEntryKey.UnsafePath(0), ArchiveEntryKey.Item(1)))
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("../evil.txt", FailureReason.UnsafeArchiveEntryPath))), result)
         assertEquals("ok.txt", File(dest, "ok.txt").readText())
@@ -103,11 +103,11 @@ class LocalArchiveExtractionEntriesTest {
         assertEquals(0, dest.list()!!.size)
     }
 
-    private fun extract(selection: ArchiveEntrySelection, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit> = runBlocking {
+    private fun extract(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit> = runBlocking {
         extraction.extractEntries(selection, dest.path, UnexpectedConflictResolver, UnexpectedPasswordProvider, onProgress)
     }
 
-    private fun selectionOf(zip: File, folderNames: List<String>, vararg keys: ArchiveEntryKey): ArchiveEntrySelection {
+    private fun selectionOf(zip: File, folderNames: List<String>, vararg keys: ArchiveEntryKey): ArchiveEntrySelection<ArchiveEntryKey> {
         val entries = ZipArchiveExtractor().entries(zip.path, unexpectedPasswordSession())
         return ArchiveEntrySelection(zip.path, listingIdOf(entries), folderNames, keys.toSet().toNonEmptySetOrNull()!!)
     }

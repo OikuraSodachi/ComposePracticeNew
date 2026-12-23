@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.RemoteNavigator
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.ui.model.ConflictResolution
@@ -109,7 +110,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
         return true
     }
 
-    fun enterArchiveCopy(selection: ArchiveEntrySelection) = local.receive(SelectMode.ArchiveCopy(selection))
+    fun enterArchiveCopy(selection: ArchiveEntrySelection<ArchiveEntryKey>) = local.receive(SelectMode.ArchiveCopy(selection))
 
     fun confirmLocalTransfer() {
         val transfer = (local.state.value as? SelectionState.Receiving)?.transfer ?: return

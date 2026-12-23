@@ -84,6 +84,7 @@ class ArchiveViewViewModelTest {
         ),
         ArchiveEntry.File("a.txt", 1, null, isEncrypted = false, ArchiveEntryKey.Item(2)),
     ))
+    private val treeWithUnsafePath = ArchiveFolder(tree.entries + ArchiveEntry.UnsafePath("../u.txt", 1, null, ArchiveEntryKey.UnsafePath(3)))
     private val dispatcher = UnconfinedTestDispatcher()
 
     @Before
@@ -292,7 +293,7 @@ class ArchiveViewViewModelTest {
     }
 
     @Test
-    fun `바꿀 수 있는 압축 파일은 목록을 다 읽은 뒤에만 추가하고 고칠 수 있다`() {
+    fun `바꿀 수 있는 압축 파일은 목록을 다 읽은 뒤에만 추가할 수 있다`() {
         archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
         val failed = viewModel()
         archives.contents = { IoResult.Success(tree) }
@@ -306,7 +307,6 @@ class ArchiveViewViewModelTest {
         )
 
         assertEquals(listOf(false, true, false), states.map { it.canAdd })
-        assertEquals(listOf(false, true, false), states.map { it.canEdit })
     }
 
     @Test
@@ -489,6 +489,39 @@ class ArchiveViewViewModelTest {
     }
 
     @Test
+    fun `위치 밖 경로 항목을 고르면 삭제만 할 수 있고 이름 변경·이동 대상을 꺼내지 않는다`() {
+        archives.contents = { IoResult.Success(treeWithUnsafePath) }
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        viewModel.startMultiSelect(rows.first { it.kind == ArchiveEntryRowKind.UNSAFE_PATH })
+
+        assertEquals(ArchiveEditActions(canRename = false, canMove = false, canDelete = true), actionsOf(viewModel))
+        assertNull(viewModel.edit.submitRename())
+        assertNull(viewModel.edit.submitMove())
+        viewModel.replaceSelection(rows)
+        assertEquals(ArchiveEditActions(canRename = false, canMove = false, canDelete = true), actionsOf(viewModel))
+        assertNull(viewModel.edit.submitMove())
+        assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
+        assertEquals(rows.mapTo(HashSet()) { it.key }, viewModel.edit.submitDelete()?.keys)
+    }
+
+    @Test
+    fun `고른 항목 수와 바꿀 수 있는 압축 파일인지에 따라 할 수 있는 작업을 보인다`() {
+        val viewModel = viewModel()
+        val rows = loadedRows(viewModel)
+        val other = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
+        other.startMultiSelect(loadedRows(other).first())
+
+        viewModel.startMultiSelect(rows[0])
+        assertEquals(ArchiveEditActions(canRename = true, canMove = true, canDelete = true), actionsOf(viewModel))
+        viewModel.replaceSelection(rows.take(2))
+        assertEquals(ArchiveEditActions(canRename = false, canMove = true, canDelete = true), actionsOf(viewModel))
+        viewModel.replaceSelection(emptyList())
+        assertEquals(ArchiveEditActions(canRename = false, canMove = false, canDelete = false), actionsOf(viewModel))
+        assertEquals(ArchiveEditActions(canRename = false, canMove = false, canDelete = false), actionsOf(other))
+    }
+
+    @Test
     fun `꺼낸 항목들을 지우고 끝나면 목록과 로컬 목록을 다시 읽는다`() {
         val viewModel = viewModel()
         viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
@@ -515,7 +548,7 @@ class ArchiveViewViewModelTest {
         viewModel.confirmMove()
         viewModel.confirmMove()
 
-        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(file.key).toNonEmptySetOrNull()!!)
+        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(ArchiveEntryKey.Item(2)).toNonEmptySetOrNull()!!)
         assertEquals(listOf(selection to listOf("dir")), archiveEdits.moves)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
         assertEquals(2, archives.reads.size)
@@ -539,7 +572,7 @@ class ArchiveViewViewModelTest {
 
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
         assertFalse(closed)
-        assertEquals(emptyList<Pair<ArchiveEntrySelection, List<String>>>(), archiveEdits.moves)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
     }
 
     @Test
@@ -552,7 +585,7 @@ class ArchiveViewViewModelTest {
         viewModel.confirmMove()
 
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
-        assertEquals(emptyList<Pair<ArchiveEntrySelection, List<String>>>(), archiveEdits.moves)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
     }
 
     @Test
@@ -572,7 +605,7 @@ class ArchiveViewViewModelTest {
         viewModel.startMove()
         viewModel.confirmMove()
 
-        assertEquals(emptyList<Pair<ArchiveEntrySelection, List<String>>>(), archiveEdits.moves)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
         assertEquals(
             listOf(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, "dir"), NoticeMessage.SameDestination(RelocateOperation.MOVE)),
             notices.failures
@@ -691,6 +724,9 @@ class ArchiveViewViewModelTest {
 
     private fun localItem(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+
+    private fun actionsOf(viewModel: ArchiveViewViewModel): ArchiveEditActions =
+        (await(viewModel) { it.selection is ArchiveViewSelection.MultiSelect }.selection as ArchiveViewSelection.MultiSelect).actions
 
     private fun selectedNames(viewModel: ArchiveViewViewModel): List<String> =
         (await(viewModel) { it.selection is ArchiveViewSelection.MultiSelect }.selection as ArchiveViewSelection.MultiSelect).selected.map { it.name }

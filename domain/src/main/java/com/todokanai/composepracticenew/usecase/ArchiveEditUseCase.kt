@@ -36,7 +36,7 @@ class ArchiveEditUseCase(
         }
     }
 
-    fun delete(selection: ArchiveEntrySelection, onRefresh: suspend () -> Unit) {
+    fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onRefresh: suspend () -> Unit) {
         orchestrator.launch(FileOperationType.ARCHIVE_DELETE, onRefresh) { onProgress ->
             repository.delete(selection, onProgress)
         }
@@ -45,17 +45,16 @@ class ArchiveEditUseCase(
     /**
      * 목적지가 고른 항목이 있는 폴더이거나 고른 폴더 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
      * 같은 이름의 항목은 옮기는 중에 묻는다([ArchiveEditRepository.move]).
-     * @param selection 옮길 항목. 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
      * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트)
      */
-    fun move(selection: ArchiveEntrySelection, destination: List<String>, onRefresh: suspend () -> Unit) {
+    fun move(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: List<String>, onRefresh: suspend () -> Unit) {
         if (rejectsDestination(selection, destination)) return
         orchestrator.launchAsking(FileOperationType.ARCHIVE_MOVE, onRefresh) { onProgress, prompts ->
             repository.move(selection, destination, prompts, onProgress)
         }
     }
 
-    private fun rejectsDestination(selection: ArchiveEntrySelection, destination: List<String>): Boolean {
+    private fun rejectsDestination(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: List<String>): Boolean {
         selection.keys.filterIsInstance<ArchiveEntryKey.Folder>().firstOrNull { isInside(destination, selection.folderNames + it.name) }?.let { folder ->
             notices.report(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, folder.name))
             return true

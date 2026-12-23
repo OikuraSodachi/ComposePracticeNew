@@ -64,7 +64,8 @@ class ExtractionScopeTest {
     fun `루트에서 고른 풀 수 없는 경로는 원래 경로 그대로 넘기고 안쪽 폴더에서는 고르지 않는다`() {
         val entries = listOf(file("../evil.txt"))
 
-        assertEquals(mapOf(0 to "../evil.txt"), selectedEntryPathsOf(entries, emptyList(), setOf(ArchiveEntryKey.Item(0))))
+        assertEquals(mapOf(0 to "../evil.txt"), selectedEntryPathsOf(entries, emptyList(), setOf(ArchiveEntryKey.UnsafePath(0))))
+        assertEquals(emptyMap<Int, String>(), selectedEntryPathsOf(entries, emptyList(), setOf(ArchiveEntryKey.Item(0))))
         assertEquals(emptyMap<Int, String>(), selectedEntryPathsOf(entries, listOf("d"), setOf(ArchiveEntryKey.Item(0))))
     }
 

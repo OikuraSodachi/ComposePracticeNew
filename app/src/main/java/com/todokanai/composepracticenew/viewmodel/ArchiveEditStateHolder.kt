@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.NonEmptySet
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.PendingRename
@@ -32,14 +33,20 @@ class ArchiveEditStateHolder(
 
     val isAddable: Boolean = archiveAddUseCase.canAddTo(archivePath)
 
-    val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
+    private val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
 
     private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
 
     val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
 
+    fun actionsFor(keys: Set<ArchiveEntryKey>): ArchiveEditActions = ArchiveEditActions(
+        canRename = isEditable && renameKeyOf(keys) != null,
+        canMove = isEditable && moveKeysOf(keys) != null,
+        canDelete = isEditable && deleteKeysOf(keys) != null,
+    )
+
     fun submitRename(): ArchiveEntryTarget? =
-        submitEdit(pick = { it.singleOrNull() }) { listing, folder, key -> ArchiveEntryTarget(archivePath, listing, folder, key) }
+        submitEdit(pick = ::renameKeyOf) { listing, folder, key -> ArchiveEntryTarget(archivePath, listing, folder, key) }
 
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
         val folder = loadedFolder(folderNames()) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
@@ -58,13 +65,13 @@ class ArchiveEditStateHolder(
 
     fun cancelRename() = naming.cancel()
 
-    fun submitDelete(): ArchiveEntrySelection? = submitSelection()
+    fun submitDelete(): ArchiveEntrySelection<ArchiveEntryKey>? = submitSelection(::deleteKeysOf)
 
-    fun delete(selection: ArchiveEntrySelection) = archiveEditUseCase.delete(selection, ::refreshAfterWrite)
+    fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>) = archiveEditUseCase.delete(selection, ::refreshAfterWrite)
 
-    fun submitMove(): ArchiveEntrySelection? = submitSelection()
+    fun submitMove(): ArchiveEntrySelection<ArchiveEntryKey.Placed>? = submitSelection(::moveKeysOf)
 
-    fun move(selection: ArchiveEntrySelection, destination: List<String>) = archiveEditUseCase.move(selection, destination, ::refreshAfterWrite)
+    fun move(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: List<String>) = archiveEditUseCase.move(selection, destination, ::refreshAfterWrite)
 
     fun addPicked(take: () -> PickedEntries?) {
         if (!isAddable || loadedContents() == null) return
@@ -73,8 +80,15 @@ class ArchiveEditStateHolder(
         archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
     }
 
-    private fun submitSelection(): ArchiveEntrySelection? =
-        submitEdit(pick = { it.toNonEmptySetOrNull() }) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
+    private fun renameKeyOf(keys: Set<ArchiveEntryKey>): ArchiveEntryKey.Placed? = keys.singleOrNull() as? ArchiveEntryKey.Placed
+
+    private fun moveKeysOf(keys: Set<ArchiveEntryKey>): NonEmptySet<ArchiveEntryKey.Placed>? =
+        keys.filterIsInstanceTo(LinkedHashSet<ArchiveEntryKey.Placed>()).takeIf { it.size == keys.size }?.toNonEmptySetOrNull()
+
+    private fun deleteKeysOf(keys: Set<ArchiveEntryKey>): NonEmptySet<ArchiveEntryKey>? = keys.toNonEmptySetOrNull()
+
+    private fun <K : ArchiveEntryKey> submitSelection(pick: (Set<ArchiveEntryKey>) -> NonEmptySet<K>?): ArchiveEntrySelection<K>? =
+        submitEdit(pick) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
 
     private fun <K, T> submitEdit(pick: (Set<ArchiveEntryKey>) -> K?, build: (ArchiveListingId, List<String>, K) -> T): T? {
         if (!isEditable) return null
@@ -89,3 +103,5 @@ class ArchiveEditStateHolder(
         localNavigator.refresh()
     }
 }
+
+data class ArchiveEditActions(val canRename: Boolean, val canMove: Boolean, val canDelete: Boolean)
