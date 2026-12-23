@@ -40,9 +40,6 @@ class RemoteStorageRepositoryImpl @Inject constructor(
     override suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult =
         write { dao.delete(item.toEntity()) }
 
-    override suspend fun getById(id: Long): RemoteStorageItem? =
-        dao.getById(id)?.toItem()
-
     private suspend fun write(change: suspend () -> Unit): RemoteStorageWriteResult =
         try {
             change()

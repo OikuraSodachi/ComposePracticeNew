@@ -12,6 +12,4 @@ interface RemoteStorageRepository {
     suspend fun insert(item: RemoteStorageItem): RemoteStorageWriteResult
 
     suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult
-
-    suspend fun getById(id: Long): RemoteStorageItem?
 }

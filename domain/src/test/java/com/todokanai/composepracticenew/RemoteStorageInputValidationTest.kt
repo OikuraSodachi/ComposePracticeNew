@@ -85,6 +85,5 @@ class RemoteStorageInputValidationTest {
         override fun getAll(): Flow<RemoteStorageListing> = emptyFlow()
         override suspend fun insert(item: RemoteStorageItem): RemoteStorageWriteResult = RemoteStorageWriteResult.Written.also { inserted += item }
         override suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = RemoteStorageWriteResult.Written
-        override suspend fun getById(id: Long): RemoteStorageItem? = null
     }
 }

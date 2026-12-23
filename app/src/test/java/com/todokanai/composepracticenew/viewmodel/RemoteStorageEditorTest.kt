@@ -111,7 +111,5 @@ class RemoteStorageEditorTest {
             deleted += item.id
             return writeResult
         }
-
-        override suspend fun getById(id: Long): DomainRemoteStorageItem? = null
     }
 }

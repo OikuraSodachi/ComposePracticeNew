@@ -150,7 +150,6 @@ class StorageViewModelTest {
             deleted += item.id
             return RemoteStorageWriteResult.Written
         }
-        override suspend fun getById(id: Long): DomainRemoteStorageItem? = null
     }
 
     private class NeverFinishingConnection : RemoteConnectionController by FakeConnectionRepository() {

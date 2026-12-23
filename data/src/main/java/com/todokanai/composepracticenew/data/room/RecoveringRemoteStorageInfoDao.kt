@@ -34,8 +34,6 @@ class RecoveringRemoteStorageInfoDao @Inject constructor(
 
     override suspend fun delete(info: RemoteStorageInfo) = recovering { it.delete(info) }
 
-    override suspend fun getById(id: Long): RemoteStorageInfo? = recovering { it.getById(id) }
-
     private fun rowsOf(opened: OpenedDatabase): Flow<List<RemoteStorageInfo>> =
         merge(opened.database.remoteStorageInfoDao().getAll(), opened.corruption.asFailure())
             .onEach {
@@ -44,7 +42,7 @@ class RecoveringRemoteStorageInfoDao @Inject constructor(
             }
             .catch { throw opened.failureOf(it) }
 
-    private suspend fun <T> recovering(access: suspend (RemoteStorageInfoDao) -> T): T =
+    private suspend fun recovering(access: suspend (RemoteStorageInfoDao) -> Unit) =
         try {
             attempt(access)
         } catch (_: SQLiteDatabaseCorruptException) {
@@ -52,16 +50,16 @@ class RecoveringRemoteStorageInfoDao @Inject constructor(
             attempt(access)
         }
 
-    private suspend fun <T> attempt(access: suspend (RemoteStorageInfoDao) -> T): T {
+    private suspend fun attempt(access: suspend (RemoteStorageInfoDao) -> Unit) {
         val opened = databases.current.value
         opened.corruption.throwIfDetected()
-        val result = try {
-            access(opened.database.remoteStorageInfoDao()).also { opened.corruption.throwIfDetected() }
+        try {
+            access(opened.database.remoteStorageInfoDao())
+            opened.corruption.throwIfDetected()
         } catch (e: RuntimeException) {
             throw opened.failureOf(e)
         }
         resets.onDatabaseAccessSucceeded()
-        return result
     }
 }
 
