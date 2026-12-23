@@ -28,9 +28,10 @@ class ArchiveInfoStateHolder(
 
     fun show() {
         val keys = reader.selectedKeys ?: return
-        val folder = reader.folder ?: return
+        val names = reader.folderNames
+        val folder = reader.folderAt(names) ?: return
         val selected = folder.entries.filter { it.key in keys }
-        _summary.value = archiveSelectionSummaryOf(selected, archiveName, reader.folderNames)
+        _summary.value = archiveSelectionSummaryOf(selected, archiveName, names)
         loading.launch {
             val measurement = withContext(defaultDispatcher) { measureArchiveSize(selected) }
             _summary.update { it?.withSize(SizeInfo.from(measurement)) }

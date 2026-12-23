@@ -39,7 +39,7 @@ class ArchiveSelectionStateHolderTest {
     fun `다중 선택이 아니면 토글·교체·이동 시작을 무시한다`() {
         holder.toggle(first)
         holder.replaceSelection(setOf(first))
-        holder.startMoving(moved)
+        holder.startMoving { moved }
 
         assertEquals(ArchiveSelection.None, holder.state.value)
     }
@@ -52,6 +52,34 @@ class ArchiveSelectionStateHolderTest {
         holder.toggle(second)
         holder.replaceSelection(setOf(second))
         holder.endMultiSelect()
+
+        assertEquals(ArchiveSelection.Moving(moved), holder.state.value)
+    }
+
+    @Test
+    fun `고른 키로 대상을 만들어 꺼내면 선택을 비우고 두 번째에는 꺼낼 것이 없다`() {
+        holder.startMultiSelect(first)
+
+        assertEquals(setOf(first), holder.takeSelected { it })
+        assertEquals(ArchiveSelection.None, holder.state.value)
+        assertNull(holder.takeSelected { it })
+    }
+
+    @Test
+    fun `대상을 만들 수 없으면 꺼내거나 이동을 시작하지 않고 선택을 그대로 둔다`() {
+        holder.startMultiSelect(first)
+
+        assertNull(holder.takeSelected<Any> { null })
+        holder.startMoving { null }
+
+        assertEquals(ArchiveSelection.MultiSelect(setOf(first)), holder.state.value)
+    }
+
+    @Test
+    fun `이동 중에는 선택을 꺼내지 않는다`() {
+        startMoving()
+
+        assertNull(holder.takeSelected { it })
 
         assertEquals(ArchiveSelection.Moving(moved), holder.state.value)
     }
@@ -98,6 +126,6 @@ class ArchiveSelectionStateHolderTest {
 
     private fun startMoving() {
         holder.startMultiSelect(first)
-        holder.startMoving(moved)
+        holder.startMoving { moved }
     }
 }

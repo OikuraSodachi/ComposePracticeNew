@@ -108,10 +108,11 @@ class ArchiveViewViewModel @Inject constructor(
     fun replaceSelection(rows: List<ArchiveEntryRow>) = selection.replaceSelection(rows.mapTo(HashSet()) { it.key })
 
     fun submitCopy(): ArchiveEntrySelection<ArchiveEntryKey>? {
-        val keys = reader.selectedKeys?.toNonEmptySetOrNull() ?: return null
         val loaded = reader.contents ?: return null
-        selection.endMultiSelect()
-        return ArchiveEntrySelection(archivePath, loaded.listing, reader.folderNames, keys)
+        val names = reader.folderNames
+        return selection.takeSelected { keys ->
+            keys.toNonEmptySetOrNull()?.let { ArchiveEntrySelection(archivePath, loaded.listing, names, it) }
+        }
     }
 
     fun currentFolder(): List<String> = reader.folderNames

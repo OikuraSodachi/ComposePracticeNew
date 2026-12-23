@@ -16,9 +16,9 @@ class ArchiveViewReader(
 
     val folderNames: List<String> get() = currentFolderNames.value.toList()
 
-    val folder: ArchiveFolder? get() = contents?.root?.folderAt(folderNames)
-
     val selectedKeys: Set<ArchiveEntryKey>? get() = (selection.value as? ArchiveSelection.MultiSelect)?.keys
+
+    fun folderAt(names: List<String>): ArchiveFolder? = contents?.root?.folderAt(names)
 }
 
 sealed interface ArchiveListing {
