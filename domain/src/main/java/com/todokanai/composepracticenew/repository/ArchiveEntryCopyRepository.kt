@@ -21,6 +21,6 @@ interface ArchiveEntryCopyRepository {
         destPath: String,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: ProgressListener = ProgressListener {}
+        onProgress: ProgressListener
     ): IoResult<Unit>
 }

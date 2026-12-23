@@ -75,7 +75,7 @@ class FtpDataConnectFailureTest {
         val localFile = File(dir, "a.txt")
 
         val result = runBlocking {
-            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver)
+            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver) {}
         }
 
         val failure = (result as IoResult.PartiallyFailed).failures.single()
@@ -107,7 +107,7 @@ class FtpDataConnectFailureTest {
         val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
 
         val result = runBlocking {
-            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver)
+            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}
         }
 
         assertTrue("연결 끊김으로 알려야 함: $result", result is IoResult.ConnectionLost)

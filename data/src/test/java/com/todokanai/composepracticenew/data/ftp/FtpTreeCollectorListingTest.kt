@@ -199,7 +199,7 @@ class FtpTreeCollectorListingTest {
         try {
             val target = File(dir, "r")
 
-            val result = runBlocking { commands.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), target.path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+            val result = runBlocking { commands.downloader(UnexpectedLeftoverDiscarder).download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), target.path, true)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
             assertEquals(IoResult.ItemFailed(FailureReason.FolderCycle("/r/a/loop")), result)
             assertTrue("전송을 시작하지 않아야 함", client.retrieveRequests.isEmpty())

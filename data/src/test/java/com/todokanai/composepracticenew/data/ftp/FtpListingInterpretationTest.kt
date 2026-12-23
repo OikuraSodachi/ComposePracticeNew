@@ -106,7 +106,7 @@ class FtpListingInterpretationTest {
 
         val result = runBlocking {
             commands.downloader(UnexpectedLeftoverDiscarder)
-                .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver)
+                .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
         assertEquals(
@@ -142,7 +142,7 @@ class FtpListingInterpretationTest {
 
         val result = runBlocking {
             commands.downloader(UnexpectedLeftoverDiscarder)
-                .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver)
+                .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r/$received", FailureReason.UndecodableListingEntry(received)))), result)
@@ -245,7 +245,7 @@ class FtpListingInterpretationTest {
 
         val result = runBlocking {
             commands.downloader(UnexpectedLeftoverDiscarder)
-                .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver)
+                .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
         assertEquals(
@@ -300,7 +300,7 @@ class FtpListingInterpretationTest {
             commands.downloader(UnexpectedLeftoverDiscarder)
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), WriteConflictResolver { conflict ->
                     if (conflict.name == "sub") ConflictChoice.SKIP else ConflictChoice.PROCEED
-                })
+                }) {}
         }
 
         assertEquals("건너뛴 폴더 안인지는 줄이 나온 폴더의 자리로 판정해야 함", IoResult.Done, result)

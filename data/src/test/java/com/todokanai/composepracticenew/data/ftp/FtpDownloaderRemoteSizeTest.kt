@@ -62,5 +62,5 @@ class FtpDownloaderRemoteSizeTest {
         assertFalse(runBlocking { session.isReady() })
     }
 
-    private fun download(): IoResult<Unit> = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
+    private fun download(): IoResult<Unit> = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {} }
 }

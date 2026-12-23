@@ -22,14 +22,14 @@ interface ArchiveEditRepository {
      * @return 결과. 이름이 같으면 압축 파일을 다시 쓰지 않고 성공한다. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나, [overwrite]가 아닌데 같은 이름이 있거나,
      * 파일과 폴더가 같은 자리에 놓이게 되거나, 덮어쓰기·합치기에 링크가 끼거나, 바뀐 경로가 ZIP 경로 길이 한도를 넘거나, UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣게 되면 실패한다
      */
-    suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, overwrite: Boolean, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
+    suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit>
 
     /**
      * [selection]으로 고른 항목을 지운다. 폴더면 그 아래 항목 전체를, 링크면 링크 자신을 지운다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
      * 남은 항목의 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
      * @return 결과. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이면 실패한다
      */
-    suspend fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
+    suspend fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener): IoResult<Unit>
 
     /**
      * [selection]으로 고른 항목을 같은 압축 파일 안의 [destination] 폴더로 옮긴다. 폴더면 그 아래 항목 전체가, 링크면 링크 자신이 옮겨진다. 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
@@ -44,6 +44,6 @@ interface ArchiveEditRepository {
         selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>,
         destination: List<String>,
         resolveConflict: WriteConflictResolver,
-        onProgress: ProgressListener = ProgressListener {},
+        onProgress: ProgressListener,
     ): IoResult<Unit>
 }

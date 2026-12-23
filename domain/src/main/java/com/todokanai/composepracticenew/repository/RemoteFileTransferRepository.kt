@@ -17,7 +17,7 @@ interface RemoteFileTransferRepository {
      * 같은 이름의 로컬 항목은 [resolveConflict]에 묻고, 묻는 동안 원격 세션을 붙잡지 않는다.
      * @param localDirPath 저장할 로컬 디렉터리의 절대 경로
      */
-    suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
+    suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit>
 
     /**
      * 로컬 항목 [items]를 차례로 [remoteDirPath] 아래 각자의 이름으로 업로드한다. 진행률은 모든 항목을 합쳐 보고한다.
@@ -25,5 +25,5 @@ interface RemoteFileTransferRepository {
      * 같은 이름의 원격 파일은 묻지 않고 덮어쓴다. 겹침은 호출부가 미리 판정한다(판정과 그 지원 범위는 [com.todokanai.composepracticenew.usecase.ConflictCheckUseCase]).
      * @param remoteDirPath 저장할 원격 디렉터리의 절대 경로
      */
-    suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
+    suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: ProgressListener): IoResult<Unit>
 }

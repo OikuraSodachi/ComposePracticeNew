@@ -143,6 +143,6 @@ class FtpUnencodableNameTest {
 
     private fun uploadExisting(vararg names: String): IoResult<Unit> = runBlocking {
         val sources = names.map { UploadSource(folder.root.resolve(it).path, FtpUri("ftp://host/r").child(it)) }
-        fixture.manager.withOperationSession(checkNotNull(fixture.manager.current())) { it.uploader(OperationNotices()).upload(sources) }
+        fixture.manager.withOperationSession(checkNotNull(fixture.manager.current())) { it.uploader(OperationNotices()).upload(sources) {} }
     }
 }

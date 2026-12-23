@@ -42,7 +42,7 @@ class FtpTransferLocalFileFailureTest {
 
     @Test
     fun `열 수 없는 로컬 파일을 올리면 STOR를 보내지 않고 이 항목만 실패한다`() {
-        val result = runBlocking { uploader.upload(listOf(UploadSource(File(dir, "missing.txt").path, FtpUri("ftp://host/r/a.txt")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(File(dir, "missing.txt").path, FtpUri("ftp://host/r/a.txt")))) {}.singleItemResult() }
 
         assertTrue("로컬 파일 실패는 이 항목의 실패여야 함: $result", result is IoResult.ItemFailed)
         assertEquals("서버 파일을 비우는 STOR를 보내면 안 됨", emptyList<String>(), client.storeRequests)
@@ -53,7 +53,7 @@ class FtpTransferLocalFileFailureTest {
     fun `열 수 있는 로컬 파일은 STOR로 올린다`() {
         val local = File(dir, "a.txt").apply { writeText("A") }
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))) {}.singleItemResult() }
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("/r/a.txt"), client.storeRequests)
@@ -63,7 +63,7 @@ class FtpTransferLocalFileFailureTest {
     fun `쓸 수 없는 로컬 경로로 받으면 이 항목만 실패하고 세션은 유지된다`() {
         val directoryAsTarget = File(dir, "target").apply { mkdirs() }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), directoryAsTarget.path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), directoryAsTarget.path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
         assertTrue("로컬 파일 실패는 이 항목의 실패여야 함: $result", result is IoResult.ItemFailed)
         assertTrue("로컬 파일 실패로 세션이 끝나면 안 됨", runBlocking { session.isReady() })
@@ -82,7 +82,7 @@ class FtpTransferLocalFileFailureTest {
         val dataCommands = DataCommandRunner(session)
         val observed = FtpOperationParts(session).let { parts -> FtpDownloader(observing, parts.trees, dataCommands, UnexpectedLeftoverDiscarder) }
 
-        val result = runBlocking { observed.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), target.path, false)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { observed.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), target.path, false)), resolveConflict = UnexpectedConflictResolver) {} }
 
         assertEquals(IoResult.Done, result)
         assertEquals(true, parentExistedAtBlock)
@@ -94,7 +94,7 @@ class FtpTransferLocalFileFailureTest {
         File(folder, "a.txt").writeText("A")
         client.serverBehaviors = mapOf("MKD" to ServerBehavior.Refuse(550, "550 Already exists"))
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) {}.singleItemResult() }
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("/r"), client.makeDirectoryRequests)
@@ -106,7 +106,7 @@ class FtpTransferLocalFileFailureTest {
         val folder = File(dir, "r").apply { mkdirs() }
         client.serverBehaviors = mapOf("MKD" to ServerBehavior.Refuse(550, "550 Already exists"))
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) {}.singleItemResult() }
 
         assertEquals(IoResult.Done, result)
         assertEquals("/r", client.workingDirectory)
@@ -118,7 +118,7 @@ class FtpTransferLocalFileFailureTest {
         client.serverBehaviors = mapOf("MKD" to ServerBehavior.Refuse(550, "550 No write access"))
         client.onChangeWorkingDirectory = { false }
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) {}.singleItemResult() }
 
         assertTrue("폴더가 없는데 성공으로 보고하면 안 됨: $result", result is IoResult.Failure)
         assertTrue("MKD의 거부 응답을 알려야 함: $result", ((result as IoResult.ItemFailed).reason as FailureReason.ServerRefused).let { it.step == RemoteStep.MAKE_FOLDER && it.reply.contains("No write access") })
@@ -131,7 +131,7 @@ class FtpTransferLocalFileFailureTest {
         client.serverBehaviors = mapOf("MKD" to ServerBehavior.Refuse(550, "550 No write access"))
         client.onChangeWorkingDirectory = { false }
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) {} }
 
         val failure = (result as IoResult.PartiallyFailed).failures.single()
         assertEquals(folder.name, failure.path)
@@ -143,7 +143,7 @@ class FtpTransferLocalFileFailureTest {
         val local = File(dir, "b.txt").apply { writeText("B") }
 
         val result = runBlocking {
-            uploader.upload(listOf(UploadSource(File(dir, "missing.txt").path, FtpUri("ftp://host/r/missing.txt")), UploadSource(local.path, FtpUri("ftp://host/r/b.txt"))))
+            uploader.upload(listOf(UploadSource(File(dir, "missing.txt").path, FtpUri("ftp://host/r/missing.txt")), UploadSource(local.path, FtpUri("ftp://host/r/b.txt")))) {}
         }
 
         assertEquals(listOf("missing.txt"), (result as IoResult.PartiallyFailed).failures.map { it.path })
@@ -159,7 +159,7 @@ class FtpTransferLocalFileFailureTest {
             "CWD" to ServerBehavior.Fail(IOException("read timed out"))
         )
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) {}.singleItemResult() }
 
         assertTrue("연결 끊김은 숨기면 안 됨: $result", result is IoResult.ConnectionLost)
         assertEquals(emptyList<String>(), client.storeRequests)
@@ -172,7 +172,7 @@ class FtpTransferLocalFileFailureTest {
         File(folder, "a.txt").writeText("A")
         client.serverBehaviors = mapOf("MKD" to ServerBehavior.Fail(IOException("read timed out")))
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))).singleItemResult() }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r")))) {}.singleItemResult() }
 
         assertTrue("연결 끊김은 숨기면 안 됨: $result", result is IoResult.ConnectionLost)
         assertEquals(emptyList<String>(), client.storeRequests)
