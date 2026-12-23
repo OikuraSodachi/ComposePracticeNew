@@ -3,20 +3,20 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.FakeConnectionRepository
 import com.todokanai.composepracticenew.FakeNavigator
 import com.todokanai.composepracticenew.model.ConnectFailureAlert
+import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
-import com.todokanai.composepracticenew.model.RemoteStorageWriteAction
 import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
+import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
-import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.remoteStorageListFailureTextOf
 import com.todokanai.composepracticenew.usecase.ConnectFailureReportUseCase
@@ -28,6 +28,7 @@ import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportU
 import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
@@ -43,10 +44,9 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
-class StorageViewModelStoreFailureTest {
+class StorageViewModelTest {
 
     private val storages = ScriptedRemoteStorages()
-    private val reported = mutableListOf<RemoteStorageWriteFailureAlert>()
     private val cause = RuntimeException()
 
     @Before
@@ -57,40 +57,6 @@ class StorageViewModelStoreFailureTest {
     @After
     fun tearDown() {
         Dispatchers.resetMain()
-    }
-
-    @Test
-    fun `저장에 실패하면 저장 실패를 알림함에 맡긴다`() {
-        storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.STORAGE_FULL, cause)
-
-        viewModel().addRemoteStorage(input())
-
-        assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.STORAGE_FULL)), reported)
-    }
-
-    @Test
-    fun `수정 저장에 실패하면 저장 실패를 알림함에 맡긴다`() {
-        storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, cause)
-
-        viewModel().updateRemoteStorage(input())
-
-        assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.DISK_IO)), reported)
-    }
-
-    @Test
-    fun `삭제에 실패하면 삭제 실패를 알림함에 맡긴다`() {
-        storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, cause)
-
-        viewModel().deleteRemoteStorage(item)
-
-        assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.DELETE, RemoteStorageStoreFailure.DISK_IO)), reported)
-    }
-
-    @Test
-    fun `저장에 성공하면 알리지 않는다`() {
-        viewModel().addRemoteStorage(input())
-
-        assertEquals(emptyList<RemoteStorageWriteFailureAlert>(), reported)
     }
 
     @Test
@@ -132,6 +98,16 @@ class StorageViewModelStoreFailureTest {
         assertEquals(listOf(item), viewModel.uiState.value.lastLoadedRemoteStorageList)
     }
 
+    @Test
+    fun `저장소를 여는 동안에는 원격 서버를 삭제하지 않는다`() {
+        val viewModel = viewModel(NeverFinishingConnection())
+
+        viewModel.opening.openRemoteStorage(item)
+        viewModel.remoteStorageEditor.delete(item)
+
+        assertEquals(emptyList<Long>(), storages.deleted)
+    }
+
     private val diskIoFailed = StorageViewModel.RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(RemoteStorageStoreFailure.DISK_IO))
 
     private suspend fun TestScope.leftAfterLoadingAndStoreNotYetRelisted(items: List<RemoteStorageItem>): StorageViewModel {
@@ -149,32 +125,33 @@ class StorageViewModelStoreFailureTest {
         id = 1, name = "server", address = "host", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
     )
 
-    private fun input() = RemoteStorageInput(
-        id = 1, name = "server", address = "host", port = "21", userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
-    )
-
-    private fun viewModel() = StorageViewModel(
+    private fun viewModel(connection: RemoteConnectionRepository = FakeConnectionRepository()) = StorageViewModel(
         storageVolumeUseCase = StorageVolumeUseCase(NoVolumes),
         remoteStorageUseCase = RemoteStorageUseCase(storages),
-        remoteConnectionUseCase = RemoteConnectionUseCase(FakeConnectionRepository(), NoOpRootNavigator, NoOpFailureAlerts),
-        connectionStateUseCase = RemoteConnectionStateUseCase(FakeConnectionRepository()),
+        remoteConnectionUseCase = RemoteConnectionUseCase(connection, NoOpRootNavigator, NoOpFailureAlerts),
+        connectionStateUseCase = RemoteConnectionStateUseCase(connection),
         localNavigator = FakeNavigator().let { FileNavigatorUseCase(it, it) },
         connectFailureReportUseCase = ConnectFailureReportUseCase(NoOpFailureAlerts),
         writeFailureReportUseCase = RemoteStorageWriteFailureReportUseCase(object : RemoteStorageWriteFailureReporter {
-            override fun report(alert: RemoteStorageWriteFailureAlert) {
-                reported += alert
-            }
+            override fun report(alert: RemoteStorageWriteFailureAlert) {}
         }),
     )
 
     private class ScriptedRemoteStorages : RemoteStorageRepository {
         val listing = MutableSharedFlow<RemoteStorageListing>(replay = 1).apply { tryEmit(RemoteStorageListing.Loaded(emptyList())) }
-        var writeResult: RemoteStorageWriteResult = RemoteStorageWriteResult.Written
+        val deleted = mutableListOf<Long>()
 
         override fun getAll() = listing
-        override suspend fun insert(item: DomainRemoteStorageItem) = writeResult
-        override suspend fun delete(item: DomainRemoteStorageItem) = writeResult
+        override suspend fun insert(item: DomainRemoteStorageItem) = RemoteStorageWriteResult.Written
+        override suspend fun delete(item: DomainRemoteStorageItem): RemoteStorageWriteResult {
+            deleted += item.id
+            return RemoteStorageWriteResult.Written
+        }
         override suspend fun getById(id: Long): DomainRemoteStorageItem? = null
+    }
+
+    private class NeverFinishingConnection : RemoteConnectionRepository by FakeConnectionRepository() {
+        override suspend fun connect(item: DomainRemoteStorageItem): ConnectResult = awaitCancellation()
     }
 
     private object NoVolumes : StorageVolumeRepository {

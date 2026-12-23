@@ -115,30 +115,30 @@ fun StorageFrag(
     viewModel: StorageViewModel = hiltViewModel()
 ) {
     val uiState = viewModel.uiState.collectAsStateWithLifecycle()
-    val isOpening by viewModel.isOpening.collectAsStateWithLifecycle()
-    val connectFailureDialog by viewModel.connectFailureDialog.collectAsStateWithLifecycle()
+    val isOpening by viewModel.opening.isOpening.collectAsStateWithLifecycle()
+    val connectFailureDialog by viewModel.opening.connectFailureDialog.collectAsStateWithLifecycle()
     val dialogState = rememberStorageDialogState()
 
     StorageExitEffect(
-        exitRequest = viewModel.exitRequest,
-        onExitHandled = viewModel::onExitHandled,
+        exitRequest = viewModel.opening.exitRequest,
+        onExitHandled = viewModel.opening::onExitHandled,
         isCurrentScreen = isCurrentScreen,
-        onScreenLeft = viewModel::onScreenLeft,
+        onScreenLeft = viewModel.opening::onScreenLeft,
         exitToLocalList = exitStorageFrag,
         exitToRemoteList = exitToRemoteFileFrag,
     )
     StorageDialogHost(
         dialogState = dialogState,
         remoteStorageList = uiState.value.lastLoadedRemoteStorageList,
-        onAdd    = { viewModel.addRemoteStorage(it) },
-        onUpdate = { viewModel.updateRemoteStorage(it) },
-        onDelete = { viewModel.deleteRemoteStorage(it) },
-        violations = viewModel::remoteStorageInputViolations,
+        onAdd    = { viewModel.remoteStorageEditor.add(it) },
+        onUpdate = { viewModel.remoteStorageEditor.update(it) },
+        onDelete = { viewModel.remoteStorageEditor.delete(it) },
+        violations = viewModel.remoteStorageEditor::inputViolations,
     )
     when (connectFailureDialog) {
-        ConnectFailureDialog.UNREADABLE_SERVER -> UnreadableServerDialog(onDismiss = viewModel::dismissConnectFailureDialog)
-        ConnectFailureDialog.BINARY_TYPE_REFUSED -> BinaryTypeRefusedDialog(onDismiss = viewModel::dismissConnectFailureDialog)
-        ConnectFailureDialog.INVALID_PORT -> InvalidPortDialog(onDismiss = viewModel::dismissConnectFailureDialog)
+        ConnectFailureDialog.UNREADABLE_SERVER -> UnreadableServerDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
+        ConnectFailureDialog.BINARY_TYPE_REFUSED -> BinaryTypeRefusedDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
+        ConnectFailureDialog.INVALID_PORT -> InvalidPortDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
         null -> Unit
     }
 
@@ -153,7 +153,7 @@ fun StorageFrag(
             LazyColumn(modifier = modifier.fillMaxSize()) {
                 items(uiState.value.storageList, key = { it.absolutePath }) { storage ->
                     StorageHolder(
-                        modifier = Modifier.clickable(enabled = listEnabled, onClick = dropUnlessResumed { viewModel.openLocalStorage(storage.absolutePath) }),
+                        modifier = Modifier.clickable(enabled = listEnabled, onClick = dropUnlessResumed { viewModel.opening.openLocalStorage(storage.absolutePath) }),
                         storage = storage
                     )
                 }
@@ -164,7 +164,7 @@ fun StorageFrag(
                         RemoteStorageHolder(
                             item = remote,
                             enabled = listEnabled,
-                            onClick = dropUnlessResumed { viewModel.setPath(remote) },
+                            onClick = dropUnlessResumed { viewModel.opening.openRemoteStorage(remote) },
                             onEdit   = { dialogState.openEdit(remote) },
                             onDelete = { dialogState.openDelete(remote) }
                         )
