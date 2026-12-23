@@ -23,6 +23,7 @@ import java.util.Date
 class SevenZipArchiveExtractor(
     private val names: (String) -> ArchiveNameRole?,
     private val formats: List<ArchiveFormat>,
+    private val errorFlagsMeanIncompleteListing: Boolean,
 ) : ArchiveExtractor {
 
     override fun nameRoleOf(fileName: String): ArchiveNameRole? = names(fileName)
@@ -64,7 +65,7 @@ class SevenZipArchiveExtractor(
         val file = File(path)
         return inputOf(file).use { input ->
             openArchive(input, passwords, file.name).use { archive ->
-                checkVolumes(archive, input, file.name)
+                checkListingComplete(archive, input, file.name)
                 try {
                     block(archive)
                 } catch (e: IOException) {
@@ -85,10 +86,16 @@ class SevenZipArchiveExtractor(
         throw LocalFailureException(FailureReason.UnreadableArchive(name))
     }
 
-    private fun checkVolumes(archive: IInArchive, input: SevenZipInput, name: String) {
-        val missing = input.missingVolume ?: return
-        val errorFlags = archive.getArchiveProperty(PropID.ERROR_FLAGS) as? Int ?: 0
-        if (archive.getArchiveProperty(PropID.ERROR) != null || errorFlags != 0) throw MissingArchiveVolumeException(name, missing)
+    private fun checkListingComplete(archive: IInArchive, input: SevenZipInput, name: String) {
+        incompleteListingFailureOf(
+            archiveName = name,
+            missingVolume = input.missingVolume,
+            error = archive.getArchiveProperty(PropID.ERROR),
+            errorFlags = archive.getArchiveProperty(PropID.ERROR_FLAGS) as Int?,
+            errorFlagsMeanIncompleteListing = errorFlagsMeanIncompleteListing,
+            suppliedVolumes = input.suppliedVolumeCount,
+            readVolumes = archive.getArchiveProperty(PropID.NUM_VOLUMES) as Int?,
+        )?.let { throw it }
     }
 
     private fun openAs(format: ArchiveFormat, input: SevenZipInput, passwords: ArchivePasswordSession): IInArchive? {
@@ -136,11 +143,11 @@ class SevenZipArchiveExtractor(
     }
 
     companion object {
-        fun rar(): SevenZipArchiveExtractor = SevenZipArchiveExtractor(::rarNameRoleOf, listOf(ArchiveFormat.RAR, ArchiveFormat.RAR5))
+        fun rar(): SevenZipArchiveExtractor = SevenZipArchiveExtractor(::rarNameRoleOf, listOf(ArchiveFormat.RAR, ArchiveFormat.RAR5), errorFlagsMeanIncompleteListing = true)
 
-        fun sevenZip(): SevenZipArchiveExtractor = SevenZipArchiveExtractor(::sevenZipNameRoleOf, listOf(ArchiveFormat.SEVEN_ZIP))
+        fun sevenZip(): SevenZipArchiveExtractor = SevenZipArchiveExtractor(::sevenZipNameRoleOf, listOf(ArchiveFormat.SEVEN_ZIP), errorFlagsMeanIncompleteListing = false)
 
-        fun iso(): SevenZipArchiveExtractor = SevenZipArchiveExtractor({ singleFileRoleOf(it, ".iso") }, listOf(ArchiveFormat.UDF, ArchiveFormat.ISO))
+        fun iso(): SevenZipArchiveExtractor = SevenZipArchiveExtractor({ singleFileRoleOf(it, ".iso") }, listOf(ArchiveFormat.UDF, ArchiveFormat.ISO), errorFlagsMeanIncompleteListing = false)
     }
 }
 
@@ -221,6 +228,21 @@ internal fun loadSevenZip(initialize: () -> Unit = SevenZip::initSevenZipFromPla
     } catch (e: SevenZipNativeInitializationException) {
         throw LocalFailureException(FailureReason.ArchiveLibraryUnavailable, e)
     }
+}
+
+internal fun incompleteListingFailureOf(
+    archiveName: String,
+    missingVolume: String?,
+    error: Any?,
+    errorFlags: Int?,
+    errorFlagsMeanIncompleteListing: Boolean,
+    suppliedVolumes: Int,
+    readVolumes: Int?,
+): LocalFailureException? = when {
+    missingVolume != null && error != null -> MissingArchiveVolumeException(archiveName, missingVolume)
+    errorFlagsMeanIncompleteListing && errorFlags != null && errorFlags != 0 -> LocalFailureException(FailureReason.UnreadableArchive(archiveName))
+    readVolumes != null && readVolumes < suppliedVolumes -> LocalFailureException(FailureReason.UnreadableArchive(archiveName))
+    else -> null
 }
 
 private fun knownBytesOf(archive: IInArchive, index: Int): Long? = (archive.getProperty(index, PropID.SIZE) as? Long)?.takeIf { it >= 0 }
