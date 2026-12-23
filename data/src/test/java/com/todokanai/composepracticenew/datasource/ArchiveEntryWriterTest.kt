@@ -53,6 +53,15 @@ class ArchiveEntryWriterTest {
     }
 
     @Test
+    fun `이름에 NUL이 든 항목은 실패 항목에 남기고 다음 항목을 계속 푼다`() {
+        assertNull(writer.openFile("a\u0000b.txt", null))
+        writer.openFile("c.txt", null)!!.use { it.write("hi".toByteArray()) }
+
+        assertEquals(listOf(FailedItem("a\u0000b.txt", FailureReason.UnsafeArchiveEntryPath)), writer.failures)
+        assertEquals("hi", File(root, "c.txt").readText())
+    }
+
+    @Test
     fun `링크 항목은 만들지 않고 그 이름으로 링크 실패 항목에 남긴다`() {
         writer.skipLink("d/link", 6)
 

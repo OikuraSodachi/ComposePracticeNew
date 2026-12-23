@@ -15,6 +15,8 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.nio.file.AccessDeniedException
+import java.nio.file.DirectoryIteratorException
+import java.nio.file.DirectoryStream
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
@@ -25,7 +27,9 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 
-class LocalFileInfoDataSource @Inject constructor() {
+class LocalFileInfoDataSource internal constructor(private val openDirectory: (Path) -> DirectoryStream<Path>) {
+
+    @Inject constructor() : this({ Files.newDirectoryStream(it) })
 
     suspend fun readAttributes(path: String): IoResult<ItemAttributes> = withContext(Dispatchers.IO) {
         localIo {
@@ -42,8 +46,14 @@ class LocalFileInfoDataSource @Inject constructor() {
 
     suspend fun countChildren(path: String): IoResult<Int> = withContext(Dispatchers.IO) {
         localIo(describe = ::listFailureReason) {
-            IoResult.Success(Files.newDirectoryStream(Paths.get(path)).use { entries -> entries.count() })
+            IoResult.Success(childCountOf(Paths.get(path)))
         }
+    }
+
+    private fun childCountOf(directory: Path): Int = try {
+        openDirectory(directory).use { entries -> entries.count() }
+    } catch (e: DirectoryIteratorException) {
+        throw e.cause ?: e
     }
 
     private fun listFailureReason(e: IOException): FailureReason? = when (e) {

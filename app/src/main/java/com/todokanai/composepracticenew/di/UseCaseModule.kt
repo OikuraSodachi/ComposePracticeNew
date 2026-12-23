@@ -29,6 +29,7 @@ import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
+import com.todokanai.composepracticenew.usecase.AllFilesAccessUseCase
 import com.todokanai.composepracticenew.usecase.CancelOperationUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.OperationQuestionUseCase
@@ -183,6 +184,9 @@ object UseCaseModule {
         rootNavigator: RemoteRootNavigator,
         failureAlerts: ConnectFailureAlertReporter
     ) = RemoteConnectionUseCase(connection, rootNavigator, failureAlerts)
+
+    @Provides
+    fun provideAllFilesAccessUseCase(notices: OperationNoticeReporter) = AllFilesAccessUseCase(notices)
 
     @Provides
     fun provideRemoteSessionCheckUseCase(connection: RemoteConnectionRepository, notices: OperationNoticeReporter) =

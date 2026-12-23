@@ -50,6 +50,12 @@ class ExtractionRootTest {
     }
 
     @Test
+    fun `이름에 NUL이 든 항목은 풀지 않는다`() {
+        assertNull(ExtractionRoot(dest).targetOf("a\u0000b.txt"))
+        assertNull(ExtractionRoot(dest).targetOf("d\u0000/x.txt"))
+    }
+
+    @Test
     fun `루트 위로 올라가지 않는 점 세그먼트는 정리해 푼다`() {
         assertEquals(File(dest.canonicalFile, "b/x.txt"), ExtractionRoot(dest).targetOf("./a/../b//x.txt"))
     }

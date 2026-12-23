@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.tools
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.webkit.MimeTypeMap
@@ -23,13 +22,10 @@ class AndroidFileLauncher @Inject constructor(
         val intent = Intent(Intent.ACTION_VIEW)
             .setDataAndType(FileProvider.getUriForFile(context, "${context.packageName}.provider", file), mimeType)
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        return try {
-            context.startActivity(intent)
-            FileLaunchResult.Launched
-        } catch (_: ActivityNotFoundException) {
-            FileLaunchResult.NoHandler
-        } catch (_: SecurityException) {
-            FileLaunchResult.Refused
+        return when (context.tryStartActivity(intent)) {
+            ActivityStart.STARTED -> FileLaunchResult.Launched
+            ActivityStart.NO_ACTIVITY -> FileLaunchResult.NoHandler
+            ActivityStart.REFUSED -> FileLaunchResult.Refused
         }
     }
 

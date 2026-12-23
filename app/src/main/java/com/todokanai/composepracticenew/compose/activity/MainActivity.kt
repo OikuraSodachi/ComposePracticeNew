@@ -19,13 +19,15 @@ import androidx.lifecycle.ViewModelStoreOwner
 import com.todokanai.composepracticenew.navigation.AppNavHost
 import com.todokanai.composepracticenew.ui.theme.ComposePracticeTheme
 import com.todokanai.composepracticenew.viewmodel.ProgressDialogViewModel
+import com.todokanai.composepracticenew.viewmodel.StartupPermissionViewModel
 import dagger.hilt.android.AndroidEntryPoint
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
     private val progressDialogViewModel: ProgressDialogViewModel by viewModels()
-    private val permissions = StartupPermissionRequester(this)
+    private val startupPermissionViewModel: StartupPermissionViewModel by viewModels()
+    private val permissions = StartupPermissionRequester(this) { startupPermissionViewModel.onAllFilesAccessSettingsUnavailable() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

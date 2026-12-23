@@ -10,8 +10,13 @@ import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
+import com.todokanai.composepracticenew.tools.ActivityStart
+import com.todokanai.composepracticenew.tools.tryStartActivity
 
-internal class StartupPermissionRequester(private val activity: ComponentActivity) {
+internal class StartupPermissionRequester(
+    private val activity: ComponentActivity,
+    private val onAllFilesAccessSettingsUnavailable: () -> Unit,
+) {
 
     private val notificationPermission =
         activity.registerForActivityResult(ActivityResultContracts.RequestPermission()) {}
@@ -26,9 +31,12 @@ internal class StartupPermissionRequester(private val activity: ComponentActivit
                 ContextCompat.checkSelfPermission(activity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
     private fun openAllFilesAccessSettings() {
-        activity.startActivity(Intent().apply {
-            action = Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION
-            data = Uri.fromParts("package", activity.packageName, null)
-        })
+        val opened = allFilesAccessSettings().any { activity.tryStartActivity(it) == ActivityStart.STARTED }
+        if (!opened) onAllFilesAccessSettingsUnavailable()
     }
+
+    private fun allFilesAccessSettings(): List<Intent> = listOf(
+        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.fromParts("package", activity.packageName, null)),
+        Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION),
+    )
 }

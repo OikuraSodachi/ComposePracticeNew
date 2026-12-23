@@ -9,10 +9,13 @@ class ExtractionRoot(root: File) {
     private val childPrefix: String = directory.path.let { if (it.endsWith(File.separator)) it else it + File.separator }
 
     fun targetOf(entryName: String): File? {
+        if (NUL in entryName) return null
         val segments = extractionSegmentsOf(entryName) ?: return null
         return directory.resolve(segments.joinToString("/")).normalize().takeIf { it.path.startsWith(childPrefix) }
     }
 }
+
+private const val NUL = '\u0000'
 
 internal fun extractionSegmentsOf(path: String): List<String>? = path.split('/').let { tokens -> segmentTokenIndicesOf(tokens)?.map(tokens::get) }
 

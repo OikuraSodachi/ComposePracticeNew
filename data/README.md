@@ -244,6 +244,8 @@ java.io의 IOException을 결과로 바꾸는 곳은 `localIo` 하나다 — 로
 
 java.nio는 권한 없음·없음·이미 있음 등을 전용 예외로 바꾸며 이유를 비워 두어 메시지가 경로뿐이므로, 그런 예외는 종류로 원인을 정한다. 그 밖의 예외는 메시지(시스템·라이브러리가 정한 번역하지 않는 값)를 그대로 원인으로 쓴다. 로컬 저장소는 실패 원인에 작업 맥락(이름 변경 등)을 붙이지 않는다 — 머리말은 app이 작업 종류로 붙인다(#460).
 
+`Files.newDirectoryStream`은 순회 중의 입출력 실패를 IOException이 아닌 `DirectoryIteratorException`으로 던진다. `LocalFileInfoDataSource`가 담긴 IOException을 꺼내 다시 던져 `localIo`가 결과로 바꾸게 한다(#599).
+
 ## 로컬 쓰기 충돌 (`LocalConflictWrites`)
 
 먼저 "없을 때만 만들기"(CREATE_NEW·createDirectory — 확인과 생성이 한 번의 파일 시스템 동작)로 시도하고 파일 시스템이 이미 있다고 알릴 때만 묻는 것은, 목록을 본 뒤 쓰기 전에 생긴 항목도 놓치지 않기 위해서다. 이름이 같은지는 파일 시스템이 정하므로, 대소문자만 다른 이름을 같은 항목으로 다루는 볼륨에서도 그대로 맞다. 덮어쓰기는 지우고 다시 만들지 않고 한 번에 비우며 연다(`openNewFileResolving`) — 지운 뒤 만들기 전에 생긴 항목과 다시 겹치지 않도록. `reserveFileResolving`은 덮어쓰기로 한 기존 파일을 비우지 않는다 — 언제 그 자리를 대신할지(rename으로 대신하기, 받기 시작한 뒤 열기)는 호출부가 정한다.
@@ -319,6 +321,8 @@ rename으로 기존 파일을 교체하는 곳은 `replaceFileAtomically` 하나
 ## 압축 파일 안 항목의 위치 (`extractionSegmentsOf`, `ExtractionRoot`)
 
 `ArchiveEntryInfo.path`는 라이브러리가 알린 그대로라 루트 밖을 가리킬 수 있다. `extractionSegmentsOf`의 판정은 항목 경로만 보고 풀 폴더는 보지 않는다 — 풀 폴더에 붙여 정리하면 루트 위로 올라갔다 다시 들어오는 경로(`../<풀 폴더 이름>/x`)가 풀 폴더 이름에 따라 풀리거나 건너뛰어, 풀 폴더를 모르는 내용 보기와 어긋난다.
+
+이름에 NUL이 든 경로는 `ExtractionRoot.targetOf`가 거부한다 — 그대로 쓰면 `File.toPath`가 IOException이 아닌 `InvalidPathException`을 던져 나머지 항목까지 멈춘다(#654). `extractionSegmentsOf`에서 거부하면 폴더를 골라 풀거나 고칠 때 그 항목이 말없이 빠진다.
 
 고른 항목 풀기(`ExtractionScope`)는 위치를 검증하지 않고, 루트의 풀 수 없는 경로 항목도 원래 경로 그대로 넘긴다 — 위치 검증(루트 밖·루트 자신)은 풀 경로를 받는 `ArchiveEntryWriter`가 해서, 압축 해제와 같은 판정·실패(`UnsafeArchiveEntryPath`)로 알리도록.
 

@@ -16,7 +16,11 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import java.io.File
+import java.io.IOException
+import java.nio.file.DirectoryIteratorException
+import java.nio.file.DirectoryStream
 import java.nio.file.Files
+import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
 import java.nio.file.attribute.FileTime
 
@@ -153,6 +157,13 @@ class LocalFileInfoDataSourceTest {
     }
 
     @Test
+    fun `하위 항목을 읽는 도중의 입출력 실패는 예외가 아니라 그 원인을 적은 실패다`() = runTest {
+        val failing = LocalFileInfoDataSource { FailingDirectoryStream(IOException("EIO")) }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.IoFailed("EIO")), failing.countChildren(temp.root.absolutePath))
+    }
+
+    @Test
     fun `특수 파일은 크기 0으로 치고 하한으로 알리지 않는다`() {
         val visitor = LocalFileInfoDataSource.SizeVisitor(Job())
 
@@ -188,5 +199,15 @@ class LocalFileInfoDataSourceTest {
         override fun isOther() = true
         override fun size() = 5L
         override fun fileKey(): Any? = null
+    }
+
+    private class FailingDirectoryStream(private val failure: IOException) : DirectoryStream<Path> {
+        override fun iterator(): MutableIterator<Path> = object : MutableIterator<Path> {
+            override fun hasNext(): Boolean = throw DirectoryIteratorException(failure)
+            override fun next(): Path = throw DirectoryIteratorException(failure)
+            override fun remove() = throw UnsupportedOperationException()
+        }
+
+        override fun close() = Unit
     }
 }

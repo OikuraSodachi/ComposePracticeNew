@@ -53,6 +53,14 @@ class ExtractionScopeTest {
     }
 
     @Test
+    fun `이름에 NUL이 든 항목도 고른 폴더에서 빠지지 않는다`() {
+        val entries = listOf(file("d/ok.txt"), file("d/a\u0000b.txt"))
+
+        assertEquals(mapOf(0 to "d/ok.txt", 1 to "d/a\u0000b.txt"), selectedEntryPathsOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("d"))))
+        assertEquals(mapOf(1 to "a\u0000b.txt"), selectedEntryPathsOf(entries, listOf("d"), setOf(ArchiveEntryKey.Item(1))))
+    }
+
+    @Test
     fun `루트에서 고른 풀 수 없는 경로는 원래 경로 그대로 넘기고 안쪽 폴더에서는 고르지 않는다`() {
         val entries = listOf(file("../evil.txt"))
 
