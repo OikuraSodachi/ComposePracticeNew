@@ -64,7 +64,7 @@ class FtpDataCommandRefusalTest {
         val session = connectedSession(scripted)
         val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
         val result = runBlocking {
-            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver)
+            downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}
         }
         assertTrue("세션이 유지돼야 함", runBlocking { session.isReady() })
         return (result as IoResult.PartiallyFailed).failures.single().reason

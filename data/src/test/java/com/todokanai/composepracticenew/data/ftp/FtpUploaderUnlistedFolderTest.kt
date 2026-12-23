@@ -46,7 +46,7 @@ class FtpUploaderUnlistedFolderTest {
     fun `나열하지 못한 폴더는 원격에 만들지 않고 나머지만 올린 뒤 실패로 알린다`() {
         assumeUnlistable(locked)
 
-        val result = runBlocking { uploader.upload(listOf(UploadSource(source.path, FtpUri("ftp://host/r")))) }
+        val result = runBlocking { uploader.upload(listOf(UploadSource(source.path, FtpUri("ftp://host/r")))) {} }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("${source.name}/locked", FailureReason.FolderUnreadable()))), result)
         assertEquals(listOf("/r/a.txt"), client.storeRequests)

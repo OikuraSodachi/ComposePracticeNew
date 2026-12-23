@@ -28,7 +28,7 @@ class FtpUploader internal constructor(
     private val notices: OperationNoticeReporter
 ) {
 
-    internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit> =
+    internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener): IoResult<Unit> =
         withContext(Dispatchers.IO) {
             val plans = sources.map { uploadPlanOf(it) }
             val files = plans.flatMap { it.files }

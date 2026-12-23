@@ -128,14 +128,14 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
                 it.parts.deletion.delete(listOf(directoryTarget("ftp://host/r/d"))) {}.singleItemResult()
             },
             CommandRow("MLST", refused = Outcome.CONTINUES, prepare = { it.streamContent = "data".toByteArray() }) {
-                it.downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult()
+                it.downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult()
             },
             CommandRow("RETR", step = RemoteStep.DOWNLOAD, prepare = { it.streamContent = "data".toByteArray() }) {
-                it.downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult()
+                it.downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(it.dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult()
             },
             CommandRow("STOR", step = RemoteStep.UPLOAD, prepare = { it.streamContent = "data".toByteArray() }) {
                 val local = File(it.dir, "a.txt").apply { writeText("A") }
-                it.uploader.upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))).singleItemResult()
+                it.uploader.upload(listOf(UploadSource(local.path, FtpUri("ftp://host/r/a.txt")))) {}.singleItemResult()
             },
         )
 

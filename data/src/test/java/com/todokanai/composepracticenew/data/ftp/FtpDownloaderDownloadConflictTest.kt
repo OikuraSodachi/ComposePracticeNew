@@ -89,7 +89,7 @@ class FtpDownloaderDownloadConflictTest {
         val undeletable = FtpOperationParts(session).downloader(UndeletableLeftoverDiscarder)
 
         val result = runBlocking {
-            undeletable.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }).singleItemResult()
+            undeletable.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) {}.singleItemResult()
         }
 
         val reason = (result as IoResult.ItemFailed).reason
@@ -104,7 +104,7 @@ class FtpDownloaderDownloadConflictTest {
         client.remoteFiles = listOf("a.txt")
         client.streamContent = "new".toByteArray()
 
-        val result = runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, isDirectory = true)), answering(ConflictChoice.SKIP)) }
+        val result = runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, isDirectory = true)), answering(ConflictChoice.SKIP)) {} }
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf(WriteConflictKind.Folder), asked.map { it.kind })
@@ -123,7 +123,7 @@ class FtpDownloaderDownloadConflictTest {
         )
 
         assertThrows(CancellationException::class.java) {
-            runBlocking { downloader.download(sources, answering { throw CancellationException("질문에서 취소") }) }
+            runBlocking { downloader.download(sources, answering { throw CancellationException("질문에서 취소") }) {} }
         }
 
         assertEquals(emptyList<String>(), client.retrieveRequests)
@@ -142,7 +142,7 @@ class FtpDownloaderDownloadConflictTest {
         val failing = FtpOperationParts(session).downloader(discarder)
 
         assertThrows(IllegalStateException::class.java) {
-            runBlocking { failing.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) }
+            runBlocking { failing.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) {} }
         }
 
         assertEquals(listOf(local.path), reported.filterIsInstance<NoticeMessage.Leftover>().map { it.path })
@@ -165,7 +165,7 @@ class FtpDownloaderDownloadConflictTest {
     private fun loggedIn() = runBlocking { session.markLoggedIn(home = null) }
 
     private fun download(resolver: WriteConflictResolver): IoResult<Unit> =
-        runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), resolver).singleItemResult() }
+        runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), resolver) {}.singleItemResult() }
 
     private fun answering(choice: ConflictChoice) = answering { choice }
 

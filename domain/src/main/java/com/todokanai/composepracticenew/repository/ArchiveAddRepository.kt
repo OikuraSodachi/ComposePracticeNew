@@ -23,6 +23,6 @@ interface ArchiveAddRepository {
         folderNames: List<String>,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
-        onProgress: ProgressListener = ProgressListener {}
+        onProgress: ProgressListener
     ): IoResult<Unit>
 }

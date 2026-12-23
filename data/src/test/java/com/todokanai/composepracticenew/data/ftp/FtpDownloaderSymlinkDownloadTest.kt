@@ -46,7 +46,7 @@ class FtpDownloaderSymlinkDownloadTest {
         val link = File(dir, "a.txt")
         assumeSymlink(link, outsideFile.absoluteFile)
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), link.path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), link.path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink()), result)
         assertEquals(emptyList<String>(), client.retrieveRequests)
@@ -60,7 +60,7 @@ class FtpDownloaderSymlinkDownloadTest {
         val localRoot = File(dir, "r").apply { mkdirs() }
         assumeSymlink(File(localRoot, "a.txt"), outsideFile.absoluteFile)
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = ProceedingConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = ProceedingConflictResolver) {} }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r/a.txt", FailureReason.UnsupportedLink()))), result)
         assertEquals(listOf("/r/b.txt"), client.retrieveRequests)
@@ -74,7 +74,7 @@ class FtpDownloaderSymlinkDownloadTest {
         val localRoot = File(dir, "r")
         assumeSymlink(localRoot, outside.absoluteFile)
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink()), result)
         assertEquals(emptyList<String>(), client.retrieveRequests)

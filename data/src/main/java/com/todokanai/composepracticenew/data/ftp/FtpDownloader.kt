@@ -34,7 +34,7 @@ class FtpDownloader internal constructor(
     internal suspend fun download(
         sources: List<DownloadSource>,
         resolveConflict: WriteConflictResolver,
-        onProgress: ProgressListener = ProgressListener {}
+        onProgress: ProgressListener
     ): IoResult<Unit> =
         withContext(Dispatchers.IO) {
             val preparation = PreparationProgressReporter(onProgress)

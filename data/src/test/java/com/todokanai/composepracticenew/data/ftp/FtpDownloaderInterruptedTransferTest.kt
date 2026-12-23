@@ -61,5 +61,5 @@ class FtpDownloaderInterruptedTransferTest {
         assertEquals(1, client.disconnectCalls)
     }
 
-    private suspend fun download() = downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver)
+    private suspend fun download() = downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver) {}
 }

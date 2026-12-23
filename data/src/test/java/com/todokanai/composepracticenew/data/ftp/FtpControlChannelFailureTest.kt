@@ -35,7 +35,7 @@ class FtpControlChannelFailureTest {
         loggedIn()
         client.onCompletePending = { throw SocketTimeoutException("Read timed out") }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {} }
 
         assertTrue("$result", ((result as IoResult.ConnectionLost).reason as FailureReason.NoResponse).detail.contains("Read timed out"))
         assertSessionEnded()
@@ -47,7 +47,7 @@ class FtpControlChannelFailureTest {
         client.remoteFiles = listOf("a.txt", "b.txt")
         client.onCompletePending = { throw SocketTimeoutException("Read timed out") }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) {} }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertEquals(listOf("/r/a.txt"), client.retrieveRequests)
@@ -58,7 +58,7 @@ class FtpControlChannelFailureTest {
         loggedIn()
         client.onMlst = { throw SocketTimeoutException("Read timed out") }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {} }
 
         assertTrue("$result", result is IoResult.ConnectionLost)
         assertTrue("전송을 시작하지 않아야 함", client.retrieveRequests.isEmpty())
@@ -72,7 +72,7 @@ class FtpControlChannelFailureTest {
         client.streamReadFailure = SocketException("Connection reset")
         client.onCompletePending = { false }
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver) {} }
 
         assertEquals(listOf("r/a.txt", "r/b.txt"), (result as IoResult.PartiallyFailed).failures.map { it.path })
         assertEquals(listOf("/r/a.txt", "/r/b.txt"), client.retrieveRequests)
@@ -113,7 +113,7 @@ class FtpControlChannelFailureTest {
         client.onCompletePending = { false }
         val localFile = File(dir, "a.txt")
 
-        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver).singleItemResult() }
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), localFile.path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
         assertTrue(result.toString(), result is IoResult.ItemFailed)
         assertTrue(localFile.exists())
