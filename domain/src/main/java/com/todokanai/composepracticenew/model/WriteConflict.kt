@@ -8,7 +8,6 @@ data class WriteConflict(
 )
 
 sealed interface WriteConflictKind {
-    /** [ConflictChoice.PROCEED]로 답할 수 있는 겹침. 그 밖의 겹침은 건너뛰기만 할 수 있다. */
     sealed interface Proceedable : WriteConflictKind
 
     /** 파일 자리에 파일이 있다. 진행하면 덮어쓴다. */
