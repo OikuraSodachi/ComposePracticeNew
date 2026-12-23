@@ -2,9 +2,10 @@ package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.measureArchiveSize
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
+import com.todokanai.composepracticenew.ui.model.SizeInfo
 import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
-import com.todokanai.composepracticenew.ui.model.archiveSizeInfoOf
 import com.todokanai.inputpolicy.LatestLauncher
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -36,8 +37,8 @@ class ArchiveInfoStateHolder(
         val selected = folder.entries.filter { it.key in keys }
         _summary.value = archiveSelectionSummaryOf(selected, archiveName, names)
         loading.launch {
-            val size = withContext(defaultDispatcher) { archiveSizeInfoOf(selected) }
-            _summary.update { it?.withSize(size) }
+            val measurement = withContext(defaultDispatcher) { measureArchiveSize(selected) }
+            _summary.update { it?.withSize(SizeInfo.from(measurement)) }
         }
     }
 

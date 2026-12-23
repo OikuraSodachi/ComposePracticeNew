@@ -12,6 +12,8 @@ domain 모듈의 모델·저장소 계약·UseCase가 코드만으로 드러나�
 
 `ArchiveFolder`는 data class가 아니다. 같음 비교가 트리 전체를 재귀로 비교하면 깊이 중첩된 압축 파일에서 스택이 넘친다.
 
+`measureArchiveSize`는 재귀하지 않는다 — 깊이 중첩된 폴더에서 스택이 넘치지 않도록. 압축 파일이 적은 크기는 검증되지 않아 합이 Long을 넘칠 수 있으므로, 넘친 값 대신 `ArchiveSizeMeasurement.Overflow`로 알린다.
+
 UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣지 않는 것(`FailureReason.ArchiveEntryNameEncodingUnsupported`)은, 넣으면 표시대로 읽는 다른 도구에서 이름이 깨지기 때문이다.
 
 ## 진행 보고 (`ProgressState`, `ProgressPhase`)
@@ -119,5 +121,7 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 작업 결과를 호출 직후 확인하는 테스트는 작업 스코프를 `Dispatchers.Unconfined`로 둔다. 작업은 처음 멈추는 지점까지 `launch` 호출 안에서 돌고, 저장소 가짜가 일시 중단하지 않으면 호출이 돌아올 때 작업이 끝나 있어 바로 결과를 확인한다. 가짜에 일시 중단을 넣으면 호출 직후의 확인이 맞지 않는다. 진행 중 상태를 보는 테스트는 `CompletableDeferred`로 작업을 멈춰 둔다.
 
 Flow가 내보낸 값을 차례로 확인하는 테스트는 수집기를 `Dispatchers.Unconfined`로 띄운다 — 값을 연달아 바꿔도 중간 값이 합쳐지지 않고 모두 받도록.
+
+`measureArchiveSize`는 중단 지점이 없는 계산이라, 취소 테스트는 시작 전에 자기 작업을 취소해 항목마다의 취소 확인이 계산을 멈추는지 본다.
 
 출발지·목적지 위치 관계를 확인하는 테스트(`LocalSamePathTest`)의 경로 규칙 가짜는 '/'와 무관한 표로 부모를 정한다 — 판정이 경로 문자열을 직접 쪼개지 않음을 함께 확인하도록(#228, #302).

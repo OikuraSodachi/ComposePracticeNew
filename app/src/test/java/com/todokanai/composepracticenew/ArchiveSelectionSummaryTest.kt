@@ -3,20 +3,13 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveFolder
-import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 import com.todokanai.composepracticenew.ui.model.AttributesInfo
 import com.todokanai.composepracticenew.ui.model.ChildCountInfo
 import com.todokanai.composepracticenew.ui.model.ItemKind
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.SizeInfo
 import com.todokanai.composepracticenew.ui.model.archiveSelectionSummaryOf
-import com.todokanai.composepracticenew.ui.model.archiveSizeInfoOf
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.job
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.text.DateFormat
 
@@ -64,48 +57,6 @@ class ArchiveSelectionSummaryTest {
     fun `여러 항목이면 개수를 담고 크기는 계산 중이다`() {
         assertEquals(SelectionSummary.Multiple(count = 2, size = SizeInfo.Loading), archiveSelectionSummaryOf(listOf(file("a", 1), file("b", 2)), "x.zip", emptyList()))
         assertEquals(SelectionSummary.Multiple(count = 0, size = SizeInfo.Loading), archiveSelectionSummaryOf(emptyList(), "x.zip", emptyList()))
-    }
-
-    @Test
-    fun `크기는 폴더 아래 모든 항목과 링크·경로 밖 항목까지 더한다`() = runBlocking {
-        val size = archiveSizeInfoOf(listOf(folder("dir", file("a", 1), folder("in", file("c", 4)), link("l", 2)), unsafe("../u", 5)))
-
-        assertEquals(SizeInfo.Exact(readableFileSize_td(12)), size)
-    }
-
-    @Test
-    fun `크기를 모르는 항목이 있으면 그 수와 함께 하한이다`() = runBlocking {
-        val size = archiveSizeInfoOf(listOf(file("a", 1), folder("d", file("b", null), file("c", 2))))
-
-        assertEquals(SizeInfo.AtLeastUnrecorded(readableFileSize_td(3), unrecordedCount = 1), size)
-    }
-
-    @Test
-    fun `아무것도 고르지 않았으면 크기 0이다`() = runBlocking {
-        assertEquals(SizeInfo.Exact(readableFileSize_td(0)), archiveSizeInfoOf(emptyList()))
-    }
-
-    @Test
-    fun `크기 합이 Long을 넘으면 넘친 값이 아니라 범위를 넘었다고 보인다`() = runBlocking {
-        assertEquals(SizeInfo.TooLarge, archiveSizeInfoOf(listOf(file("a", Long.MAX_VALUE), file("b", 1))))
-    }
-
-    @Test
-    fun `깊이 중첩된 폴더도 스택이 넘치지 않고 크기를 더한다`() = runBlocking {
-        val deep = (1..100_000).fold(folder("leaf", file("f", 1))) { inner, i -> folder("d$i", inner) }
-
-        assertEquals(SizeInfo.Exact(readableFileSize_td(1)), archiveSizeInfoOf(listOf(deep)))
-    }
-
-    @Test
-    fun `취소된 계산은 크기를 돌려주지 않고 멈춘다`() = runBlocking {
-        var result: Result<SizeInfo>? = null
-        launch {
-            coroutineContext.job.cancel()
-            result = runCatching { archiveSizeInfoOf(listOf(file("a", 1))) }
-        }.join()
-
-        assertTrue(result?.exceptionOrNull() is CancellationException)
     }
 
     private fun file(name: String, size: Long?, lastModified: Long? = null) =

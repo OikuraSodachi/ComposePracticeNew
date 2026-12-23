@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.ArchiveSizeMeasurement
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
@@ -79,6 +80,13 @@ class SelectionSummaryTest {
             SizeInfo.from(IoResult.Success(SizeMeasurement.LowerBound(10, listOf(FailedItem("a", null), FailedItem("b", null)))))
         )
         assertEquals(SizeInfo.Failed(UiText.Raw("원인")), SizeInfo.from(IoResult.ItemFailed(FailureReason.IoFailed("원인"))))
+    }
+
+    @Test
+    fun `압축 항목의 측정은 크기 문자열로, 하한은 크기가 적히지 않은 수와 함께, 넘친 합은 범위를 넘었다고 바뀐다`() {
+        assertEquals(SizeInfo.Exact(readableFileSize_td(3_048)), SizeInfo.from(ArchiveSizeMeasurement.Complete(3_048)))
+        assertEquals(SizeInfo.AtLeastUnrecorded(readableFileSize_td(10), 2), SizeInfo.from(ArchiveSizeMeasurement.LowerBound(10, unrecordedCount = 2)))
+        assertEquals(SizeInfo.TooLarge, SizeInfo.from(ArchiveSizeMeasurement.Overflow))
     }
 
     @Test
