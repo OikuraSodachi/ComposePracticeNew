@@ -131,7 +131,7 @@ class FtpTreeProgressTest {
     @Test
     fun `파일 삭제는 명령을 보내기 전에 진행을 알려 그 보고에서 취소를 받는다`() {
         loggedIn()
-        val reporter: ProgressListener = ProgressListener { if (it !is IndeterminatePhase) throw CancellationException("cancelled") }
+        val reporter = ProgressListener { if (it !is IndeterminatePhase) throw CancellationException("cancelled") }
 
         assertThrows(CancellationException::class.java) {
             runBlocking { commands.deletion.delete(listOf(fileTarget("ftp://host/r/a.txt")), reporter) }
@@ -143,7 +143,7 @@ class FtpTreeProgressTest {
     fun `여러 파일을 지우는 중 취소하면 지운 파일은 그대로 두고 남은 파일에 명령을 보내지 않는다`() {
         loggedIn()
         var counted = 0
-        val reporter: ProgressListener = ProgressListener { if (it !is IndeterminatePhase && ++counted == 2) throw CancellationException("cancelled") }
+        val reporter = ProgressListener { if (it !is IndeterminatePhase && ++counted == 2) throw CancellationException("cancelled") }
 
         assertThrows(CancellationException::class.java) {
             runBlocking { commands.deletion.delete(listOf(fileTarget("ftp://host/r/a.txt"), fileTarget("ftp://host/r/b.txt")), reporter) }

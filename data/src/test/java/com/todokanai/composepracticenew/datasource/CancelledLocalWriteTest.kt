@@ -26,7 +26,7 @@ class CancelledLocalWriteTest {
     private val b = File(dir, "b.txt").apply { writeText("BBBB") }
     private val out = File(dir, "out").apply { mkdirs() }
 
-    private val cancelOnB: ProgressListener = ProgressListener { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == "b.txt") throw CancellationException("취소") }
+    private val cancelOnB = ProgressListener { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == "b.txt") throw CancellationException("취소") }
 
     @After
     fun tearDown() {

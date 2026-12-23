@@ -8,7 +8,6 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.selects.select
 
-/** 화면에 알림을 전하는 UseCase. */
 interface NoticeDelivery<out T> {
     /**
      * 알리기를 기다리는 알림을 [show]로 하나씩 넘긴다 — 앞 알림을 다 보여 준 뒤에 다음 알림을 꺼낸다. 취소될 때까지 돌아오지 않는다. 화면이 보이는 동안만 부른다.

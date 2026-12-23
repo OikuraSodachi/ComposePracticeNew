@@ -213,7 +213,7 @@ class ZipArchiveAppendTest {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
         val cancelled = CancellationException("취소")
-        val onProgress: ProgressListener = ProgressListener { phase -> if (phase is ProgressPhase.Bytes && phase.currentFile?.name == "new.txt") throw cancelled }
+        val onProgress = ProgressListener { phase -> if (phase is ProgressPhase.Bytes && phase.currentFile?.name == "new.txt") throw cancelled }
 
         val thrown = assertThrows(CancellationException::class.java) {
             add(setOf(localFile("new.txt", "x".repeat(100_000)).path), zip, onProgress = onProgress)
