@@ -8,27 +8,19 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Singleton
 
-interface AppExitHandler {
-    val exitRequest: StateFlow<Unit?>
-
-    fun execute()
-
-    fun onExitHandled()
-}
-
 @Singleton
-class AppExitHandlerImpl @Inject constructor(
+class AppExitHandler @Inject constructor(
     private val disconnectUseCase: RemoteDisconnectUseCase,
     @ApplicationScope private val appScope: CoroutineScope
-) : AppExitHandler {
+) {
     private val pendingExit = PendingRequest<Unit>()
 
-    override val exitRequest: StateFlow<Unit?> = pendingExit.request
+    val exitRequest: StateFlow<Unit?> = pendingExit.request
 
-    override fun execute() {
+    fun execute() {
         appScope.launch { disconnectUseCase.disconnect() }
         pendingExit.post(Unit)
     }
 
-    override fun onExitHandled() = pendingExit.consume(Unit)
+    fun onExitHandled() = pendingExit.consume(Unit)
 }
