@@ -9,8 +9,6 @@ internal class FtpOperationParts<S>(private val session: S, treeMemoryLimitBytes
 
     private val runner = FtpCommandRunner(session)
 
-    val executor = FtpCommandExecutor(session, runner)
-
     val trees = FtpTreeCollector(listing, treeMemoryLimitBytes)
 
     val deletion = FtpRemoteDeletion(trees, runner)
@@ -19,5 +17,5 @@ internal class FtpOperationParts<S>(private val session: S, treeMemoryLimitBytes
         FtpDownloader(session, trees, DataCommandRunner(session), leftovers)
 
     fun uploader(notices: OperationNoticeReporter): FtpUploader =
-        FtpUploader(session, executor, DataCommandRunner(session), notices)
+        FtpUploader(session, DataCommandRunner(session), notices)
 }

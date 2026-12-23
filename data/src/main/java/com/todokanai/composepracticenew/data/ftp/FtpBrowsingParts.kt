@@ -4,5 +4,5 @@ internal class FtpBrowsingParts<S>(session: S) where S : FtpCommandSession, S : 
 
     val listing = FtpListingReader(session, DataCommandRunner(session))
 
-    val executor = FtpCommandExecutor(session, FtpCommandRunner(session))
+    val executor = FtpCommandExecutor(FtpCommandRunner(session))
 }

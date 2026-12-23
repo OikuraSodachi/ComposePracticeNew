@@ -12,6 +12,7 @@ class FtpLeaveTargetTest {
     private val client = FakeFtpClient()
     private val session = FtpSession(client)
     private val commands = FtpOperationParts(session)
+    private val browsing = FtpBrowsingParts(session)
 
     @Test
     fun `폴더를 지우면 트리 수집이 들어간 폴더에서 상위 폴더로 한 번 나간 뒤 RMD를 보낸다`() {
@@ -69,9 +70,9 @@ class FtpLeaveTargetTest {
     fun `상위 폴더 이동이 거부되고 로그인 홈을 서버 인코딩으로 적을 수 없어도 RENAME을 보낸다`() {
         loggedIn(home = UNENCODABLE_HOME)
         client.onChangeWorkingDirectory = ::refuseParentAndBlockHome
-        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
+        runBlocking { browsing.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
-        val result = runBlocking { commands.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
+        val result = runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
         assertEquals(IoResult.Done, result)
         assertEquals("CWD $UNENCODABLE_HOME", client.listRequests.last())
@@ -105,9 +106,9 @@ class FtpLeaveTargetTest {
     @Test
     fun `방금 연 폴더의 이름을 바꾸면 상위 폴더로 나간 뒤 RENAME을 보낸다`() {
         loggedIn()
-        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
+        runBlocking { browsing.listing.listFiles(FtpUri("ftp://host/r/x")) }
 
-        val result = runBlocking { commands.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
+        val result = runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
 
         assertEquals(IoResult.Done, result)
         assertEquals("CWD /r", client.listRequests.last())
@@ -117,9 +118,9 @@ class FtpLeaveTargetTest {
     @Test
     fun `세션이 대상 밖에 있으면 이름을 바꿀 때 디렉터리를 옮기지 않는다`() {
         loggedIn()
-        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
+        runBlocking { browsing.listing.listFiles(FtpUri("ftp://host/r")) }
 
-        runBlocking { commands.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) }
+        runBlocking { browsing.executor.rename(FtpUri("ftp://host/r/a.txt"), FtpUri("ftp://host/r/b.txt")) }
 
         assertEquals(listOf("CWD /r", "LIST"), client.listRequests)
     }
