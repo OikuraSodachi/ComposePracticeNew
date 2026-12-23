@@ -40,9 +40,9 @@ class ArchiveEditStateHolder(
         canDelete = isEditable && deleteKeysOf(keys) != null,
     )
 
-    fun submitRename(): ArchiveEntryTarget? =
-        targetPicker(::renameKeyOf) { listing, folder, key -> ArchiveEntryTarget(archivePath, listing, folder, key) }
-            ?.let { selection.takeSelected(it) }
+    fun submitRename(): ArchiveEntryTarget? = selection.takeSelected { keys ->
+        targetOf(keys, ::renameKeyOf) { listing, folder, key -> ArchiveEntryTarget(archivePath, listing, folder, key) }
+    }
 
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
         val folder = reader.folderAt(reader.folderNames) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
@@ -61,13 +61,11 @@ class ArchiveEditStateHolder(
 
     fun cancelRename() = naming.cancel()
 
-    fun submitDelete(): ArchiveEntrySelection<ArchiveEntryKey>? = selectionPicker(::deleteKeysOf)?.let { selection.takeSelected(it) }
+    fun submitDelete(): ArchiveEntrySelection<ArchiveEntryKey>? = selection.takeSelected { keys -> selectionOf(keys, ::deleteKeysOf) }
 
     fun delete(target: ArchiveEntrySelection<ArchiveEntryKey>) = archiveEditUseCase.delete(target, ::refreshAfterWrite)
 
-    fun startMove() {
-        selectionPicker(::moveKeysOf)?.let { selection.startMoving(it) }
-    }
+    fun startMove() = selection.startMoving { keys -> selectionOf(keys, ::moveKeysOf) }
 
     fun confirmMove() {
         val moving = selection.takeMoving() ?: return
@@ -90,17 +88,20 @@ class ArchiveEditStateHolder(
 
     private fun deleteKeysOf(keys: Set<ArchiveEntryKey>): NonEmptySet<ArchiveEntryKey>? = keys.toNonEmptySetOrNull()
 
-    private fun <K : ArchiveEntryKey> selectionPicker(pick: (Set<ArchiveEntryKey>) -> NonEmptySet<K>?): ((Set<ArchiveEntryKey>) -> ArchiveEntrySelection<K>?)? =
-        targetPicker(pick) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
+    private fun <K : ArchiveEntryKey> selectionOf(
+        keys: Set<ArchiveEntryKey>,
+        pick: (Set<ArchiveEntryKey>) -> NonEmptySet<K>?,
+    ): ArchiveEntrySelection<K>? =
+        targetOf(keys, pick) { listing, folder, picked -> ArchiveEntrySelection(archivePath, listing, folder, picked) }
 
-    private fun <K : Any, T : Any> targetPicker(
+    private fun <K : Any, T : Any> targetOf(
+        keys: Set<ArchiveEntryKey>,
         pick: (Set<ArchiveEntryKey>) -> K?,
         build: (ArchiveListingId, List<String>, K) -> T,
-    ): ((Set<ArchiveEntryKey>) -> T?)? {
+    ): T? {
         if (!isEditable) return null
         val loaded = reader.contents ?: return null
-        val names = reader.folderNames
-        return { keys -> pick(keys)?.let { build(loaded.listing, names, it) } }
+        return pick(keys)?.let { build(loaded.listing, reader.folderNames, it) }
     }
 
     private suspend fun refreshAfterWrite() {
