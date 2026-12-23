@@ -77,7 +77,7 @@ private class ExistingNames(private val files: MutableMap<String, MutableList<In
             headers.forEachIndexed { index, header ->
                 val path = extractionSegmentsOf(header.fileName)?.joinToString("/") ?: return@forEachIndexed
                 when (zipEntryKindOf(header)) {
-                    ArchiveEntryKind.FOLDER -> names.folders += path
+                    ArchiveEntryKind.FOLDER, ArchiveEntryKind.FOLDER_WITH_CONTENT -> names.folders += path
                     ArchiveEntryKind.FILE, ArchiveEntryKind.LINK -> names.files.getOrPut(path) { mutableListOf() } += index
                 }
                 names.folders += parentsOf(path)

@@ -62,6 +62,18 @@ class ArchiveEntryWriterTest {
     }
 
     @Test
+    fun `내용이 있는 폴더 항목은 폴더만 만들고 실패 항목에 한 번만 남긴다`() {
+        writer.createFolderWithoutContent("d/")
+        writer.createFolderWithoutContent("../evil/")
+
+        assertEquals(
+            listOf(FailedItem("d/", FailureReason.ArchiveFolderEntryHasContent), FailedItem("../evil/", FailureReason.UnsafeArchiveEntryPath)),
+            writer.failures,
+        )
+        assertTrue(File(root, "d").isDirectory)
+    }
+
+    @Test
     fun `링크 항목은 만들지 않고 그 이름으로 링크 실패 항목에 남긴다`() {
         writer.skipLink("d/link", 6)
 

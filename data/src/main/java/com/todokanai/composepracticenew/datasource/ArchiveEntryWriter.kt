@@ -24,7 +24,11 @@ class ArchiveEntryWriter(
     private val skippedFolders = mutableSetOf<File>()
 
     fun createFolder(entryName: String) {
-        targetOrSkip(entryName)?.let(::folderReady)
+        folderCreated(entryName)
+    }
+
+    fun createFolderWithoutContent(entryName: String) {
+        if (folderCreated(entryName)) failureList += FailedItem(entryName, FailureReason.ArchiveFolderEntryHasContent)
     }
 
     fun openFile(entryName: String, fileBytes: Long?): OutputStream? =
@@ -49,6 +53,8 @@ class ArchiveEntryWriter(
     fun discardFile(entryName: String) {
         root.targetOf(entryName)?.let(leftovers::discardReporting)
     }
+
+    private fun folderCreated(entryName: String): Boolean = targetOrSkip(entryName)?.let(::folderReady) == true
 
     private fun folderReady(dir: File): Boolean {
         if (skippedFolders.any { dir.startsWith(it) }) return false

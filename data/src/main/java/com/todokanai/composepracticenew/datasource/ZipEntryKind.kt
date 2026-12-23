@@ -3,7 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import net.lingala.zip4j.model.FileHeader
 
 internal fun zipEntryKindOf(header: FileHeader): ArchiveEntryKind = when {
-    isZipFolderEntry(header) -> ArchiveEntryKind.FOLDER
+    isZipFolderEntry(header) -> if (header.uncompressedSize == 0L) ArchiveEntryKind.FOLDER else ArchiveEntryKind.FOLDER_WITH_CONTENT
     isZipSymlink(header.externalFileAttributes) -> ArchiveEntryKind.LINK
     else -> ArchiveEntryKind.FILE
 }

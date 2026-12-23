@@ -13,4 +13,4 @@ internal class ZipEditPlan(val edits: List<ZipEntryEdit>) {
     val isEmpty: Boolean get() = edits.all { it == ZipEntryEdit.Keep }
 }
 
-internal val ArchiveEntryInfo.isFolder: Boolean get() = kind == ArchiveEntryKind.FOLDER
+internal val ArchiveEntryInfo.isFolder: Boolean get() = kind.isFolder

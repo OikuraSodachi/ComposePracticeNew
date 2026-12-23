@@ -67,6 +67,7 @@ class ArchiveEntryWriterConflictTest {
         assertNull(writer.openFile("dir/a.txt", null))
         assertNull(writer.openFile("dir/sub/b.txt", null))
         writer.createFolder("dir/sub/")
+        writer.createFolderWithoutContent("dir/content/")
 
         assertEquals(listOf(WriteConflictKind.TYPE_MISMATCH), asked.map { it.kind })
         assertEquals(emptyList<FailedItem>(), writer.failures)

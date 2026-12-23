@@ -41,7 +41,7 @@ private fun relativeSegmentsOf(segments: List<String>, folderNames: List<String>
     segments.takeIf { it.size > folderNames.size && it.subList(0, folderNames.size) == folderNames }?.drop(folderNames.size)
 
 private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String>, keys: Set<ArchiveEntryKey>): Boolean =
-    if (relative.size == 1 && kind != ArchiveEntryKind.FOLDER) ArchiveEntryKey.Item(index) in keys
+    if (relative.size == 1 && !kind.isFolder) ArchiveEntryKey.Item(index) in keys
     else ArchiveEntryKey.Folder(relative.first()) in keys
 
 internal fun listingIdOf(entries: List<ArchiveEntryInfo>): ArchiveListingId {
