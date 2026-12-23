@@ -20,8 +20,6 @@ DB를 여는 단계와 읽기·쓰기의 실패 정책은 `data/room`에서 정�
 
 DB v1에는 서버 목록 테이블이 없어 v1에서만 테이블을 다시 만든다(`fallbackToDestructiveMigrationFrom`). v2는 출시된 적이 없어 마이그레이션을 두지 않는다(#368).
 
-목록 읽기의 재시도는 `retryOnFailure`로 DataStore(`PreferencesStore`)와 같은 정책을 쓰고, 쓰기 성공을 `successes`로 넘긴다.
-
 3→4 마이그레이션은 프로토콜 컬럼을 더하며 기존 항목을 모두 FTP로 둔다 — 이전 버전의 항목은 모두 FTP였다.
 
 Room은 `StoredProtocol` 상수 이름을 TEXT로 저장하므로 상수 이름을 바꾸지 않는다. 저장 값을 닫힌 타입으로 두어, 프로토콜을 추가하면 읽는 쪽 `when`이 처리할 곳을 알려 준다(#457). 이 값은 앱만 쓰므로 상수에 없는 저장 값은 구현 오류이며, Room이 읽을 때 `IllegalArgumentException`을 던진다.
@@ -234,7 +232,7 @@ Android 11 이상의 공유 저장소는 경로에 `\`가 든 파일을 만들�
 
 ## 로컬 트리 순회 (`LocalTree`)
 
-로컬 작업의 트리 순회는 `localTreeTopDown`/`localTreeBottomUp`으로만 하고, 항목 종류는 `entryKind`로 정한다(`File.walk*`·`File.isDirectory`를 쓰지 않는다). 순회가 안을 나열하지 못한 폴더(`LocalTreeEntryKind.UNLISTED_DIRECTORY`)는 빈 폴더로 다루지 않는다 — 빈 폴더로 보면 아무것도 옮기지 않고 원래 폴더를 지우지 못했다고 잘못 알리거나, 읽지 못한 폴더를 지운다(#422).
+순회가 안을 나열하지 못한 폴더(`LocalTreeEntryKind.UNLISTED_DIRECTORY`)는 빈 폴더로 다루지 않는다 — 빈 폴더로 보면 아무것도 옮기지 않고 원래 폴더를 지우지 못했다고 잘못 알리거나, 읽지 못한 폴더를 지운다(#422).
 
 ## 심볼릭 링크 (`UnsupportedLink`)
 
@@ -320,7 +318,7 @@ rename으로 기존 파일을 교체하는 곳은 `replaceFileAtomically` 하나
 
 ## 압축 파일 안 항목의 위치 (`extractionSegmentsOf`, `ExtractionRoot`)
 
-항목의 위치는 `extractionSegmentsOf` 하나로 정한다 — 압축 해제·내용 보기(`archiveTreeOf`)·고른 항목 풀기·압축 파일에 추가·고치기가 같은 판정을 쓰도록. `ArchiveEntryInfo.path`는 라이브러리가 알린 그대로라 루트 밖을 가리킬 수 있다. 판정은 항목 경로만 보고 풀 폴더는 보지 않는다 — 풀 폴더에 붙여 정리하면 루트 위로 올라갔다 다시 들어오는 경로(`../<풀 폴더 이름>/x`)가 풀 폴더 이름에 따라 풀리거나 건너뛰어, 풀 폴더를 모르는 내용 보기와 어긋난다.
+`ArchiveEntryInfo.path`는 라이브러리가 알린 그대로라 루트 밖을 가리킬 수 있다. `extractionSegmentsOf`의 판정은 항목 경로만 보고 풀 폴더는 보지 않는다 — 풀 폴더에 붙여 정리하면 루트 위로 올라갔다 다시 들어오는 경로(`../<풀 폴더 이름>/x`)가 풀 폴더 이름에 따라 풀리거나 건너뛰어, 풀 폴더를 모르는 내용 보기와 어긋난다.
 
 고른 항목 풀기(`ExtractionScope`)는 위치를 검증하지 않고, 루트의 풀 수 없는 경로 항목도 원래 경로 그대로 넘긴다 — 위치 검증(루트 밖·루트 자신)은 풀 경로를 받는 `ArchiveEntryWriter`가 해서, 압축 해제와 같은 판정·실패(`UnsafeArchiveEntryPath`)로 알리도록.
 
@@ -328,7 +326,7 @@ rename으로 기존 파일을 교체하는 곳은 `replaceFileAtomically` 하나
 
 ## 압축 파일 비밀번호 (`ArchivePasswordSession`)
 
-비밀번호 세션은 압축 파일마다 새로 만든다 — 다른 압축 파일에 앞 비밀번호를 쓰지 않도록. 비밀번호는 출력을 만들기 전에, 출력을 만들지 않는 확인(`verifiedPassword`의 `check`)으로 확인하고, 추출 중 라이브러리가 물으면 확인한 비밀번호만 준다 — 틀린 비밀번호로 쓴 파일을 되돌릴 일이 없도록. 압축 해제의 비밀번호는 이 세션으로만 묻고 확인한다 — 형식별 추출기가 같은 규칙으로 묻도록.
+비밀번호 세션은 압축 파일마다 새로 만든다 — 다른 압축 파일에 앞 비밀번호를 쓰지 않도록. 비밀번호는 출력을 만들기 전에, 출력을 만들지 않는 확인(`verifiedPassword`의 `check`)으로 확인하고, 추출 중 라이브러리가 물으면 확인한 비밀번호만 준다 — 틀린 비밀번호로 쓴 파일을 되돌릴 일이 없도록.
 
 확인 항목은 내용이 있는 암호화 항목 중 가장 작은 것을 고른다(`passwordCheckEntryOf`). 0바이트 항목은 풀 내용이 없어, 검증값이 없는 형식(RAR4)이나 짧은 형식(ZipCrypto 1바이트)에서 틀린 비밀번호도 통과시킨다. 큰 항목은 확인과 추출에서 두 번 읽게 된다. 모두 0바이트면 어떤 비밀번호로 풀어도 빈 파일이라 0바이트 항목을 골라도 된다.
 
