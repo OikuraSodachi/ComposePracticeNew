@@ -4,10 +4,9 @@ import androidx.annotation.StringRes
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
 import com.todokanai.composepracticenew.model.RemoteStorageWriteAction
-import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 
-fun remoteStorageWriteFailureTextOf(alert: RemoteStorageWriteFailureAlert): UiText =
-    UiText.Resource(writeActionMessage(alert.action), listOf(storeFailureTextOf(alert.reason)))
+fun remoteStorageWriteFailureTextOf(action: RemoteStorageWriteAction, reason: RemoteStorageStoreFailure): UiText =
+    UiText.Resource(writeActionMessage(action), listOf(storeFailureTextOf(reason)))
 
 fun remoteStorageListFailureTextOf(reason: RemoteStorageStoreFailure): UiText =
     UiText.Resource(R.string.remote_storage_list_failed, listOf(storeFailureTextOf(reason)))

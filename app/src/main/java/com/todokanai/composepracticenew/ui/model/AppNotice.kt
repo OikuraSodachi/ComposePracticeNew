@@ -5,7 +5,8 @@ import androidx.compose.runtime.Immutable
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.PreferenceFailure
-import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
+import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
+import com.todokanai.composepracticenew.model.RemoteStorageWriteAction
 
 @Immutable
 sealed interface AppNotice {
@@ -18,7 +19,7 @@ sealed interface AppNotice {
 
     data class ConnectFailed(val alert: ConnectFailureAlert) : AppNotice
 
-    data class RemoteStorageWriteFailed(val alert: RemoteStorageWriteFailureAlert) : AppNotice
+    data class RemoteStorageWriteFailed(val action: RemoteStorageWriteAction, val reason: RemoteStorageStoreFailure) : AppNotice
 
     data object RemoteStorageListReset : AppNotice
 }
@@ -28,7 +29,7 @@ fun appNoticeTextOf(notice: AppNotice): UiText = when (notice) {
     is AppNotice.Operation -> notice.notice.message
     AppNotice.ConnectionLost -> UiText.Resource(R.string.notice_connection_lost)
     is AppNotice.ConnectFailed -> UiText.Resource(connectFailureMessage(notice.alert))
-    is AppNotice.RemoteStorageWriteFailed -> remoteStorageWriteFailureTextOf(notice.alert)
+    is AppNotice.RemoteStorageWriteFailed -> remoteStorageWriteFailureTextOf(notice.action, notice.reason)
     AppNotice.RemoteStorageListReset -> UiText.Resource(R.string.notice_remote_storage_list_reset)
 }
 

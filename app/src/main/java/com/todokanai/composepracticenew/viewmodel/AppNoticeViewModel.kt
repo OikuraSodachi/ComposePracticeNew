@@ -28,7 +28,7 @@ class AppNoticeViewModel @Inject constructor(
         launch { preferenceFailureUseCase.deliver { show(AppNotice.PreferenceFailed(it)) } }
         launch { operationNoticeUseCase.deliver { show(AppNotice.Operation(OperationNotice.from(it))) } }
         launch { connectionLossNoticeUseCase.deliver { show(AppNotice.ConnectionLost) } }
-        launch { remoteStorageWriteFailureAlertUseCase.deliver { show(AppNotice.RemoteStorageWriteFailed(it)) } }
+        launch { remoteStorageWriteFailureAlertUseCase.deliver { show(AppNotice.RemoteStorageWriteFailed(it.action, it.reason)) } }
         launch { remoteStorageResetUseCase.deliver { show(AppNotice.RemoteStorageListReset) } }
         connectFailureAlertUseCase.deliver { show(AppNotice.ConnectFailed(it)) }
     }
