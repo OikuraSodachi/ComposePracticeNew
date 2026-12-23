@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
@@ -14,7 +15,7 @@ class EntryNamingNewFolderTest {
 
     private val nav = FakeNavigator()
 
-    private val validated = mutableListOf<Pair<String, String>>()
+    private val validated = mutableListOf<Pair<String, NameLocation>>()
 
     private val holder = EntryNamingStateHolder(
         validateEntryName = { name, location -> validated += name to location; setOf(FileNameError.BLANK) },
@@ -41,7 +42,7 @@ class EntryNamingNewFolderTest {
 
         val errors = holder.validateNewFolderName(target = "/storage/0/music", name = "photos")
 
-        assertEquals(listOf("photos" to "/storage/0/music"), validated)
+        assertEquals(listOf("photos" to NameLocation.NewIn("/storage/0/music")), validated)
         assertEquals(setOf(FileNameError.BLANK), errors)
     }
 }

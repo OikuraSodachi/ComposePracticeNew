@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.repository
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.map
 import com.todokanai.fileexplorer.defaultDisplayName
 import com.todokanai.fileexplorer.defaultParentPath
@@ -16,7 +17,7 @@ class LocalFileSystem @Inject constructor(
     override suspend fun listFiles(path: String): IoResult<ListedDirectory> = localFiles.listFiles(path).map { ListedDirectory(it, unreadableCount = 0) }
     override fun getParent(path: String): String? = if (isVolumeRoot(path)) null else defaultParentPath(path)
     override fun displayName(path: String): String = defaultDisplayName(path)
-    override fun nameViolationsOf(fullName: String, location: String): Set<FileNameError> = nameByteLimitViolations(fullName)
+    override fun nameViolationsOf(fullName: String, location: NameLocation): Set<FileNameError> = nameByteLimitViolations(fullName)
     override fun nameMatchKeyOf(name: String, location: String): String = caseAndNormalizationInsensitiveKey(name)
     override suspend fun resolveNavigationPath(path: String): String? =
         if (localFiles.canRead(path)) path else null

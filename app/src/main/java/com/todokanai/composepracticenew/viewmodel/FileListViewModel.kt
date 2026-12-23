@@ -63,7 +63,7 @@ class FileListViewModel @Inject constructor(
         folderNames = folderNames,
     )
 
-    fun canUnzip(items: List<FileHolderItem>): Boolean = localFileOperationUseCase.canUnzip(items.map { it.toDomain() })
+    fun canUnzip(items: List<FileHolderItem>): Boolean = localFileOperationUseCase.unzipTargetOf(items.map { it.toDomain() }) != null
 
     val archiveNaming = ArchiveNaming(
         validateArchiveName = localFileOperationUseCase::validateArchiveName,
@@ -98,9 +98,14 @@ class FileListViewModel @Inject constructor(
         when (mode) {
             SelectMode.LocalOperation.Copy -> localFileOperationUseCase.copy(targets, destPath, onRefresh)
             SelectMode.LocalOperation.Move -> localFileOperationUseCase.move(targets, destPath, onRefresh)
-            SelectMode.LocalOperation.Unzip -> localFileOperationUseCase.unzip(targets, destPath, ExtractLayout.IntoArchiveFolder, onRefresh)
-            SelectMode.LocalOperation.UnzipHere -> localFileOperationUseCase.unzip(targets, destPath, ExtractLayout.IntoDestination, onRefresh)
+            SelectMode.LocalOperation.Unzip -> unzip(selection, destPath, ExtractLayout.IntoArchiveFolder, onRefresh)
+            SelectMode.LocalOperation.UnzipHere -> unzip(selection, destPath, ExtractLayout.IntoDestination, onRefresh)
         }
+    }
+
+    private fun unzip(selection: SubmittedSelection, destPath: String, layout: ExtractLayout, onRefresh: suspend () -> Unit) {
+        val target = localFileOperationUseCase.unzipTargetOrReject(selection.items.map { it.toDomain() }) ?: return
+        localFileOperationUseCase.unzip(target, destPath, layout, onRefresh)
     }
 
     fun compress(selection: SubmittedSelection, folder: String, name: String, password: String?) {

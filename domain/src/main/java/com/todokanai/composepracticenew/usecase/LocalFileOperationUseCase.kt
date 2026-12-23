@@ -2,15 +2,19 @@ package com.todokanai.composepracticenew.usecase
 
 import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.ExtractLayout
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.InstantOperation
+import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.NamingOperation
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
+import com.todokanai.composepracticenew.model.UnzipTarget
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.FileActionRepository
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
@@ -27,15 +31,14 @@ class LocalFileOperationUseCase(
     private val fileNameUseCase: FileNameUseCase,
     private val paths: StoragePathRules
 ) {
-    /** @param location 이름이 놓일 경로 — 새 폴더면 만들 폴더, 이름 변경이면 그 항목 자신 */
-    fun validateEntryName(name: String, location: String): Set<FileNameError> = fileNameUseCase.validate(name, location)
+    fun validateEntryName(name: String, location: NameLocation): Set<FileNameError> = fileNameUseCase.validate(name, location)
 
     /**
      * 저장소의 제약(길이 한도 등)은 [format]의 확장자를 포함해 판정한다.
      * @param name 사용자가 입력한 압축 파일 이름(확장자 제외)
      */
-    fun validateArchiveName(name: String, location: String, format: ArchiveFormat): Set<FileNameError> =
-        fileNameUseCase.validate(name, location, format.extension)
+    fun validateArchiveName(name: String, folderPath: String, format: ArchiveFormat): Set<FileNameError> =
+        fileNameUseCase.validate(name, NameLocation.NewIn(folderPath), format.extension)
 
     private fun rejectsDestination(files: Set<String>, destPath: String, operation: RelocateOperation): Boolean {
         files.firstOrNull { isIntoItself(it, destPath) }?.let { srcPath ->
@@ -91,43 +94,45 @@ class LocalFileOperationUseCase(
     fun compress(files: Set<String>, parentPath: String, name: String, format: ArchiveFormat, password: String?, onRefresh: suspend () -> Unit) {
         require(password == null || password.isNotEmpty()) { "빈 비밀번호로 압축할 수 없습니다" }
         if (rejectsUnsupportedFormat(format)) return
-        if (notices.rejectsInvalidName(validateArchiveName(name, parentPath, format), "$name${format.extension}", NamingOperation.COMPRESS)) return
+        val baseName = notices.entryNameOrReject(name, validateArchiveName(name, parentPath, format), NamingOperation.COMPRESS, displayName = "$name${format.extension}") ?: return
         orchestrator.launch(FileOperationType.COMPRESS, onRefresh) { onProgress ->
-            fileActionRepo.compressAction(files, parentPath, name, format, password, onProgress)
+            fileActionRepo.compressAction(files, parentPath, baseName, format, password, onProgress)
         }
     }
 
-    /**
-     * 같은 이름의 항목과 암호화된 항목의 비밀번호는 실행 중에 묻는다([FileActionRepository.unzipAction]).
-     * @param zipFiles [canUnzip]이 true인 선택(아카이브 하나)이어야 한다
-     */
-    fun unzip(zipFiles: Set<String>, destPath: String, layout: ExtractLayout, onRefresh: suspend () -> Unit) {
+    /** 같은 이름의 항목과 암호화된 항목의 비밀번호는 실행 중에 묻는다([FileActionRepository.unzipAction]). */
+    fun unzip(target: UnzipTarget, destPath: String, layout: ExtractLayout, onRefresh: suspend () -> Unit) {
         orchestrator.launchAsking(FileOperationType.UNZIP, onRefresh) { onProgress, prompts ->
-            fileActionRepo.unzipAction(zipFiles, destPath, layout, resolveConflict = prompts, askPassword = prompts, onProgress = onProgress)
+            fileActionRepo.unzipAction(target, destPath, layout, resolveConflict = prompts, askPassword = prompts, onProgress = onProgress)
         }
     }
 
     /**
-     * [items]를 [unzip]으로 압축 해제 한 번에 풀 수 있는지 판별한다. 형식과 분할 볼륨의 묶음은 [FileActionRepository.extractionTargetOf]로만 정한다.
-     * @return 폴더가 없고, 모두 합쳐 아카이브 하나로 묶이면 true
+     * [items]를 [unzip]으로 풀 대상 하나로 묶는다. 형식과 분할 볼륨의 묶음은 [FileActionRepository.extractionTargetOf]로만 정한다.
+     * @return 폴더가 있거나 아카이브 하나로 묶이지 않으면 null
      */
-    fun canUnzip(items: List<FileHolderItem>): Boolean =
-        items.none { it.isDirectory } && fileActionRepo.extractionTargetOf(items.mapTo(HashSet()) { it.path }) != null
+    fun unzipTargetOf(items: List<FileHolderItem>): UnzipTarget? =
+        if (items.any { it.isDirectory }) null else fileActionRepo.extractionTargetOf(items.mapTo(HashSet()) { it.path })?.let(::UnzipTarget)
 
-    /** @param newName 변경할 새 파일 이름 (전체 경로가 아닌 이름만) */
+    /** [unzipTargetOf]와 같이 묶되, 묶이지 않으면 압축 해제 실패를 알린다. */
+    fun unzipTargetOrReject(items: List<FileHolderItem>): UnzipTarget? =
+        unzipTargetOf(items) ?: null.also {
+            notices.report(NoticeMessage.OperationFailed(OperationKind.Tracked(FileOperationType.UNZIP), IoResult.ItemFailed(FailureReason.Unexpected)))
+        }
+
     fun rename(path: String, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
-        if (notices.rejectsInvalidName(validateEntryName(newName, path), newName, NamingOperation.RENAME)) return
+        val entryName = notices.entryNameOrReject(newName, validateEntryName(newName, NameLocation.RenameOf(path)), NamingOperation.RENAME) ?: return
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.RENAME, newName), onRefresh) {
-            fileActionRepo.renameFile(path, newName, overwrite)
+            fileActionRepo.renameFile(path, entryName, overwrite)
         }
     }
 
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     fun makeDirectory(parentPath: String, name: String, onRefresh: suspend () -> Unit) {
-        if (notices.rejectsInvalidName(validateEntryName(name, parentPath), name, NamingOperation.MAKE_FOLDER)) return
+        val entryName = notices.entryNameOrReject(name, validateEntryName(name, NameLocation.NewIn(parentPath)), NamingOperation.MAKE_FOLDER) ?: return
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.MAKE_FOLDER, name), onRefresh) {
-            fileActionRepo.makeDirectory(parentPath, name)
+            fileActionRepo.makeDirectory(parentPath, entryName)
         }
     }
 

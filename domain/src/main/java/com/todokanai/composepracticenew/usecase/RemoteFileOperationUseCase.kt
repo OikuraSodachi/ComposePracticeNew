@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.InstantOperation
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.NamingOperation
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.RemoteSession
@@ -29,8 +30,7 @@ class RemoteFileOperationUseCase(
     private val sessions: RemoteSessionProvider,
     private val fileNameUseCase: FileNameUseCase
 ) {
-    /** @param location 이름이 놓일 경로 — 새 폴더면 만들 폴더, 이름 변경이면 그 항목 자신 */
-    fun validateEntryName(name: String, location: String): Set<FileNameError> = fileNameUseCase.validate(name, location)
+    fun validateEntryName(name: String, location: NameLocation): Set<FileNameError> = fileNameUseCase.validate(name, location)
 
     /**
      * 원격 항목 [items]를 [localDestPath]에 같은 이름으로 다운로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
@@ -52,12 +52,11 @@ class RemoteFileOperationUseCase(
         }
     }
 
-    /** @param newName 변경할 새 파일 이름 (전체 경로가 아닌 이름만) */
     fun renameRemote(path: String, newName: String, onRefresh: suspend () -> Unit) {
-        if (notices.rejectsInvalidName(validateEntryName(newName, path), newName, NamingOperation.RENAME)) return
+        val entryName = notices.entryNameOrReject(newName, validateEntryName(newName, NameLocation.RenameOf(path)), NamingOperation.RENAME) ?: return
         val session = sessions.current()
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.RENAME, newName), onRefresh) {
-            onSession(session) { mutationRepo.rename(it, path, newName) }
+            onSession(session) { mutationRepo.rename(it, path, entryName) }
         }
     }
 
@@ -71,10 +70,10 @@ class RemoteFileOperationUseCase(
     }
 
     fun makeDirectoryRemote(parentPath: String, dirName: String, onRefresh: suspend () -> Unit) {
-        if (notices.rejectsInvalidName(validateEntryName(dirName, parentPath), dirName, NamingOperation.MAKE_FOLDER)) return
+        val entryName = notices.entryNameOrReject(dirName, validateEntryName(dirName, NameLocation.NewIn(parentPath)), NamingOperation.MAKE_FOLDER) ?: return
         val session = sessions.current()
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.MAKE_FOLDER, dirName), onRefresh) {
-            onSession(session) { mutationRepo.makeDirectory(it, parentPath, dirName) }
+            onSession(session) { mutationRepo.makeDirectory(it, parentPath, entryName) }
         }
     }
 

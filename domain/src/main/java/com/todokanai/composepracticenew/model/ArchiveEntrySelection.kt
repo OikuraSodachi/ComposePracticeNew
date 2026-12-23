@@ -17,7 +17,7 @@ data class ArchiveEntrySelection(
     val archivePath: String,
     val listing: ArchiveListingId,
     val folderNames: List<String>,
-    val keys: Set<ArchiveEntryKey>,
+    val keys: NonEmptySet<ArchiveEntryKey>,
 )
 
 /** @param folderNames 고른 항목이 있는 폴더의 이름들(루트부터). 루트면 빈 목록 */

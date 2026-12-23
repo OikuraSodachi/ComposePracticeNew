@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class LocalArchiveExtractionTargetsTest {
@@ -76,19 +75,12 @@ class LocalArchiveExtractionTargetsTest {
     }
 
     @Test
-    fun `아카이브 둘 이상으로 묶이는 경로는 아무것도 풀지 않고 거부한다`() {
-        assertThrows(IllegalArgumentException::class.java) {
-            runBlocking { extraction.unzip(setOf("/d/a.zip", "/d/b.zip"), "/d/dest", ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
-        }
-    }
-
-    @Test
     fun `풀 수 없는 경로를 받으면 아무것도 풀지 않고 지원하지 않는 형식으로 실패한다`() {
-        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("a.part2.rar")), unzip(setOf("/d/a.part2.rar")))
-        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("notes.txt")), unzip(setOf("/d/a.zip", "/d/notes.txt")))
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("a.part2.rar")), unzip("/d/a.part2.rar"))
+        assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat("notes.txt")), unzip("/d/notes.txt"))
     }
 
-    private fun unzip(paths: Set<String>): IoResult<Unit> = runBlocking {
-        extraction.unzip(paths, "/d/dest", ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+    private fun unzip(path: String): IoResult<Unit> = runBlocking {
+        extraction.unzip(path, "/d/dest", ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
     }
 }

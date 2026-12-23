@@ -44,7 +44,7 @@ class SplitZipExtractionTest {
         val zip = pkwareSplitZip()
         val volumes = dir.listFiles()!!.filter { it.isFile }.map { it.path }
 
-        val result = runBlocking { extraction.unzip(volumes.toSet(), dest.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
+        val result = runBlocking { extraction.unzip(extraction.extractionTargetOf(volumes.toSet())!!, dest.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
 
         assertTrue(volumes.toString(), volumes.size > 2)
         assertEquals(IoResult.Done, result)
@@ -86,7 +86,7 @@ class SplitZipExtractionTest {
     }
 
     private fun unzip(archive: File): IoResult<Unit> = runBlocking {
-        extraction.unzip(setOf(archive.path), dest.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        extraction.unzip(archive.path, dest.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
     }
 
     private fun pkwareSplitZip(): File {

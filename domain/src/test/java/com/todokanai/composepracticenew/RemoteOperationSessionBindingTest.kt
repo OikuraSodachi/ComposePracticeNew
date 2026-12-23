@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.FileOperationType
@@ -109,9 +110,9 @@ class RemoteOperationSessionBindingTest {
 
     private class SessionRecordingMutations : RemoteFileMutationRepository {
         val sessionIds = mutableListOf<Long>()
-        override suspend fun rename(session: RemoteSession, path: String, newName: String) = IoResult.Done.also { sessionIds += session.id }
+        override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) = IoResult.Done.also { sessionIds += session.id }
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener) = IoResult.Done.also { sessionIds += session.id }
-        override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: String) = IoResult.Done.also { sessionIds += session.id }
+        override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) = IoResult.Done.also { sessionIds += session.id }
     }
 
     private object NoOpProgress : ProgressReporter {

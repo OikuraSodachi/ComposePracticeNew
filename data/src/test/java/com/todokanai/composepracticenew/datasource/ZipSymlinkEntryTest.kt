@@ -32,7 +32,7 @@ class ZipSymlinkEntryTest {
     fun `링크 항목은 만들지 않고 실패로 알리며 나머지 항목은 푼다`() {
         val zip = zipOf("a.txt" to REGULAR_FILE_MODE, "d/link" to SYMLINK_MODE)
 
-        val result = runBlocking { extraction.unzip(setOf(zip.path), dest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
+        val result = runBlocking { extraction.unzip(zip.path, dest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("d/link", FailureReason.UnsupportedLink()))), result)
         assertEquals("a.txt", File(dest, "a.txt").readText())

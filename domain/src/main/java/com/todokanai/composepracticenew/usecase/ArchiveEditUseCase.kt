@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.usecase
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.CommonNameRules
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.NamingOperation
@@ -29,15 +30,12 @@ class ArchiveEditUseCase(
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
     fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
-        if (notices.rejectsInvalidName(validateEntryName(newName), newName, NamingOperation.RENAME)) return
+        val entryName = notices.entryNameOrReject(newName, validateEntryName(newName), NamingOperation.RENAME) ?: return
         orchestrator.launch(FileOperationType.ARCHIVE_RENAME, onRefresh) { onProgress ->
-            repository.rename(target, newName, overwrite, onProgress)
+            repository.rename(target, entryName, overwrite, onProgress)
         }
     }
 
-    /**
-     * @param selection 지울 항목. 키가 하나 이상이어야 한다
-     */
     fun delete(selection: ArchiveEntrySelection, onRefresh: suspend () -> Unit) {
         orchestrator.launch(FileOperationType.ARCHIVE_DELETE, onRefresh) { onProgress ->
             repository.delete(selection, onProgress)
@@ -47,7 +45,7 @@ class ArchiveEditUseCase(
     /**
      * 목적지가 고른 항목이 있는 폴더이거나 고른 폴더 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
      * 같은 이름의 항목은 옮기는 중에 묻는다([ArchiveEditRepository.move]).
-     * @param selection 옮길 항목. 키가 하나 이상이어야 하고, 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
+     * @param selection 옮길 항목. 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
      * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트)
      */
     fun move(selection: ArchiveEntrySelection, destination: List<String>, onRefresh: suspend () -> Unit) {

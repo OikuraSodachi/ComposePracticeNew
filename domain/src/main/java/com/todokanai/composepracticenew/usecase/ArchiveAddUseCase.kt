@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.usecase
 
 import com.todokanai.composepracticenew.model.FileOperationType
+import com.todokanai.composepracticenew.model.NonEmptySet
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ArchiveAddRepository
 import com.todokanai.composepracticenew.repository.ArchiveModifiability
@@ -13,8 +14,7 @@ class ArchiveAddUseCase(
 
     fun canAddTo(archivePath: String): Boolean = modifiability.canModify(archivePath)
 
-    fun add(sources: Set<String>, archivePath: String, folderNames: List<String>, onRefresh: suspend () -> Unit) {
-        require(sources.isNotEmpty()) { "넣을 항목 없이 압축 파일에 추가할 수 없습니다" }
+    fun add(sources: NonEmptySet<String>, archivePath: String, folderNames: List<String>, onRefresh: suspend () -> Unit) {
         orchestrator.launchAsking(FileOperationType.ARCHIVE_ADD, onRefresh) { onProgress, prompts ->
             repository.addFiles(sources, archivePath, folderNames, resolveConflict = prompts, askPassword = prompts, onProgress = onProgress)
         }

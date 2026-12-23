@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.data.ftp.ScriptedFtpServer
 import com.todokanai.composepracticenew.data.ftp.SessionManagerFixture
 import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.ConnectResult
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.RemoteSession
@@ -58,14 +59,14 @@ class FtpRepositoryPathTest {
 
     @Test
     fun `이름 변경은 같은 디렉터리 안의 새 이름으로 요청한다`() {
-        assertEquals(IoResult.Done, runBlocking { repo.rename(session, "ftp://host/dir/a.txt", "b.txt") })
+        assertEquals(IoResult.Done, runBlocking { repo.rename(session, "ftp://host/dir/a.txt", EntryName.of("b.txt")!!) })
 
         assertEquals(listOf("RNFR" to "/dir/a.txt", "RNTO" to "/dir/b.txt"), requests)
     }
 
     @Test
     fun `새 폴더는 부모 디렉터리 아래 이름으로 요청한다`() {
-        assertEquals(IoResult.Done, runBlocking { repo.makeDirectory(session, "ftp://host/dir", "new") })
+        assertEquals(IoResult.Done, runBlocking { repo.makeDirectory(session, "ftp://host/dir", EntryName.of("new")!!) })
 
         assertEquals(listOf("MKD" to "/dir/new"), requests)
     }

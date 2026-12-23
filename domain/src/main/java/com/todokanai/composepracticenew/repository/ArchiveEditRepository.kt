@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.IoResult
 
 /**
@@ -21,12 +22,11 @@ interface ArchiveEditRepository {
      * @return 결과. 이름이 같으면 압축 파일을 다시 쓰지 않고 성공한다. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나, [overwrite]가 아닌데 같은 이름이 있거나,
      * 파일과 폴더가 같은 자리에 놓이게 되거나, 덮어쓰기·합치기에 링크가 끼거나, 바뀐 경로가 ZIP 경로 길이 한도를 넘거나, UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣게 되면 실패한다
      */
-    suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
+    suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, overwrite: Boolean, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
 
     /**
      * [selection]으로 고른 항목을 지운다. 폴더면 그 아래 항목 전체를, 링크면 링크 자신을 지운다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
      * 남은 항목의 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
-     * @param selection 키가 하나 이상이어야 한다
      * @return 결과. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이면 실패한다
      */
     suspend fun delete(selection: ArchiveEntrySelection, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
@@ -36,7 +36,7 @@ interface ArchiveEditRepository {
      * 옮겨 갈 자리에 같은 이름의 항목이 있으면 [resolveConflict]로 묻는다: 폴더끼리는 묻지 않고 합치고, 파일끼리는 덮어쓰거나 건너뛰며, 파일과 폴더가 엇갈리면 건너뛰기만 할 수 있다.
      * 건너뛴 항목(폴더면 그 안쪽 전체)은 원래 자리에 남고, 그 위의 폴더 항목도 원래 자리에 남는다.
      * 다른 항목이 옮겨 갈 자리가 건너뛰어 남은 항목과 겹치면 그 자리도 [resolveConflict]로 묻고, 덮어쓰기면 남은 항목을 지운다.
-     * @param selection 키가 하나 이상이어야 하고, 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
+     * @param selection 압축 해제 위치 밖을 가리키는 경로 항목이 없어야 한다
      * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트). 고른 항목이 있는 폴더와 다르고, 고른 폴더 자신이나 그 안쪽이 아니어야 한다
      * @return 결과. 모두 건너뛰면 압축 파일을 다시 쓰지 않고 성공한다. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나, 덮어쓰기·합치기에 링크가 끼면 실패한다.
      * 고른 항목 중 하나라도 옮긴 경로가 ZIP 경로 길이 한도를 넘거나, UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣게 되면 [resolveConflict]로 묻지 않고 실패한다
