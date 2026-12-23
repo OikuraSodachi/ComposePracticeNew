@@ -24,7 +24,7 @@ class ZipArchiveRewrite internal constructor(
 
     @Inject constructor(leftovers: LeftoverDiscarder) : this(File::getFreeSpace, ::forceToDisk, leftovers)
 
-    private val archiveLocks = KeyedMutex<String>()
+    private val archiveLocks = KeyedMutex()
 
     fun canModify(archivePath: String): Boolean =
         (zipNameRoleOf(File(archivePath).name) as? ArchiveNameRole.Entry)?.set?.layout == VolumeLayout.SELF_LOCATING

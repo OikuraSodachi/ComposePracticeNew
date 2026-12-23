@@ -13,7 +13,7 @@ import org.junit.Test
 
 class KeyedMutexTest {
 
-    private val mutex = KeyedMutex<String>()
+    private val mutex = KeyedMutex()
 
     @Test
     fun `다른 키의 잠금은 서로 기다리지 않는다`() = runBlocking {
