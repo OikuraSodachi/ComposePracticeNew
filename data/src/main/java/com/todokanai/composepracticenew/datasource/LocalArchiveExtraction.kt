@@ -47,14 +47,14 @@ class LocalArchiveExtraction @Inject constructor(
             checkDiskSpace(size.knownBytes, File(destPath).freeSpace)?.let { return@localIo IoResult.ItemFailed(it) }
             val tracker = startedTrackerOf(size, onProgress)
 
-            val root = rootOf(File(destPath), archive, layout)
-            val slot = if (layout == ExtractLayout.IntoDestination) WriteSlot.Ready(Unit) else mergeDirectoryResolving(root, ask)
-            if (slot !is WriteSlot.Ready) {
-                tracker.reportComplete()
-                return@localIo if (slot == WriteSlot.Link) IoResult.PartiallyFailed(listOf(FailedItem(root.name, FailureReason.UnsupportedLink()))) else IoResult.Done
+            val placement = placementOf(File(destPath), archive.folderName, layout)
+            when (placement.claimRoot(ask)) {
+                is WriteSlot.Ready -> Unit
+                WriteSlot.Skipped -> return@localIo IoResult.Done.also { tracker.reportComplete() }
+                WriteSlot.Link -> return@localIo IoResult.PartiallyFailed(listOf(FailedItem(placement.root.name, FailureReason.UnsupportedLink()))).also { tracker.reportComplete() }
             }
-            val failures = extractInto(root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask)
-                .map { if (layout == ExtractLayout.IntoDestination) it else it.under(root.name) }
+            val failures = extractInto(placement.root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask)
+                .map(placement.locateFailure)
             if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
         }
     }
@@ -106,9 +106,20 @@ class LocalArchiveExtraction @Inject constructor(
     private fun passwordSessionOf(archiveName: String, askPassword: ArchivePasswordProvider, job: Job, checking: IndeterminateProgressReporter) =
         askingPasswordSession(archiveName, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archiveName) } }
 
-    private fun rootOf(dest: File, archive: TargetArchive, layout: ExtractLayout): File = when (layout) {
-        ExtractLayout.IntoArchiveFolder -> File(dest, archive.folderName)
-        ExtractLayout.IntoDestination -> dest
+    private fun placementOf(dest: File, folderName: String, layout: ExtractLayout): ExtractionPlacement = when (layout) {
+        ExtractLayout.IntoArchiveFolder -> {
+            val folder = File(dest, folderName)
+            ExtractionPlacement(
+                root = folder,
+                claimRoot = { ask -> mergeDirectoryResolving(folder, ask) },
+                locateFailure = { it.under(folderName) }
+            )
+        }
+        ExtractLayout.IntoDestination -> ExtractionPlacement(
+            root = dest,
+            claimRoot = { WriteSlot.Ready(Unit) },
+            locateFailure = { it }
+        )
     }
 
     fun extractionTargetOf(paths: Set<String>): String? {
@@ -128,6 +139,14 @@ class LocalArchiveExtraction @Inject constructor(
     private data class NamedPath(val path: String, val extractor: ArchiveExtractor, val role: ArchiveNameRole) {
         val setKey: Triple<ArchiveExtractor, String?, String> get() = Triple(extractor, File(path).parent, role.set.id)
     }
+
+    /** 배치([ExtractLayout])가 정하는 것을 모은 값. 배치에 따른 분기는 이 값을 만드는 [placementOf]에만 둔다. */
+    private class ExtractionPlacement(
+        val root: File,
+        val claimRoot: (ask: (WriteConflict) -> ConflictChoice) -> WriteSlot<Unit>,
+        /** 푸는 루트 기준인 실패 경로를 목적지 기준으로 바꾼다. */
+        val locateFailure: (FailedItem) -> FailedItem
+    )
 
     private data class TargetArchive(val openPath: String, val extractor: ArchiveExtractor, val folderName: String)
 }
