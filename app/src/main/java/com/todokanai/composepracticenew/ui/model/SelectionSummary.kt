@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.ui.model
 
+import com.todokanai.composepracticenew.model.ArchiveSizeMeasurement
 import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ItemAttributes
@@ -91,6 +92,12 @@ sealed interface SizeInfo {
                 is SizeMeasurement.LowerBound -> AtLeast(readableFileSize_td(measurement.bytes), measurement.unreadable.size)
             }
             is IoResult.Failure -> Failed(failureTextOf(result, kind = null))
+        }
+
+        fun from(measurement: ArchiveSizeMeasurement): SizeInfo = when (measurement) {
+            is ArchiveSizeMeasurement.Complete -> Exact(readableFileSize_td(measurement.bytes))
+            is ArchiveSizeMeasurement.LowerBound -> AtLeastUnrecorded(readableFileSize_td(measurement.bytes), measurement.unrecordedCount)
+            ArchiveSizeMeasurement.Overflow -> TooLarge
         }
     }
 }
