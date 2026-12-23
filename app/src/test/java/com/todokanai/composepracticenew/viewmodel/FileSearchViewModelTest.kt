@@ -59,7 +59,6 @@ class FileSearchViewModelTest {
         Dispatchers.setMain(dispatcher)
         val storage = object : StorageVolumeRepository {
             override val storageList = volumes
-            override fun load() {}
         }
         viewModel = FileSearchViewModel(FileSearchUseCase(repo, storage, nav, nav), LocalItemOpener(OpenFileUseCase(nav, launcher, RecordingOperationNotices()), ArchiveViewUseCase(archives)), dispatcher)
         viewModel.open()

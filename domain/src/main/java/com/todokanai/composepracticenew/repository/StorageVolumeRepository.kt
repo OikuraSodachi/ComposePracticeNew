@@ -5,5 +5,4 @@ import kotlinx.coroutines.flow.StateFlow
 
 interface StorageVolumeRepository {
     val storageList: StateFlow<List<StorageVolumeInfo>>
-    fun load()
 }

@@ -88,7 +88,6 @@ class FileSearchUseCaseTest {
         }
         val storage = object : StorageVolumeRepository {
             override val storageList = MutableStateFlow(listOf(StorageVolumeInfo("/storage/0", 0, 0)))
-            override fun load() {}
         }
         return NoOpNavigator().let { FileSearchUseCase(repo, storage, it, it) }
     }

@@ -1,7 +1,7 @@
 package com.todokanai.composepracticenew.usecase
 
-import com.todokanai.composepracticenew.repository.StorageVolumeRepository
+import com.todokanai.composepracticenew.repository.StorageVolumeLoader
 
-class LoadStorageListUseCase(private val storageRepo: StorageVolumeRepository) {
-    fun execute() = storageRepo.load()
+class LoadStorageListUseCase(private val loader: StorageVolumeLoader) {
+    fun execute() = loader.load()
 }

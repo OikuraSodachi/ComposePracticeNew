@@ -30,6 +30,7 @@ import com.todokanai.composepracticenew.repository.SortPreferenceRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
 import com.todokanai.composepracticenew.repository.StoragePathRules
+import com.todokanai.composepracticenew.repository.StorageVolumeLoader
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.usecase.AllFilesAccessUseCase
 import com.todokanai.composepracticenew.usecase.CancelOperationUseCase
@@ -106,8 +107,8 @@ object UseCaseModule {
         FileSearchUseCase(repo, storage, nav, paths)
 
     @Provides
-    fun provideLoadStorageListUseCase(storageRepo: StorageVolumeRepository) =
-        LoadStorageListUseCase(storageRepo)
+    fun provideLoadStorageListUseCase(loader: StorageVolumeLoader) =
+        LoadStorageListUseCase(loader)
 
     @Provides
     fun provideFileNavigatorUseCase(nav: FileNavigatorRepository, paths: StoragePathRules) =
