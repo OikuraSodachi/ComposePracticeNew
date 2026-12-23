@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
 import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
+import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
@@ -131,7 +132,7 @@ class StorageViewModelTest {
     ) = StorageViewModel(
         storageVolumeUseCase = StorageVolumeUseCase(NoVolumes),
         remoteStorageUseCase = RemoteStorageUseCase(storages),
-        remoteConnectionUseCase = RemoteConnectionUseCase(controller, NoOpRootNavigator, NoOpFailureAlerts),
+        remoteConnectionUseCase = RemoteConnectionUseCase(controller, NoOpRootNavigator, NoOpAttemptListener),
         connectionStateUseCase = RemoteConnectionStateUseCase(connection),
         localNavigator = FakeNavigator().let { FileNavigatorUseCase(it, it) },
         connectFailureReportUseCase = ConnectFailureReportUseCase(NoOpFailureAlerts),
@@ -166,6 +167,9 @@ class StorageViewModelTest {
 
     private object NoOpFailureAlerts : ConnectFailureAlertReporter {
         override fun report(alert: ConnectFailureAlert) {}
+    }
+
+    private object NoOpAttemptListener : ConnectAttemptListener {
         override fun connectionStarted() {}
     }
 }

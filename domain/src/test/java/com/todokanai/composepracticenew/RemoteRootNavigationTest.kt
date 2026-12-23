@@ -17,7 +17,7 @@ class RemoteRootNavigationTest {
     fun `연결에 성공하면 연결한 서버의 루트로 이동한다`() {
         val rootNavigator = FakeRootNavigator()
 
-        val result = runBlocking { RemoteConnectionUseCase(FakeRemoteConnection(), rootNavigator, RecordingConnectFailureAlerts()).connectAndNavigate(nas) }
+        val result = runBlocking { RemoteConnectionUseCase(FakeRemoteConnection(), rootNavigator, RecordingConnectAttemptListener()).connectAndNavigate(nas) }
 
         assertEquals(ConnectResult.Connected, result)
         assertEquals(listOf(nas), rootNavigator.navigated)
@@ -28,7 +28,7 @@ class RemoteRootNavigationTest {
         val rootNavigator = FakeRootNavigator()
         val failed = ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED)
 
-        runBlocking { RemoteConnectionUseCase(FakeRemoteConnection(failed), rootNavigator, RecordingConnectFailureAlerts()).connectAndNavigate(nas) }
+        runBlocking { RemoteConnectionUseCase(FakeRemoteConnection(failed), rootNavigator, RecordingConnectAttemptListener()).connectAndNavigate(nas) }
 
         assertEquals(emptyList<RemoteStorageItem>(), rootNavigator.navigated)
     }
