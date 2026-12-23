@@ -1,14 +1,12 @@
 package com.todokanai.composepracticenew
 
-import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FileHolderItem
-import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.SearchBatch
 import com.todokanai.composepracticenew.model.SearchQuery
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.FileSearchRepository
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
@@ -99,12 +97,8 @@ class FileSearchUseCaseTest {
         FileHolderItem(path = "/storage/0/$prefix$it", isDirectory = false, name = "$prefix$it", sizeBytes = 0, lastModifiedMillis = 0L)
     }
 
-    private class NoOpNavigator : FileNavigatorRepository, StoragePathRules {
-        override val currentPath = MutableStateFlow<String?>(null)
-        override val listingRequest = MutableStateFlow<ListingRequest?>(null)
-        override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
+    private class NoOpNavigator : PathNavigator, StoragePathRules {
         override suspend fun navigate(path: String): NavigateResult = NavigateResult.Navigated
-        override fun refresh() {}
         override fun getParentPath(path: String): String? = null
         override fun displayNameOf(path: String): String = path.substringAfterLast('/').ifEmpty { path }
     }

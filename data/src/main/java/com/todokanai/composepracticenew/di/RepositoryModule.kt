@@ -53,6 +53,7 @@ import com.todokanai.composepracticenew.repository.OperationNotices
 import com.todokanai.composepracticenew.repository.NameMatchFileSystem
 import com.todokanai.composepracticenew.repository.NameRuleFileSystem
 import com.todokanai.composepracticenew.repository.NavigableFileSystem
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.PathRuleFileSystem
 import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
 import com.todokanai.composepracticenew.repository.ProgressReporter
@@ -103,6 +104,12 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindStorageRepository(impl: StorageVolumeRepositoryImpl): StorageVolumeRepository
+
+    @Binds
+    abstract fun bindLocalPathNavigator(nav: FileNavigatorRepository): PathNavigator
+
+    @Binds @RemoteNavigator
+    abstract fun bindRemotePathNavigator(@RemoteNavigator nav: FileNavigatorRepository): PathNavigator
 
     @Binds
     abstract fun bindFileActionRepository(impl: FileActionRepositoryImpl): FileActionRepository
@@ -282,7 +289,7 @@ abstract class RepositoryModule {
         ): FileNavigatorRepository = FileExplorerRepositoryImpl(listingProducer, appScope, SharingStarted.Lazily, fileSystems, pathRules, notices)
 
         @Provides @Singleton
-        fun provideRemoteRootNavigator(@RemoteNavigator nav: FileNavigatorRepository): RemoteRootNavigator = FtpRootNavigator(nav)
+        fun provideRemoteRootNavigator(@RemoteNavigator nav: PathNavigator): RemoteRootNavigator = FtpRootNavigator(nav)
 
         @Provides @Singleton
         fun provideLocalStoragePathRules(@LocalScreenFileSystems fileSystems: Set<@JvmSuppressWildcards PathRuleFileSystem>): StoragePathRules =

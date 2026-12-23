@@ -2,14 +2,12 @@ package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.RecordingFileLauncher
 import com.todokanai.composepracticenew.RecordingOperationNotices
-import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailedItem
-import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.SearchBatch
 import com.todokanai.composepracticenew.model.SearchQuery
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
+import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.FileSearchRepository
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
@@ -296,14 +294,10 @@ class FileSearchViewModelTest {
         }
     }
 
-    private class RecordingNavigator : FileNavigatorRepository, StoragePathRules {
+    private class RecordingNavigator : PathNavigator, StoragePathRules {
         val navigated = mutableListOf<String>()
         val rejected = mutableSetOf<String>()
         val rejections = MutableStateFlow(0)
-
-        override val currentPath = MutableStateFlow<String?>(null)
-        override val listingRequest = MutableStateFlow<ListingRequest?>(null)
-        override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
 
         override suspend fun navigate(path: String): NavigateResult {
             if (path in rejected) return NavigateResult.Rejected.also { rejections.value++ }
@@ -311,7 +305,6 @@ class FileSearchViewModelTest {
             return NavigateResult.Navigated
         }
 
-        override fun refresh() {}
         override fun getParentPath(path: String): String? = path.substringBeforeLast('/', "").ifEmpty { null }
         override fun displayNameOf(path: String): String = path.substringAfterLast('/').ifEmpty { path }
     }

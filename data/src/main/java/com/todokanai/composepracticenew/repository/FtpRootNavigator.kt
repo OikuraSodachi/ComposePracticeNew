@@ -4,7 +4,7 @@ import com.todokanai.composepracticenew.data.ftp.FtpUri
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 
-internal class FtpRootNavigator(private val nav: FileNavigatorRepository) : RemoteRootNavigator {
+internal class FtpRootNavigator(private val nav: PathNavigator) : RemoteRootNavigator {
 
     override suspend fun navigateToRoot(item: RemoteStorageItem) {
         val root = FtpUri.of(item.address).value

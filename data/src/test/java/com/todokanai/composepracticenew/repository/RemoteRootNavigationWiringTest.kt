@@ -5,14 +5,11 @@ import com.todokanai.composepracticenew.data.ftp.FakeFtpClient
 import com.todokanai.composepracticenew.data.ftp.FtpSessionManager
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import com.todokanai.composepracticenew.di.RepositoryModule
-import com.todokanai.composepracticenew.model.DirectoryListing
-import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.model.SortMode
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
@@ -57,11 +54,7 @@ class RemoteRootNavigationWiringTest {
 
     private fun serverAt(address: String) = RemoteStorageItem(name = "nas", address = address, port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
-    private object RejectingNavigator : FileNavigatorRepository {
-        override val currentPath: StateFlow<String?> = MutableStateFlow(null)
-        override val listingRequest: StateFlow<ListingRequest?> = MutableStateFlow(null)
-        override val directoryListing: StateFlow<DirectoryListing> = MutableStateFlow(DirectoryListing.NoPath)
+    private object RejectingNavigator : PathNavigator {
         override suspend fun navigate(path: String) = NavigateResult.Rejected
-        override fun refresh() = Unit
     }
 }
