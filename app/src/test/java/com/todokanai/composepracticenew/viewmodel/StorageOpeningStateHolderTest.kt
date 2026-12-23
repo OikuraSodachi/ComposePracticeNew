@@ -6,17 +6,10 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
-import com.todokanai.composepracticenew.model.RemoteStorageListing
-import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
-import com.todokanai.composepracticenew.model.RemoteStorageWriteResult
-import com.todokanai.composepracticenew.model.StorageVolumeInfo
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
 import com.todokanai.composepracticenew.repository.RemoteRootNavigator
-import com.todokanai.composepracticenew.repository.RemoteStorageRepository
-import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
-import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.StorageExit
@@ -24,112 +17,93 @@ import com.todokanai.composepracticenew.usecase.ConnectFailureReportUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionUseCase
-import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
-import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportUseCase
-import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
-import org.junit.Before
 import org.junit.Test
 
-class StorageViewModelExitTest {
+@OptIn(ExperimentalCoroutinesApi::class)
+class StorageOpeningStateHolderTest {
 
     private val navigator = GatedNavigator()
     private val connection = GatedConnection()
 
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
-    }
-
     @Test
     fun `로컬 저장소를 열면 로컬 목록으로 넘어가라고 요청한다`() {
-        val viewModel = viewModel()
+        val opening = opening()
 
-        viewModel.openLocalStorage("/a")
+        opening.openLocalStorage("/a")
         navigator.finish(NavigateResult.Navigated)
 
-        assertEquals(StorageExit.LOCAL_LIST, viewModel.exitRequest.value)
+        assertEquals(StorageExit.LOCAL_LIST, opening.exitRequest.value)
     }
 
     @Test
     fun `열기가 끝나기 전에 화면을 떠나면 끝난 뒤 요청하지 않는다`() {
-        val viewModel = viewModel()
+        val opening = opening()
 
-        viewModel.openLocalStorage("/a")
-        viewModel.onScreenLeft()
+        opening.openLocalStorage("/a")
+        opening.onScreenLeft()
         navigator.finish(NavigateResult.Navigated)
 
-        assertNull(viewModel.exitRequest.value)
+        assertNull(opening.exitRequest.value)
     }
 
     @Test
     fun `연결 중에 화면을 떠나면 연결에 성공해도 원격 목록으로 넘어가라고 요청하지 않는다`() {
-        val viewModel = viewModel()
+        val opening = opening()
 
-        viewModel.setPath(remoteItem())
-        viewModel.onScreenLeft()
+        opening.openRemoteStorage(remoteItem())
+        opening.onScreenLeft()
         connection.finish(ConnectResult.Connected)
 
-        assertNull(viewModel.exitRequest.value)
+        assertNull(opening.exitRequest.value)
     }
 
     @Test
     fun `화면을 떠나면 처리하지 않은 요청을 버린다`() {
-        val viewModel = viewModel()
-        viewModel.openLocalStorage("/a")
+        val opening = opening()
+        opening.openLocalStorage("/a")
         navigator.finish(NavigateResult.Navigated)
 
-        viewModel.onScreenLeft()
+        opening.onScreenLeft()
 
-        assertNull(viewModel.exitRequest.value)
+        assertNull(opening.exitRequest.value)
     }
 
     @Test
     fun `떠난 뒤 다시 연 저장소는 이동을 요청한다`() {
-        val viewModel = viewModel()
-        viewModel.openLocalStorage("/a")
-        viewModel.onScreenLeft()
+        val opening = opening()
+        opening.openLocalStorage("/a")
+        opening.onScreenLeft()
         navigator.finish(NavigateResult.Navigated)
 
-        viewModel.openLocalStorage("/b")
+        opening.openLocalStorage("/b")
         navigator.finish(NavigateResult.Navigated)
 
-        assertEquals(StorageExit.LOCAL_LIST, viewModel.exitRequest.value)
+        assertEquals(StorageExit.LOCAL_LIST, opening.exitRequest.value)
     }
 
     @Test
     fun `열기가 진행 중이면 다른 저장소 열기를 무시한다`() {
-        val viewModel = viewModel()
+        val opening = opening()
 
-        viewModel.openLocalStorage("/a")
-        viewModel.setPath(remoteItem())
+        opening.openLocalStorage("/a")
+        opening.openRemoteStorage(remoteItem())
 
         assertEquals(listOf("/a"), navigator.requested)
         assertEquals(0, connection.attempts)
     }
 
-    private fun viewModel() = StorageViewModel(
-        storageVolumeUseCase = StorageVolumeUseCase(NoVolumes),
-        remoteStorageUseCase = RemoteStorageUseCase(NoRemoteStorages),
+    private fun opening() = StorageOpeningStateHolder(
+        scope = CoroutineScope(UnconfinedTestDispatcher()),
         remoteConnectionUseCase = RemoteConnectionUseCase(connection, NoOpRootNavigator, NoOpFailureAlerts),
         connectionStateUseCase = RemoteConnectionStateUseCase(connection),
         localNavigator = navigator.let { FileNavigatorUseCase(it, it.paths) },
         connectFailureReportUseCase = ConnectFailureReportUseCase(NoOpFailureAlerts),
-        writeFailureReportUseCase = RemoteStorageWriteFailureReportUseCase(NoOpWriteFailures),
     )
 
     private fun remoteItem() = RemoteStorageItem(
@@ -165,18 +139,6 @@ class StorageViewModelExitTest {
         }
     }
 
-    private object NoVolumes : StorageVolumeRepository {
-        override val storageList = MutableStateFlow(emptyList<StorageVolumeInfo>())
-        override fun load() {}
-    }
-
-    private object NoRemoteStorages : RemoteStorageRepository {
-        override fun getAll() = flowOf<RemoteStorageListing>(RemoteStorageListing.Loaded(emptyList()))
-        override suspend fun insert(item: DomainRemoteStorageItem) = RemoteStorageWriteResult.Written
-        override suspend fun delete(item: DomainRemoteStorageItem) = RemoteStorageWriteResult.Written
-        override suspend fun getById(id: Long): DomainRemoteStorageItem? = null
-    }
-
     private object NoOpRootNavigator : RemoteRootNavigator {
         override suspend fun navigateToRoot(item: DomainRemoteStorageItem) {}
     }
@@ -184,9 +146,5 @@ class StorageViewModelExitTest {
     private object NoOpFailureAlerts : ConnectFailureAlertReporter {
         override fun report(alert: ConnectFailureAlert) {}
         override fun connectionStarted() {}
-    }
-
-    private object NoOpWriteFailures : RemoteStorageWriteFailureReporter {
-        override fun report(alert: RemoteStorageWriteFailureAlert) {}
     }
 }
