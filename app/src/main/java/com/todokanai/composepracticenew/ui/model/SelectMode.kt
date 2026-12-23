@@ -7,9 +7,9 @@ import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 
 sealed interface SelectMode {
 
-    data object Default : LocalSelectMode, RemoteSelectMode
+    data object Default : LocalSelectMode, RemoteSelectMode, PickerSelectMode
 
-    data object MultiSelect : LocalSelectMode, RemoteSelectMode
+    data object MultiSelect : LocalSelectMode, RemoteSelectMode, PickerSelectMode
 
     sealed class LocalOperation(@StringRes override val labelRes: Int) : LocalSelectMode, SameStorageOperation {
         data object Copy : LocalOperation(R.string.btn_copy)
@@ -46,6 +46,13 @@ sealed interface RemoteSelectMode : SelectMode
 fun RemoteSelectMode.clickActionOf(item: FileHolderItem): ItemClickAction = when (this) {
     SelectMode.MultiSelect -> ItemClickAction.TOGGLE
     SelectMode.Default, is SelectMode.Upload -> opensFolderOnly(item)
+}
+
+sealed interface PickerSelectMode : SelectMode
+
+fun PickerSelectMode.clickActionOf(item: FileHolderItem): ItemClickAction = when (this) {
+    SelectMode.Default -> if (item.isDirectory) ItemClickAction.OPEN else ItemClickAction.TOGGLE
+    SelectMode.MultiSelect -> ItemClickAction.TOGGLE
 }
 
 val SelectMode.allowsPathBarNavigation: Boolean

@@ -33,9 +33,9 @@ import com.todokanai.composepracticenew.compose.listview.rememberListingScrollSt
 import com.todokanai.composepracticenew.compose.listview.selectAllTargetsOf
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
-import com.todokanai.composepracticenew.ui.model.ItemClickAction
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.allowsPathBarNavigation
+import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.ui.model.pickerMode
 import com.todokanai.composepracticenew.viewmodel.ArchiveAddPickerViewModel
 
@@ -101,7 +101,7 @@ fun ArchiveAddPickerFrag(
                     childCounts = null,
                     selectedList = selectedList,
                     selectMode = selectMode,
-                    clickActionOf = { pickerClickActionOf(selectMode == SelectMode.MultiSelect, it) },
+                    clickActionOf = { selectMode.clickActionOf(it) },
                     onOpen = viewModel::openFolder,
                     onStartMultiSelect = viewModel::startMultiSelect,
                     onReplaceSelection = viewModel::replaceSelection,
@@ -111,12 +111,6 @@ fun ArchiveAddPickerFrag(
             }
         }
     }
-}
-
-internal fun pickerClickActionOf(isMultiSelect: Boolean, item: FileHolderItem): ItemClickAction = when {
-    isMultiSelect -> ItemClickAction.TOGGLE
-    item.isDirectory -> ItemClickAction.OPEN
-    else -> ItemClickAction.TOGGLE
 }
 
 @Composable
