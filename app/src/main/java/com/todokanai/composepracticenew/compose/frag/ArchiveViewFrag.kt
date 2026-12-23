@@ -116,10 +116,10 @@ fun ArchiveViewFrag(
                         onShowInfo = viewModel.info::show,
                         onRename = dialogState.entryActions::openRename,
                         onDelete = dialogState.entryActions::openDelete,
-                        onMove = viewModel::startMove
+                        onMove = viewModel.edit::startMove
                     )
                     ArchiveViewSelection.Moving ->
-                        ConfirmButtons(modifier = Modifier, confirm = viewModel::confirmMove, cancel = viewModel::cancelMove, confirmLabelRes = R.string.btn_move_here)
+                        ConfirmButtons(modifier = Modifier, confirm = viewModel.edit::confirmMove, cancel = viewModel.edit::cancelMove, confirmLabelRes = R.string.btn_move_here)
                     ArchiveViewSelection.None -> ArchiveMenuBar(modifier = Modifier, canAdd = uiState.canAdd, onAddFiles = onAddFiles)
                 }
             }

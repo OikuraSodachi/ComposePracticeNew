@@ -497,10 +497,11 @@ class ArchiveViewViewModelTest {
 
         assertEquals(ArchiveEditActions(canRename = false, canMove = false, canDelete = true), actionsOf(viewModel))
         assertNull(viewModel.edit.submitRename())
-        assertNull(viewModel.edit.submitMove())
+        viewModel.edit.startMove()
+        assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
         viewModel.replaceSelection(rows)
         assertEquals(ArchiveEditActions(canRename = false, canMove = false, canDelete = true), actionsOf(viewModel))
-        assertNull(viewModel.edit.submitMove())
+        viewModel.edit.startMove()
         assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
         assertEquals(rows.mapTo(HashSet()) { it.key }, viewModel.edit.submitDelete()?.keys)
     }
@@ -541,12 +542,12 @@ class ArchiveViewViewModelTest {
         val file = rows.first { it.name == "a.txt" }
         viewModel.startMultiSelect(file)
 
-        viewModel.startMove()
+        viewModel.edit.startMove()
         assertEquals(ArchiveViewSelection.Moving, viewModel.uiState.value.selection)
         viewModel.onRowClick(rows.first { it.kind == ArchiveEntryRowKind.FOLDER })
         awaitRows(viewModel) { it.singleOrNull()?.name == "in.txt" }
-        viewModel.confirmMove()
-        viewModel.confirmMove()
+        viewModel.edit.confirmMove()
+        viewModel.edit.confirmMove()
 
         val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(ArchiveEntryKey.Item(2)).toNonEmptySetOrNull()!!)
         assertEquals(listOf(selection to listOf("dir")), archiveEdits.moves)
@@ -560,7 +561,7 @@ class ArchiveViewViewModelTest {
         val viewModel = viewModel()
         val rows = loadedRows(viewModel)
         viewModel.startMultiSelect(rows.first { it.name == "a.txt" })
-        viewModel.startMove()
+        viewModel.edit.startMove()
         viewModel.onRowClick(rows.first { it.kind == ArchiveEntryRowKind.FOLDER })
         awaitRows(viewModel) { it.singleOrNull()?.name == "in.txt" }
 
@@ -579,10 +580,10 @@ class ArchiveViewViewModelTest {
     fun `이동 모드를 취소하면 옮기지 않고 기본 모드로 돌아간다`() {
         val viewModel = viewModel()
         viewModel.startMultiSelect(loadedRows(viewModel).first { it.name == "a.txt" })
-        viewModel.startMove()
+        viewModel.edit.startMove()
 
-        viewModel.cancelMove()
-        viewModel.confirmMove()
+        viewModel.edit.cancelMove()
+        viewModel.edit.confirmMove()
 
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
         assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
@@ -594,16 +595,16 @@ class ArchiveViewViewModelTest {
         val rows = loadedRows(viewModel)
         val folder = rows.first { it.kind == ArchiveEntryRowKind.FOLDER }
         viewModel.startMultiSelect(folder)
-        viewModel.startMove()
+        viewModel.edit.startMove()
         viewModel.onRowClick(folder)
         awaitRows(viewModel) { it.singleOrNull()?.name == "in.txt" }
-        viewModel.confirmMove()
+        viewModel.edit.confirmMove()
 
         viewModel.onBackPressed {}
         val root = awaitRows(viewModel) { it.size == 3 }
         viewModel.startMultiSelect(root.first { it.name == "a.txt" })
-        viewModel.startMove()
-        viewModel.confirmMove()
+        viewModel.edit.startMove()
+        viewModel.edit.confirmMove()
 
         assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
         assertEquals(
@@ -617,7 +618,7 @@ class ArchiveViewViewModelTest {
         val viewModel = viewModel(SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to "/s/b.rar")))
         viewModel.startMultiSelect(loadedRows(viewModel).first())
 
-        viewModel.startMove()
+        viewModel.edit.startMove()
 
         assertTrue(viewModel.uiState.value.selection is ArchiveViewSelection.MultiSelect)
     }
@@ -634,7 +635,7 @@ class ArchiveViewViewModelTest {
 
         assertNull(unloaded.edit.submitRename())
         assertNull(unloaded.edit.submitDelete())
-        unloaded.startMove()
+        unloaded.edit.startMove()
         assertTrue(unloaded.uiState.value.selection is ArchiveViewSelection.MultiSelect)
         assertNull(notSelecting.edit.submitRename())
         assertNull(notSelecting.edit.submitDelete())
