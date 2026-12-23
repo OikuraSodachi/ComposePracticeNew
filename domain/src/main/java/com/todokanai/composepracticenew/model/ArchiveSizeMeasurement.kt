@@ -7,7 +7,6 @@ sealed interface ArchiveSizeMeasurement {
 
     data class Complete(val bytes: Long) : ArchiveSizeMeasurement
 
-    /** 압축 파일에 크기가 적히지 않은 항목이 있어, 적힌 크기만 더한 하한이다. [unrecordedCount]는 1 이상이어야 한다. */
     data class LowerBound(val bytes: Long, val unrecordedCount: Int) : ArchiveSizeMeasurement {
         init {
             require(unrecordedCount > 0) { "크기가 적히지 않은 항목이 없는 하한은 만들 수 없다" }
