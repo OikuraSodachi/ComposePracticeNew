@@ -219,6 +219,6 @@ class LocalTreeTransferTest {
     private val failingResolver = WriteConflictResolver { throw IOException("만들 수 없음") }
 
     private val mergingFailingResolver = WriteConflictResolver {
-        if (it.kind == WriteConflictKind.FOLDER) ConflictChoice.PROCEED else throw IOException("만들 수 없음")
+        if (it.kind == WriteConflictKind.Folder) ConflictChoice.PROCEED else throw IOException("만들 수 없음")
     }
 }

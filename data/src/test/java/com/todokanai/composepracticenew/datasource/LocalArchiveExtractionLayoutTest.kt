@@ -41,7 +41,7 @@ class LocalArchiveExtractionLayoutTest {
         }
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflictKind.TYPE_MISMATCH), asked.map { it.kind })
+        assertEquals(listOf(WriteConflictKind.TypeMismatch), asked.map { it.kind })
         assertEquals("file", File(dest, "empty").readText())
     }
 
@@ -56,7 +56,7 @@ class LocalArchiveExtractionLayoutTest {
         }
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("a", dest.canonicalPath, WriteConflictKind.TYPE_MISMATCH)), asked.map { it.copy(folderPath = File(it.folderPath).canonicalPath) })
+        assertEquals(listOf(WriteConflict("a", dest.canonicalPath, WriteConflictKind.TypeMismatch)), asked.map { it.copy(folderPath = File(it.folderPath).canonicalPath) })
         assertEquals("file", File(dest, "a").readText())
     }
 

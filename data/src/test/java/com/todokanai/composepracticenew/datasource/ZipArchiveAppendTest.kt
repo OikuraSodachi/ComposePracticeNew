@@ -95,7 +95,7 @@ class ZipArchiveAppendTest {
         val result = add(setOf(localFile("a.txt", "new").path), zip, resolver = answering(ConflictChoice.PROCEED, asked))
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("a.txt", "a.zip", WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(WriteConflict("a.txt", "a.zip", WriteConflictKind.File)), asked)
         assertEquals(mapOf("a.txt" to "new", "b.txt" to "b.txt"), contentsOf(zip))
     }
 
@@ -107,7 +107,7 @@ class ZipArchiveAppendTest {
         val result = add(setOf(localFile("a.txt", "new").path), zip, listOf("docs"), resolver = answering(ConflictChoice.PROCEED, asked))
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("a.txt", "a.zip/docs", WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(WriteConflict("a.txt", "a.zip/docs", WriteConflictKind.File)), asked)
         assertEquals(mapOf("docs/a.txt" to "new", "b.txt" to "b.txt"), contentsOf(zip))
     }
 
@@ -143,7 +143,7 @@ class ZipArchiveAppendTest {
         val result = add(setOf(File(local, "x").path), zip, resolver = answering(ConflictChoice.SKIP, asked))
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("x", "a.zip", WriteConflictKind.TYPE_MISMATCH)), asked)
+        assertEquals(listOf(WriteConflict("x", "a.zip", WriteConflictKind.TypeMismatch)), asked)
         assertArrayEquals(before, zip.readBytes())
     }
 
@@ -259,7 +259,7 @@ class ZipArchiveAppendTest {
         val result = add(setOf(localFile("x", "f").path), zip, resolver = answering(ConflictChoice.SKIP, asked))
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("x", "a.zip", WriteConflictKind.TYPE_MISMATCH)), asked)
+        assertEquals(listOf(WriteConflict("x", "a.zip", WriteConflictKind.TypeMismatch)), asked)
         assertArrayEquals(before, zip.readBytes())
     }
 
@@ -271,7 +271,7 @@ class ZipArchiveAppendTest {
         val result = add(setOf(localFile("p/a.txt", "1").path, localFile("q/a.txt", "2").path), zip, resolver = answering(ConflictChoice.PROCEED, asked))
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("a.txt", "a.zip", WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(WriteConflict("a.txt", "a.zip", WriteConflictKind.File)), asked)
         assertEquals(1, ZipFile(zip).use { zf -> zf.fileHeaders.count { it.fileName == "a.txt" } })
     }
 
@@ -420,7 +420,7 @@ class ZipArchiveAppendTest {
             appendPlanOf(listOf(ArchiveSource.Folder("x\\")), zf.fileHeaders, emptyList(), "a.zip") { asked += it; ConflictChoice.SKIP }
         }
 
-        assertEquals(listOf(WriteConflict("x\\", "a.zip", WriteConflictKind.TYPE_MISMATCH)), asked)
+        assertEquals(listOf(WriteConflict("x\\", "a.zip", WriteConflictKind.TypeMismatch)), asked)
     }
 
     @Test
@@ -451,7 +451,7 @@ class ZipArchiveAppendTest {
 
     private fun answering(choice: ConflictChoice, asked: MutableList<WriteConflict> = mutableListOf()) = WriteConflictResolver { conflict ->
         asked += conflict
-        if (conflict.kind.canProceed) choice else ConflictChoice.SKIP
+        if (conflict.kind is WriteConflictKind.Proceedable) choice else ConflictChoice.SKIP
     }
 
     private fun localFile(path: String, text: String): File =

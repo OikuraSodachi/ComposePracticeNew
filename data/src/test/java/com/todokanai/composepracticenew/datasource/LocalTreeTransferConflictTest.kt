@@ -45,7 +45,7 @@ class LocalTreeTransferConflictTest {
 
         assertEquals(IoResult.Done, copy(resolver, "a.txt"))
 
-        assertEquals(listOf(WriteConflict("a.txt", dest.path, WriteConflictKind.FILE)), resolver.asked)
+        assertEquals(listOf(WriteConflict("a.txt", dest.path, WriteConflictKind.File)), resolver.asked)
         assertEquals("old", File(dest, "a.txt").readText())
     }
 
@@ -76,12 +76,12 @@ class LocalTreeTransferConflictTest {
         File(dest, "dir").mkdir()
         File(dest, "dir/same.txt").writeText("old")
         File(dest, "dir/kept.txt").writeText("kept")
-        val resolver = AnsweringResolver { if (it.kind == WriteConflictKind.FOLDER) ConflictChoice.PROCEED else ConflictChoice.SKIP }
+        val resolver = AnsweringResolver { if (it.kind == WriteConflictKind.Folder) ConflictChoice.PROCEED else ConflictChoice.SKIP }
 
         assertEquals(IoResult.Done, copy(resolver, "dir"))
 
         assertEquals(
-            listOf(WriteConflictKind.FOLDER to "dir", WriteConflictKind.FILE to "same.txt"),
+            listOf(WriteConflictKind.Folder to "dir", WriteConflictKind.File to "same.txt"),
             resolver.asked.map { it.kind to it.name }
         )
         assertEquals("old", File(dest, "dir/same.txt").readText())
@@ -112,7 +112,7 @@ class LocalTreeTransferConflictTest {
 
         assertEquals(IoResult.Done, copy(resolver, "a"))
 
-        assertEquals(listOf(WriteConflictKind.TYPE_MISMATCH), resolver.asked.map { it.kind })
+        assertEquals(listOf(WriteConflictKind.TypeMismatch), resolver.asked.map { it.kind })
         assertTrue(File(dest, "a").isDirectory)
     }
 
@@ -188,7 +188,7 @@ class LocalTreeTransferConflictTest {
     }
 
     private fun mergeSkippingSame() =
-        AnsweringResolver { if (it.kind == WriteConflictKind.FOLDER) ConflictChoice.PROCEED else ConflictChoice.SKIP }
+        AnsweringResolver { if (it.kind == WriteConflictKind.Folder) ConflictChoice.PROCEED else ConflictChoice.SKIP }
 
     private fun assertMergedSkippingSame() {
         assertEquals(listOf("same.txt"), File(src, "dir").list()!!.toList())

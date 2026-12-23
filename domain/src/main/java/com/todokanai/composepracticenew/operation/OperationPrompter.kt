@@ -43,7 +43,7 @@ internal class OperationPrompter(
         when (val answer = awaitAnswer(QuestionRequest.Conflict(conflict))) {
             ConflictAnswer.Cancel -> throw CancellationException("충돌 질문에서 작업을 취소함")
             is ConflictAnswer.Choose -> answer.choice.also { choice ->
-                check(choice == ConflictChoice.SKIP || conflict.kind.canProceed) { "${conflict.kind} 겹침은 건너뛰기만 할 수 있습니다" }
+                check(choice == ConflictChoice.SKIP || conflict.kind is WriteConflictKind.Proceedable) { "${conflict.kind} 겹침은 건너뛰기만 할 수 있습니다" }
                 if (answer.applyToRest) remembered[conflict.kind] = choice
             }
         }

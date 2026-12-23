@@ -47,8 +47,9 @@ fun WriteConflictDialog(
             }
         },
         confirmButton = {
-            proceedLabelRes(question.kind)?.let { label ->
-                Button(onClick = { choose(ConflictChoice.PROCEED) }) { Text(stringResource(label)) }
+            val kind = question.kind
+            if (kind is WriteConflictKind.Proceedable) {
+                Button(onClick = { choose(ConflictChoice.PROCEED) }) { Text(stringResource(proceedLabelRes(kind))) }
             }
         },
         dismissButton = {
@@ -61,13 +62,12 @@ fun WriteConflictDialog(
 }
 
 private fun messageRes(kind: WriteConflictKind): Int = when (kind) {
-    WriteConflictKind.FILE -> R.string.dialog_write_conflict_file
-    WriteConflictKind.FOLDER -> R.string.dialog_write_conflict_folder
-    WriteConflictKind.TYPE_MISMATCH -> R.string.dialog_write_conflict_type_mismatch
+    WriteConflictKind.File -> R.string.dialog_write_conflict_file
+    WriteConflictKind.Folder -> R.string.dialog_write_conflict_folder
+    WriteConflictKind.TypeMismatch -> R.string.dialog_write_conflict_type_mismatch
 }
 
-private fun proceedLabelRes(kind: WriteConflictKind): Int? = when (kind) {
-    WriteConflictKind.FILE -> R.string.btn_overwrite
-    WriteConflictKind.FOLDER -> R.string.btn_merge
-    WriteConflictKind.TYPE_MISMATCH -> null
+private fun proceedLabelRes(kind: WriteConflictKind.Proceedable): Int = when (kind) {
+    WriteConflictKind.File -> R.string.btn_overwrite
+    WriteConflictKind.Folder -> R.string.btn_merge
 }

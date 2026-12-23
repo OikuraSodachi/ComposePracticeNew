@@ -9,6 +9,6 @@ import com.todokanai.composepracticenew.model.WriteConflict
  * 답을 기다리는 동안 작업이 멈춘다. 사용자가 작업을 취소했거나 답이 오지 않으면 CancellationException을 던지며, 구현은 그것을 잡지 않고 전파한다.
  */
 fun interface WriteConflictResolver {
-    /** @return 처리 방법. [com.todokanai.composepracticenew.model.WriteConflictKind.canProceed]가 아닌 겹침에는 SKIP만 돌려준다 */
+    /** @return 처리 방법. [com.todokanai.composepracticenew.model.WriteConflictKind.Proceedable]가 아닌 겹침에는 SKIP만 돌려준다 */
     suspend fun resolve(conflict: WriteConflict): ConflictChoice
 }

@@ -7,17 +7,22 @@ data class WriteConflict(
     val kind: WriteConflictKind,
 )
 
-enum class WriteConflictKind(val canProceed: Boolean) {
+sealed interface WriteConflictKind {
+    /** [ConflictChoice.PROCEED]로 답할 수 있는 겹침. 그 밖의 겹침은 건너뛰기만 할 수 있다. */
+    sealed interface Proceedable : WriteConflictKind
+
     /** 파일 자리에 파일이 있다. 진행하면 덮어쓴다. */
-    FILE(canProceed = true),
+    data object File : Proceedable
+
     /** 폴더 자리에 폴더가 있다. 진행하면 두 폴더를 합치고, 안쪽 항목은 다시 하나씩 판정한다. */
-    FOLDER(canProceed = true),
-    /** 파일과 폴더가 엇갈려 있다. 한쪽을 다른 쪽으로 바꿀 수 없으므로 건너뛰기만 할 수 있다. */
-    TYPE_MISMATCH(canProceed = false),
+    data object Folder : Proceedable
+
+    /** 파일과 폴더가 엇갈려 있다. 한쪽을 다른 쪽으로 바꿀 수 없다. */
+    data object TypeMismatch : WriteConflictKind
 }
 
 enum class ConflictChoice {
-    /** 파일은 덮어쓰고, 폴더는 합친다. [WriteConflictKind.canProceed]인 겹침에만 쓴다. */
+    /** 파일은 덮어쓰고, 폴더는 합친다. [WriteConflictKind.Proceedable]인 겹침에만 쓴다. */
     PROCEED,
     /** 이 항목(폴더면 그 안쪽 전체)을 쓰지 않고 다음 항목으로 넘어간다. */
     SKIP,
