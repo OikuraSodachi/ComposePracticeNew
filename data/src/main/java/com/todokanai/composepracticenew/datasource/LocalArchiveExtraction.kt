@@ -54,7 +54,7 @@ class LocalArchiveExtraction @Inject constructor(
                 WriteSlot.Link -> return@localIo IoResult.PartiallyFailed(listOf(FailedItem(placement.root.name, FailureReason.UnsupportedLink()))).also { tracker.reportComplete() }
             }
             val failures = extractInto(placement.root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask)
-                .map(placement.locateFailure)
+                .map(placement.toDestinationRelative)
             if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
         }
     }
@@ -112,13 +112,13 @@ class LocalArchiveExtraction @Inject constructor(
             ExtractionPlacement(
                 root = folder,
                 claimRoot = { ask -> mergeDirectoryResolving(folder, ask) },
-                locateFailure = { it.under(folderName) }
+                toDestinationRelative = { it.under(folderName) }
             )
         }
         ExtractLayout.IntoDestination -> ExtractionPlacement(
             root = dest,
             claimRoot = { WriteSlot.Ready(Unit) },
-            locateFailure = { it }
+            toDestinationRelative = { it }
         )
     }
 
@@ -140,12 +140,10 @@ class LocalArchiveExtraction @Inject constructor(
         val setKey: Triple<ArchiveExtractor, String?, String> get() = Triple(extractor, File(path).parent, role.set.id)
     }
 
-    /** 배치([ExtractLayout])가 정하는 것을 모은 값. 배치에 따른 분기는 이 값을 만드는 [placementOf]에만 둔다. */
     private class ExtractionPlacement(
         val root: File,
         val claimRoot: (ask: (WriteConflict) -> ConflictChoice) -> WriteSlot<Unit>,
-        /** 푸는 루트 기준인 실패 경로를 목적지 기준으로 바꾼다. */
-        val locateFailure: (FailedItem) -> FailedItem
+        val toDestinationRelative: (FailedItem) -> FailedItem
     )
 
     private data class TargetArchive(val openPath: String, val extractor: ArchiveExtractor, val folderName: String)
