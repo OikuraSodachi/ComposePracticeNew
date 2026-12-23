@@ -225,7 +225,7 @@ class ZipArchiveEditTest {
         val result = move(zip, emptyList(), setOf(ArchiveEntryKey.Item(0)), listOf("dir")) { asked += it; ConflictChoice.PROCEED }
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflict("a.txt", "a.zip/dir", WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(WriteConflict("a.txt", "a.zip/dir", WriteConflictKind.File)), asked)
         assertEquals(mapOf("dir/a.txt" to "new"), contentsOf(zip))
     }
 

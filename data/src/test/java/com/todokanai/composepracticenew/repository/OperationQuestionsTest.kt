@@ -21,8 +21,8 @@ import org.junit.Test
 class OperationQuestionsTest {
 
     private val questions = OperationQuestions()
-    private val first = WriteConflict("a.txt", "/dest", WriteConflictKind.FILE)
-    private val second = WriteConflict("dir", "/dest", WriteConflictKind.FOLDER)
+    private val first = WriteConflict("a.txt", "/dest", WriteConflictKind.File)
+    private val second = WriteConflict("dir", "/dest", WriteConflictKind.Folder)
     private val skip = ConflictAnswer.Choose(ConflictChoice.SKIP, applyToRest = false)
     private fun OperationQuestion?.conflictOf() = (this as? ConflictQuestion)?.conflict
 

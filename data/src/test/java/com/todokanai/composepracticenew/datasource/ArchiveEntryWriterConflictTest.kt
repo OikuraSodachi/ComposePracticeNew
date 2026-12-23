@@ -45,7 +45,7 @@ class ArchiveEntryWriterConflictTest {
 
         assertNull(writer.openFile("a.txt", null))
 
-        assertEquals(listOf(WriteConflict("a.txt", root.path, WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(WriteConflict("a.txt", root.path, WriteConflictKind.File)), asked)
         assertEquals(emptyList<FailedItem>(), writer.failures)
         assertEquals("old", File(root, "a.txt").readText())
     }
@@ -69,7 +69,7 @@ class ArchiveEntryWriterConflictTest {
         writer.createFolder("dir/sub/")
         writer.createFolderWithoutContent("dir/content/")
 
-        assertEquals(listOf(WriteConflictKind.TYPE_MISMATCH), asked.map { it.kind })
+        assertEquals(listOf(WriteConflictKind.TypeMismatch), asked.map { it.kind })
         assertEquals(emptyList<FailedItem>(), writer.failures)
         assertTrue(File(root, "dir").isFile)
     }

@@ -36,10 +36,10 @@ internal fun zipMovePlanOf(
 private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {
 
     override fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice =
-        ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.FILE))
+        ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.File))
 
     override fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice {
-        ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.TYPE_MISMATCH))
+        ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.TypeMismatch))
         return KindMismatchChoice.SKIP
     }
 }

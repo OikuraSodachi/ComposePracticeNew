@@ -48,7 +48,7 @@ class FtpDownloaderDownloadConflictTest {
 
         assertEquals(IoResult.Done, download(answering(ConflictChoice.SKIP)))
 
-        assertEquals(listOf(WriteConflict("a.txt", dir.path, WriteConflictKind.FILE)), asked)
+        assertEquals(listOf(WriteConflict("a.txt", dir.path, WriteConflictKind.File)), asked)
         assertEquals(emptyList<String>(), client.retrieveRequests)
         assertEquals("old", local.readText())
     }
@@ -107,7 +107,7 @@ class FtpDownloaderDownloadConflictTest {
         val result = runBlocking { downloader.download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, isDirectory = true)), answering(ConflictChoice.SKIP)) }
 
         assertEquals(IoResult.Done, result)
-        assertEquals(listOf(WriteConflictKind.FOLDER), asked.map { it.kind })
+        assertEquals(listOf(WriteConflictKind.Folder), asked.map { it.kind })
         assertEquals(emptyList<String>(), client.retrieveRequests)
         assertFalse(File(dir, "r/a.txt").exists())
     }

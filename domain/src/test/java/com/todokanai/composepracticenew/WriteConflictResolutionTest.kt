@@ -31,10 +31,10 @@ import kotlin.time.Duration.Companion.seconds
 
 class WriteConflictResolutionTest {
 
-    private val fileConflict = WriteConflict("a.txt", "/dest", WriteConflictKind.FILE)
-    private val otherFileConflict = WriteConflict("b.txt", "/dest", WriteConflictKind.FILE)
-    private val folderConflict = WriteConflict("dir", "/dest", WriteConflictKind.FOLDER)
-    private val mismatch = WriteConflict("c", "/dest", WriteConflictKind.TYPE_MISMATCH)
+    private val fileConflict = WriteConflict("a.txt", "/dest", WriteConflictKind.File)
+    private val otherFileConflict = WriteConflict("b.txt", "/dest", WriteConflictKind.File)
+    private val folderConflict = WriteConflict("dir", "/dest", WriteConflictKind.Folder)
+    private val mismatch = WriteConflict("c", "/dest", WriteConflictKind.TypeMismatch)
 
     private val notices = RecordingOperationNotices()
     private val notifier = RecordingNotifier()

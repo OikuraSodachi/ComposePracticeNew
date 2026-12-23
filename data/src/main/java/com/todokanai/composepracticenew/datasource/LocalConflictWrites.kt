@@ -76,9 +76,9 @@ internal inline fun resolveExisting(target: File, sourceIsDirectory: Boolean, as
 
 internal fun conflictOf(target: File, existingIsDirectory: Boolean, sourceIsDirectory: Boolean): WriteConflict {
     val kind = when {
-        existingIsDirectory != sourceIsDirectory -> WriteConflictKind.TYPE_MISMATCH
-        sourceIsDirectory -> WriteConflictKind.FOLDER
-        else -> WriteConflictKind.FILE
+        existingIsDirectory != sourceIsDirectory -> WriteConflictKind.TypeMismatch
+        sourceIsDirectory -> WriteConflictKind.Folder
+        else -> WriteConflictKind.File
     }
     return WriteConflict(target.name, target.parent.orEmpty(), kind)
 }

@@ -29,14 +29,14 @@ internal fun appendPlanOf(
             null -> writes[target] = PlannedWrite(target, entry)
             ExistingKind.FOLDER -> when (entry) {
                 is ArchiveSource.Folder -> Unit
-                is ArchiveSource.Regular -> ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.TYPE_MISMATCH))
+                is ArchiveSource.Regular -> ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.TypeMismatch))
             }
             ExistingKind.FILE -> when (entry) {
                 is ArchiveSource.Folder -> {
-                    ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.TYPE_MISMATCH))
+                    ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.TypeMismatch))
                     skippedFolders += entry.name
                 }
-                is ArchiveSource.Regular -> if (ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.FILE)) == ConflictChoice.PROCEED) {
+                is ArchiveSource.Regular -> if (ask(zipWriteConflictOf(target, archiveName, WriteConflictKind.File)) == ConflictChoice.PROCEED) {
                     removals += names.fileIndicesOf(target)
                     writes[target] = PlannedWrite(target, entry)
                 }
