@@ -33,14 +33,13 @@ interface FileActionRepository {
     /**
      * 항목을 [layout]대로 놓는다. 폴더는 이미 있는 폴더에 묻지 않고 합치고, 그 밖의 겹침은 [resolveConflict]로 묻는다.
      * 암호화된 항목의 비밀번호는 [askPassword]로 받는다.
-     * [target]이 풀 수 없는 경로(지원하지 않는 형식, 시작 볼륨이 아닌 볼륨)면 아무것도 풀지 않고 [com.todokanai.composepracticenew.model.FailureReason.UnsupportedArchiveFormat]으로 실패한다.
      * 볼륨 이름으로 드러나는 빠진 볼륨은 아카이브를 열 때 아무것도 풀기 전에 실패한다. 번호 분할(`.001`, `.002`, …)의 마지막 볼륨이 빠진 것은 이름으로 알 수 없어 손상된 아카이브로 실패한다(지원 범위 밖).
      */
     suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener = ProgressListener {}): IoResult<Unit>
 
     /**
-     * [paths]가 아카이브 하나로 묶이면 [unzipAction]이 열 경로를 돌려준다: 단일 아카이브, 또는 [paths]에 있는 같은 아카이브의 다음 볼륨들과 묶인 분할 압축의 시작 볼륨.
-     * [unzipAction]이 풀 수 없는 경로(지원하지 않는 형식, 시작 볼륨이 [paths]에 없는 다음 볼륨)가 있거나, [paths]가 어느 아카이브로도 묶이지 않거나 여러 아카이브로 묶이면 null을 돌려준다.
+     * [paths]가 아카이브 하나로 묶이면 [unzipAction]이 열 경로를 돌려준다: 단일 아카이브, 또는 [paths]에 있는 같은 아카이브의 다른 볼륨들과 묶인 분할 압축의 시작 볼륨.
+     * [unzipAction]이 풀 수 없는 경로(지원하지 않는 형식, 시작 볼륨이 [paths]에 없는 다른 볼륨)가 있거나, [paths]가 어느 아카이브로도 묶이지 않거나 여러 아카이브로 묶이면 null을 돌려준다.
      */
     fun extractionTargetOf(paths: Set<String>): String?
 

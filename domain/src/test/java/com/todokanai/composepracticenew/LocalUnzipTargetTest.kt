@@ -30,7 +30,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-class LocalCanUnzipTest {
+class LocalUnzipTargetTest {
 
     private val scope = CoroutineScope(Job())
 
