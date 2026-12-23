@@ -53,6 +53,32 @@ class FtpLeaveTargetTest {
     }
 
     @Test
+    fun `상위 폴더 이동이 거부되고 로그인 홈을 서버 인코딩으로 적을 수 없어도 RMD를 보낸다`() {
+        loggedIn(home = UNENCODABLE_HOME)
+        client.remoteFiles = emptyList()
+        client.onChangeWorkingDirectory = ::refuseParentAndBlockHome
+
+        val result = runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r/x"))) {} }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(listOf("CWD /r/x", "LIST", "CWD /r", "CWD $UNENCODABLE_HOME"), client.listRequests)
+        assertEquals(listOf("/r/x"), client.removeDirectoryRequests)
+    }
+
+    @Test
+    fun `상위 폴더 이동이 거부되고 로그인 홈을 서버 인코딩으로 적을 수 없어도 RENAME을 보낸다`() {
+        loggedIn(home = UNENCODABLE_HOME)
+        client.onChangeWorkingDirectory = ::refuseParentAndBlockHome
+        runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r/x")) }
+
+        val result = runBlocking { commands.executor.rename(FtpUri("ftp://host/r/x"), FtpUri("ftp://host/r/y")) }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals("CWD $UNENCODABLE_HOME", client.listRequests.last())
+        assertEquals("RENAME", client.sentCommands.last())
+    }
+
+    @Test
     fun `로그인 홈이 지울 폴더 안이면 상위 폴더 이동이 거부돼도 홈으로 옮기지 않는다`() {
         loggedIn(home = "/r/x/home")
         client.remoteFiles = emptyList()
@@ -111,9 +137,18 @@ class FtpLeaveTargetTest {
 
     private fun loggedIn(home: String? = null) = runBlocking { session.markLoggedIn(home) }
 
+    private fun refuseParentAndBlockHome(path: String): Boolean {
+        if (path == UNENCODABLE_HOME) throw UnencodableCommandException("EUC-KR")
+        return path != "/r"
+    }
+
 
     @Test
     fun `나갈 곳이 대상 안이면 구현 오류로 실패한다`() {
         assertThrows(IllegalArgumentException::class.java) { FtpCommandRunner(session).leavingTarget("/r/x", outside = "/r/x/y") }
+    }
+
+    private companion object {
+        const val UNENCODABLE_HOME = "/home/\uFFFD"
     }
 }
