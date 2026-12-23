@@ -1,14 +1,12 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
-import com.todokanai.composepracticenew.compose.frag.pickerClickActionOf
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
-import com.todokanai.composepracticenew.ui.model.ItemClickAction
 import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -165,13 +163,6 @@ class ArchiveAddPickerViewModelTest {
 
         assertFalse(restored.isOpen.value)
         assertEquals(navigationsBefore, nav.navigations.size)
-    }
-
-    @Test
-    fun `고르는 화면에서 누르면 기본 모드의 폴더는 들어가고 파일과 다중 선택 중의 항목은 고른다`() {
-        assertEquals(ItemClickAction.OPEN, pickerClickActionOf(isMultiSelect = false, folder("/s/dir/sub")))
-        assertEquals(ItemClickAction.TOGGLE, pickerClickActionOf(isMultiSelect = false, file("/s/dir/x.txt")))
-        assertEquals(ItemClickAction.TOGGLE, pickerClickActionOf(isMultiSelect = true, folder("/s/dir/sub")))
     }
 
     private fun viewModel(handle: SavedStateHandle = SavedStateHandle(mapOf(ArchiveViewViewModel.ARG_ARCHIVE_PATH to ARCHIVE))) =

@@ -27,7 +27,7 @@ fun SelectionState<SelectMode.LocalOperation, LocalTransferMode>.localMode(): Lo
     is SelectionState.Receiving -> transfer
 }
 
-fun SelectionState<Nothing, Nothing>.pickerMode(): SelectMode = when (this) {
+fun SelectionState<Nothing, Nothing>.pickerMode(): PickerSelectMode = when (this) {
     SelectionState.Default -> SelectMode.Default
     is SelectionState.MultiSelect -> SelectMode.MultiSelect
     is SelectionState.Operation -> operation
