@@ -66,7 +66,7 @@ class ExtractionScopeTest {
 
         assertEquals(mapOf(0 to "../evil.txt"), selectedEntryPathsOf(entries, emptyList(), setOf(ArchiveEntryKey.UnsafePath(0))))
         assertEquals(emptyMap<Int, String>(), selectedEntryPathsOf(entries, emptyList(), setOf(ArchiveEntryKey.Item(0))))
-        assertEquals(emptyMap<Int, String>(), selectedEntryPathsOf(entries, listOf("d"), setOf(ArchiveEntryKey.Item(0))))
+        assertEquals(emptyMap<Int, String>(), selectedEntryPathsOf(entries, listOf("d"), setOf(ArchiveEntryKey.UnsafePath(0))))
     }
 
     @Test
