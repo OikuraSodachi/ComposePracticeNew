@@ -37,6 +37,13 @@ class ZipEntryKindTest {
     }
 
     @Test
+    fun `폴더와 비트가 겹치는 소켓과 블록 장치는 폴더가 아니다`() {
+        listOf(UNIX_SOCKET, UNIX_BLOCK_DEVICE).forEach { attributes ->
+            assertEquals(ArchiveEntryKind.FILE, zipEntryKindOf(header("s", UNIX, attributes = attributes)))
+        }
+    }
+
+    @Test
     fun `이름이 역슬래시로 끝나는 링크는 링크다`() {
         assertEquals(ArchiveEntryKind.LINK, zipEntryKindOf(header("x\\", UNIX, size = 4, compressedSize = 4, attributes = UNIX_LINK)))
     }
@@ -65,6 +72,8 @@ class ZipEntryKindTest {
         const val VFAT = 14
         const val DOS_FOLDER = 0x10
         const val UNIX_FOLDER = 0x41ED shl 16
+        const val UNIX_SOCKET = 0xC1ED shl 16
+        const val UNIX_BLOCK_DEVICE = 0x61A4 shl 16
         const val UNIX_LINK = 0xA1FF shl 16
     }
 }
