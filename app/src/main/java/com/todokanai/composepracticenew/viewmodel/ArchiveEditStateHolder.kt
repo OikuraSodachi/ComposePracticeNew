@@ -1,10 +1,8 @@
 package com.todokanai.composepracticenew.viewmodel
 
-import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
-import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.NonEmptySet
@@ -23,11 +21,8 @@ class ArchiveEditStateHolder(
     private val archiveEditUseCase: ArchiveEditUseCase,
     conflictCheckUseCase: ConflictCheckUseCase,
     private val localNavigator: FileNavigatorUseCase,
-    private val loadedContents: () -> ArchiveContents?,
-    private val folderNames: () -> List<String>,
-    private val loadedFolder: (names: List<String>) -> ArchiveFolder?,
-    private val selectedKeys: () -> Set<ArchiveEntryKey>?,
-    private val endSelection: () -> Unit,
+    private val reader: ArchiveViewReader,
+    private val selection: ArchiveSelectionStateHolder,
     private val reload: () -> Unit,
 ) {
 
@@ -46,16 +41,17 @@ class ArchiveEditStateHolder(
     )
 
     fun submitRename(): ArchiveEntryTarget? =
-        submitEdit(pick = ::renameKeyOf) { listing, folder, key -> ArchiveEntryTarget(archivePath, listing, folder, key) }
+        pickTarget(pick = ::renameKeyOf) { listing, folder, key -> ArchiveEntryTarget(archivePath, listing, folder, key) }
+            ?.also { selection.endMultiSelect() }
 
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
-        val folder = loadedFolder(folderNames()) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
+        val folder = reader.folder ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
         return naming.validate(folder, row.key, name)
     }
 
     fun rename(target: ArchiveEntryTarget, name: String) {
         val execute: (Boolean) -> Unit = { overwrite -> archiveEditUseCase.rename(target, name, overwrite, ::refreshAfterWrite) }
-        val loaded = loadedContents()?.takeIf { it.listing == target.listing }
+        val loaded = reader.contents?.takeIf { it.listing == target.listing }
         val folder = loaded?.root?.folderAt(target.folderNames)
         val entry = folder?.entries?.firstOrNull { it.key == target.key } ?: return execute(false)
         naming.request(folder, target.key, entry.isDirectory, name, execute)
@@ -65,16 +61,23 @@ class ArchiveEditStateHolder(
 
     fun cancelRename() = naming.cancel()
 
-    fun submitDelete(): ArchiveEntrySelection<ArchiveEntryKey>? = submitSelection(::deleteKeysOf)
+    fun submitDelete(): ArchiveEntrySelection<ArchiveEntryKey>? = pickSelection(::deleteKeysOf)?.also { selection.endMultiSelect() }
 
     fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>) = archiveEditUseCase.delete(selection, ::refreshAfterWrite)
 
-    fun submitMove(): ArchiveEntrySelection<ArchiveEntryKey.Placed>? = submitSelection(::moveKeysOf)
+    fun startMove() {
+        pickSelection(::moveKeysOf)?.let(selection::startMoving)
+    }
 
-    fun move(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: List<String>) = archiveEditUseCase.move(selection, destination, ::refreshAfterWrite)
+    fun confirmMove() {
+        val moving = selection.takeMoving() ?: return
+        archiveEditUseCase.move(moving, reader.folderNames, ::refreshAfterWrite)
+    }
+
+    fun cancelMove() = selection.cancelMoving()
 
     fun addPicked(take: () -> PickedEntries?) {
-        if (!isAddable || loadedContents() == null) return
+        if (!isAddable || reader.contents == null) return
         val picked = take() ?: return
         val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }.toNonEmptySetOrNull() ?: return
         archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
@@ -87,15 +90,14 @@ class ArchiveEditStateHolder(
 
     private fun deleteKeysOf(keys: Set<ArchiveEntryKey>): NonEmptySet<ArchiveEntryKey>? = keys.toNonEmptySetOrNull()
 
-    private fun <K : ArchiveEntryKey> submitSelection(pick: (Set<ArchiveEntryKey>) -> NonEmptySet<K>?): ArchiveEntrySelection<K>? =
-        submitEdit(pick) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
+    private fun <K : ArchiveEntryKey> pickSelection(pick: (Set<ArchiveEntryKey>) -> NonEmptySet<K>?): ArchiveEntrySelection<K>? =
+        pickTarget(pick) { listing, folder, keys -> ArchiveEntrySelection(archivePath, listing, folder, keys) }
 
-    private fun <K, T> submitEdit(pick: (Set<ArchiveEntryKey>) -> K?, build: (ArchiveListingId, List<String>, K) -> T): T? {
+    private fun <K, T> pickTarget(pick: (Set<ArchiveEntryKey>) -> K?, build: (ArchiveListingId, List<String>, K) -> T): T? {
         if (!isEditable) return null
-        val picked = selectedKeys()?.let(pick) ?: return null
-        val loaded = loadedContents() ?: return null
-        endSelection()
-        return build(loaded.listing, folderNames().toList(), picked)
+        val picked = reader.selectedKeys?.let(pick) ?: return null
+        val loaded = reader.contents ?: return null
+        return build(loaded.listing, reader.folderNames, picked)
     }
 
     private suspend fun refreshAfterWrite() {

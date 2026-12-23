@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.DefaultDispatcher
-import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveFolder
@@ -53,7 +52,9 @@ class ArchiveViewViewModel @Inject constructor(
 
     private val folderNames: StateFlow<ArrayList<String>> = savedStateHandle.getStateFlow(KEY_FOLDER_NAMES, ArrayList())
 
-    private val selection = MutableStateFlow<ArchiveSelection>(ArchiveSelection.None)
+    private val selection = ArchiveSelectionStateHolder()
+
+    private val reader = ArchiveViewReader(listing, folderNames, selection.state)
 
     val edit = ArchiveEditStateHolder(
         archivePath = archivePath,
@@ -61,11 +62,8 @@ class ArchiveViewViewModel @Inject constructor(
         archiveEditUseCase = archiveEditUseCase,
         conflictCheckUseCase = conflictCheckUseCase,
         localNavigator = localNavigator,
-        loadedContents = ::loadedContents,
-        folderNames = folderNames::value,
-        loadedFolder = ::loadedFolder,
-        selectedKeys = ::selectedKeys,
-        endSelection = { selection.value = ArchiveSelection.None },
+        reader = reader,
+        selection = selection,
         reload = { viewModelScope.launch { load() } },
     )
 
@@ -73,9 +71,7 @@ class ArchiveViewViewModel @Inject constructor(
         scope = viewModelScope,
         defaultDispatcher = defaultDispatcher,
         archiveName = archiveNameOf(),
-        folderNames = folderNames::value,
-        loadedFolder = ::loadedFolder,
-        selectedKeys = ::selectedKeys,
+        reader = reader,
     )
 
     val password = ArchivePasswordStateHolder(viewModelScope)
@@ -85,7 +81,7 @@ class ArchiveViewViewModel @Inject constructor(
             .flowOn(defaultDispatcher)
 
     val uiState: StateFlow<ArchiveViewUiState> =
-        combine(folderState, selection) { state, current -> state.copy(selection = selectionOf(state.content, current)) }
+        combine(folderState, selection.state) { state, current -> state.copy(selection = selectionOf(state.content, current)) }
             .stateIn(
                 viewModelScope,
                 SharingStarted.WhileSubscribed(5_000),
@@ -101,57 +97,33 @@ class ArchiveViewViewModel @Inject constructor(
     fun retry() = load()
 
     fun onRowClick(row: ArchiveEntryRow) {
-        when (val current = selection.value) {
+        when (selection.state.value) {
             ArchiveSelection.None, is ArchiveSelection.Moving -> openFolder(row)
-            is ArchiveSelection.MultiSelect -> selection.value = current.toggled(row.key)
+            is ArchiveSelection.MultiSelect -> selection.toggle(row.key)
         }
     }
 
-    fun startMultiSelect(anchor: ArchiveEntryRow) {
-        if (selection.value == ArchiveSelection.None) selection.value = ArchiveSelection.MultiSelect(setOf(anchor.key))
-    }
+    fun startMultiSelect(anchor: ArchiveEntryRow) = selection.startMultiSelect(anchor.key)
 
-    fun replaceSelection(rows: List<ArchiveEntryRow>) {
-        if (selection.value is ArchiveSelection.MultiSelect) selection.value = ArchiveSelection.MultiSelect(rows.mapTo(HashSet()) { it.key })
-    }
+    fun replaceSelection(rows: List<ArchiveEntryRow>) = selection.replaceSelection(rows.mapTo(HashSet()) { it.key })
 
     fun submitCopy(): ArchiveEntrySelection<ArchiveEntryKey>? {
-        val keys = selectedKeys()?.toNonEmptySetOrNull() ?: return null
-        val loaded = loadedContents() ?: return null
-        selection.value = ArchiveSelection.None
-        return ArchiveEntrySelection(archivePath, loaded.listing, folderNames.value.toList(), keys)
+        val keys = reader.selectedKeys?.toNonEmptySetOrNull() ?: return null
+        val loaded = reader.contents ?: return null
+        selection.endMultiSelect()
+        return ArchiveEntrySelection(archivePath, loaded.listing, reader.folderNames, keys)
     }
 
-    fun startMove() {
-        edit.submitMove()?.let { selection.value = ArchiveSelection.Moving(it) }
-    }
-
-    fun confirmMove() {
-        val moving = selection.value as? ArchiveSelection.Moving ?: return
-        selection.value = ArchiveSelection.None
-        edit.move(moving.selection, folderNames.value.toList())
-    }
-
-    fun cancelMove() {
-        if (selection.value is ArchiveSelection.Moving) selection.value = ArchiveSelection.None
-    }
-
-    fun currentFolder(): List<String> = folderNames.value.toList()
+    fun currentFolder(): List<String> = reader.folderNames
 
     fun onBackPressed(close: () -> Unit) {
         val names = folderNames.value
-        when (selection.value) {
-            is ArchiveSelection.MultiSelect -> selection.value = ArchiveSelection.None
-            is ArchiveSelection.Moving -> if (names.isEmpty()) selection.value = ArchiveSelection.None else openParentFolder(names)
+        when (selection.state.value) {
+            is ArchiveSelection.MultiSelect -> selection.endMultiSelect()
+            is ArchiveSelection.Moving -> if (names.isEmpty()) selection.cancelMoving() else openParentFolder(names)
             ArchiveSelection.None -> if (names.isEmpty()) close() else openParentFolder(names)
         }
     }
-
-    private fun loadedContents(): ArchiveContents? = (listing.value as? ArchiveListing.Loaded)?.contents
-
-    private fun loadedFolder(names: List<String>): ArchiveFolder? = loadedContents()?.root?.folderAt(names)
-
-    private fun selectedKeys(): Set<ArchiveEntryKey>? = (selection.value as? ArchiveSelection.MultiSelect)?.keys
 
     private fun openParentFolder(names: List<String>) {
         require(names.isNotEmpty())
@@ -164,7 +136,7 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     private fun load() {
-        selection.value = ArchiveSelection.None
+        selection.reset()
         listing.value = ArchiveListing.Loading
         loading.launch {
             listing.value = when (val result = archiveViewUseCase.contentsOf(archivePath, password.provider)) {
@@ -204,24 +176,6 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     private fun archiveNameOf(): String = File(archivePath).name
-
-    private sealed interface ArchiveListing {
-        data object Loading : ArchiveListing
-
-        data class Loaded(val contents: ArchiveContents) : ArchiveListing
-
-        data class Failed(val failure: IoResult.Failure) : ArchiveListing
-    }
-
-    private sealed interface ArchiveSelection {
-        data object None : ArchiveSelection
-
-        data class MultiSelect(val keys: Set<ArchiveEntryKey>) : ArchiveSelection {
-            fun toggled(key: ArchiveEntryKey): MultiSelect = MultiSelect(if (key in keys) keys - key else keys + key)
-        }
-
-        data class Moving(val selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>) : ArchiveSelection
-    }
 
     companion object {
         const val ARG_ARCHIVE_PATH = "archivePath"
