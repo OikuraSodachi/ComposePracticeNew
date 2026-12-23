@@ -23,6 +23,7 @@ app 모듈의 코드로 되찾을 수 없는 근거와 숨은 제약을 적는�
   - `MainViewModel`: 시작 때 한 번 부르는 스토리지 목록과 앱 종료 요청.
   - `ProgressDialogViewModel`: 알림 클릭으로 `MainActivity`가 띄우라고 요청한 진행률 다이얼로그. 알림 intent를 받는 `MainActivity`와 화면을 그리는 `AppNavHost`가 같은 인스턴스를 써야 한다.
   - `AppNoticeViewModel`: 저장소 화면을 포함한 어느 화면에서든 앱 알림을 알린다.
+  - `StartupPermissionViewModel`: `MainActivity`가 권한 설정 화면을 열지 못했음을 앱 알림으로 넘긴다.
   - `OperationQuestionViewModel`: 작업 질문(충돌·비밀번호)을 하나만 묻는다.
 
 ## Activity와 창
@@ -31,6 +32,7 @@ app 모듈의 코드로 되찾을 수 없는 근거와 숨은 제약을 적는�
 - 모든 Android 버전에서 edge-to-edge로 그린다 — Android 15 이상은 targetSdk 35 앱을 강제로 edge-to-edge로 그리므로 버전 간 모양을 맞춘다.
 - 시스템 영역 여백(`WindowInsets.safeDrawing`)은 `MainActivity`의 화면 호스트 한 곳에서만 주고, 화면·부품(하단 버튼의 Scaffold 등)은 더하지 않는다. 막대 뒤는 Surface 배경색으로 칠해진다.
 - 알림 권한 요청은 결과를 받아 처리하지 않는다 — 알림 권한이 없어도 앱은 동작하고 진행 알림만 보이지 않는다.
+- 모든 파일 접근 권한은 앱별 설정 화면으로 요청하고, 그 화면을 열 수 없으면 전체 목록 설정 화면을 연다. 둘 다 열 수 없으면 앱 알림(`AllFilesAccessSettingsUnavailable`)으로 알린다 — Android는 두 화면이 모든 기기에 있음을 보장하지 않는다(#602).
 
 ## 사용자 입력과 화면 요청
 

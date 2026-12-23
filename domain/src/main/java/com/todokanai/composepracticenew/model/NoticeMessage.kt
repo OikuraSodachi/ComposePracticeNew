@@ -31,6 +31,9 @@ sealed interface NoticeMessage {
     /** 연결된 원격 세션이 없어 업로드를 시작하지 않았다. */
     data object NoRemoteSession : NoticeMessage
 
+    /** 모든 파일 접근 권한을 허용하는 시스템 설정 화면을 열지 못했다. 권한은 허용되지 않은 상태다. */
+    data object AllFilesAccessSettingsUnavailable : NoticeMessage
+
     data class FolderUnreadable(val name: String) : NoticeMessage
 
     /**
@@ -52,6 +55,7 @@ val NoticeMessage.kind: OperationNoticeKind
         is NoticeMessage.OpenFailed,
         NoticeMessage.DestinationUnverified,
         NoticeMessage.NoRemoteSession,
+        NoticeMessage.AllFilesAccessSettingsUnavailable,
         is NoticeMessage.FolderUnreadable,
         is NoticeMessage.Leftover -> OperationNoticeKind.FAILURE
     }

@@ -14,10 +14,13 @@ class ExtractionRoot(root: File) {
     }
 }
 
+private const val NUL = '\u0000'
+
 internal fun extractionSegmentsOf(path: String): List<String>? = path.split('/').let { tokens -> segmentTokenIndicesOf(tokens)?.map(tokens::get) }
 
 internal fun segmentTokenIndicesOf(tokens: List<String>): List<Int>? {
     if (tokens.size > 1 && tokens.first().isEmpty()) return null
+    if (tokens.any { NUL in it }) return null
     val kept = ArrayDeque<Int>()
     tokens.forEachIndexed { index, token ->
         when (token) {
