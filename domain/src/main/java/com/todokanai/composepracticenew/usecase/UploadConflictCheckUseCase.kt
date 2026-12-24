@@ -7,9 +7,9 @@ import com.todokanai.composepracticenew.repository.StorageNameMatching
 
 /**
  * 함께 올리는 항목끼리의 겹침은 올릴 이름(폴더 안쪽 포함)을 목적지 저장소의 비교 규칙으로 묶어 찾는다.
- * 비교 규칙은 같은 항목이 될 수 있는 이름을 묶을 뿐이며, 목적지가 실제로 두 이름을 합치는지는 판정하지 않는다(지원 범위 밖).
+ * 비교 규칙은 같은 항목이 될 수 있는 이름을 묶을 뿐이며, 목적지가 실제로 두 이름을 합치는지는 판정하지 않는다(지원 범위 밖, #323).
  * 함께 올리는 항목끼리의 겹침은 건너뛰기로 뺄 수 없어 계속·취소만 고르며, 계속하면 모두 올린다.
- * @param sourceInfo 올릴 폴더 안의 항목 이름을 읽는, 업로드 원본 저장소의 FolderEntryNamesRepository
+ * @param sourceInfo 업로드 원본 저장소의 것이어야 한다
  */
 class UploadConflictCheckUseCase(
     private val conflictCheck: ConflictCheckUseCase,

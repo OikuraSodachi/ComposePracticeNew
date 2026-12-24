@@ -81,7 +81,6 @@ class ConflictCheckUseCase(
      * [siblingPath] 항목이 있는 폴더에 새로 만들 항목(예: 그 항목들의 압축 파일)의 기본 이름을 제안한다.
      * 확인된 목록에 [siblingPath]가 없으면 그 폴더의 목록이 아니므로 번호 없이 제안한다. 거부는 알리지 않는다.
      * @param extension 점을 포함한 확장자(없으면 빈 문자열)
-     * @param folder [siblingPath]가 있는 폴더를 탐색 중인 FileNavigatorUseCase
      * @return 제안할 이름(확장자 제외)
      */
     fun suggestNameBeside(siblingPath: String, baseName: String, extension: String, folder: FileNavigatorUseCase): String =

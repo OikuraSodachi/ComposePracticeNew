@@ -10,7 +10,7 @@ sealed interface IoResult<out T> {
     /** 대상 하나가 실패했다. 저장소·세션은 계속 쓸 수 있으므로, 여러 대상을 처리하는 작업은 이 대상만 실패로 모으고 다음 대상을 진행한다. */
     data class ItemFailed(val reason: FailureReason?) : Failure
 
-    /** 여러 하위 항목 중 일부가 실패했다. [failures]는 비어 있지 않아야 한다. */
+    /** 여러 하위 항목 중 일부가 실패했다. */
     data class PartiallyFailed(val failures: List<FailedItem>) : Failure {
         init {
             require(failures.isNotEmpty()) { "실패한 항목이 없는 부분 실패는 만들 수 없다" }

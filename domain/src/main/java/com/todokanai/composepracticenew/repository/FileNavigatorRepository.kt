@@ -9,6 +9,5 @@ interface FileNavigatorRepository : PathNavigator {
     val currentPath: StateFlow<String?>
     val listingRequest: StateFlow<ListingRequest?>
     val directoryListing: StateFlow<DirectoryListing>
-    /** 현재 경로의 목록을 새 요청으로 다시 조회한다. */
     fun refresh()
 }

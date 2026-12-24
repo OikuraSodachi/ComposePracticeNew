@@ -44,10 +44,7 @@ sealed interface ArchiveEntryKey {
     /** 폴더의 키. 같은 이름의 폴더는 합쳐 있어 한 폴더 안에서 이름마다 하나다. 다른 폴더의 같은 이름 폴더와는 구분하지 않으므로, 폴더 밖에서 쓰는 쪽은 그 폴더의 위치를 따로 갖는다. */
     data class Folder(val name: String) : Placed
 
-    /**
-     * [ArchiveEntry.UnsafePath]의 키.
-     * @param index [Item.index]와 같은 순번
-     */
+    /** @param index [Item.index]와 같은 순번 */
     data class UnsafePath(val index: Int) : ArchiveEntryKey
 }
 

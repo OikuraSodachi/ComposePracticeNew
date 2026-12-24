@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.Flow
 class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
     fun getAll(): Flow<RemoteStorageListing> = repo.getAll()
 
-    /** 이름·주소는 공백뿐일 수 없고, 포트는 1~65535 범위의 정수여야 한다. 아이디·비밀번호는 익명 접속을 위해 빈 값을 허용한다. */
+    /** 아이디·비밀번호는 익명 접속을 위해 빈 값을 허용한다. */
     fun validateInput(input: RemoteStorageInput): RemoteStorageInputCheck {
         val errors = violationsOf(input)
         return if (errors.isEmpty()) RemoteStorageInputCheck.Valid(itemOf(input)) else RemoteStorageInputCheck.Invalid(errors)

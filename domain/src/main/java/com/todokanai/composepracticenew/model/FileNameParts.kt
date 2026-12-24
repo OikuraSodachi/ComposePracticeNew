@@ -21,11 +21,7 @@ object FileNameParts {
 
     fun isHidden(name: String): Boolean = name.startsWith(HIDDEN_MARK)
 
-    /**
-     * 0이면 번호 없이 원래 이름이다.
-     * @param extension 점을 포함한 확장자(없으면 빈 문자열)
-     * @return `이름확장자` 또는 `이름 (n)확장자`
-     */
+    /** @param extension 점을 포함한 확장자(없으면 빈 문자열) */
     fun numbered(baseName: String, extension: String, index: Int): String =
         if (index == 0) "$baseName$extension" else "$baseName ($index)$extension"
 }

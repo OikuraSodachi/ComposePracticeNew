@@ -11,33 +11,31 @@ import com.todokanai.composepracticenew.model.IoResult
  * 고칠 항목은 내용 보기가 읽은 목록의 키로 받고, 압축 파일의 목록이 그 목록과 다르면 아무것도 바꾸지 않고 [com.todokanai.composepracticenew.model.FailureReason.ArchiveChangedSinceViewed]로 실패한다.
  * 고르지 않은 항목은 고른 항목과 이름이 같거나 앞부분이 겹쳐도 바꾸지 않는다. 덮어쓰기로 지우는 기존 파일만 예외다.
  * 항목의 위치 정보가 손상된 압축 파일은 바꾸지 않고 [com.todokanai.composepracticenew.model.FailureReason.UnreadableArchive]로 실패한다.
+ * 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이면 실패한다.
+ * 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
  * 이름은 압축 파일 안의 이름 그대로(대소문자 구별) 비교한다.
  * 작업이 취소되면([ProgressListener]) 쓰던 사본을 지운다.
  */
 interface ArchiveEditRepository {
 
     /**
-     * [target] 항목의 이름을 [newName]으로 바꾼다. 폴더면 그 아래 항목 전체의 위치가 함께 바뀐다. 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
+     * [target] 항목의 이름을 [newName]으로 바꾼다. 폴더면 그 아래 항목 전체의 위치가 함께 바뀐다.
      * 같은 폴더에 [newName] 항목이 있으면 [overwrite]일 때만 바꾼다: 파일은 기존 파일을 지우고, 폴더는 두 폴더를 합치며 겹치는 파일은 기존 것을 지운다.
-     * @return 결과. 이름이 같으면 압축 파일을 다시 쓰지 않고 성공한다. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나, [overwrite]가 아닌데 같은 이름이 있거나,
+     * @return 결과. 이름이 같으면 압축 파일을 다시 쓰지 않고 성공한다. [overwrite]가 아닌데 같은 이름이 있거나,
      * 파일과 폴더가 같은 자리에 놓이게 되거나, 덮어쓰기·합치기에 링크가 끼거나, 바뀐 경로가 ZIP 경로 길이 한도를 넘거나, UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣게 되면 실패한다
      */
     suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit>
 
-    /**
-     * [selection]으로 고른 항목을 지운다. 폴더면 그 아래 항목 전체를, 링크면 링크 자신을 지운다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다.
-     * 남은 항목의 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
-     * @return 결과. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이면 실패한다
-     */
+    /** [selection]으로 고른 항목을 지운다. 폴더면 그 아래 항목 전체를, 링크면 링크 자신을 지운다. 압축 해제 위치 밖을 가리키는 경로 항목도 지울 수 있다. */
     suspend fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener): IoResult<Unit>
 
     /**
-     * [selection]으로 고른 항목을 같은 압축 파일 안의 [destination] 폴더로 옮긴다. 폴더면 그 아래 항목 전체가, 링크면 링크 자신이 옮겨진다. 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
+     * [selection]으로 고른 항목을 같은 압축 파일 안의 [destination] 폴더로 옮긴다. 폴더면 그 아래 항목 전체가, 링크면 링크 자신이 옮겨진다.
      * 옮겨 갈 자리에 같은 이름의 항목이 있으면 [resolveConflict]로 묻는다: 폴더끼리는 묻지 않고 합치고, 파일끼리는 덮어쓰거나 건너뛰며, 파일과 폴더가 엇갈리면 건너뛰기만 할 수 있다.
      * 건너뛴 항목(폴더면 그 안쪽 전체)은 원래 자리에 남고, 그 위의 폴더 항목도 원래 자리에 남는다.
      * 다른 항목이 옮겨 갈 자리가 건너뛰어 남은 항목과 겹치면 그 자리도 [resolveConflict]로 묻고, 덮어쓰기면 남은 항목을 지운다.
      * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트). 고른 항목이 있는 폴더와 다르고, 고른 폴더 자신이나 그 안쪽이 아니어야 한다
-     * @return 결과. 모두 건너뛰면 압축 파일을 다시 쓰지 않고 성공한다. 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이거나, 덮어쓰기·합치기에 링크가 끼면 실패한다.
+     * @return 결과. 모두 건너뛰면 압축 파일을 다시 쓰지 않고 성공한다. 덮어쓰기·합치기에 링크가 끼면 실패한다.
      * 고른 항목 중 하나라도 옮긴 경로가 ZIP 경로 길이 한도를 넘거나, UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣게 되면 [resolveConflict]로 묻지 않고 실패한다
      */
     suspend fun move(
