@@ -33,7 +33,7 @@ class RemoteFileOperationUseCase(
     fun validateEntryName(name: String, location: NameLocation): Set<FileNameError> = fileNameUseCase.validate(name, location)
 
     /**
-     * 원격 항목 [items]를 [localDestPath]에 같은 이름으로 다운로드한다. 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
+     * 한 번의 확인으로 고른 항목들이므로 작업 하나로 실행한다
      * (취소·"나머지에도 적용"·진행률이 모두 이 묶음 전체에 걸리도록).
      * 같은 이름의 로컬 항목은 받는 중에 그 항목을 쓰려 할 때 사용자에게 묻는다.
      */
@@ -63,7 +63,7 @@ class RemoteFileOperationUseCase(
     /** 확인 뒤에도 이름 변경 명령만 보내므로, 덮어쓸지와 폴더를 어떻게 다룰지는 서버 동작에 따른다. */
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.STORAGE_DEFINED
 
-    /** [targets]의 원격 파일·디렉터리를 진행 표시·보호·취소가 있는 작업 하나로 삭제한다. 취소하면 이미 지운 항목은 그대로 둔다. */
+    /** 취소하면 이미 지운 항목은 그대로 둔다. */
     fun deleteRemote(targets: List<FileHolderItem>, onRefresh: suspend () -> Unit) {
         val session = sessions.current()
         orchestrator.launch(FileOperationType.REMOTE_DELETE, onRefresh) { onProgress -> onSession(session) { mutationRepo.delete(it, targets, onProgress) } }

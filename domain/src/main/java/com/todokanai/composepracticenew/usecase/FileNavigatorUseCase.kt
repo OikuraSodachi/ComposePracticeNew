@@ -24,10 +24,7 @@ class FileNavigatorUseCase(
         return listing.takeIf { it.request == nav.listingRequest.value && it.isComplete }
     }
 
-    /**
-     * 현재 경로가 루트이면 [toRoot]를 호출한다.
-     * @param toRoot 상위 경로가 없을 때 호출되는 콜백 — currentPath가 null이면 호출되지 않는다
-     */
+    /** @param toRoot 상위 경로가 없을 때만 부른다. [currentPath]가 null이면 부르지 않는다 */
     suspend fun navigateBack(toRoot: () -> Unit) {
         val path = nav.currentPath.value ?: return
         val parent = paths.getParentPath(path)

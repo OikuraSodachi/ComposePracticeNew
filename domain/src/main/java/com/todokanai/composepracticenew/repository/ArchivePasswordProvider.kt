@@ -8,9 +8,6 @@ import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
  * 답을 기다리는 동안 작업이 멈춘다. 사용자가 작업을 취소했거나 답이 오지 않으면 CancellationException을 던지며, 구현은 그것을 잡지 않고 전파한다.
  */
 fun interface ArchivePasswordProvider {
-    /**
-     * @param prompt 묻는 이유(처음·틀림·틀렸거나 손상)
-     * @return 입력한 비밀번호(비어 있지 않다)
-     */
+    /** @return 입력한 비밀번호(비어 있지 않다) */
     suspend fun passwordFor(archiveName: String, prompt: ArchivePasswordPrompt): String
 }

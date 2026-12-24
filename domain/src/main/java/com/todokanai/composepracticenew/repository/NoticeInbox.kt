@@ -29,7 +29,6 @@ interface NoticeInbox<out T> {
     /**
      * 꺼낸 [id]의 알림을 넣은 순서 자리로 [pending]에 돌려놓아 다음에 다시 꺼내게 한다.
      * 꺼낸 동안 더는 유효하지 않게 된 알림은 돌려놓지 않는다.
-     * @param id [claim]으로 꺼낸 알림의 [PendingNotice.id]
      */
     fun release(id: Long)
 }

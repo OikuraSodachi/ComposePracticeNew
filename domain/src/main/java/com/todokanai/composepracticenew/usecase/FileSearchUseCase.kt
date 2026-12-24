@@ -26,8 +26,7 @@ class FileSearchUseCase(
 
     /**
      * 지금 알려진 모든 저장소 볼륨 아래에서 이름이 [query]와 맞는 항목을 찾는다.
-     * 맞는 항목이 [MAX_RESULTS]를 넘으면 상한까지만 내보내고 훑기를 멈춘다.
-     * @return 찾는 대로 내보내는 결과 묶음 Flow. 상한을 넘으면 [SearchBatch.limitReached] 묶음을 마지막으로 내보내고 완료된다.
+     * @return 맞는 항목이 [MAX_RESULTS]를 넘으면 [SearchBatch.limitReached] 묶음을 마지막으로 내보내고 완료된다.
      * 검색할 저장소 볼륨이 없으면 null — 아무것도 훑지 않은 것이 결과 없음으로 보이지 않게 한다
      */
     fun search(query: SearchQuery): Flow<SearchBatch>? {

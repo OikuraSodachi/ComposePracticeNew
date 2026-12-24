@@ -17,7 +17,6 @@ class ExhaustLauncher(private val scope: CoroutineScope) {
     /** 작업이 끝나면(실패·취소 포함) false가 된다. */
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
-    /** 실행 중인 작업이 없을 때만 [task]를 실행한다. */
     fun launch(task: suspend () -> Unit) {
         if (!_isRunning.compareAndSet(expect = false, update = true)) return
         scope.launch { task() }.invokeOnCompletion { _isRunning.value = false }

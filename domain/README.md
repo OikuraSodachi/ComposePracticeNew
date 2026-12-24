@@ -18,8 +18,6 @@ UTF-8 표시가 없는 항목에 ASCII 밖의 글자를 넣지 않는 것(`Failu
 
 ## 진행 보고 (`ProgressState`, `ProgressPhase`)
 
-작업은 진행 단계(`ProgressPhase`)만 보고하고, 작업 종류(`ProgressState.operationType`)는 작업을 실행한 `FileOperationOrchestrator`가 붙인다.
-
 `ProgressPhase`를 단계마다 다른 타입으로 둔 것은, 한 상태에 모든 값을 nullable로 담으면 있을 수 없는 조합(항목 수만 있고 전체가 없는 진행 등)도 표현되기 때문이다.
 
 비밀번호 확인 단계(`IndeterminatePhase.CheckingPassword`)가 진행량을 세지 않는 것은, 확인할 항목에 닿기까지 앞 항목을 모두 풀어야 하는 형식(solid RAR)이 있어 오래 걸리고 양을 셀 수 없기 때문이다.
@@ -36,7 +34,7 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 구현 오류의 예외 메시지는 실패 원인(`FailureReason.Unexpected`)에 싣지 않는다. 사용자에게 의미가 없으며, 원인을 찾을 단서는 `UnexpectedFailureRecorder`의 기록에만 남는다. 목록 조회의 경계(`FileListFlowProducer.load`)도 같은 정책이다.
 
-알림 메시지의 종류(`OperationNoticeKind`)는 `NoticeMessage.kind`가 내용으로만 정한다 — 맡기는 쪽이 고르지 않도록(#461). 새 메시지를 더하면 그 exhaustive `when`이 종류를 정하라고 알려 준다. 취소(`NoticeMessage.Cancelled`)는 사용자가 요청한 결과이므로 완료와 같은 종류다.
+알림 메시지의 종류(`OperationNoticeKind`)는 `NoticeMessage.kind`가 내용으로만 정한다 — 맡기는 쪽이 고르지 않도록(#461). 취소(`NoticeMessage.Cancelled`)는 사용자가 요청한 결과이므로 완료와 같은 종류다.
 
 `FileOperationType.REMOTE_DELETE`를 로컬 `DELETE`와 나눈 것은, 문구는 같아도 진행 알림을 누르면 원격 화면으로 가야 하기 때문이다(#466).
 
@@ -98,7 +96,7 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 규칙을 알 수 없는 저장소의 `StorageNameMatching`이 같은 항목이 될 수 있는 이름을 넓게 묶는 것은, 같은 항목을 다른 이름으로 잘못 보면 확인 없이 덮어쓰기 때문이다.
 
-함께 올리는 항목끼리의 겹침(`UploadConflictCheckUseCase`)을 찾는 것은, 원본에서는 다른 이름이어도 목적지에서 같은 항목이 되면 뒤에 올린 항목이 앞의 항목을 덮어쓰기 때문이다. 목적지가 실제로 두 이름을 합치는지는 판정하지 않는다(#323).
+함께 올리는 항목끼리의 겹침(`UploadConflictCheckUseCase`)을 찾는 것은, 원본에서는 다른 이름이어도 목적지에서 같은 항목이 되면 뒤에 올린 항목이 앞의 항목을 덮어쓰기 때문이다.
 
 같은 이름 위로 이름을 바꿀 때 일어나는 일(`RenameOverwrite`)은 저장소의 동작이므로 이름 변경을 실행하는 UseCase가 정하고, 확인 다이얼로그는 그 값으로 문구만 고른다(#447).
 
@@ -118,7 +116,7 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 ## 테스트
 
-작업 결과를 호출 직후 확인하는 테스트는 작업 스코프를 `Dispatchers.Unconfined`로 둔다. 작업은 처음 멈추는 지점까지 `launch` 호출 안에서 돌고, 저장소 가짜가 일시 중단하지 않으면 호출이 돌아올 때 작업이 끝나 있어 바로 결과를 확인한다. 가짜에 일시 중단을 넣으면 호출 직후의 확인이 맞지 않는다. 진행 중 상태를 보는 테스트는 `CompletableDeferred`로 작업을 멈춰 둔다.
+작업 결과를 호출 직후 확인하는 테스트는 작업 스코프를 `Dispatchers.Unconfined`로 둔다. 작업은 처음 멈추는 지점까지 `launch` 호출 안에서 돌고, 저장소 가짜가 일시 중단하지 않으면 호출이 돌아올 때 작업이 끝나 있어 바로 결과를 확인한다. 가짜에 일시 중단을 넣으면 호출 직후의 확인이 맞지 않는다.
 
 Flow가 내보낸 값을 차례로 확인하는 테스트는 수집기를 `Dispatchers.Unconfined`로 띄운다 — 값을 연달아 바꿔도 중간 값이 합쳐지지 않고 모두 받도록.
 

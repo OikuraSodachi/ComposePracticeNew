@@ -13,7 +13,6 @@ import com.todokanai.composepracticenew.model.RemoteSession
  */
 interface RemoteFileMutationRepository {
 
-    /** [path]의 파일 또는 디렉토리를 같은 디렉터리 안에서 [newName]으로 이름 변경한다. */
     suspend fun rename(session: RemoteSession, path: String, newName: EntryName): IoResult<Unit>
 
     /**

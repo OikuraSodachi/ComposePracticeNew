@@ -140,7 +140,6 @@ class LatestLauncherTest {
             go.countDown()
             threads.forEach { it.join() }
 
-            // 취소된 작업이 모두 끝날 때까지 기다린다
             runBlocking {
                 withTimeout(5_000) {
                     while (scopeJob.children.count() > 1) delay(10)

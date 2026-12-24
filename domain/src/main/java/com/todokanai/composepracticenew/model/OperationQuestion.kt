@@ -42,7 +42,6 @@ data class PasswordQuestion(
 ) : OperationQuestion
 
 sealed interface PasswordAnswer {
-    /** [password]는 비어 있지 않아야 한다. */
     data class Enter(val password: String) : PasswordAnswer {
         init {
             require(password.isNotEmpty()) { "비밀번호는 비어 있을 수 없습니다" }

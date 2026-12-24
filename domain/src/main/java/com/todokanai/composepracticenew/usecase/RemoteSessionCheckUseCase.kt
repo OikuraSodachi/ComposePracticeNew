@@ -19,10 +19,6 @@ class RemoteSessionCheckUseCase(
         .map(::isSession)
         .distinctUntilChanged()
 
-    /**
-     * 연결된 세션이 없으면 [NoticeMessage.NoRemoteSession]을 알리고 거부한다.
-     * @return 연결된 세션이 있으면 true
-     */
     fun checkUploadEntry(): Boolean {
         if (hasSession()) return true
         notices.report(NoticeMessage.NoRemoteSession)

@@ -9,7 +9,7 @@ import com.todokanai.composepracticenew.repository.StoragePathRules
 
 /**
  * 목록 조회 결과의 값(크기·종류·수정 시각)은 쓰지 않고 저장소에서 다시 읽는다.
- * @param paths [repo]와 같은 저장소의 경로 규칙이어야 한다 — 다른 저장소의 규칙이면 상위를 찾지 못해 위치가 없는 것으로 보인다
+ * @param paths [repo]와 같은 저장소의 경로 규칙이어야 한다
  */
 class FileInfoUseCase(
     private val repo: FileInfoRepository,

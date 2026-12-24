@@ -12,11 +12,6 @@ class RemoteConnectionUseCase(
     private val rootNavigator: RemoteRootNavigator,
     private val attemptListener: ConnectAttemptListener
 ) {
-    /**
-     * 원격 스토리지에 연결하고, 연결되면 루트 경로로 이동한다.
-     * 포트가 범위를 벗어난 접속 정보는 연결을 시도하지 않고 [ConnectFailureReason.INVALID_PORT]로 알린다.
-     * @return 연결 결과. 실패하면 이동하지 않는다
-     */
     suspend fun connectAndNavigate(item: RemoteStorageItem): ConnectResult {
         attemptListener.connectionStarted()
         if (item.port !in RemoteStorageItem.PORT_RANGE) return ConnectResult.Failed(ConnectFailureReason.INVALID_PORT)

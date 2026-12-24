@@ -14,7 +14,7 @@
 - 라이브러리: `kotlinx.coroutines.core`, `inputpolicy.compose.runtime`, `inputpolicy.compose.ui`(버전 `inputpolicyComposeRuntimeMin`·`inputpolicyComposeUiMin`), `androidx.lifecycle.runtime.compose`. 테스트에 `junit`, `kotlinx.coroutines.test`, `robolectric`(테스트가 SDK 34(`@Config(sdk = [34])`)에서 돌므로 SDK 34를 지원하는 버전).
 - JDK: JDK toolchain을 고정하지 않아, Gradle을 실행하는 JDK로 컴파일한다. 대상은 두 모듈 모두 Java 8이라, 가져다 쓰는 쪽의 Java 버전을 제한하지 않는다. `inputpolicy`는 `-Xjdk-release=1.8`로 컴파일해, 더 새 JDK에서 컴파일해도 Java 8에 없는 JDK API를 쓰면 컴파일 오류가 난다(`inputpolicy-compose`는 compileSdk의 android.jar로 컴파일하므로 Java 8 밖 API를 컴파일러가 막지 않는다. `minSdk`에 없는 API는 Android Lint `NewApi`가 잡는다).
 - Compose: `inputpolicy-compose`는 Compose BOM을 쓰지 않고 `runtime`·`ui`에 최소 버전을 직접 적는다. 가져다 쓰는 쪽에는 이 두 산출물의 하한만 넘어가고, 더 높은 버전과 나머지 Compose 산출물의 버전은 앱이 정한다(Gradle은 높은 버전을 고른다). BOM을 넘기면 `implementation`이어도 앱의 runtime classpath에 실려, 이 모듈이 쓰지 않는 Compose 산출물까지 버전을 올린다.
-- `compileSdk`·`minSdk`는 `inputpolicy-compose/build.gradle`에 `OikuraSodachi/ComposePracticeNew`의 값으로 적혀 있으니 가져가는 프로젝트에 맞춘다.
+- `compileSdk`·`minSdk`는 가져가는 프로젝트에 맞춘다.
 - 하한(이보다 낮으면 쓰는 API가 없거나 의존 라이브러리와 맞지 않는다. 이유는 OikuraSodachi/ComposePracticeNew#578): kotlinx-coroutines 1.4.0(`inputpolicy`)·1.7.3(`inputpolicy-compose`), `lifecycle-runtime-compose` 2.8.0, Compose `runtime` 1.6.5·`ui` 1.0.0, 테스트의 kotlinx-coroutines-test 1.6.4. 하한은 지원 범위가 아니다 — 하한을 넘는 버전도 아래 조합에 없으면 범위 밖이다.
 - 지원: 아래 조합에서 확인했다. 그 밖의 조합(가져다 쓰는 쪽의 다른 의존성 때문에 Gradle이 더 높은 버전을 고른 경우 포함)은 범위 밖이다.
   - 모듈 테스트: kotlinx-coroutines 1.7.3, lifecycle 2.8.7, `runtime` 1.7.1, `ui` 1.0.0.
@@ -63,7 +63,6 @@
 
 - `ExhaustLauncher`
   - `isRunning`은 작업이 끝나면(실패·취소, 스코프가 이미 취소돼 본문이 실행되지 않은 경우 포함) false가 된다. 그래서 표시를 작업 안의 finally가 아니라 Job의 완료 콜백에서 내린다.
-  - 실행 중 표시는 작업을 시작하기 전에 세운다 — 같은 프레임의 연속 입력과 작업이 기다리는 동안 들어온 입력이 걸러지도록.
   - 작업은 코루틴 스코프를 받지 않는다 — 작업 안에서 띄운 자식 코루틴이 끝날 때까지 실행 중 표시가 남지 않도록.
 - `LatestLauncher`
   - 여러 스레드에서 동시에 불러도 마지막으로 등록된 작업 하나만 살아남는다. 새 작업을 마지막 작업으로 등록하고 앞 작업을 취소한 뒤 시작하며, 앞 작업이 멈추기를 기다리지 않는다 — 취소에 바로 반응하지 않는 입출력 중이어도 새 작업이 늦어지지 않도록.
