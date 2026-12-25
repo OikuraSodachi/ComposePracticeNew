@@ -39,8 +39,44 @@ class FailureTextTest {
     fun `읽지 못한 목록 줄은 원인마다 다른 문구와 받은 줄을 보인다`() {
         assertEquals(UiText.Resource(R.string.failure_unreadable_listing_entry, listOf("?")), failureReasonTextOf(FailureReason.UnreadableListingEntry("?")))
         assertEquals(UiText.Resource(R.string.failure_undecodable_listing_entry, listOf("?")), failureReasonTextOf(FailureReason.UndecodableListingEntry("?")))
-        assertEquals(UiText.Resource(R.string.failure_unusable_listing_entry_name, listOf("?")), failureReasonTextOf(FailureReason.UnusableListingEntryName("?")))
-        assertEquals(UiText.Resource(R.string.failure_duplicated_listing_entry, listOf("?")), failureReasonTextOf(FailureReason.DuplicatedListingEntry("?")))
+        assertEquals(withReceivedLine(R.string.failure_unusable_listing_entry_name, "?"), failureReasonTextOf(FailureReason.UnusableListingEntryName("?")))
+        assertEquals(withReceivedLine(R.string.failure_duplicated_listing_entry, "?"), failureReasonTextOf(FailureReason.DuplicatedListingEntry("?")))
+    }
+
+    @Test
+    fun `여러 항목의 이름이 겹치면 받은 줄이 달라도 한 원인으로 센다`() {
+        val failures = listOf("type=file; a.txt", "type=dir; a.txt").map { FailedItem(it, FailureReason.DuplicatedListingEntry(it)) }
+
+        assertEquals(
+            UiText.Resource(
+                R.string.failure_partial_multiple,
+                listOf(deleteHeading, 2, UiText.Resource(R.string.failure_duplicated_listing_entry), UiText.Raw("type=file; a.txt, type=dir; a.txt"))
+            ),
+            failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.REMOTE_DELETE))
+        )
+    }
+
+    @Test
+    fun `쓸 수 없는 이름과 겹친 이름이 섞이면 받은 줄이 아니라 원인마다 센다`() {
+        val failures = listOf(
+            FailedItem("줄1", FailureReason.UnusableListingEntryName("줄1")),
+            FailedItem("줄2", FailureReason.DuplicatedListingEntry("줄2")),
+            FailedItem("줄3", FailureReason.UnusableListingEntryName("줄3")),
+            FailedItem("줄4", FailureReason.DuplicatedListingEntry("줄4")),
+            FailedItem("줄5", FailureReason.UnusableListingEntryName("줄5"))
+        )
+        val summary = UiText.Resource(
+            R.string.failure_reason_summary_mixed,
+            listOf(UiText.Resource(R.string.failure_unusable_listing_entry_name), 3, 1, 2)
+        )
+
+        assertEquals(
+            UiText.Resource(
+                R.string.failure_partial_multiple,
+                listOf(deleteHeading, 5, summary, UiText.Resource(R.string.failure_listed_paths_omitted, listOf("줄1, 줄2, 줄3", 2)))
+            ),
+            failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.REMOTE_DELETE))
+        )
     }
 
     @Test
@@ -273,4 +309,7 @@ class FailureTextTest {
     }
 
     private fun FailureReason.IoFailed.asText(): UiText = UiText.Raw(detail)
+
+    private fun withReceivedLine(textRes: Int, line: String) =
+        UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(textRes), line))
 }

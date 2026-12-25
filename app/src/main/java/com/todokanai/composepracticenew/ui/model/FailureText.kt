@@ -95,8 +95,8 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.ListingFormatUnknown -> UiText.Resource(R.string.failure_listing_format_unknown)
     is FailureReason.UnreadableListingEntry -> UiText.Resource(R.string.failure_unreadable_listing_entry, listOf(reason.line))
     is FailureReason.UndecodableListingEntry -> UiText.Resource(R.string.failure_undecodable_listing_entry, listOf(reason.line))
-    is FailureReason.UnusableListingEntryName -> UiText.Resource(R.string.failure_unusable_listing_entry_name, listOf(reason.line))
-    is FailureReason.DuplicatedListingEntry -> UiText.Resource(R.string.failure_duplicated_listing_entry, listOf(reason.line))
+    is FailureReason.UnusableListingEntryName -> withReceivedLine(R.string.failure_unusable_listing_entry_name, reason.line)
+    is FailureReason.DuplicatedListingEntry -> withReceivedLine(R.string.failure_duplicated_listing_entry, reason.line)
     is FailureReason.UnencodableText -> UiText.Resource(R.string.failure_unencodable_text, listOf(reason.encoding))
     is FailureReason.TooManyEntries ->
         withCycleNote(UiText.Resource(R.string.failure_too_many_entries, listOf(reason.path)), reason.cycleUndecidable)
@@ -165,6 +165,9 @@ private fun remoteStepRes(step: RemoteStep): Int = when (step) {
 private fun withLocation(text: UiText, location: String?): UiText =
     location?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, it)) } ?: text
 
+private fun withReceivedLine(@StringRes textRes: Int, line: String): UiText =
+    UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(textRes), line))
+
 private fun withCycleNote(text: UiText, cycleUndecidable: Boolean): UiText =
     if (cycleUndecidable) UiText.Resource(R.string.failure_cycle_undecidable, listOf(text)) else text
 
@@ -188,13 +191,29 @@ private fun partialFailureTextOf(heading: UiText, headingStep: RemoteStep?, part
 }
 
 private fun reasonSummaryOf(failures: List<FailedItem>, headingStep: RemoteStep?): UiText {
-    val countsByReason = failures.groupingBy { it.reason }.eachCount()
-    if (countsByReason.size == 1) return reasonOrUnknownTextOf(countsByReason.keys.single(), headingStep)
+    val countsByReason = failures.groupingBy { summarizedReasonOf(it.reason) }.eachCount()
+    if (countsByReason.size == 1) return summarizedReasonTextOf(countsByReason.keys.single(), headingStep)
     val (topReason, topCount) = countsByReason.entries.maxBy { it.value }
     return UiText.Resource(
         R.string.failure_reason_summary_mixed,
-        listOf(reasonOrUnknownTextOf(topReason, headingStep), topCount, countsByReason.size - 1, failures.size - topCount)
+        listOf(summarizedReasonTextOf(topReason, headingStep), topCount, countsByReason.size - 1, failures.size - topCount)
     )
+}
+
+private sealed interface SummarizedReason {
+    data class Exact(val reason: FailureReason?) : SummarizedReason
+    data class WithoutLine(@StringRes val textRes: Int) : SummarizedReason
+}
+
+private fun summarizedReasonOf(reason: FailureReason?): SummarizedReason = when (reason) {
+    is FailureReason.UnusableListingEntryName -> SummarizedReason.WithoutLine(R.string.failure_unusable_listing_entry_name)
+    is FailureReason.DuplicatedListingEntry -> SummarizedReason.WithoutLine(R.string.failure_duplicated_listing_entry)
+    else -> SummarizedReason.Exact(reason)
+}
+
+private fun summarizedReasonTextOf(summarized: SummarizedReason, headingStep: RemoteStep?): UiText = when (summarized) {
+    is SummarizedReason.Exact -> reasonOrUnknownTextOf(summarized.reason, headingStep)
+    is SummarizedReason.WithoutLine -> UiText.Resource(summarized.textRes)
 }
 
 private fun reasonOrUnknownTextOf(reason: FailureReason?, headingStep: RemoteStep?): UiText =

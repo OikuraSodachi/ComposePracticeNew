@@ -40,7 +40,7 @@ class UnreadableEntriesNoticeTest {
         composeRule.onNodeWithText(noticeOf(2)).assertHasClickAction().performClick()
 
         composeRule.onNodeWithText(text(R.string.failure_unreadable_listing_entry, "줄1")).assertExists()
-        composeRule.onNodeWithText(text(R.string.failure_duplicated_listing_entry, "줄2")).assertExists()
+        composeRule.onNodeWithText(text(R.string.failure_with_received_line, text(R.string.failure_duplicated_listing_entry), "줄2")).assertExists()
     }
 
     @Test
