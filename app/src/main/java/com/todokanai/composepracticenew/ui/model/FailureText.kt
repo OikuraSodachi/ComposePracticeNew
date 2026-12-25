@@ -95,8 +95,8 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.ListingFormatUnknown -> UiText.Resource(R.string.failure_listing_format_unknown)
     is FailureReason.UnreadableListingEntry -> UiText.Resource(R.string.failure_unreadable_listing_entry, listOf(reason.line))
     is FailureReason.UndecodableListingEntry -> UiText.Resource(R.string.failure_undecodable_listing_entry, listOf(reason.line))
-    is FailureReason.UnusableListingEntryName -> withReceivedLine(R.string.failure_unusable_listing_entry_name, reason.line)
-    is FailureReason.DuplicatedListingEntry -> withReceivedLine(R.string.failure_duplicated_listing_entry, reason.line)
+    is FailureReason.UnusableListingEntryName -> withReceivedLine(lineFreeTextResOf(reason), reason.line)
+    is FailureReason.DuplicatedListingEntry -> withReceivedLine(lineFreeTextResOf(reason), reason.line)
     is FailureReason.UnencodableText -> UiText.Resource(R.string.failure_unencodable_text, listOf(reason.encoding))
     is FailureReason.TooManyEntries ->
         withCycleNote(UiText.Resource(R.string.failure_too_many_entries, listOf(reason.path)), reason.cycleUndecidable)
@@ -165,6 +165,12 @@ private fun remoteStepRes(step: RemoteStep): Int = when (step) {
 private fun withLocation(text: UiText, location: String?): UiText =
     location?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, it)) } ?: text
 
+@StringRes
+private fun lineFreeTextResOf(reason: FailureReason.UnusableListingEntryName): Int = R.string.failure_unusable_listing_entry_name
+
+@StringRes
+private fun lineFreeTextResOf(reason: FailureReason.DuplicatedListingEntry): Int = R.string.failure_duplicated_listing_entry
+
 private fun withReceivedLine(@StringRes textRes: Int, line: String): UiText =
     UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(textRes), line))
 
@@ -206,8 +212,8 @@ private sealed interface SummarizedReason {
 }
 
 private fun summarizedReasonOf(reason: FailureReason?): SummarizedReason = when (reason) {
-    is FailureReason.UnusableListingEntryName -> SummarizedReason.WithoutLine(R.string.failure_unusable_listing_entry_name)
-    is FailureReason.DuplicatedListingEntry -> SummarizedReason.WithoutLine(R.string.failure_duplicated_listing_entry)
+    is FailureReason.UnusableListingEntryName -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
+    is FailureReason.DuplicatedListingEntry -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
     else -> SummarizedReason.Exact(reason)
 }
 
