@@ -90,7 +90,7 @@ class FtpDownloader internal constructor(
             }
         }
         val skippedDirs = mutableListOf<File>()
-        return forEachCollectingFailures(plan.items, nameOf = { it.failureName(remotePath) }) { item ->
+        return forEachCollectingFailures(plan.items, nameOf = { it.failurePath(remotePath) }) { item ->
             val localTarget = File(localRoot, item.locationPath.relativeTo(remotePath))
             val entry = when (item) {
                 is ListedItem.Entry -> item.entry

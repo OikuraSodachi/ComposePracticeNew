@@ -132,17 +132,22 @@ sealed interface FailureReason {
     /** 원격 서버의 목록 형식을 알 수 없어(시스템 종류를 알려주지 않거나 해석할 수 없는 형식) 그 서버의 목록을 읽을 수 없다. */
     data object ListingFormatUnknown : FailureReason
 
-    data class UnreadableListingEntry(val line: String) : FailureReason
+    /** 원격 목록에서 읽지 못한 항목. 서버가 보낸 줄([line], 표시용)로 구분한다. */
+    sealed interface ListingEntryFailure : FailureReason {
+        val line: String
+    }
+
+    data class UnreadableListingEntry(override val line: String) : ListingEntryFailure
 
     /**
      * 원격 목록 항목의 이름을 연결에 설정한 문자 인코딩으로 읽지 못했다.
      * @param line 그 이름이 나온 줄(표시용, 읽지 못한 문자는 U+FFFD로 바뀌어 있다)
      */
-    data class UndecodableListingEntry(val line: String) : FailureReason
+    data class UndecodableListingEntry(override val line: String) : ListingEntryFailure
 
-    data class UnusableListingEntryName(val line: String) : FailureReason
+    data class UnusableListingEntryName(override val line: String) : ListingEntryFailure
 
-    data class DuplicatedListingEntry(val line: String) : FailureReason
+    data class DuplicatedListingEntry(override val line: String) : ListingEntryFailure
 
     /** 원격 연결에 설정한 문자 인코딩([encoding])으로 적을 수 없는 글자가 있어, 서버에 명령을 보내지 않았다. */
     data class UnencodableText(val encoding: String) : FailureReason

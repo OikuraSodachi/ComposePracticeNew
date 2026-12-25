@@ -39,7 +39,7 @@ class UnreadableEntriesNoticeTest {
         show()
         composeRule.onNodeWithText(noticeOf(2)).assertHasClickAction().performClick()
 
-        composeRule.onNodeWithText(text(R.string.failure_unreadable_listing_entry, "줄1")).assertExists()
+        composeRule.onNodeWithText(text(R.string.failure_with_received_line, text(R.string.failure_unreadable_listing_entry), "줄1")).assertExists()
         composeRule.onNodeWithText(text(R.string.failure_with_received_line, text(R.string.failure_duplicated_listing_entry), "줄2")).assertExists()
     }
 
@@ -59,7 +59,7 @@ class UnreadableEntriesNoticeTest {
 
         composeRule.onNodeWithText(text(R.string.btn_confirm)).performClick()
 
-        composeRule.onNodeWithText(text(R.string.failure_unreadable_listing_entry, "줄1")).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.failure_with_received_line, text(R.string.failure_unreadable_listing_entry), "줄1")).assertDoesNotExist()
         assertNull(dialogState.unreadableEntries)
     }
 
@@ -72,7 +72,7 @@ class UnreadableEntriesNoticeTest {
         composeRule.waitForIdle()
 
         assertEquals(unreadable, dialogState.unreadableEntries)
-        composeRule.onNodeWithText(text(R.string.failure_unreadable_listing_entry, "줄1")).assertExists()
+        composeRule.onNodeWithText(text(R.string.failure_with_received_line, text(R.string.failure_unreadable_listing_entry), "줄1")).assertExists()
     }
 
     @Test

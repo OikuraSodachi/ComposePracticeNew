@@ -118,7 +118,7 @@ class FtpListingInterpretationTest {
         }
 
         assertEquals(
-            IoResult.PartiallyFailed(listOf(FailedItem("r/$MLSD_PARENT_ESCAPE", FailureReason.UnusableListingEntryName(MLSD_PARENT_ESCAPE)))),
+            IoResult.PartiallyFailed(listOf(FailedItem("r", FailureReason.UnusableListingEntryName(MLSD_PARENT_ESCAPE)))),
             result
         )
         assertEquals(listOf("/r/a.txt"), client.retrieveRequests)
@@ -153,7 +153,7 @@ class FtpListingInterpretationTest {
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r/$received", FailureReason.UndecodableListingEntry(received)))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r", FailureReason.UndecodableListingEntry(received)))), result)
         assertEquals(listOf("/r/a.txt"), client.retrieveRequests)
     }
 
@@ -239,8 +239,8 @@ class FtpListingInterpretationTest {
         assertEquals(
             IoResult.PartiallyFailed(
                 listOf(
-                    FailedItem("r/$PROFTPD_LINK", FailureReason.UnreadableListingEntry("$PROFTPD_LINK")),
-                    FailedItem("r/sub/$UNPARSEABLE_SIZE", FailureReason.UnreadableListingEntry("$UNPARSEABLE_SIZE"))
+                    FailedItem("r", FailureReason.UnreadableListingEntry("$PROFTPD_LINK")),
+                    FailedItem("r/sub", FailureReason.UnreadableListingEntry("$UNPARSEABLE_SIZE"))
                 )
             ),
             result
@@ -262,8 +262,8 @@ class FtpListingInterpretationTest {
         assertEquals(
             IoResult.PartiallyFailed(
                 listOf(
-                    FailedItem("r/$PROFTPD_LINK", FailureReason.UnreadableListingEntry("$PROFTPD_LINK")),
-                    FailedItem("r/$UNPARSEABLE_SIZE", FailureReason.UnreadableListingEntry("$UNPARSEABLE_SIZE"))
+                    FailedItem("r", FailureReason.UnreadableListingEntry("$PROFTPD_LINK")),
+                    FailedItem("r", FailureReason.UnreadableListingEntry("$UNPARSEABLE_SIZE"))
                 )
             ),
             result
@@ -273,20 +273,20 @@ class FtpListingInterpretationTest {
     }
 
     @Test
-    fun `해석하지 못한 줄이 여러 개면 실패 이름은 나온 폴더가 아니라 받은 줄로 서로 구분된다`() {
+    fun `한 폴더에서 해석하지 못한 줄이 여러 개면 실패는 원인에 담긴 받은 줄로 서로 구분된다`() {
         client.mlsdListings = mapOf("/r" to listOf(PROFTPD_LINK, UNPARSEABLE_SIZE))
 
         val result = runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r"))) {} }
 
         assertEquals(
-            "같은 폴더 이름만 반복되지 않아야 함(#347)",
-            setOf("r/$PROFTPD_LINK", "r/$UNPARSEABLE_SIZE"),
-            (result as IoResult.PartiallyFailed).failures.map { it.path }.toSet()
+            "폴더 이름만으로 끝나지 않고 줄이 남아야 함(#347)",
+            setOf(PROFTPD_LINK, UNPARSEABLE_SIZE).map { FailedItem("r", FailureReason.UnreadableListingEntry(it)) }.toSet(),
+            (result as IoResult.PartiallyFailed).failures.toSet()
         )
     }
 
     @Test
-    fun `빈 줄은 실패 이름이 줄이 나온 폴더를 가리키지 않고 빈 줄 문구로 보인다`() {
+    fun `빈 줄은 나온 폴더의 실패로 남고 받은 줄은 빈 줄 문구로 보인다`() {
         client.mlsdListings = mapOf("/r" to listOf("type=dir; sub", ""), "/r/sub" to listOf(""))
 
         val result = runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r"))) {} }
@@ -294,8 +294,8 @@ class FtpListingInterpretationTest {
         assertEquals(
             IoResult.PartiallyFailed(
                 listOf(
-                    FailedItem("r/(빈 줄)", FailureReason.UnreadableListingEntry("(빈 줄)")),
-                    FailedItem("r/sub/(빈 줄)", FailureReason.UnreadableListingEntry("(빈 줄)"))
+                    FailedItem("r", FailureReason.UnreadableListingEntry("(빈 줄)")),
+                    FailedItem("r/sub", FailureReason.UnreadableListingEntry("(빈 줄)"))
                 )
             ),
             result

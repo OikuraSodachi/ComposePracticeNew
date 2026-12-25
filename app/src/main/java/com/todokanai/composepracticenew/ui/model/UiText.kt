@@ -11,8 +11,11 @@ sealed interface UiText {
 
     data class Raw(val text: String) : UiText
 
+    data class Listed(val items: List<UiText>) : UiText
+
     fun resolve(context: Context): String = when (this) {
         is Raw -> text
+        is Listed -> items.joinToString { it.resolve(context) }
         is Resource -> context.getString(resId, *args.map { if (it is UiText) it.resolve(context) else it }.toTypedArray())
     }
 }

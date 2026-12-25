@@ -93,10 +93,8 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.ConnectionClosed -> UiText.Resource(R.string.failure_connection_closed)
     is FailureReason.NoResponse -> UiText.Resource(R.string.failure_no_response, listOf(reason.detail))
     FailureReason.ListingFormatUnknown -> UiText.Resource(R.string.failure_listing_format_unknown)
-    is FailureReason.UnreadableListingEntry -> UiText.Resource(R.string.failure_unreadable_listing_entry, listOf(reason.line))
-    is FailureReason.UndecodableListingEntry -> UiText.Resource(R.string.failure_undecodable_listing_entry, listOf(reason.line))
-    is FailureReason.UnusableListingEntryName -> withReceivedLine(lineFreeTextResOf(reason), reason.line)
-    is FailureReason.DuplicatedListingEntry -> withReceivedLine(lineFreeTextResOf(reason), reason.line)
+    is FailureReason.ListingEntryFailure ->
+        UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(lineFreeTextResOf(reason)), reason.line))
     is FailureReason.UnencodableText -> UiText.Resource(R.string.failure_unencodable_text, listOf(reason.encoding))
     is FailureReason.TooManyEntries ->
         withCycleNote(UiText.Resource(R.string.failure_too_many_entries, listOf(reason.path)), reason.cycleUndecidable)
@@ -166,13 +164,12 @@ private fun withLocation(text: UiText, location: String?): UiText =
     location?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, it)) } ?: text
 
 @StringRes
-private fun lineFreeTextResOf(reason: FailureReason.UnusableListingEntryName): Int = R.string.failure_unusable_listing_entry_name
-
-@StringRes
-private fun lineFreeTextResOf(reason: FailureReason.DuplicatedListingEntry): Int = R.string.failure_duplicated_listing_entry
-
-private fun withReceivedLine(@StringRes textRes: Int, line: String): UiText =
-    UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(textRes), line))
+private fun lineFreeTextResOf(reason: FailureReason.ListingEntryFailure): Int = when (reason) {
+    is FailureReason.UnreadableListingEntry -> R.string.failure_unreadable_listing_entry
+    is FailureReason.UndecodableListingEntry -> R.string.failure_undecodable_listing_entry
+    is FailureReason.UnusableListingEntryName -> R.string.failure_unusable_listing_entry_name
+    is FailureReason.DuplicatedListingEntry -> R.string.failure_duplicated_listing_entry
+}
 
 private fun withCycleNote(text: UiText, cycleUndecidable: Boolean): UiText =
     if (cycleUndecidable) UiText.Resource(R.string.failure_cycle_undecidable, listOf(text)) else text
@@ -212,8 +209,7 @@ private sealed interface SummarizedReason {
 }
 
 private fun summarizedReasonOf(reason: FailureReason?): SummarizedReason = when (reason) {
-    is FailureReason.UnusableListingEntryName -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
-    is FailureReason.DuplicatedListingEntry -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
+    is FailureReason.ListingEntryFailure -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
     else -> SummarizedReason.Exact(reason)
 }
 
@@ -226,9 +222,14 @@ private fun reasonOrUnknownTextOf(reason: FailureReason?, headingStep: RemoteSte
     reason?.let { causeTextOf(it, headingStep) } ?: UiText.Resource(R.string.failure_reason_unknown)
 
 private fun listedPathsOf(failures: List<FailedItem>): UiText {
-    val listed = failures.take(MAX_LISTED_FAILURES).joinToString { it.path }
+    val listed = UiText.Listed(failures.take(MAX_LISTED_FAILURES).map(::listedPathOf))
     val omitted = failures.size - MAX_LISTED_FAILURES
-    return if (omitted > 0) UiText.Resource(R.string.failure_listed_paths_omitted, listOf(listed, omitted)) else UiText.Raw(listed)
+    return if (omitted > 0) UiText.Resource(R.string.failure_listed_paths_omitted, listOf(listed, omitted)) else listed
+}
+
+private fun listedPathOf(failure: FailedItem): UiText = when (val reason = failure.reason) {
+    is FailureReason.ListingEntryFailure -> UiText.Resource(R.string.failure_with_received_line, listOf(failure.path, reason.line))
+    else -> UiText.Raw(failure.path)
 }
 
 @StringRes
