@@ -132,7 +132,7 @@ sealed interface FailureReason {
     /** 원격 서버의 목록 형식을 알 수 없어(시스템 종류를 알려주지 않거나 해석할 수 없는 형식) 그 서버의 목록을 읽을 수 없다. */
     data object ListingFormatUnknown : FailureReason
 
-    /** 원격 목록에서 읽지 못한 항목. 이름을 알 수 없어 서버가 보낸 줄([line], 표시용)로 구분한다. */
+    /** 원격 목록에서 읽지 못한 항목. 서버가 보낸 줄([line], 표시용)로 구분한다. */
     sealed interface ListingEntryFailure : FailureReason {
         val line: String
     }

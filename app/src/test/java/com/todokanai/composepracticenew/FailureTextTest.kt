@@ -349,7 +349,7 @@ class FailureTextTest {
 
     private fun listedPaths(vararg paths: String) = UiText.Listed(paths.map(UiText::Raw))
 
-    private fun listedLine(folder: String, line: String) = UiText.Resource(R.string.failure_listed_received_line, listOf(folder, line))
+    private fun listedLine(folder: String, line: String) = UiText.Resource(R.string.failure_with_received_line, listOf(folder, line))
 
     private fun withReceivedLine(textRes: Int, line: String) =
         UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(textRes), line))

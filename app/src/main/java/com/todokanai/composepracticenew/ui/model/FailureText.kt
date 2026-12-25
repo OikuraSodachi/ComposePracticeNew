@@ -228,7 +228,7 @@ private fun listedPathsOf(failures: List<FailedItem>): UiText {
 }
 
 private fun listedPathOf(failure: FailedItem): UiText = when (val reason = failure.reason) {
-    is FailureReason.ListingEntryFailure -> UiText.Resource(R.string.failure_listed_received_line, listOf(failure.path, reason.line))
+    is FailureReason.ListingEntryFailure -> UiText.Resource(R.string.failure_with_received_line, listOf(failure.path, reason.line))
     else -> UiText.Raw(failure.path)
 }
 
