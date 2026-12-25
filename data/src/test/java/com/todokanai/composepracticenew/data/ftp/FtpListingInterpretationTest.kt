@@ -48,13 +48,21 @@ class FtpListingInterpretationTest {
     }
 
     @Test
-    fun `화면 목록은 해석하지 못한 줄을 빼고 읽은 항목과 뺀 줄 수를 돌려준다`() {
-        client.mlsdListings = mapOf("/r" to listOf(UNPARSEABLE_SIZE, "garbage", "type=file;size=3; a.txt", PROFTPD_LINK))
+    fun `화면 목록은 읽지 못한 줄을 빼고 읽은 항목과 뺀 줄마다의 원인을 돌려준다`() {
+        client.mlsdListings = mapOf("/r" to listOf(UNPARSEABLE_SIZE, MLSD_SLASH, "type=file;size=3; a.txt", PROFTPD_LINK))
 
         val result = runBlocking { FtpFileSystem(managerConnectedWith(client)).listFiles("ftp://host/r") }
 
         assertEquals(listOf("a.txt"), (result as IoResult.Success).value.entries.map { it.name })
-        assertEquals("빠진 줄 수를 목록 상태로 표시하고 이름 충돌 판정에서 빼도록 돌려줘야 함", 3, result.value.unreadableCount)
+        assertEquals(
+            "빠진 줄을 목록 상태로 표시하고 이름 충돌 판정에서 빼도록 돌려줘야 함",
+            listOf(
+                FailureReason.UnreadableListingEntry(UNPARSEABLE_SIZE),
+                FailureReason.UnusableListingEntryName(MLSD_SLASH),
+                FailureReason.UnreadableListingEntry(PROFTPD_LINK)
+            ),
+            result.value.unreadable
+        )
     }
 
     @Test
@@ -72,18 +80,18 @@ class FtpListingInterpretationTest {
     }
 
     @Test
-    fun `MLSD 항목 이름에 경로 구분자나 상위 폴더가 있으면 해석하지 못한 줄로 남긴다`() {
+    fun `MLSD 항목 이름에 경로 구분자나 상위 폴더가 있으면 쓸 수 없는 이름의 줄로 남긴다`() {
         client.mlsdListings = mapOf("/r" to listOf(MLSD_PARENT_ESCAPE, MLSD_SLASH, MLSD_DOT_DOT, "type=file;size=3; a.txt"))
 
         val items = (runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
 
         assertEquals(listOf(MLSD_PARENT_ESCAPE, MLSD_SLASH, MLSD_DOT_DOT), items.filterIsInstance<ListedItem.Unreadable>().map { it.line })
-        assertTrue(items.filterIsInstance<ListedItem.Unreadable>().all { it.cause == ListedItem.Unreadable.Cause.UNINTERPRETABLE })
+        assertTrue(items.filterIsInstance<ListedItem.Unreadable>().all { it.cause == ListedItem.Unreadable.Cause.UNUSABLE_NAME })
         assertEquals(listOf("a.txt"), items.filterIsInstance<ListedItem.Entry>().map { it.entry.name })
     }
 
     @Test
-    fun `LIST 항목 이름에 경로 구분자나 상위 폴더가 있으면 해석하지 못한 줄로 남긴다`() {
+    fun `LIST 항목 이름에 경로 구분자나 상위 폴더가 있으면 쓸 수 없는 이름의 줄로 남긴다`() {
         val escape = "-rw-r--r-- 1 user group 3 Jan  1 00:00 ../x"
         val slash = "-rw-r--r-- 1 user group 3 Jan  1 00:00 a/b"
         val listClient = FakeFtpClient().apply {
@@ -110,7 +118,7 @@ class FtpListingInterpretationTest {
         }
 
         assertEquals(
-            IoResult.PartiallyFailed(listOf(FailedItem("r/$MLSD_PARENT_ESCAPE", FailureReason.UnreadableListingEntry(MLSD_PARENT_ESCAPE)))),
+            IoResult.PartiallyFailed(listOf(FailedItem("r/$MLSD_PARENT_ESCAPE", FailureReason.UnusableListingEntryName(MLSD_PARENT_ESCAPE)))),
             result
         )
         assertEquals(listOf("/r/a.txt"), client.retrieveRequests)
@@ -156,17 +164,20 @@ class FtpListingInterpretationTest {
         val result = runBlocking { FtpFileSystem(managerConnectedWith(client)).listFiles("ftp://host/r") }
 
         assertEquals(listOf("b.txt"), (result as IoResult.Success).value.entries.map { it.name })
-        assertEquals(2, result.value.unreadableCount)
+        assertEquals(
+            listOf("type=file;size=3; a.txt", "type=dir; a.txt").map(FailureReason::DuplicatedListingEntry),
+            result.value.unreadable
+        )
     }
 
     @Test
-    fun `경로가 겹치는 항목은 해석하지 못한 줄로 남긴다`() {
+    fun `경로가 겹치는 항목은 모두 경로 중복으로 남긴다`() {
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; a.txt", "type=dir; a.txt", "type=file;size=3; b.txt"))
 
         val items = (runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
 
         assertEquals(
-            listOf(ListedItem.Unreadable.Cause.UNINTERPRETABLE, ListedItem.Unreadable.Cause.UNINTERPRETABLE),
+            listOf(ListedItem.Unreadable.Cause.DUPLICATED_PATH, ListedItem.Unreadable.Cause.DUPLICATED_PATH),
             items.filterIsInstance<ListedItem.Unreadable>().map { it.cause }
         )
     }
@@ -208,12 +219,12 @@ class FtpListingInterpretationTest {
     }
 
     @Test
-    fun `해석하지 못한 줄이 없으면 화면 목록의 뺀 줄 수는 0이다`() {
+    fun `해석하지 못한 줄이 없으면 화면 목록의 읽지 못한 원인은 비어 있다`() {
         client.mlsdListings = mapOf("/r" to listOf("type=file;size=3; a.txt"))
 
         val result = runBlocking { FtpFileSystem(managerConnectedWith(client)).listFiles("ftp://host/r") }
 
-        assertEquals(0, (result as IoResult.Success).value.unreadableCount)
+        assertTrue((result as IoResult.Success).value.unreadable.isEmpty())
     }
 
     @Test

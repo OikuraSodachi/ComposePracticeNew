@@ -44,7 +44,7 @@ class SelectAllToggleTest {
 
     @Test
     fun `모두 선택의 대상은 항목을 보여 주는 목록의 항목이다`() {
-        val loaded = ListingUiState.Loaded(items = items, key = ListingKey(path = "/", generation = 1), unreadableCount = 0)
+        val loaded = ListingUiState.Loaded(items = items, key = ListingKey(path = "/", generation = 1), unreadable = emptyList())
 
         assertEquals(items, selectAllTargetsOf(loaded))
     }

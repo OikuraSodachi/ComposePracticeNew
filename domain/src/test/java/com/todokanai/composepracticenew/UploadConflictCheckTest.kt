@@ -99,7 +99,7 @@ class UploadConflictCheckTest {
 
     private fun show(items: List<FileHolderItem>) {
         nav.listingRequest.value = destination
-        nav.directoryListing.value = DirectoryListing.Loaded(destination, items, unreadableCount = 0)
+        nav.directoryListing.value = DirectoryListing.Loaded(destination, items, unreadable = emptyList())
     }
 
     private fun item(path: String) =

@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.DirectoryListing
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.ListingUiStateMapper
@@ -14,7 +15,7 @@ import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolder
 class ListingUiStateMapperTest {
 
     private val mapper = ListingUiStateMapper(isLocalFile = false)
-    private val loaded = DirectoryListing.Loaded(ListingRequest("ftp://h/a", 1L), listOf(domainItem("ftp://h/a/x.txt")), unreadableCount = 0)
+    private val loaded = DirectoryListing.Loaded(ListingRequest("ftp://h/a", 1L), listOf(domainItem("ftp://h/a/x.txt")), unreadable = emptyList())
 
     @Test
     fun `조회를 마친 목록은 다시 조회 중이 아닌 목록이다`() {
@@ -35,14 +36,15 @@ class ListingUiStateMapperTest {
     }
 
     @Test
-    fun `읽지 못한 항목 수는 다시 조회하는 동안의 직전 목록에도 남는다`() {
-        val partial = DirectoryListing.Loaded(ListingRequest("ftp://h/a", 1L), emptyList(), unreadableCount = 2)
+    fun `읽지 못한 항목의 원인은 다시 조회하는 동안의 직전 목록에도 남는다`() {
+        val unreadable = listOf(FailureReason.UnreadableListingEntry("?"), FailureReason.DuplicatedListingEntry("a.txt"))
+        val partial = DirectoryListing.Loaded(ListingRequest("ftp://h/a", 1L), emptyList(), unreadable)
 
         val shown = mapper.map(partial) as ListingUiState.Loaded
         val refreshing = mapper.map(DirectoryListing.Loading(ListingRequest("ftp://h/a", 2L), stale = partial)) as ListingUiState.Loaded
 
-        assertEquals(2, shown.unreadableCount)
-        assertEquals("직전 목록을 보여 주는 동안 빈 폴더로 보이지 않아야 함", 2, refreshing.unreadableCount)
+        assertEquals(unreadable, shown.unreadable)
+        assertEquals("직전 목록을 보여 주는 동안 빈 폴더로 보이지 않아야 함", unreadable, refreshing.unreadable)
     }
 
     @Test

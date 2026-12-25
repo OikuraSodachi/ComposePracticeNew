@@ -7,19 +7,26 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.compose.dialog.UnreadableEntriesDialog
 import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.asString
@@ -29,6 +36,7 @@ fun DirectoryListingContent(
     modifier: Modifier,
     listing: ListingUiState,
     onRetry: () -> Unit,
+    dialogState: ListingDialogState = rememberListingDialogState(),
     content: @Composable (ListingUiState.Loaded) -> Unit
 ) {
     when (listing) {
@@ -39,11 +47,16 @@ fun DirectoryListingContent(
         is ListingUiState.Failed -> ListingFailureNotice(modifier = modifier, failure = listing, onRetry = onRetry)
         is ListingUiState.Loaded -> Box(modifier = modifier) {
             Column(modifier = Modifier.fillMaxSize()) {
-                if (listing.unreadableCount > 0) PartiallyUnreadableNotice(count = listing.unreadableCount)
+                if (listing.unreadable.isNotEmpty()) {
+                    PartiallyUnreadableNotice(
+                        count = listing.unreadable.size,
+                        onClick = { dialogState.openUnreadableEntries(listing.unreadable) }
+                    )
+                }
                 Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                     when {
                         listing.items.isNotEmpty() -> content(listing)
-                        listing.unreadableCount == 0 -> Text(
+                        listing.unreadable.isEmpty() -> Text(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .wrapContentSize(),
@@ -55,6 +68,12 @@ fun DirectoryListingContent(
             if (listing.isRefreshing) RefreshingIndicator(modifier = Modifier.align(Alignment.TopCenter))
         }
     }
+
+    dialogState.unreadableEntries?.let { reasons ->
+        key(dialogState.openId) {
+            UnreadableEntriesDialog(reasons = reasons, onDismiss = dialogState::dismissUnreadableEntries)
+        }
+    }
 }
 
 @Composable
@@ -63,12 +82,19 @@ private fun RefreshingIndicator(modifier: Modifier) {
 }
 
 @Composable
-private fun PartiallyUnreadableNotice(count: Int) {
-    Text(
-        text = stringResource(R.string.listing_partially_unreadable, count),
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-    )
+private fun PartiallyUnreadableNotice(count: Int, onClick: () -> Unit) {
+    TextButton(onClick = onClick) {
+        Text(
+            text = stringResource(R.string.listing_partially_unreadable, count),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        Icon(
+            imageVector = Icons.Default.Info,
+            contentDescription = null,
+            modifier = Modifier.padding(start = 4.dp).size(16.dp)
+        )
+    }
 }
 
 @Composable

@@ -135,7 +135,7 @@ class FtpListingReader internal constructor(
             val file = FtpListingFormat.parsedEntry(parser, line) ?: return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNINTERPRETABLE)
             val entry = received(file) ?: return@mapNotNull null
             if (!FtpListingFormat.isDecodedName(entry.file.name)) return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNDECODABLE)
-            if (!FtpListingFormat.isEntryName(entry.file.name)) return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNINTERPRETABLE)
+            if (!FtpListingFormat.isEntryName(entry.file.name)) return@mapNotNull line to ListedItem.Unreadable(path, line, Cause.UNUSABLE_NAME)
             val converted = toFileEntry(entry.file, path)
             entry.identity?.let { identities[converted.path] = it }
             line to ListedItem.Entry(converted)
@@ -143,7 +143,7 @@ class FtpListingReader internal constructor(
         val duplicatedPaths = duplicatedEntryPaths(itemsByLine.map { it.second })
         identities.keys.removeAll(duplicatedPaths)
         val items = itemsByLine.map { (line, item) ->
-            if (item is ListedItem.Entry && item.entry.path in duplicatedPaths) ListedItem.Unreadable(path, line, Cause.UNINTERPRETABLE) else item
+            if (item is ListedItem.Entry && item.entry.path in duplicatedPaths) ListedItem.Unreadable(path, line, Cause.DUPLICATED_PATH) else item
         }
         return IdentifiedListing(items, identities)
     }

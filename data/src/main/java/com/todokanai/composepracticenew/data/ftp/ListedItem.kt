@@ -30,6 +30,8 @@ internal sealed interface ListedItem {
         val failureReason: FailureReason get() = when (cause) {
             Cause.UNINTERPRETABLE -> FailureReason.UnreadableListingEntry(shownLine)
             Cause.UNDECODABLE -> FailureReason.UndecodableListingEntry(shownLine)
+            Cause.UNUSABLE_NAME -> FailureReason.UnusableListingEntryName(shownLine)
+            Cause.DUPLICATED_PATH -> FailureReason.DuplicatedListingEntry(shownLine)
         }
 
         override val locationPath: FtpUri get() = dirPath
@@ -39,7 +41,9 @@ internal sealed interface ListedItem {
 
         enum class Cause {
             UNINTERPRETABLE,
-            UNDECODABLE
+            UNDECODABLE,
+            UNUSABLE_NAME,
+            DUPLICATED_PATH
         }
 
         companion object {

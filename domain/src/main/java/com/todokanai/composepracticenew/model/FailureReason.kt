@@ -140,6 +140,10 @@ sealed interface FailureReason {
      */
     data class UndecodableListingEntry(val line: String) : FailureReason
 
+    data class UnusableListingEntryName(val line: String) : FailureReason
+
+    data class DuplicatedListingEntry(val line: String) : FailureReason
+
     /** 원격 연결에 설정한 문자 인코딩([encoding])으로 적을 수 없는 글자가 있어, 서버에 명령을 보내지 않았다. */
     data class UnencodableText(val encoding: String) : FailureReason
 
