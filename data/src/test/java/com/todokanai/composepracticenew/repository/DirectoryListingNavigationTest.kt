@@ -49,7 +49,7 @@ class DirectoryListingNavigationTest {
         navigation.navigateToResolved("/root")
         runCurrent()
 
-        assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadableCount = 0), navigation.directoryListing.value)
+        assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadable = emptyList()), navigation.directoryListing.value)
         assertEquals(2, fetchCount)
     }
 
@@ -94,12 +94,12 @@ class DirectoryListingNavigationTest {
 
         val navigation = DirectoryListingNavigation(
             listingProducer, scope, SharingStarted.Eagerly, initialPath = "/start",
-            listFiles = { path -> listed += path; IoResult.Success(ListedDirectory(emptyList(), unreadableCount = 0)) }
+            listFiles = { path -> listed += path; IoResult.Success(ListedDirectory(emptyList(), unreadable = emptyList())) }
         )
 
         assertEquals(listOf("/start"), listed)
         assertEquals("/start", navigation.currentPath.value)
-        assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadableCount = 0), navigation.directoryListing.value)
+        assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadable = emptyList()), navigation.directoryListing.value)
     }
 
     private fun navigationIn(testScope: TestScope, started: SharingStarted = SharingStarted.Eagerly): DirectoryListingNavigation {
@@ -107,7 +107,7 @@ class DirectoryListingNavigationTest {
         sharingScopes += scope
         return DirectoryListingNavigation(listingProducer, scope, started, initialPath = null) { _ ->
             fetchCount++
-            if (disconnected) IoResult.ConnectionLost(FailureReason.IoFailed("끊김")) else IoResult.Success(ListedDirectory(emptyList(), unreadableCount = 0))
+            if (disconnected) IoResult.ConnectionLost(FailureReason.IoFailed("끊김")) else IoResult.Success(ListedDirectory(emptyList(), unreadable = emptyList()))
         }
     }
 }

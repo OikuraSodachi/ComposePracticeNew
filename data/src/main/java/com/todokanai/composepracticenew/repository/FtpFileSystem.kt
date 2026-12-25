@@ -21,7 +21,7 @@ class FtpFileSystem @Inject internal constructor(
         sessions.withBrowsingSession { parts -> parts.listing.listFiles(FtpUri(path)) }.map { items ->
             ListedDirectory(
                 entries = items.mapNotNull { (it as? ListedItem.Entry)?.entry },
-                unreadableCount = items.count { it is ListedItem.Unreadable }
+                unreadable = items.mapNotNull { (it as? ListedItem.Unreadable)?.failureReason }
             )
         }
 

@@ -218,7 +218,7 @@ private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
         currentPath.value = path
         val request = ListingRequest(path, ++generation)
         listingRequest.value = request
-        directoryListing.value = DirectoryListing.Loaded(request, listed, unreadableCount = 0)
+        directoryListing.value = DirectoryListing.Loaded(request, listed, unreadable = emptyList())
     }
 
     override fun refresh() {}

@@ -95,6 +95,8 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.ListingFormatUnknown -> UiText.Resource(R.string.failure_listing_format_unknown)
     is FailureReason.UnreadableListingEntry -> UiText.Resource(R.string.failure_unreadable_listing_entry, listOf(reason.line))
     is FailureReason.UndecodableListingEntry -> UiText.Resource(R.string.failure_undecodable_listing_entry, listOf(reason.line))
+    is FailureReason.UnusableListingEntryName -> UiText.Resource(R.string.failure_unusable_listing_entry_name, listOf(reason.line))
+    is FailureReason.DuplicatedListingEntry -> UiText.Resource(R.string.failure_duplicated_listing_entry, listOf(reason.line))
     is FailureReason.UnencodableText -> UiText.Resource(R.string.failure_unencodable_text, listOf(reason.encoding))
     is FailureReason.TooManyEntries ->
         withCycleNote(UiText.Resource(R.string.failure_too_many_entries, listOf(reason.path)), reason.cycleUndecidable)

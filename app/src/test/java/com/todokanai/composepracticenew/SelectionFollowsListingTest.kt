@@ -167,7 +167,7 @@ class SelectionFollowsListingTest {
         )
     }
 
-    private fun loaded(vararg items: DomainFileHolderItem) = DirectoryListing.Loaded(request, items.toList(), unreadableCount = 0)
+    private fun loaded(vararg items: DomainFileHolderItem) = DirectoryListing.Loaded(request, items.toList(), unreadable = emptyList())
 
     private fun domainItem(path: String, sizeBytes: Long? = null) =
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = sizeBytes, lastModifiedMillis = 0L)

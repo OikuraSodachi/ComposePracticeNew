@@ -66,7 +66,7 @@ class EntryNamingRenameTest {
         nav.directoryListing.value = DirectoryListing.Loaded(
             request,
             listOf(domainItem("/s/a.txt", false), domainItem("/s/b.txt", false), domainItem("/s/dir", true)),
-            unreadableCount = 0,
+            unreadable = emptyList(),
         )
     }
 

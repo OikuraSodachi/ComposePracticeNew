@@ -58,17 +58,18 @@ class FileListFlowProducerTest {
         val request = request("/a")
         runCurrent()
 
-        assertEquals(DirectoryListing.Loaded(request, emptyList(), unreadableCount = 0), listing.value)
+        assertEquals(DirectoryListing.Loaded(request, emptyList(), unreadable = emptyList()), listing.value)
     }
 
     @Test
-    fun `읽지 못한 항목 수는 조회 완료 상태에 담긴다`() = runTest {
-        responses["/a"] = { IoResult.Success(ListedDirectory(emptyList(), unreadableCount = 2)) }
+    fun `읽지 못한 항목의 원인은 조회 완료 상태에 담긴다`() = runTest {
+        val unreadable = listOf(FailureReason.UnreadableListingEntry("?"), FailureReason.DuplicatedListingEntry("a.txt"))
+        responses["/a"] = { IoResult.Success(ListedDirectory(emptyList(), unreadable)) }
         val listing = listingIn(this)
         val request = request("/a")
         runCurrent()
 
-        assertEquals("읽지 못한 항목만 있는 목록이 빈 폴더로 보이지 않도록 수를 담아야 함", DirectoryListing.Loaded(request, emptyList(), unreadableCount = 2), listing.value)
+        assertEquals("읽지 못한 항목만 있는 목록이 빈 폴더로 보이지 않도록 원인을 담아야 함", DirectoryListing.Loaded(request, emptyList(), unreadable), listing.value)
     }
 
     @Test
@@ -107,7 +108,7 @@ class FileListFlowProducerTest {
 
         val next = request("/b")
         runCurrent()
-        assertEquals(DirectoryListing.Loaded(next, emptyList(), unreadableCount = 0), listing.value)
+        assertEquals(DirectoryListing.Loaded(next, emptyList(), unreadable = emptyList()), listing.value)
     }
 
     @Test
@@ -145,7 +146,7 @@ class FileListFlowProducerTest {
 
         gate.complete(Unit)
         runCurrent()
-        assertEquals(DirectoryListing.Loaded(refresh, DataConverter().fileHolderItemList(listOf(entry("/a/new.txt")), SortMode.BY_DEFAULT), unreadableCount = 0), listing.value)
+        assertEquals(DirectoryListing.Loaded(refresh, DataConverter().fileHolderItemList(listOf(entry("/a/new.txt")), SortMode.BY_DEFAULT), unreadable = emptyList()), listing.value)
     }
 
     @Test
@@ -245,5 +246,5 @@ class FileListFlowProducerTest {
     private fun entry(path: String) =
         FileEntry(name = path.substringAfterLast('/'), path = path, isDirectory = false, size = 1L, lastModifiedMillis = 0L)
 
-    private fun ok(vararg entries: FileEntry): IoResult<ListedDirectory> = IoResult.Success(ListedDirectory(entries.toList(), unreadableCount = 0))
+    private fun ok(vararg entries: FileEntry): IoResult<ListedDirectory> = IoResult.Success(ListedDirectory(entries.toList(), unreadable = emptyList()))
 }

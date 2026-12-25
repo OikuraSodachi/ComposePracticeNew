@@ -14,7 +14,7 @@ class LocalFileSystem @Inject constructor(
     private val volumes: StorageVolumeRepository
 ) : NavigableFileSystem, PathRuleFileSystem, NameRuleFileSystem, NameMatchFileSystem {
     override fun handles(path: String): Boolean = !path.contains(SCHEME_SEPARATOR)
-    override suspend fun listFiles(path: String): IoResult<ListedDirectory> = localFiles.listFiles(path).map { ListedDirectory(it, unreadableCount = 0) }
+    override suspend fun listFiles(path: String): IoResult<ListedDirectory> = localFiles.listFiles(path).map { ListedDirectory(it, unreadable = emptyList()) }
     override fun getParent(path: String): String? = if (isVolumeRoot(path)) null else defaultParentPath(path)
     override fun displayName(path: String): String = defaultDisplayName(path)
     override fun nameViolationsOf(fullName: String, location: NameLocation): Set<FileNameError> = nameByteLimitViolations(fullName)

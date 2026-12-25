@@ -115,6 +115,7 @@
     <string name="listing_failed_connection">서버와 연결되어 있지 않습니다</string>
     <string name="listing_failed_unexpected">예상하지 못한 오류로 폴더를 열 수 없습니다</string>
     <string name="listing_partially_unreadable">읽지 못한 항목 %d개 — 읽은 항목만 표시합니다</string>
+    <string name="dialog_unreadable_entries_title">읽지 못한 항목 %d개</string>
     <string name="btn_retry">다시 시도</string>
     <!-- 폴더 행과 정보 다이얼로그가 함께 쓴다 -->
     <string name="child_count">%d 개 항목</string>
@@ -295,6 +296,8 @@
     <string name="failure_no_response">FTP 서버 응답을 받지 못해 연결을 종료했습니다 (%1$s)</string>
     <string name="failure_unreadable_listing_entry">목록 항목을 읽지 못했습니다: %1$s</string>
     <string name="failure_undecodable_listing_entry">목록 항목의 이름을 설정한 인코딩으로 읽지 못했습니다. 서버의 인코딩 설정을 확인하세요: %1$s</string>
+    <string name="failure_unusable_listing_entry_name">항목 이름으로 쓸 수 없는 이름입니다: %1$s</string>
+    <string name="failure_duplicated_listing_entry">같은 이름의 항목이 여러 개라 구분할 수 없습니다: %1$s</string>
     <string name="failure_unencodable_text">서버에 설정한 인코딩(%1$s)으로 적을 수 없는 글자가 있어 보내지 않았습니다. 이름이나 서버의 인코딩 설정을 바꾸세요</string>
     <string name="failure_too_many_entries">폴더 안의 항목이 너무 많아 처리하지 않았습니다: %1$s</string>
     <string name="failure_folder_cycle">폴더 순환 감지: %1$s 은(는) 상위 폴더와 같은 폴더입니다</string>

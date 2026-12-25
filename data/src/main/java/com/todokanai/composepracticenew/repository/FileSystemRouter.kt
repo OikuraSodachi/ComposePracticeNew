@@ -18,6 +18,6 @@ internal class FileSystemRouter<T : PathHandlingFileSystem>(private val fileSyst
 internal suspend fun FileSystemRouter<out NavigableFileSystem>.listFiles(path: String): IoResult<ListedDirectory> {
     Log.d(TAG, "fileList 갱신 — path=$path")
     return resolve(path).listFiles(path).onSuccess {
-        Log.d(TAG, "fileList 결과 — path=$path size=${it.entries.size} unreadable=${it.unreadableCount}")
+        Log.d(TAG, "fileList 결과 — path=$path size=${it.entries.size} unreadable=${it.unreadable.size}")
     }
 }
