@@ -16,12 +16,11 @@ internal sealed interface ListedItem {
         is Unreadable -> shownLine
     }
 
-    fun failureName(rootPath: FtpUri): String
+    fun failurePath(rootPath: FtpUri): String = locationPath.relativeTo(rootPath)
 
     data class Entry(val entry: FileEntry) : ListedItem {
         override val locationPath: FtpUri get() = FtpUri(entry.path)
         override val occupiedPath: FtpUri get() = locationPath
-        override fun failureName(rootPath: FtpUri): String = locationPath.relativeTo(rootPath)
     }
 
     data class Unreadable(val dirPath: FtpUri, val line: String, val cause: Cause) : ListedItem {
@@ -36,8 +35,6 @@ internal sealed interface ListedItem {
 
         override val locationPath: FtpUri get() = dirPath
         override val occupiedPath: FtpUri get() = FtpUri(dirPath.childPrefix)
-        override fun failureName(rootPath: FtpUri): String =
-            dirPath.relativeTo(rootPath).let { dir -> if (dir.isEmpty()) shownLine else "$dir/$shownLine" }
 
         enum class Cause {
             UNINTERPRETABLE,
