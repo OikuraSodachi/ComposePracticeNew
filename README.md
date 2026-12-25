@@ -25,7 +25,7 @@ FileManager를 jetpack compose로 재현하는걸 목표로 만드는 중
 - [DataStore Preferences](https://developer.android.com/topic/libraries/architecture/datastore) — 설정 값 저장
 
 ### 이미지 로딩
-- [Coil](https://coil-kt.github.io/coil/) — Compose 전용 이미지 로딩
+- [Coil](https://coil-kt.github.io/coil/) — 이미지 로딩
 
 ### 파일 처리
 - [zip4j](https://github.com/srikanth-lingala/zip4j) — ZIP 압축 / 해제

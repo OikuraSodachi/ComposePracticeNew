@@ -37,8 +37,8 @@ sealed interface FailureReason {
     data class UnsupportedArchiveFormat(val name: String) : FailureReason
 
     /**
-     * 분할 압축 파일의 볼륨 일부가 없어 풀지 못했다.
-     * @param archiveName 압축 해제를 시작한 볼륨의 파일 이름
+     * 분할 압축 파일의 볼륨 일부가 없어 열지 못했다.
+     * @param archiveName 열려던 시작 볼륨의 파일 이름
      */
     data class MissingArchiveVolume(val archiveName: String, val volumeName: String) : FailureReason
 
@@ -49,7 +49,7 @@ sealed interface FailureReason {
 
     data class ArchiveChangedWhileReading(val name: String) : FailureReason
 
-    /** 내용 보기에서 항목을 고른 뒤 압축 파일의 항목 목록이 바뀌어, 고른 항목을 찾을 수 없어 아무것도 풀지 않았다. */
+    /** 내용 보기에서 항목을 고른 뒤 압축 파일의 항목 목록이 바뀌어, 아무것도 풀거나 바꾸지 않았다. */
     data class ArchiveChangedSinceViewed(val name: String) : FailureReason
 
     /** 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나 분할 압축). 압축 파일을 바꾸지 않았다. */
@@ -67,7 +67,7 @@ sealed interface FailureReason {
     /** 추가할 항목에 그 압축 파일 자신이 들어 있다(고른 항목 자신이거나 고른 폴더 안). 압축 파일을 바꾸지 않았다. */
     data class ArchiveAddedIntoItself(val name: String) : FailureReason
 
-    /** 이름을 읽을 수 없는 항목(해석하지 못한 이름, 이름 없는 항목)이 있어 아무것도 풀지 않았다. */
+    /** 이름을 읽을 수 없는 항목(해석하지 못한 이름, 이름 없는 항목)이 있어 압축 파일의 목록을 읽지 못했다. 아무것도 풀지 않았다. */
     data object ArchiveEntryNameUnreadable : FailureReason
 
     /** 압축 파일에서 확인한 비밀번호가 이 항목에 맞지 않아 풀지 못했다(한 압축 파일 안의 항목마다 다른 비밀번호는 지원 범위 밖). */
