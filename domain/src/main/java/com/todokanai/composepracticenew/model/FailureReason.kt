@@ -67,7 +67,7 @@ sealed interface FailureReason {
     /** 추가할 항목에 그 압축 파일 자신이 들어 있다(고른 항목 자신이거나 고른 폴더 안). 압축 파일을 바꾸지 않았다. */
     data class ArchiveAddedIntoItself(val name: String) : FailureReason
 
-    /** 이름을 읽을 수 없는 항목(해석하지 못한 이름, 이름 없는 항목)이 있어 압축 파일의 목록을 읽지 못했다. 아무것도 풀지 않았다. */
+    /** 이름을 읽을 수 없는 항목(해석하지 못한 이름, 이름 없는 항목)이 있어 압축 파일의 목록을 읽지 못했다. 아무것도 풀거나 바꾸지 않았다. */
     data object ArchiveEntryNameUnreadable : FailureReason
 
     /** 압축 파일에서 확인한 비밀번호가 이 항목에 맞지 않아 풀지 못했다(한 압축 파일 안의 항목마다 다른 비밀번호는 지원 범위 밖). */
