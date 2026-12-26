@@ -20,7 +20,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.NotificationKind
-import com.todokanai.composepracticenew.ui.model.NotificationKindSetting
+import com.todokanai.composepracticenew.ui.model.NotificationChoice
+import com.todokanai.composepracticenew.ui.model.NotificationKindStatus
 import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
 import com.todokanai.composepracticenew.ui.model.SystemDelivery
 import com.todokanai.composepracticenew.ui.model.notificationKindRes
@@ -42,9 +43,9 @@ fun NotificationSettingsSection(
         )
         if (state.isAppBlocked) AppBlockedNotice(onOpenAppSettings)
         if (state.isUnreadable) SettingsUnreadableNotice()
-        state.kinds.forEach { setting ->
+        state.kinds.forEach { status ->
             HorizontalDivider()
-            NotificationKindSettings(setting, onSoundChange, onLockScreenChange, onOpenKindSettings)
+            NotificationKindSettings(status, state.choices?.getValue(status.kind), onSoundChange, onLockScreenChange, onOpenKindSettings)
         }
     }
 }
@@ -64,7 +65,8 @@ private fun SettingsUnreadableNotice() {
 
 @Composable
 private fun NotificationKindSettings(
-    setting: NotificationKindSetting,
+    status: NotificationKindStatus,
+    choice: NotificationChoice?,
     onSoundChange: (NotificationKind.Alerting, Boolean) -> Unit,
     onLockScreenChange: (NotificationKind, Boolean) -> Unit,
     onOpenKindSettings: (NotificationKind) -> Unit,
@@ -72,20 +74,20 @@ private fun NotificationKindSettings(
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = stringResource(notificationKindRes(setting.kind)),
+                text = stringResource(notificationKindRes(status.kind)),
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = { onOpenKindSettings(setting.kind) }) { Text(stringResource(R.string.notification_open_system_settings)) }
+            TextButton(onClick = { onOpenKindSettings(status.kind) }) { Text(stringResource(R.string.notification_open_system_settings)) }
         }
-        deliveryNoticeRes(setting.delivery)?.let { SystemNotice(it) }
-        setting.choice?.let { choice ->
-            choice.sound?.let { sound ->
-                SwitchRow(R.string.notification_sound, sound.isEnabled) { onSoundChange(sound.kind, it) }
-            }
-            SwitchRow(R.string.notification_lock_screen, choice.isShownOnLockScreen) { onLockScreenChange(setting.kind, it) }
+        deliveryNoticeRes(status.delivery)?.let { SystemNotice(it) }
+        choice?.sound?.let { sound ->
+            SwitchRow(R.string.notification_sound, sound.isEnabled) { onSoundChange(sound.kind, it) }
         }
-        if (setting.isHiddenOnLockScreenBySystem) SystemNotice(R.string.notification_kind_hidden_on_lock_screen)
+        choice?.let {
+            SwitchRow(R.string.notification_lock_screen, it.isShownOnLockScreen) { shown -> onLockScreenChange(status.kind, shown) }
+        }
+        if (status.isHiddenOnLockScreenBySystem) SystemNotice(R.string.notification_kind_hidden_on_lock_screen)
     }
 }
 
