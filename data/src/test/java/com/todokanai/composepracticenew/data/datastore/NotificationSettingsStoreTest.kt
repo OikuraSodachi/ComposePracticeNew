@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.datastore
 import androidx.datastore.preferences.core.emptyPreferences
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.NotificationSettings
+import com.todokanai.composepracticenew.model.StoredNotificationSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
@@ -25,7 +26,7 @@ class NotificationSettingsStoreTest {
 
     @Test
     fun `저장한 값이 없으면 종류별 기본값을 쓴다`() = runTest {
-        val settings = storeOf().settings.first()
+        val settings = storeOf().loadedSettings()
 
         assertEquals(NotificationSettings(), settings)
         assertTrue(settings.hasSound(NotificationKind.Alerting.FINISHED))
@@ -41,7 +42,7 @@ class NotificationSettingsStoreTest {
         store.saveSound(NotificationKind.Alerting.FINISHED, false)
         runCurrent()
 
-        val settings = store.settings.first()
+        val settings = store.loadedSettings()
         assertFalse(settings.hasSound(NotificationKind.Alerting.FINISHED))
         assertTrue(settings.hasSound(NotificationKind.Alerting.NEEDS_ANSWER))
         NotificationKind.all.forEach { assertTrue(settings.isShownOnLockScreen(it)) }
@@ -55,7 +56,7 @@ class NotificationSettingsStoreTest {
             store.saveLockScreen(changed, false)
             runCurrent()
 
-            val settings = store.settings.first()
+            val settings = store.loadedSettings()
             assertEquals(listOf(changed), NotificationKind.all.filterNot(settings::isShownOnLockScreen))
         }
     }
@@ -65,26 +66,27 @@ class NotificationSettingsStoreTest {
         storeOf().saveSound(NotificationKind.Alerting.CONNECTION_LOST, true)
         runCurrent()
 
-        assertTrue(storeOf().settings.first().hasSound(NotificationKind.Alerting.CONNECTION_LOST))
+        assertTrue(storeOf().loadedSettings().hasSound(NotificationKind.Alerting.CONNECTION_LOST))
     }
 
     @Test
-    fun `설정을 읽지 못하는 동안은 모두 소리 없이 잠금화면에 숨기고, 다시 읽으면 저장한 값을 쓴다`() = runTest {
+    fun `설정을 읽지 못하는 동안은 읽지 못했다고 알리고, 다시 읽으면 저장한 값을 쓴다`() = runTest {
         storeOf().saveLockScreen(NotificationKind.Quiet.PROGRESS, false)
         runCurrent()
         val store = storeOf(FakePreferencesDataStore(dataStore.state.value, failingReads = 1))
 
         runCurrent()
-        val unreadable = store.settings.first()
-        NotificationKind.Alerting.entries.forEach { assertFalse(unreadable.hasSound(it)) }
-        NotificationKind.all.forEach { assertFalse(unreadable.isShownOnLockScreen(it)) }
+        assertEquals(StoredNotificationSettings.Unreadable, store.settings.first())
 
         advanceTimeBy(1_000 + 1)
         runCurrent()
-        val recovered = store.settings.first()
+        val recovered = store.loadedSettings()
         assertTrue(recovered.hasSound(NotificationKind.Alerting.FINISHED))
         assertEquals(listOf(NotificationKind.Quiet.PROGRESS), NotificationKind.all.filterNot(recovered::isShownOnLockScreen))
     }
+
+    private suspend fun NotificationSettingsStore.loadedSettings(): NotificationSettings =
+        (settings.first() as StoredNotificationSettings.Loaded).settings
 
     private fun TestScope.storeOf(fake: FakePreferencesDataStore = dataStore): NotificationSettingsStore {
         val failures = PreferenceFailureNotices()

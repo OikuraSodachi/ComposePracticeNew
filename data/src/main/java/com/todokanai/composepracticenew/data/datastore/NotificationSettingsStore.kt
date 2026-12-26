@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.NotificationSettings
+import com.todokanai.composepracticenew.model.StoredNotificationSettings
 import com.todokanai.composepracticenew.repository.NotificationSettingsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -16,8 +17,8 @@ class NotificationSettingsStore @Inject constructor(
     private val store: PreferencesStore
 ) : NotificationSettingsRepository {
 
-    override val settings: Flow<NotificationSettings> = store.dataOrNull
-        .map { it?.toNotificationSettings() ?: NotificationSettings.Unreadable }
+    override val settings: Flow<StoredNotificationSettings> = store.dataOrNull
+        .map { if (it == null) StoredNotificationSettings.Unreadable else StoredNotificationSettings.Loaded(it.toNotificationSettings()) }
         .distinctUntilChanged()
 
     override fun saveSound(kind: NotificationKind.Alerting, enabled: Boolean) = store.launchEdit { it[soundKeyOf(kind)] = enabled }

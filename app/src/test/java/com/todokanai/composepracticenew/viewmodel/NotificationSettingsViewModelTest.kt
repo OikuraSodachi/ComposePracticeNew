@@ -43,7 +43,7 @@ class NotificationSettingsViewModelTest {
         val state = checkNotNull(observedViewModel().uiState.value)
 
         assertEquals(NotificationKind.all, state.kinds.map { it.kind })
-        assertEquals(NotificationKind.Alerting.entries, state.kinds.mapNotNull { it.sound?.kind })
+        assertEquals(NotificationKind.Alerting.entries, state.kinds.mapNotNull { it.choice?.sound?.kind })
     }
 
     @Test
@@ -53,12 +53,28 @@ class NotificationSettingsViewModelTest {
         viewModel.onSoundChange(NotificationKind.Alerting.FINISHED, false)
         viewModel.onLockScreenChange(NotificationKind.Quiet.PROGRESS, false)
 
-        assertEquals(false, viewModel.settingOf(NotificationKind.Alerting.FINISHED).sound?.isEnabled)
-        assertEquals(true, viewModel.settingOf(NotificationKind.Alerting.NEEDS_ANSWER).sound?.isEnabled)
+        assertEquals(false, viewModel.settingOf(NotificationKind.Alerting.FINISHED).choice?.sound?.isEnabled)
+        assertEquals(true, viewModel.settingOf(NotificationKind.Alerting.NEEDS_ANSWER).choice?.sound?.isEnabled)
         assertEquals(
             listOf<NotificationKind>(NotificationKind.Quiet.PROGRESS),
-            viewModel.uiState.value?.kinds?.filterNot { it.isShownOnLockScreen }?.map { it.kind }
+            viewModel.uiState.value?.kinds?.filter { it.choice?.isShownOnLockScreen == false }?.map { it.kind }
         )
+    }
+
+    @Test
+    fun `설정을 읽지 못하면 고른 값 없이 읽지 못했다고 알리고, 다시 읽으면 값을 보인다`() = runTest(dispatcher) {
+        val repo = InMemoryNotificationSettings()
+        val viewModel = observedViewModel(repo)
+
+        repo.failToRead()
+
+        assertEquals(true, viewModel.uiState.value?.isUnreadable)
+        NotificationKind.all.forEach { assertNull(viewModel.settingOf(it).choice) }
+
+        repo.load()
+
+        assertEquals(false, viewModel.uiState.value?.isUnreadable)
+        assertEquals(true, viewModel.settingOf(NotificationKind.Alerting.FINISHED).choice?.sound?.isEnabled)
     }
 
     @Test

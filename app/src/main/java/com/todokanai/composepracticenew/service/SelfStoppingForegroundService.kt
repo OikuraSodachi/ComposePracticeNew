@@ -5,7 +5,7 @@ import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
-import com.todokanai.composepracticenew.model.NotificationSettings
+import com.todokanai.composepracticenew.model.StoredNotificationSettings
 import com.todokanai.composepracticenew.notification.AppNotificationFactory
 import com.todokanai.composepracticenew.notification.NotificationPoster
 import kotlinx.coroutines.CoroutineScope
@@ -46,7 +46,7 @@ abstract class SelfStoppingForegroundService : Service() {
         return START_NOT_STICKY
     }
 
-    private suspend fun refreshOnSettingsChange(intent: Intent?, applied: NotificationSettings?) {
+    private suspend fun refreshOnSettingsChange(intent: Intent?, applied: StoredNotificationSettings?) {
         var posted = applied
         notifications.settings.collectLatest { current ->
             val notification = foregroundNotificationOf(intent)

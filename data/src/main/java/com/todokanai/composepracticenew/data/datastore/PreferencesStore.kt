@@ -31,7 +31,6 @@ class PreferencesStore @Inject constructor(
 ) {
     private val accessSuccesses = MutableStateFlow(0L)
 
-    /** 읽기에 실패하면, 다시 읽을 때까지 null을 내보낸다. */
     val dataOrNull: Flow<Preferences?> = dataStore.data
         .onEach {
             failures.readRecovered()

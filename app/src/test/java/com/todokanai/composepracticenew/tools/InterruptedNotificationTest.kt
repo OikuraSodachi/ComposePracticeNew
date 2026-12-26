@@ -56,6 +56,19 @@ class InterruptedNotificationTest {
     }
 
     @Test
+    fun `설정을 읽지 못하면 남은 진행 알림을 소리 없이 숨긴 중단 알림으로 바로 바꾼다`() {
+        leaveOperationNotification()
+        val repo = InMemoryNotificationSettings(isLoaded = false)
+        notifierOf(repo).interruptLeftoverProgress()
+
+        repo.failToRead()
+
+        assertEquals(channelIdOf(NotificationKind.Alerting.FINISHED), shown().channelId)
+        assertEquals(Notification.VISIBILITY_SECRET, shown().visibility)
+        assertEquals(Notification.GROUP_ALERT_SUMMARY, shown().groupAlertBehavior)
+    }
+
+    @Test
     fun `설정을 읽기 전에 사용자가 지운 진행 알림은 중단 알림으로 바꾸지 않는다`() {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)

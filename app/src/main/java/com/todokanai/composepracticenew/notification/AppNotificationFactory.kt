@@ -5,6 +5,7 @@ import androidx.core.app.NotificationCompat
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.NotificationSettings
+import com.todokanai.composepracticenew.model.StoredNotificationSettings
 import com.todokanai.composepracticenew.usecase.NotificationSettingsUseCase
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -20,14 +21,19 @@ class AppNotificationFactory @Inject constructor(
     settingsUseCase: NotificationSettingsUseCase,
     @ApplicationScope appScope: CoroutineScope
 ) {
-    /** 저장된 설정을 아직 읽지 못했으면 null이다. 그동안 만든 알림은 소리가 없고 잠금화면에 보이지 않는다. */
-    val settings: StateFlow<NotificationSettings?> = settingsUseCase.settings.stateIn(appScope, SharingStarted.Eagerly, null)
+    /** 첫 읽기가 끝나기 전이면 null이다. 그동안과 읽지 못하는 동안 만든 알림은 소리가 없고 잠금화면에 보이지 않는다. */
+    val settings: StateFlow<StoredNotificationSettings?> = settingsUseCase.settings.stateIn(appScope, SharingStarted.Eagerly, null)
 
     fun builder(kind: NotificationKind): NotificationCompat.Builder {
-        val current = settings.value
+        val current = loadedSettings()
         return NotificationCompat.Builder(context, channelIdOf(kind))
             .setSilent(!hasSound(current, kind))
             .setVisibility(visibilityOf(current, kind))
+    }
+
+    private fun loadedSettings(): NotificationSettings? = when (val stored = settings.value) {
+        is StoredNotificationSettings.Loaded -> stored.settings
+        StoredNotificationSettings.Unreadable, null -> null
     }
 
     private fun hasSound(settings: NotificationSettings?, kind: NotificationKind): Boolean = when (kind) {

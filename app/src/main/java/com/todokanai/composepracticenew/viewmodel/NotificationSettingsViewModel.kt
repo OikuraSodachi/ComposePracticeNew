@@ -4,7 +4,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.NotificationSettings
+import com.todokanai.composepracticenew.model.StoredNotificationSettings
 import com.todokanai.composepracticenew.notification.SystemNotificationStatus
+import com.todokanai.composepracticenew.ui.model.NotificationChoice
 import com.todokanai.composepracticenew.ui.model.NotificationKindSetting
 import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
 import com.todokanai.composepracticenew.ui.model.SoundSetting
@@ -45,18 +47,23 @@ class NotificationSettingsViewModel @Inject constructor(
         hiddenOnLockScreen = NotificationKind.all.filterTo(mutableSetOf(), systemStatus::isHiddenOnLockScreen),
     )
 
-    private fun uiStateOf(settings: NotificationSettings, system: SystemSnapshot) = NotificationSettingsUiState(
+    private fun uiStateOf(stored: StoredNotificationSettings, system: SystemSnapshot) = NotificationSettingsUiState(
         isAppBlocked = system.isAppBlocked,
         kinds = NotificationKind.all.map { kind ->
             NotificationKindSetting(
                 kind = kind,
-                sound = soundSettingOf(settings, kind),
-                isShownOnLockScreen = settings.isShownOnLockScreen(kind),
+                choice = choiceOf(stored, kind),
                 delivery = system.deliveries.getValue(kind),
                 isHiddenOnLockScreenBySystem = kind in system.hiddenOnLockScreen,
             )
         }
     )
+
+    private fun choiceOf(stored: StoredNotificationSettings, kind: NotificationKind): NotificationChoice? = when (stored) {
+        is StoredNotificationSettings.Loaded ->
+            NotificationChoice(soundSettingOf(stored.settings, kind), stored.settings.isShownOnLockScreen(kind))
+        StoredNotificationSettings.Unreadable -> null
+    }
 
     private fun soundSettingOf(settings: NotificationSettings, kind: NotificationKind): SoundSetting? = when (kind) {
         is NotificationKind.Alerting -> SoundSetting(kind, settings.hasSound(kind))

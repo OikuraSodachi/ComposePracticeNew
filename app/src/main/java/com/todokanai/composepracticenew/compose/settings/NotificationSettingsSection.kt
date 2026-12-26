@@ -41,6 +41,7 @@ fun NotificationSettingsSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         if (state.isAppBlocked) AppBlockedNotice(onOpenAppSettings)
+        if (state.isUnreadable) SettingsUnreadableNotice()
         state.kinds.forEach { setting ->
             HorizontalDivider()
             NotificationKindSettings(setting, onSoundChange, onLockScreenChange, onOpenKindSettings)
@@ -54,6 +55,11 @@ private fun AppBlockedNotice(onOpenAppSettings: () -> Unit) {
         SystemNotice(R.string.notification_app_blocked)
         TextButton(onClick = onOpenAppSettings) { Text(stringResource(R.string.notification_open_app_settings)) }
     }
+}
+
+@Composable
+private fun SettingsUnreadableNotice() {
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) { SystemNotice(R.string.notification_settings_unreadable) }
 }
 
 @Composable
@@ -73,10 +79,12 @@ private fun NotificationKindSettings(
             TextButton(onClick = { onOpenKindSettings(setting.kind) }) { Text(stringResource(R.string.notification_open_system_settings)) }
         }
         deliveryNoticeRes(setting.delivery)?.let { SystemNotice(it) }
-        setting.sound?.let { sound ->
-            SwitchRow(R.string.notification_sound, sound.isEnabled) { onSoundChange(sound.kind, it) }
+        setting.choice?.let { choice ->
+            choice.sound?.let { sound ->
+                SwitchRow(R.string.notification_sound, sound.isEnabled) { onSoundChange(sound.kind, it) }
+            }
+            SwitchRow(R.string.notification_lock_screen, choice.isShownOnLockScreen) { onLockScreenChange(setting.kind, it) }
         }
-        SwitchRow(R.string.notification_lock_screen, setting.isShownOnLockScreen) { onLockScreenChange(setting.kind, it) }
         if (setting.isHiddenOnLockScreenBySystem) SystemNotice(R.string.notification_kind_hidden_on_lock_screen)
     }
 }

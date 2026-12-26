@@ -55,6 +55,19 @@ class AppNotificationFactoryTest {
     }
 
     @Test
+    fun `설정을 읽지 못하는 동안에는 모든 종류가 소리 없이 잠금화면에서 빠진다`() {
+        val repo = InMemoryNotificationSettings()
+        val factory = factoryOf(context, repo)
+
+        repo.failToRead()
+
+        NotificationKind.all.forEach {
+            assertEquals(true, factory.isSilent(it))
+            assertEquals(NotificationCompat.VISIBILITY_SECRET, factory.build(it).visibility)
+        }
+    }
+
+    @Test
     fun `알림은 그 종류의 채널에 담긴다`() {
         val factory = factoryOf(context, InMemoryNotificationSettings())
 
