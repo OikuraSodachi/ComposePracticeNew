@@ -16,6 +16,7 @@ import com.todokanai.composepracticenew.notification.factoryOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -53,7 +54,7 @@ class OperationNotificationIdentityTest {
 
         ask()
 
-        assertEquals(false, first == shownIdentity())
+        assertNotEquals(first, shownIdentity())
     }
 
     @Test
