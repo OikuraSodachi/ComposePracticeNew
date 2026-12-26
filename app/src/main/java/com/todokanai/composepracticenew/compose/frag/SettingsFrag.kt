@@ -1,0 +1,60 @@
+package com.todokanai.composepracticenew.compose.frag
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.compose.settings.NotificationSettingsSection
+import com.todokanai.composepracticenew.notification.openAppNotificationSettings
+import com.todokanai.composepracticenew.notification.openNotificationSettingsOf
+import com.todokanai.composepracticenew.viewmodel.NotificationSettingsViewModel
+
+@Composable
+fun SettingsFrag(
+    modifier: Modifier,
+    notificationViewModel: NotificationSettingsViewModel
+) {
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+    ) {
+        Text(
+            text = stringResource(R.string.settings_title),
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(16.dp)
+        )
+        NotificationSettings(notificationViewModel)
+    }
+}
+
+@Composable
+private fun NotificationSettings(viewModel: NotificationSettingsViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshSystemStatus() }
+
+    uiState?.let { state ->
+        NotificationSettingsSection(
+            state = state,
+            onSoundChange = viewModel::onSoundChange,
+            onLockScreenChange = viewModel::onLockScreenChange,
+            onOpenAppSettings = { if (!context.openAppNotificationSettings()) viewModel.onSystemSettingsUnavailable() },
+            onOpenKindSettings = { kind -> if (!context.openNotificationSettingsOf(kind)) viewModel.onSystemSettingsUnavailable() }
+        )
+    }
+}

@@ -8,6 +8,7 @@ object NavDestinations {
     const val FILE_BROWSER_GRAPH = "fileBrowserGraph"
     const val FILE_LIST = "fileList"
     const val REMOTE_FILE_LIST = "remoteFileList"
+    const val SETTINGS = "settings"
     const val ARCHIVE_VIEW = "archiveView/{${ArchiveViewViewModel.ARG_ARCHIVE_PATH}}"
 
     fun archiveView(archivePath: String): String = "archiveView/${Uri.encode(archivePath)}"

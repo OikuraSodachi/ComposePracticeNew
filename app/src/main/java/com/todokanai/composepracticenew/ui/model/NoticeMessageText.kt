@@ -28,6 +28,7 @@ fun noticeTextOf(message: NoticeMessage): UiText = when (message) {
     NoticeMessage.DestinationUnverified -> UiText.Resource(R.string.error_destination_unverified)
     NoticeMessage.NoRemoteSession -> UiText.Resource(R.string.notice_no_remote_session)
     NoticeMessage.AllFilesAccessSettingsUnavailable -> UiText.Resource(R.string.notice_all_files_access_settings_unavailable)
+    NoticeMessage.NotificationSettingsUnavailable -> UiText.Resource(R.string.notice_notification_settings_unavailable)
     is NoticeMessage.FolderUnreadable -> UiText.Resource(R.string.notice_folder_unreadable, listOf(message.name))
     is NoticeMessage.Leftover -> leftoverTextOf(message.path, message.cause)
 }

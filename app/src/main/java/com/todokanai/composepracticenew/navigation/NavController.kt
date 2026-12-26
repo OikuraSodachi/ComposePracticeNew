@@ -30,6 +30,7 @@ import com.todokanai.composepracticenew.compose.frag.ArchivePasswordHost
 import com.todokanai.composepracticenew.compose.frag.ArchiveViewFrag
 import com.todokanai.composepracticenew.compose.frag.FileListFrag
 import com.todokanai.composepracticenew.compose.frag.RemoteFileListFrag
+import com.todokanai.composepracticenew.compose.frag.SettingsFrag
 import com.todokanai.composepracticenew.compose.frag.StorageFrag
 import com.todokanai.composepracticenew.compose.listview.LocalTransferActions
 import com.todokanai.composepracticenew.compose.listview.SelectionInfoActions
@@ -112,6 +113,9 @@ fun AppNavHost(
                 composable(NavDestinations.ARCHIVE_VIEW) { entry ->
                     ArchiveViewDestination(navController, entry)
                 }
+                composable(NavDestinations.SETTINGS) { entry ->
+                    SettingsDestination(navController, entry)
+                }
             }
         }
         OperationQuestionSection(operationQuestionViewModel)
@@ -167,8 +171,14 @@ private fun NavHostController.returnToLocalList() {
     }
 }
 
-private fun canNavigateToRemoteFrom(route: String?): Boolean =
-    route != NavDestinations.REMOTE_FILE_LIST && route != NavDestinations.ARCHIVE_VIEW
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+internal fun canNavigateToRemoteFrom(route: String?): Boolean =
+    route != NavDestinations.REMOTE_FILE_LIST && route != NavDestinations.ARCHIVE_VIEW && route != NavDestinations.SETTINGS
+
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
+internal fun NavHostController.openSettings(from: NavBackStackEntry) {
+    if (from.isLifecycleResumed) navigate(NavDestinations.SETTINGS)
+}
 
 @Composable
 private fun FileListDestination(
@@ -239,6 +249,7 @@ private fun FileListDestination(
             navController.switchListTab(NavDestinations.REMOTE_FILE_LIST)
         },
         navigateToStorage = { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
+        onOpenSettings = { navController.openSettings(entry) },
         onExit = onExit,
         viewModel = viewModel,
         searchViewModel = searchViewModel
@@ -296,6 +307,15 @@ private fun ArchiveViewDestination(navController: NavHostController, entry: NavB
 private const val ARCHIVE_CONTENT_STATE_KEY = "archiveContent"
 
 @Composable
+private fun SettingsDestination(navController: NavHostController, entry: NavBackStackEntry) {
+    BackHandler {
+        if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.SETTINGS, true)
+    }
+
+    SettingsFrag(modifier = Modifier, notificationViewModel = hiltViewModel())
+}
+
+@Composable
 private fun RemoteFileListDestination(
     navController: NavHostController,
     onExit: () -> Unit,
@@ -336,6 +356,7 @@ private fun RemoteFileListDestination(
         onConfirmUpload = coordinator::confirmUpload,
         onNoSession = { navController.popBackStack(NavDestinations.REMOTE_FILE_LIST, true) },
         navigateToStorage = { if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.STORAGE, false) },
+        onOpenSettings = { navController.openSettings(entry) },
         onExit = onExit,
         viewModel = remoteViewModel
     )

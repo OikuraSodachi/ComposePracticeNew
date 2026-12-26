@@ -27,6 +27,7 @@ import com.todokanai.composepracticenew.repository.RemoteStorageRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageResetRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepository
+import com.todokanai.composepracticenew.repository.NotificationSettingsRepository
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
@@ -34,6 +35,7 @@ import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.StorageVolumeLoader
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.usecase.AllFilesAccessUseCase
+import com.todokanai.composepracticenew.usecase.NotificationSettingsUseCase
 import com.todokanai.composepracticenew.usecase.CancelOperationUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.OperationQuestionUseCase
@@ -191,6 +193,10 @@ object UseCaseModule {
 
     @Provides
     fun provideAllFilesAccessUseCase(notices: OperationNoticeReporter) = AllFilesAccessUseCase(notices)
+
+    @Provides
+    fun provideNotificationSettingsUseCase(repo: NotificationSettingsRepository, notices: OperationNoticeReporter) =
+        NotificationSettingsUseCase(repo, notices)
 
     @Provides
     fun provideRemoteSessionCheckUseCase(connection: RemoteConnectionRepository, notices: OperationNoticeReporter) =

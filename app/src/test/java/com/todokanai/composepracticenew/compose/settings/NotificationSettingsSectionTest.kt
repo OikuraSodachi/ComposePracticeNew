@@ -1,0 +1,62 @@
+package com.todokanai.composepracticenew.compose.settings
+
+import android.app.Application
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.model.NotificationKind
+import com.todokanai.composepracticenew.ui.model.NotificationKindSetting
+import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
+import com.todokanai.composepracticenew.ui.model.SoundSetting
+import com.todokanai.composepracticenew.ui.model.SystemDelivery
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class NotificationSettingsSectionTest {
+
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    private val calls = mutableListOf<String>()
+
+    @Test
+    fun `스위치를 누르면 그 종류의 바뀔 값을 넘긴다`() {
+        val kind = NotificationKind.Alerting.FINISHED
+        show(NotificationKindSetting(kind, SoundSetting(kind, isEnabled = true), isShownOnLockScreen = false, SystemDelivery.ALLOWED))
+
+        composeRule.onNodeWithText(text(R.string.notification_sound)).performClick()
+        composeRule.onNodeWithText(text(R.string.notification_lock_screen)).performClick()
+        composeRule.onNodeWithText(text(R.string.notification_open_system_settings)).performClick()
+
+        assertEquals(listOf("sound FINISHED false", "lock FINISHED true", "open FINISHED"), calls)
+    }
+
+    @Test
+    fun `항상 무음인 종류에는 소리 항목이 없고 시스템에서 꺼진 것을 알린다`() {
+        show(NotificationKindSetting(NotificationKind.Quiet.PROGRESS, null, isShownOnLockScreen = true, SystemDelivery.BLOCKED))
+
+        composeRule.onNodeWithText(text(R.string.notification_sound)).assertDoesNotExist()
+        composeRule.onNodeWithText(text(R.string.notification_kind_blocked)).assertIsDisplayed()
+    }
+
+    private fun show(setting: NotificationKindSetting) = composeRule.setContent {
+        NotificationSettingsSection(
+            state = NotificationSettingsUiState(isAppBlocked = false, kinds = listOf(setting)),
+            onSoundChange = { kind, enabled -> calls += "sound $kind $enabled" },
+            onLockScreenChange = { kind, shown -> calls += "lock $kind $shown" },
+            onOpenAppSettings = { calls += "open app" },
+            onOpenKindSettings = { calls += "open $it" }
+        )
+    }
+
+    private fun text(id: Int): String = RuntimeEnvironment.getApplication().getString(id)
+}

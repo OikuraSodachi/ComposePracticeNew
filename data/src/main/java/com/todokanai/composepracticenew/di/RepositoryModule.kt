@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.di
 
 import android.os.Environment
 import com.todokanai.composepracticenew.data.datastore.DataStoreRepository
+import com.todokanai.composepracticenew.data.datastore.NotificationSettingsStore
 import com.todokanai.composepracticenew.data.datastore.PreferenceFailureNotices
 import com.todokanai.composepracticenew.data.room.RemoteStorageResetNotices
 import com.todokanai.composepracticenew.datasource.ArchiveCompressor
@@ -72,6 +73,7 @@ import com.todokanai.composepracticenew.repository.RemoteStorageResetRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureReporter
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepository
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailures
+import com.todokanai.composepracticenew.repository.NotificationSettingsRepository
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
@@ -95,6 +97,9 @@ import javax.inject.Singleton
 abstract class RepositoryModule {
     @Binds
     abstract fun bindSortPreferenceRepository(impl: DataStoreRepository): SortPreferenceRepository
+
+    @Binds
+    abstract fun bindNotificationSettingsRepository(impl: NotificationSettingsStore): NotificationSettingsRepository
 
     @Binds
     abstract fun bindPreferenceFailureRepository(impl: PreferenceFailureNotices): PreferenceFailureRepository

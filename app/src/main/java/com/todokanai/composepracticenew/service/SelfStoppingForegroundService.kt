@@ -5,14 +5,23 @@ import android.app.Service
 import android.content.Intent
 import android.os.IBinder
 import androidx.core.app.ServiceCompat
+import com.todokanai.composepracticenew.model.NotificationSettings
+import com.todokanai.composepracticenew.notification.AppNotificationFactory
+import com.todokanai.composepracticenew.notification.NotificationPoster
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.dropWhile
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 abstract class SelfStoppingForegroundService : Service() {
+
+    @Inject lateinit var notifications: AppNotificationFactory
+
+    @Inject lateinit var poster: NotificationPoster
 
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
@@ -20,6 +29,7 @@ abstract class SelfStoppingForegroundService : Service() {
 
     final override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         stopWatch?.cancel()
+        val settingsBeforeEntering = notifications.settings.value
         if (!enterForegroundUnlessRefused(intent)) {
             stopWatch = null
             stopSelf(startId)
@@ -28,10 +38,18 @@ abstract class SelfStoppingForegroundService : Service() {
         }
         onForegroundEntered(intent)
         stopWatch = serviceScope.launch {
+            val refresh = launch { refreshOnSettingsChange(intent, settingsBeforeEntering) }
             awaitStop()
+            refresh.cancel()
             stopSelf(startId)
         }
         return START_NOT_STICKY
+    }
+
+    private suspend fun refreshOnSettingsChange(intent: Intent?, applied: NotificationSettings?) {
+        notifications.settings
+            .dropWhile { it == applied }
+            .collect { poster.postIfPermitted(tag = null, notificationId, foregroundNotificationOf(intent)) }
     }
 
     private fun enterForegroundUnlessRefused(intent: Intent?): Boolean =

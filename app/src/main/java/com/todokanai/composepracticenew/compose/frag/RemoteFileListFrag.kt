@@ -59,6 +59,7 @@ fun RemoteFileListFrag(
     onConfirmUpload: () -> Unit,
     onNoSession: () -> Unit,
     navigateToStorage: () -> Unit,
+    onOpenSettings: () -> Unit,
     onExit: () -> Unit,
     viewModel: RemoteFileListViewModel
 ) {
@@ -97,6 +98,7 @@ fun RemoteFileListFrag(
             onNewFolder = viewModel::onMakeDirectory,
             suggestFolderName = viewModel.entryNaming::suggestNewFolderName,
             validateFolderName = viewModel.entryNaming::validateNewFolderName,
+            onSettingsClick = onOpenSettings,
             onExit = onExit,
             selectionBar = if (selectMode == SelectMode.MultiSelect) {
                 {
