@@ -45,6 +45,21 @@ class ForegroundNotificationRefreshTest {
     }
 
     @Test
+    fun `잠금화면 설정을 바꿨다가 되돌리면 되돌린 표시로 바로 다시 그린다`() {
+        val repo = InMemoryNotificationSettings()
+        repo.saveLockScreen(NotificationKind.Quiet.CONNECTION, false)
+        start(repo)
+        repo.saveLockScreen(NotificationKind.Quiet.CONNECTION, true)
+        shadowOf(application.mainLooper).idle()
+        assertEquals(Notification.VISIBILITY_PRIVATE, shownVisibility())
+
+        repo.saveLockScreen(NotificationKind.Quiet.CONNECTION, false)
+        shadowOf(application.mainLooper).idle()
+
+        assertEquals(Notification.VISIBILITY_SECRET, shownVisibility())
+    }
+
+    @Test
     fun `설정을 읽기 전에 띄운 서비스 알림은 읽은 뒤 설정대로 다시 그린다`() {
         val repo = InMemoryNotificationSettings(isLoaded = false)
         start(repo)

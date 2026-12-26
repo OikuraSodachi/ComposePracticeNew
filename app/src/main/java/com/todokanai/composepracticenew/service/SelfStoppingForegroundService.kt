@@ -47,9 +47,13 @@ abstract class SelfStoppingForegroundService : Service() {
     }
 
     private suspend fun refreshOnSettingsChange(intent: Intent?, applied: NotificationSettings?) {
+        var posted = applied
         notifications.settings.collectLatest { current ->
             val notification = foregroundNotificationOf(intent)
-            if (current != applied) poster.postIfPermitted(tag = null, notificationId, notification)
+            if (current != posted) {
+                poster.postIfPermitted(tag = null, notificationId, notification)
+                posted = current
+            }
             poster.repostUntilVisibilityApplied(tag = null, notificationId, notification)
         }
     }
