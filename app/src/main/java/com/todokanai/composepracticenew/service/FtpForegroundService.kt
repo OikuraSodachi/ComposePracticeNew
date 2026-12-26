@@ -3,8 +3,8 @@ package com.todokanai.composepracticenew.service
 import android.app.Notification
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import androidx.core.app.NotificationCompat
 import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.model.NotificationKind
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -31,7 +31,7 @@ class FtpForegroundService : SelfStoppingForegroundService() {
     override fun onStartRefused(intent: Intent?) = protectionLoss.handle()
 
     private fun buildForegroundNotification(serverLabel: String): Notification =
-        NotificationCompat.Builder(this, CHANNEL_ID)
+        notifications.builder(NotificationKind.Quiet.CONNECTION)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(serverLabel)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
@@ -41,6 +41,5 @@ class FtpForegroundService : SelfStoppingForegroundService() {
     companion object {
         const val EXTRA_SERVER_LABEL = "extra_server_label"
         const val NOTIFICATION_ID = 1001
-        const val CHANNEL_ID = "ftp_connection"
     }
 }

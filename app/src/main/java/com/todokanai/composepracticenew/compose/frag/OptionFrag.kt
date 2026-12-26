@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.compose.frag
 
+import androidx.annotation.VisibleForTesting
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -48,6 +49,7 @@ fun OptionFrag(
     onNewFolder: (targetFolder: String, name: String) -> Unit,
     suggestFolderName: () -> String,
     validateFolderName: (targetFolder: String, name: String) -> Set<FileNameError>,
+    onSettingsClick: () -> Unit,
     onExit: () -> Unit,
     selectionBar: (@Composable () -> Unit)?,
     onSearchClick: (() -> Unit)? = null,
@@ -82,6 +84,7 @@ fun OptionFrag(
                     navigateToStorage = navigateToStorage,
                     onNewFolderClick = onNewFolderClick,
                     onSortClick = dialogState::openSort,
+                    onSettingsClick = onSettingsClick,
                     onExit = onExit,
                     onSearchClick = onSearchClick,
                 )
@@ -94,11 +97,13 @@ fun OptionFrag(
     }
 }
 
+@VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 @Composable
-private fun OptionTopBar(
+internal fun OptionTopBar(
     navigateToStorage: () -> Unit,
     onNewFolderClick: (() -> Unit)?,
     onSortClick: () -> Unit,
+    onSettingsClick: () -> Unit,
     onExit: () -> Unit,
     onSearchClick: (() -> Unit)?,
 ) {
@@ -135,11 +140,13 @@ private fun OptionTopBar(
 
             val newFolderLabel = stringResource(R.string.btn_create_new_folder)
             val sortLabel = stringResource(R.string.btn_sort)
+            val settingsLabel = stringResource(R.string.btn_settings)
             val exitLabel = stringResource(R.string.btn_exit)
-            val menuItems = remember(newFolderLabel, sortLabel, exitLabel, onNewFolderClick, onSortClick, onExit) {
+            val menuItems = remember(newFolderLabel, sortLabel, settingsLabel, exitLabel, onNewFolderClick, onSortClick, onSettingsClick, onExit) {
                 listOfNotNull(
                     onNewFolderClick?.let { DropdownItem(newFolderLabel, it) },
                     DropdownItem(sortLabel, onSortClick),
+                    DropdownItem(settingsLabel, onSettingsClick),
                     DropdownItem(exitLabel, onExit)
                 )
             }

@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.di
 
+import com.todokanai.composepracticenew.notification.ChannelNotificationStatus
+import com.todokanai.composepracticenew.notification.SystemNotificationStatus
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.OperationProtection
 import com.todokanai.composepracticenew.operation.UnexpectedFailureRecorder
@@ -38,6 +40,9 @@ abstract class AppBindingModule {
 
     @Binds
     abstract fun bindLeftoverProgressNotifications(impl: MyNotification): LeftoverProgressNotifications
+
+    @Binds
+    abstract fun bindSystemNotificationStatus(impl: ChannelNotificationStatus): SystemNotificationStatus
 
     @Binds
     abstract fun bindFileLauncher(impl: AndroidFileLauncher): FileLauncher

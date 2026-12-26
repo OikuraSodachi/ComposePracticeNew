@@ -34,6 +34,9 @@ sealed interface NoticeMessage {
     /** 모든 파일 접근 권한을 허용하는 시스템 설정 화면을 열지 못했다. 권한은 허용되지 않은 상태다. */
     data object AllFilesAccessSettingsUnavailable : NoticeMessage
 
+    /** 시스템의 알림 설정 화면을 열지 못했다. 알림 설정은 바뀌지 않았다. */
+    data object NotificationSettingsUnavailable : NoticeMessage
+
     data class FolderUnreadable(val name: String) : NoticeMessage
 
     /**
@@ -56,6 +59,7 @@ val NoticeMessage.kind: OperationNoticeKind
         NoticeMessage.DestinationUnverified,
         NoticeMessage.NoRemoteSession,
         NoticeMessage.AllFilesAccessSettingsUnavailable,
+        NoticeMessage.NotificationSettingsUnavailable,
         is NoticeMessage.FolderUnreadable,
         is NoticeMessage.Leftover -> OperationNoticeKind.FAILURE
     }

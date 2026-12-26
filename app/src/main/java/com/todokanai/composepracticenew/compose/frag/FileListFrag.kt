@@ -54,6 +54,7 @@ fun FileListFrag(
     remoteSwitchVisible: Boolean,
     onSwitchToRemote: () -> Unit,
     navigateToStorage: () -> Unit,
+    onOpenSettings: () -> Unit,
     onExit: () -> Unit,
     viewModel: FileListViewModel,
     searchViewModel: FileSearchViewModel
@@ -106,6 +107,7 @@ fun FileListFrag(
             onNewFolder = viewModel::newFolder,
             suggestFolderName = viewModel.entryNaming::suggestNewFolderName,
             validateFolderName = viewModel.entryNaming::validateNewFolderName,
+            onSettingsClick = onOpenSettings,
             onExit = onExit,
             selectionBar = if (selectMode == SelectMode.MultiSelect) {
                 {
