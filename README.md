@@ -24,7 +24,7 @@ Jetpack Compose로 만드는 Android 파일 관리자. 기기 저장소와 FTP �
 
 ## 빌드
 
-JDK 17 이상과 Android SDK가 필요하다.
+JDK 17과 Android SDK가 필요하다. `gradle.properties`가 Gradle을 실행할 JDK를 Windows용 Android Studio의 기본 설치 경로로 고정하므로, 그 경로가 없으면 아래 명령에 `"-Dorg.gradle.java.home=<JDK 17 경로>"`를 따옴표째 붙인다.
 
 ```
 sh gradlew assembleDebug     # macOS·Linux
