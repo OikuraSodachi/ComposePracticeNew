@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.MutableProgressRepository
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.NotificationPoster
+import com.todokanai.composepracticenew.notification.channelIdOf
 import com.todokanai.composepracticenew.notification.factoryOf
 import com.todokanai.composepracticenew.usecase.ProgressUseCase
 import org.junit.Assert.assertEquals
@@ -24,13 +25,13 @@ class FileOperationServiceNotificationTest {
     private val application: Application = RuntimeEnvironment.getApplication()
 
     @Test
-    fun `서비스 알림은 이전 채널에 남고 잠금화면 표시는 작업 진행 설정을 따른다`() {
+    fun `서비스 알림은 작업 진행 종류의 채널과 잠금화면 설정을 따른다`() {
         val repo = InMemoryNotificationSettings()
         repo.saveLockScreen(NotificationKind.Quiet.PROGRESS, false)
 
         val shown = foregroundNotificationWith(repo)
 
-        assertEquals("file_operation", shown.channelId)
+        assertEquals(channelIdOf(NotificationKind.Quiet.PROGRESS), shown.channelId)
         assertEquals(Notification.VISIBILITY_SECRET, shown.visibility)
     }
 

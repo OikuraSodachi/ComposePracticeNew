@@ -188,7 +188,6 @@
     <string name="ftp_protection_lost_notice">백그라운드에서 연결을 유지할 수 없어 원격 연결을 종료했습니다</string>
 
     <!-- File Operation Foreground Service -->
-    <string name="file_operation_service_channel_name">파일 작업</string>
     <string name="file_operation_notification_text">파일 작업 진행 중</string>
 
     <!-- Settings -->
