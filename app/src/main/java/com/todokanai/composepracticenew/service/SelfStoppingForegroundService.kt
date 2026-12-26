@@ -13,7 +13,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.dropWhile
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -47,9 +47,11 @@ abstract class SelfStoppingForegroundService : Service() {
     }
 
     private suspend fun refreshOnSettingsChange(intent: Intent?, applied: NotificationSettings?) {
-        notifications.settings
-            .dropWhile { it == applied }
-            .collect { poster.postIfPermitted(tag = null, notificationId, foregroundNotificationOf(intent)) }
+        notifications.settings.collectLatest { current ->
+            val notification = foregroundNotificationOf(intent)
+            if (current != applied) poster.postIfPermitted(tag = null, notificationId, notification)
+            poster.repostUntilVisibilityApplied(tag = null, notificationId, notification)
+        }
     }
 
     private fun enterForegroundUnlessRefused(intent: Intent?): Boolean =

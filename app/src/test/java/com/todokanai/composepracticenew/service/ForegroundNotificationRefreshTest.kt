@@ -20,6 +20,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -53,6 +54,20 @@ class ForegroundNotificationRefreshTest {
         shadowOf(application.mainLooper).idle()
 
         assertEquals(Notification.VISIBILITY_PRIVATE, shownVisibility())
+    }
+
+    @Test
+    fun `시스템이 갱신을 버려 이전 표시로 남은 서비스 알림은 다시 띄운다`() {
+        val repo = InMemoryNotificationSettings()
+        start(repo)
+        val beforeChange = manager.activeNotifications.single { it.id == ProbeService.ID }.notification
+        repo.saveLockScreen(NotificationKind.Quiet.CONNECTION, false)
+        shadowOf(application.mainLooper).idle()
+        manager.notify(ProbeService.ID, beforeChange)
+
+        shadowOf(application.mainLooper).idleFor(1, TimeUnit.SECONDS)
+
+        assertEquals(Notification.VISIBILITY_SECRET, shownVisibility())
     }
 
     @Test

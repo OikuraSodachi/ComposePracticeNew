@@ -40,24 +40,23 @@ class InterruptedNotificationTest {
     }
 
     @Test
-    fun `설정을 읽기 전에 바꾼 중단 알림은 읽은 뒤 설정대로 다시 띄운다`() {
+    fun `남은 진행 알림은 설정을 읽은 뒤 설정대로 중단 알림으로 바꾼다`() {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)
 
         notifierOf(repo).interruptLeftoverProgress()
 
-        assertEquals(channelIdOf(NotificationKind.Alerting.FINISHED), shown().channelId)
-        assertEquals(Notification.VISIBILITY_SECRET, shown().visibility)
-        assertEquals(Notification.GROUP_ALERT_SUMMARY, shown().groupAlertBehavior)
+        assertEquals(channelIdOf(NotificationKind.Alerting.NEEDS_ANSWER), shown().channelId)
 
         repo.load()
 
+        assertEquals(channelIdOf(NotificationKind.Alerting.FINISHED), shown().channelId)
         assertEquals(Notification.VISIBILITY_PRIVATE, shown().visibility)
         assertEquals(Notification.GROUP_ALERT_ALL, shown().groupAlertBehavior)
     }
 
     @Test
-    fun `설정을 읽기 전에 사용자가 지운 중단 알림은 다시 띄우지 않는다`() {
+    fun `설정을 읽기 전에 사용자가 지운 진행 알림은 중단 알림으로 바꾸지 않는다`() {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)
         notifierOf(repo).interruptLeftoverProgress()
@@ -66,6 +65,23 @@ class InterruptedNotificationTest {
         repo.load()
 
         assertEquals(0, manager.activeNotifications.size)
+    }
+
+    @Test
+    fun `설정을 읽기 전에 시작한 새 작업의 알림은 중단으로 바꾸지 않는다`() {
+        leaveOperationNotification()
+        val repo = InMemoryNotificationSettings(isLoaded = false)
+        val notifier = notifierOf(repo)
+        notifier.interruptLeftoverProgress()
+        notifier.awaitingAnswerNotification(FileOperationType.COPY, QuestionKind.CONFLICT, 1)
+
+        repo.load()
+
+        assertEquals(
+            setOf(channelIdOf(NotificationKind.Alerting.FINISHED), channelIdOf(NotificationKind.Alerting.NEEDS_ANSWER)),
+            manager.activeNotifications.map { it.notification.channelId }.toSet()
+        )
+        assertEquals(2, manager.activeNotifications.size)
     }
 
     private fun leaveOperationNotification() =

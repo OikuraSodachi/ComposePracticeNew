@@ -202,20 +202,23 @@ class MyNotification @Inject constructor(
     }
 
     override fun interruptLeftoverProgress() {
-        val leftovers = notificationManager.activeNotifications.filter { it.tag == PROGRESS_TAG }
+        val leftovers = shownProgress()
         if (leftovers.isEmpty()) return
-        val areSettingsLoaded = notifications.settings.value != null
-        leftovers.forEach { leftover ->
-            notificationManager.cancel(PROGRESS_TAG, leftover.id)
-            showInterrupted(leftover)
+        appScope.launch {
+            notifications.settings.filterNotNull().first()
+            stillShown(leftovers).forEach { leftover ->
+                showInterrupted(leftover)
+                notificationManager.cancel(PROGRESS_TAG, leftover.id)
+            }
         }
-        if (!areSettingsLoaded) appScope.launch { applyLoadedSettingsToInterrupted(leftovers) }
     }
 
-    private suspend fun applyLoadedSettingsToInterrupted(leftovers: List<StatusBarNotification>) {
-        notifications.settings.filterNotNull().first()
-        val shownIds = notificationManager.activeNotifications.filter { it.tag == COMPLETED_TAG }.map { it.id }
-        leftovers.filter { it.id in shownIds }.forEach(::showInterrupted)
+    private fun shownProgress(): List<StatusBarNotification> =
+        notificationManager.activeNotifications.filter { it.tag == PROGRESS_TAG }
+
+    private fun stillShown(leftovers: List<StatusBarNotification>): List<StatusBarNotification> {
+        val shown = shownProgress().map { it.id to it.postTime }.toSet()
+        return leftovers.filter { (it.id to it.postTime) in shown }
     }
 
     private fun showInterrupted(leftover: StatusBarNotification) {
