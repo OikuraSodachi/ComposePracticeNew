@@ -16,16 +16,18 @@ class NotificationSettingsStore @Inject constructor(
     private val store: PreferencesStore
 ) : NotificationSettingsRepository {
 
-    override val settings: Flow<NotificationSettings> = store.data.map { preferences ->
-        NotificationSettings(
-            chosenSound = preferences.chosenValues(NotificationKind.Alerting.entries, ::soundKeyOf),
-            chosenLockScreen = preferences.chosenValues(NotificationKind.all, ::lockScreenKeyOf),
-        )
-    }.distinctUntilChanged()
+    override val settings: Flow<NotificationSettings> = store.dataOrNull
+        .map { it?.toNotificationSettings() ?: NotificationSettings.Unreadable }
+        .distinctUntilChanged()
 
     override fun saveSound(kind: NotificationKind.Alerting, enabled: Boolean) = store.launchEdit { it[soundKeyOf(kind)] = enabled }
 
     override fun saveLockScreen(kind: NotificationKind, shown: Boolean) = store.launchEdit { it[lockScreenKeyOf(kind)] = shown }
+
+    private fun Preferences.toNotificationSettings() = NotificationSettings(
+        chosenSound = chosenValues(NotificationKind.Alerting.entries, ::soundKeyOf),
+        chosenLockScreen = chosenValues(NotificationKind.all, ::lockScreenKeyOf),
+    )
 
     private fun <K : NotificationKind> Preferences.chosenValues(kinds: List<K>, keyOf: (K) -> Preferences.Key<Boolean>): Map<K, Boolean> =
         kinds.mapNotNull { kind -> this[keyOf(kind)]?.let { kind to it } }.toMap()

@@ -21,7 +21,7 @@ class NotificationChannelsTest {
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     @Test
-    fun `처음 설치하면 소리를 낼 수 있는 종류는 기본 중요도, 나머지는 낮은 중요도로 만든다`() {
+    fun `소리를 낼 수 있는 종류는 기본 중요도, 나머지는 낮은 중요도로 만든다`() {
         NotificationChannels(context).createAll()
 
         NotificationKind.Alerting.entries.forEach { assertEquals(NotificationManager.IMPORTANCE_DEFAULT, importanceOf(it)) }
@@ -45,7 +45,7 @@ class NotificationChannelsTest {
     @Test
     fun `시스템에서 잠금화면 표시를 끈 종류를 가려낸다`() {
         manager.createNotificationChannel(
-            NotificationChannel(channelIdOf(NotificationKind.Quiet.PROGRESS), "이전", NotificationManager.IMPORTANCE_LOW)
+            NotificationChannel(channelIdOf(NotificationKind.Quiet.PROGRESS), "채널", NotificationManager.IMPORTANCE_LOW)
                 .apply { lockscreenVisibility = Notification.VISIBILITY_SECRET }
         )
         addChannel(NotificationKind.Quiet.CONNECTION, NotificationManager.IMPORTANCE_LOW)
@@ -56,7 +56,7 @@ class NotificationChannelsTest {
     }
 
     private fun addChannel(kind: NotificationKind, importance: Int) =
-        manager.createNotificationChannel(NotificationChannel(channelIdOf(kind), "이전", importance))
+        manager.createNotificationChannel(NotificationChannel(channelIdOf(kind), "채널", importance))
 
     private fun importanceOf(kind: NotificationKind): Int = manager.getNotificationChannel(channelIdOf(kind)).importance
 }

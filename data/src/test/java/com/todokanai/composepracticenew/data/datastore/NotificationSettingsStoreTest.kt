@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.NotificationSettings
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -65,6 +66,24 @@ class NotificationSettingsStoreTest {
         runCurrent()
 
         assertTrue(storeOf().settings.first().hasSound(NotificationKind.Alerting.CONNECTION_LOST))
+    }
+
+    @Test
+    fun `설정을 읽지 못하는 동안은 모두 소리 없이 잠금화면에 숨기고, 다시 읽으면 저장한 값을 쓴다`() = runTest {
+        storeOf().saveLockScreen(NotificationKind.Quiet.PROGRESS, false)
+        runCurrent()
+        val store = storeOf(FakePreferencesDataStore(dataStore.state.value, failingReads = 1))
+
+        runCurrent()
+        val unreadable = store.settings.first()
+        NotificationKind.Alerting.entries.forEach { assertFalse(unreadable.hasSound(it)) }
+        NotificationKind.all.forEach { assertFalse(unreadable.isShownOnLockScreen(it)) }
+
+        advanceTimeBy(1_000 + 1)
+        runCurrent()
+        val recovered = store.settings.first()
+        assertTrue(recovered.hasSound(NotificationKind.Alerting.FINISHED))
+        assertEquals(listOf(NotificationKind.Quiet.PROGRESS), NotificationKind.all.filterNot(recovered::isShownOnLockScreen))
     }
 
     private fun TestScope.storeOf(fake: FakePreferencesDataStore = dataStore): NotificationSettingsStore {

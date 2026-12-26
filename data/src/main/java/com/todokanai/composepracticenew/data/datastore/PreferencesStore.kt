@@ -13,6 +13,7 @@ import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.flow.update
@@ -30,18 +31,21 @@ class PreferencesStore @Inject constructor(
 ) {
     private val accessSuccesses = MutableStateFlow(0L)
 
-    val data: Flow<Preferences> = dataStore.data
+    /** 읽기에 실패하면, 다시 읽을 때까지 null을 내보낸다. */
+    val dataOrNull: Flow<Preferences?> = dataStore.data
         .onEach {
             failures.readRecovered()
             corruptionReset.onDataStoreAccessSucceeded()
         }
-        .retryOnFailure(accessSuccesses, isRecoverable = { it is IOException }) { _, isFirstSinceValue ->
+        .retryOnFailure<Preferences?>(accessSuccesses, isRecoverable = { it is IOException }) { _, isFirstSinceValue ->
             if (isFirstSinceValue) {
-                emit(emptyPreferences())
+                emit(null)
                 failures.report(PreferenceFailure.READ)
             }
         }
         .shareIn(appScope, SharingStarted.Eagerly, replay = 1)
+
+    val data: Flow<Preferences> = dataOrNull.map { it ?: emptyPreferences() }
 
     private val pendingEdits = Channel<(MutablePreferences) -> Unit>(Channel.UNLIMITED)
 
