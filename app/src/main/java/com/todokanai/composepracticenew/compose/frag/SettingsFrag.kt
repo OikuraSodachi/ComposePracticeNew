@@ -15,12 +15,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.dropUnlessResumed
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.settings.NotificationSettingsSection
 import com.todokanai.composepracticenew.notification.openAppNotificationSettings
 import com.todokanai.composepracticenew.notification.openNotificationSettingsOf
 import com.todokanai.composepracticenew.viewmodel.NotificationSettingsViewModel
+import com.todokanai.inputpolicy.compose.isLifecycleResumed
 
 @Composable
 fun SettingsFrag(
@@ -45,6 +48,7 @@ fun SettingsFrag(
 private fun NotificationSettings(viewModel: NotificationSettingsViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshSystemStatus() }
 
@@ -53,8 +57,10 @@ private fun NotificationSettings(viewModel: NotificationSettingsViewModel) {
             state = state,
             onSoundChange = viewModel::onSoundChange,
             onLockScreenChange = viewModel::onLockScreenChange,
-            onOpenAppSettings = { if (!context.openAppNotificationSettings()) viewModel.onSystemSettingsUnavailable() },
-            onOpenKindSettings = { kind -> if (!context.openNotificationSettingsOf(kind)) viewModel.onSystemSettingsUnavailable() }
+            onOpenAppSettings = dropUnlessResumed { if (!context.openAppNotificationSettings()) viewModel.onSystemSettingsUnavailable() },
+            onOpenKindSettings = { kind ->
+                if (lifecycleOwner.isLifecycleResumed && !context.openNotificationSettingsOf(kind)) viewModel.onSystemSettingsUnavailable()
+            }
         )
     }
 }

@@ -18,6 +18,7 @@ data class NotificationKindSetting(
     val sound: SoundSetting?,
     val isShownOnLockScreen: Boolean,
     val delivery: SystemDelivery,
+    val isHiddenOnLockScreenBySystem: Boolean,
 )
 
 data class SoundSetting(val kind: NotificationKind.Alerting, val isEnabled: Boolean)

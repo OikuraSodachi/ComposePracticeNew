@@ -66,11 +66,16 @@ class NotificationSettingsViewModelTest {
         val viewModel = observedViewModel()
         system.appBlocked = true
         system.deliveries[NotificationKind.Alerting.FINISHED] = SystemDelivery.BLOCKED
+        system.hiddenOnLockScreen += NotificationKind.Quiet.PROGRESS
 
         viewModel.refreshSystemStatus()
 
         assertEquals(true, viewModel.uiState.value?.isAppBlocked)
         assertEquals(SystemDelivery.BLOCKED, viewModel.settingOf(NotificationKind.Alerting.FINISHED).delivery)
+        assertEquals(
+            listOf<NotificationKind>(NotificationKind.Quiet.PROGRESS),
+            viewModel.uiState.value?.kinds?.filter { it.isHiddenOnLockScreenBySystem }?.map { it.kind }
+        )
     }
 
     private fun TestScope.observedViewModel(repo: InMemoryNotificationSettings = InMemoryNotificationSettings()): NotificationSettingsViewModel {
@@ -85,9 +90,12 @@ class NotificationSettingsViewModelTest {
     private class FakeSystemStatus : SystemNotificationStatus {
         var appBlocked = false
         val deliveries = mutableMapOf<NotificationKind, SystemDelivery>()
+        val hiddenOnLockScreen = mutableSetOf<NotificationKind>()
 
         override fun isAppBlocked() = appBlocked
 
         override fun deliveryOf(kind: NotificationKind) = deliveries[kind] ?: SystemDelivery.ALLOWED
+
+        override fun isHiddenOnLockScreen(kind: NotificationKind) = kind in hiddenOnLockScreen
     }
 }

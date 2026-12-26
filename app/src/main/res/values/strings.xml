@@ -188,6 +188,7 @@
     <string name="ftp_protection_lost_notice">백그라운드에서 연결을 유지할 수 없어 원격 연결을 종료했습니다</string>
 
     <!-- File Operation Foreground Service -->
+    <string name="file_operation_service_channel_name">파일 작업</string>
     <string name="file_operation_notification_text">파일 작업 진행 중</string>
 
     <!-- Settings -->
@@ -205,6 +206,7 @@
     <string name="notification_app_blocked">시스템 설정에서 이 앱의 알림이 꺼져 있어 알림이 표시되지 않습니다</string>
     <string name="notification_kind_blocked">시스템 설정에서 꺼져 있어 표시되지 않습니다</string>
     <string name="notification_kind_silenced">시스템 설정이 무음이라 소리를 켜도 울리지 않습니다</string>
+    <string name="notification_kind_hidden_on_lock_screen">시스템 설정에서 잠금화면 표시가 꺼져 있어 잠금화면에 표시되지 않습니다</string>
 
     <!-- Notifications -->
     <string name="noti_move_complete">이동 완료</string>

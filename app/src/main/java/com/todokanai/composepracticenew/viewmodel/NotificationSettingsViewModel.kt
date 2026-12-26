@@ -39,7 +39,11 @@ class NotificationSettingsViewModel @Inject constructor(
 
     fun onSystemSettingsUnavailable() = useCase.reportSystemSettingsUnavailable()
 
-    private fun readSystem() = SystemSnapshot(systemStatus.isAppBlocked(), NotificationKind.all.associateWith(systemStatus::deliveryOf))
+    private fun readSystem() = SystemSnapshot(
+        isAppBlocked = systemStatus.isAppBlocked(),
+        deliveries = NotificationKind.all.associateWith(systemStatus::deliveryOf),
+        hiddenOnLockScreen = NotificationKind.all.filterTo(mutableSetOf(), systemStatus::isHiddenOnLockScreen),
+    )
 
     private fun uiStateOf(settings: NotificationSettings, system: SystemSnapshot) = NotificationSettingsUiState(
         isAppBlocked = system.isAppBlocked,
@@ -49,6 +53,7 @@ class NotificationSettingsViewModel @Inject constructor(
                 sound = soundSettingOf(settings, kind),
                 isShownOnLockScreen = settings.isShownOnLockScreen(kind),
                 delivery = system.deliveries.getValue(kind),
+                isHiddenOnLockScreenBySystem = kind in system.hiddenOnLockScreen,
             )
         }
     )
@@ -58,5 +63,9 @@ class NotificationSettingsViewModel @Inject constructor(
         is NotificationKind.Quiet -> null
     }
 
-    private data class SystemSnapshot(val isAppBlocked: Boolean, val deliveries: Map<NotificationKind, SystemDelivery>)
+    private data class SystemSnapshot(
+        val isAppBlocked: Boolean,
+        val deliveries: Map<NotificationKind, SystemDelivery>,
+        val hiddenOnLockScreen: Set<NotificationKind>,
+    )
 }

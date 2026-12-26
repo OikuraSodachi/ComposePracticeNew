@@ -31,7 +31,7 @@ class NotificationSettingsSectionTest {
     @Test
     fun `스위치를 누르면 그 종류의 바뀔 값을 넘긴다`() {
         val kind = NotificationKind.Alerting.FINISHED
-        show(NotificationKindSetting(kind, SoundSetting(kind, isEnabled = true), isShownOnLockScreen = false, SystemDelivery.ALLOWED))
+        show(NotificationKindSetting(kind, SoundSetting(kind, isEnabled = true), isShownOnLockScreen = false, SystemDelivery.ALLOWED, isHiddenOnLockScreenBySystem = false))
 
         composeRule.onNodeWithText(text(R.string.notification_sound)).performClick()
         composeRule.onNodeWithText(text(R.string.notification_lock_screen)).performClick()
@@ -42,10 +42,18 @@ class NotificationSettingsSectionTest {
 
     @Test
     fun `항상 무음인 종류에는 소리 항목이 없고 시스템에서 꺼진 것을 알린다`() {
-        show(NotificationKindSetting(NotificationKind.Quiet.PROGRESS, null, isShownOnLockScreen = true, SystemDelivery.BLOCKED))
+        show(NotificationKindSetting(NotificationKind.Quiet.PROGRESS, null, isShownOnLockScreen = true, SystemDelivery.BLOCKED, isHiddenOnLockScreenBySystem = false))
 
         composeRule.onNodeWithText(text(R.string.notification_sound)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.notification_kind_blocked)).assertIsDisplayed()
+        composeRule.onNodeWithText(text(R.string.notification_kind_hidden_on_lock_screen)).assertDoesNotExist()
+    }
+
+    @Test
+    fun `시스템에서 잠금화면 표시를 끈 종류는 앱 설정이 켜져 있어도 숨겨진다고 알린다`() {
+        show(NotificationKindSetting(NotificationKind.Quiet.PROGRESS, null, isShownOnLockScreen = true, SystemDelivery.ALLOWED, isHiddenOnLockScreenBySystem = true))
+
+        composeRule.onNodeWithText(text(R.string.notification_kind_hidden_on_lock_screen)).assertIsDisplayed()
     }
 
     private fun show(setting: NotificationKindSetting) = composeRule.setContent {

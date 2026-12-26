@@ -77,6 +77,7 @@ private fun NotificationKindSettings(
             SwitchRow(R.string.notification_sound, sound.isEnabled) { onSoundChange(sound.kind, it) }
         }
         SwitchRow(R.string.notification_lock_screen, setting.isShownOnLockScreen) { onLockScreenChange(setting.kind, it) }
+        if (setting.isHiddenOnLockScreenBySystem) SystemNotice(R.string.notification_kind_hidden_on_lock_screen)
     }
 }
 
