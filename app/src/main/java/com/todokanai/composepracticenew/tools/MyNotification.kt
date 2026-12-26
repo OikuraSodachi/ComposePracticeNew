@@ -40,6 +40,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -55,7 +56,10 @@ class MyNotification @Inject constructor(
 
     private val ids = NotificationIds<Int> { activeOperationNotificationIds() }
 
+    private val awaitingAnswer = ConcurrentHashMap.newKeySet<Int>()
+
     override fun progressNotification(state: ProgressState, instanceId: Int) {
+        if (awaitingAnswer.remove(instanceId)) discardNotification(instanceId)
         val type = state.operationType
         when (val phase = state.toModel().phase) {
             ProgressPhaseModel.Starting -> showStartingProgress(type, instanceId)
@@ -66,7 +70,8 @@ class MyNotification @Inject constructor(
     }
 
     override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {
-        cancelProgress(instanceId)
+        discardNotification(instanceId)
+        awaitingAnswer.add(instanceId)
         val notificationId = ids.idFor(instanceId)
         val builder = operationBuilder(NotificationKind.Alerting.NEEDS_ANSWER, operationType)
             .setContentText(context.getString(awaitingAnswerTextRes(kind)))
@@ -194,11 +199,12 @@ class MyNotification @Inject constructor(
         val notificationId = ids.idFor(instanceId)
         notifyIfPermitted(COMPLETED_TAG, notificationId, finishedBuilder(notificationId).setContentText(context.getString(completionTextRes(kind))))
         ids.release(instanceId)
+        awaitingAnswer.remove(instanceId)
     }
 
     override fun cancelNotification(instanceId: Int) {
-        cancelProgress(instanceId)
-        ids.release(instanceId)
+        discardNotification(instanceId)
+        awaitingAnswer.remove(instanceId)
     }
 
     override fun interruptLeftoverProgress() {
@@ -238,6 +244,11 @@ class MyNotification @Inject constructor(
 
     private fun operationTypeOf(notification: StatusBarNotification): FileOperationType? =
         FileOperationType.fromId(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
+
+    private fun discardNotification(instanceId: Int) {
+        cancelProgress(instanceId)
+        ids.release(instanceId)
+    }
 
     private fun cancelProgress(instanceId: Int) {
         notificationManager.cancel(PROGRESS_TAG, ids.idFor(instanceId))

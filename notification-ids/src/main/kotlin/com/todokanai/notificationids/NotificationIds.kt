@@ -23,7 +23,7 @@ class NotificationIds<K : Any>(private val activeIds: () -> Collection<Int>) {
         next
     }
 
-    /** [key]에 붙인 알림 id를 잊는다. 그 키의 알림을 더 띄우지 않을 때 부른다. 잊은 id는 다시 붙이지 않는다. */
+    /** [key]에 붙인 알림 id를 잊는다. 그 키의 알림을 더 띄우지 않거나 다음 알림을 새 id로 띄울 때 부른다. 잊은 id는 다시 붙이지 않는다. */
     @Synchronized
     fun release(key: K) {
         assigned.remove(key)
