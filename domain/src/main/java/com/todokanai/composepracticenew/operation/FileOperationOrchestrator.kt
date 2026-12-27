@@ -91,12 +91,19 @@ class FileOperationOrchestrator(
         }
     }
 
-    private suspend fun <T> clearingStalledEstimate(progress: OperationProgress, work: suspend () -> T): T = coroutineScope {
-        val watch = launch { progress.clearEstimateWheneverStalled() }
-        try {
-            work()
-        } finally {
-            watch.cancel()
+    private suspend fun clearingStalledEstimate(progress: OperationProgress, work: suspend () -> OperationOutcome): OperationOutcome {
+        var finished: OperationOutcome? = null
+        return try {
+            coroutineScope {
+                val watch = launch { progress.clearEstimateWheneverStalled() }
+                try {
+                    work().also { finished = it }
+                } finally {
+                    watch.cancel()
+                }
+            }
+        } catch (e: CancellationException) {
+            finished ?: throw e
         }
     }
 

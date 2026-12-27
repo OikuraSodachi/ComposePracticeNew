@@ -17,6 +17,7 @@ import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
@@ -76,6 +77,21 @@ class OperationRemainingTimeTest {
     fun `완료한 뒤에는 진행 알림을 띄우지 않는다`() = runTest {
         orchestrator().launch(FileOperationType.DELETE, onRefresh = {}) { onProgress ->
             reportFourSeconds(onProgress)
+            IoResult.Done
+        }
+
+        advanceTimeBy(1.minutes.inWholeMilliseconds)
+        runCurrent()
+
+        assertEquals("completed", events.last())
+    }
+
+    @Test
+    fun `일이 끝난 직후 취소해도 완료로 알린다`() = runTest {
+        val orchestrator = orchestrator()
+        orchestrator.launch(FileOperationType.DELETE, onRefresh = {}) { onProgress ->
+            reportFourSeconds(onProgress)
+            backgroundScope.launch { orchestrator.cancel(1) }
             IoResult.Done
         }
 
