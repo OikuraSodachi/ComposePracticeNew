@@ -92,6 +92,8 @@
     <string name="dialog_binary_type_refused_message">이 서버가 바이너리 전송 방식(TYPE I)을 거부했습니다. 파일을 손상 없이 주고받을 수 없어 연결을 종료했습니다.</string>
     <string name="dialog_invalid_port_title">서버 포트가 잘못됨</string>
     <string name="dialog_invalid_port_message">저장된 서버 설정의 포트가 1~65535 범위를 벗어나 연결할 수 없습니다. 서버 설정을 편집해 포트를 고쳐 주세요.</string>
+    <string name="dialog_unencodable_credentials_title">로그인 정보를 보낼 수 없음</string>
+    <string name="dialog_unencodable_credentials_message">아이디나 비밀번호에 서버 설정의 인코딩으로 적을 수 없는 글자가 있어 로그인하지 않았습니다. 서버 설정을 편집해 인코딩이나 아이디·비밀번호를 고쳐 주세요.</string>
 
     <!-- Rename conflict dialog -->
     <string name="dialog_rename_conflict_title">이름 충돌</string>

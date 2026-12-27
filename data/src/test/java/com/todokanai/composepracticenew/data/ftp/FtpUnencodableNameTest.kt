@@ -103,11 +103,19 @@ class FtpUnencodableNameTest {
     }
 
     @Test
-    fun `적을 수 없는 비밀번호는 보내지 않고 로그인 거부로 알린다`() {
+    fun `적을 수 없는 비밀번호는 보내지 않고 로그인 정보를 적을 수 없다고 알린다`() {
         val item = fixture.itemOf(server).copy(password = "비밀", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.LOGIN_REFUSED), runBlocking { fixture.manager.connect(item) })
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.CREDENTIALS_UNENCODABLE), runBlocking { fixture.manager.connect(item) })
         assertTrue("PASS" !in server.received)
+    }
+
+    @Test
+    fun `적을 수 없는 아이디는 보내지 않고 로그인 정보를 적을 수 없다고 알린다`() {
+        val item = fixture.itemOf(server).copy(userId = "아이디", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
+
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.CREDENTIALS_UNENCODABLE), runBlocking { fixture.manager.connect(item) })
+        assertTrue("USER" !in server.received)
     }
 
     @Test

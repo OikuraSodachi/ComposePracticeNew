@@ -111,7 +111,8 @@ internal class FtpSessionManager(
     private fun connectFailureReasonOf(opening: SessionOpening): ConnectFailureReason = when (opening) {
         SessionOpening.ListingFormatUnknown -> ConnectFailureReason.LISTING_FORMAT_UNKNOWN
         is SessionOpening.BinaryTypeRefused -> ConnectFailureReason.BINARY_TYPE_REFUSED
-        is SessionOpening.LoginRefused, is SessionOpening.CredentialsUnencodable -> ConnectFailureReason.LOGIN_REFUSED
+        is SessionOpening.LoginRefused -> ConnectFailureReason.LOGIN_REFUSED
+        is SessionOpening.CredentialsUnencodable -> ConnectFailureReason.CREDENTIALS_UNENCODABLE
         is SessionOpening.IoFailed -> unreachableReasonOf(opening.cause)
         SessionOpening.Opened, is SessionOpening.ServiceUnavailable, SessionOpening.ClosedWhileOpening -> ConnectFailureReason.CONNECTION_FAILED
     }
