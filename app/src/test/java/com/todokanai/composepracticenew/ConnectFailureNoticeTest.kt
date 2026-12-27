@@ -51,6 +51,11 @@ class ConnectFailureNoticeTest {
     }
 
     @Test
+    fun `적을 수 없는 로그인 정보는 알림함에 맡기지 않고 닫을 때까지 다이얼로그 상태로 남는다`() {
+        assertDialogUntilDismissed(ConnectFailureReason.CREDENTIALS_UNENCODABLE, ConnectFailureDialog.CREDENTIALS_UNENCODABLE)
+    }
+
+    @Test
     fun `다이얼로그를 닫기 전에 다시 실패하면 마지막 실패의 다이얼로그로 바뀐다`() {
         notice.report(ConnectFailureReason.INVALID_PORT)
         notice.report(ConnectFailureReason.BINARY_TYPE_REFUSED)

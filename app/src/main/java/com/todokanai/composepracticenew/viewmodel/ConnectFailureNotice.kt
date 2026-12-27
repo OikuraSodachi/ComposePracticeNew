@@ -23,6 +23,7 @@ class ConnectFailureNotice(private val reportUseCase: ConnectFailureReportUseCas
             ConnectFailureReason.LISTING_FORMAT_UNKNOWN -> _dialog.value = ConnectFailureDialog.UNREADABLE_SERVER
             ConnectFailureReason.BINARY_TYPE_REFUSED -> _dialog.value = ConnectFailureDialog.BINARY_TYPE_REFUSED
             ConnectFailureReason.INVALID_PORT -> _dialog.value = ConnectFailureDialog.INVALID_PORT
+            ConnectFailureReason.CREDENTIALS_UNENCODABLE -> _dialog.value = ConnectFailureDialog.CREDENTIALS_UNENCODABLE
         }
     }
 

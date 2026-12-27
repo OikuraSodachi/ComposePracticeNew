@@ -24,6 +24,9 @@ enum class ConnectFailureReason {
 
     LOGIN_REFUSED,
 
+    /** 아이디나 비밀번호에 서버 설정의 인코딩으로 적을 수 없는 글자가 있어 로그인하지 않았다. 다시 시도해도 되지 않으며, 인코딩이나 아이디·비밀번호를 고쳐야 한다. */
+    CREDENTIALS_UNENCODABLE,
+
     /** 접속과 로그인은 됐지만 서버가 파일 목록 형식을 알려주지 않거나 해석할 수 없는 형식이어서, 어느 폴더도 볼 수 없어 연결을 종료했다. */
     LISTING_FORMAT_UNKNOWN,
 

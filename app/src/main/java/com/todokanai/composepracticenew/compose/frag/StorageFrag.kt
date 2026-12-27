@@ -26,6 +26,7 @@ import com.todokanai.composepracticenew.compose.dialog.AddRemoteStorageDialog
 import com.todokanai.composepracticenew.compose.dialog.BinaryTypeRefusedDialog
 import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
 import com.todokanai.composepracticenew.compose.dialog.InvalidPortDialog
+import com.todokanai.composepracticenew.compose.dialog.UnencodableCredentialsDialog
 import com.todokanai.composepracticenew.compose.dialog.UnreadableServerDialog
 import com.todokanai.composepracticenew.compose.holder.RemoteStorageHolder
 import com.todokanai.composepracticenew.compose.holder.StorageHolder
@@ -139,6 +140,7 @@ fun StorageFrag(
         ConnectFailureDialog.UNREADABLE_SERVER -> UnreadableServerDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
         ConnectFailureDialog.BINARY_TYPE_REFUSED -> BinaryTypeRefusedDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
         ConnectFailureDialog.INVALID_PORT -> InvalidPortDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
+        ConnectFailureDialog.CREDENTIALS_UNENCODABLE -> UnencodableCredentialsDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
         null -> Unit
     }
 

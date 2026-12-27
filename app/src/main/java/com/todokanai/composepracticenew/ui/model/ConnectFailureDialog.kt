@@ -6,4 +6,6 @@ enum class ConnectFailureDialog {
     BINARY_TYPE_REFUSED,
 
     INVALID_PORT,
+
+    CREDENTIALS_UNENCODABLE,
 }
