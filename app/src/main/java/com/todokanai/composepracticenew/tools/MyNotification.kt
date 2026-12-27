@@ -10,7 +10,6 @@ import androidx.core.os.bundleOf
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.model.FileOperationType
-import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.QuestionKind
@@ -20,6 +19,8 @@ import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_PROCE
 import com.todokanai.composepracticenew.myobjects.OperationConstants.NOTIFICATION_LAUNCH_FLAGS
 import com.todokanai.composepracticenew.notification.AppNotificationFactory
 import com.todokanai.composepracticenew.notification.NotificationPoster
+import com.todokanai.composepracticenew.notification.OperationNotificationStatus
+import com.todokanai.composepracticenew.notification.builder
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.ui.model.ByteAmountModel
 import com.todokanai.composepracticenew.ui.model.IndeterminatePhaseModel
@@ -53,7 +54,6 @@ class MyNotification @Inject constructor(
     private val poster: NotificationPoster,
     @ApplicationScope private val appScope: CoroutineScope
 ) : FileOperationNotifier, LeftoverProgressNotifications {
-    private val icon = android.R.drawable.stat_sys_upload
     private val notificationManager: NotificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
 
     private val ids = NotificationIds<Int> { activeOperationNotificationIds() }
@@ -75,7 +75,7 @@ class MyNotification @Inject constructor(
         discardNotification(instanceId)
         awaitingAnswer.add(instanceId)
         val notificationId = ids.idFor(instanceId)
-        val builder = operationBuilder(NotificationKind.Alerting.NEEDS_ANSWER, operationType)
+        val builder = operationBuilder(OperationNotificationStatus.NEEDS_ANSWER, operationType)
             .setContentText(context.getString(awaitingAnswerTextRes(kind)))
             .setOngoing(true)
             .setContentIntent(buildAppOnlyClickIntent(notificationId))
@@ -158,11 +158,10 @@ class MyNotification @Inject constructor(
     }
 
     private fun progressBuilder(type: FileOperationType): NotificationCompat.Builder =
-        operationBuilder(NotificationKind.Quiet.PROGRESS, type)
+        operationBuilder(OperationNotificationStatus.IN_PROGRESS, type)
 
-    private fun operationBuilder(kind: NotificationKind, type: FileOperationType): NotificationCompat.Builder =
-        notifications.builder(kind)
-            .setSmallIcon(icon)
+    private fun operationBuilder(status: OperationNotificationStatus, type: FileOperationType): NotificationCompat.Builder =
+        notifications.builder(status)
             .setContentTitle(titleFor(type))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .addExtras(bundleOf(EXTRA_ACTION_KEY to type.id))
@@ -203,7 +202,7 @@ class MyNotification @Inject constructor(
     override fun completedNotification(kind: OperationKind, instanceId: Int) {
         cancelProgress(instanceId)
         val notificationId = ids.idFor(instanceId)
-        notifyIfPermitted(COMPLETED_TAG, notificationId, finishedBuilder(notificationId).setContentText(context.getString(completionTextRes(kind))))
+        notifyIfPermitted(COMPLETED_TAG, notificationId, finishedBuilder(OperationNotificationStatus.COMPLETED, notificationId).setContentText(context.getString(completionTextRes(kind))))
         ids.release(instanceId)
         awaitingAnswer.remove(instanceId)
     }
@@ -234,15 +233,14 @@ class MyNotification @Inject constructor(
     }
 
     private fun showInterrupted(leftover: StatusBarNotification) {
-        val builder = finishedBuilder(leftover.id)
+        val builder = finishedBuilder(OperationNotificationStatus.INTERRUPTED, leftover.id)
             .setContentTitle(titleFor(operationTypeOf(leftover)))
             .setContentText(context.getString(R.string.noti_operation_interrupted))
         notifyIfPermitted(COMPLETED_TAG, leftover.id, builder)
     }
 
-    private fun finishedBuilder(notificationId: Int): NotificationCompat.Builder =
-        notifications.builder(NotificationKind.Alerting.FINISHED)
-            .setSmallIcon(icon)
+    private fun finishedBuilder(status: OperationNotificationStatus, notificationId: Int): NotificationCompat.Builder =
+        notifications.builder(status)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(buildAppOnlyClickIntent(notificationId))

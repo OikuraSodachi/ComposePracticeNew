@@ -4,7 +4,8 @@ import android.app.Notification
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import com.todokanai.composepracticenew.R
-import com.todokanai.composepracticenew.model.NotificationKind
+import com.todokanai.composepracticenew.notification.OperationNotificationStatus
+import com.todokanai.composepracticenew.notification.builder
 import dagger.hilt.android.AndroidEntryPoint
 import javax.inject.Inject
 
@@ -30,10 +31,9 @@ class FileOperationForegroundService : SelfStoppingForegroundService() {
     private fun requestId(intent: Intent?): Int = intent?.getIntExtra(EXTRA_REQUEST_ID, NO_REQUEST_ID) ?: NO_REQUEST_ID
 
     private fun buildForegroundNotification(): Notification =
-        notifications.builder(NotificationKind.Quiet.PROGRESS)
+        notifications.builder(OperationNotificationStatus.IN_PROGRESS)
             .setContentTitle(getString(R.string.app_name))
             .setContentText(getString(R.string.file_operation_notification_text))
-            .setSmallIcon(android.R.drawable.stat_sys_upload)
             .setOngoing(true)
             .build()
 

@@ -8,8 +8,10 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.NotificationPoster
+import com.todokanai.composepracticenew.notification.OperationNotificationStatus
 import com.todokanai.composepracticenew.notification.channelIdOf
 import com.todokanai.composepracticenew.notification.factoryOf
+import com.todokanai.composepracticenew.notification.iconResOf
 import com.todokanai.composepracticenew.model.NotificationKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -53,6 +55,15 @@ class InterruptedNotificationTest {
         assertEquals(channelIdOf(NotificationKind.Alerting.FINISHED), shown().channelId)
         assertEquals(Notification.VISIBILITY_PRIVATE, shown().visibility)
         assertEquals(Notification.GROUP_ALERT_ALL, shown().groupAlertBehavior)
+    }
+
+    @Test
+    fun `중단 알림은 중단 아이콘을 쓴다`() {
+        leaveOperationNotification()
+
+        notifierOf(InMemoryNotificationSettings()).interruptLeftoverProgress()
+
+        assertEquals(iconResOf(OperationNotificationStatus.INTERRUPTED), shown().smallIcon.resId)
     }
 
     @Test
