@@ -209,7 +209,7 @@ Android 11 이상의 공유 저장소는 경로에 `\`가 든 파일을 만들�
 
 `LeftoverDiscarder`에 주입하는 `delete`는 이미 없으면 아무것도 하지 않고, 지우지 못하면 IOException을 던져야 한다. `discardReporting`은 결과로 돌려줄 수 없게 멈춘 쓰기(취소·구현 오류)에 쓰고, 결과가 있으면 `discardInto`로 실패 결과에 담는다.
 
-입출력 실패로 멈춘 파일은 지우지 않는다(`deletingOnCancel`, [README](../README.md) "지원 범위", #319). 예외: 닫을 때 목차를 써서 멈춘 곳까지만 담고도 온전히 열리는 형식(ZIP 압축)은 입출력 실패도 지운다(`deletingUnlessCompleted`, #427). 지울 파일은 그 작업이 새로 만든 것이어야 한다 — 기존 파일을 지우지 않도록. 감싼 블록은 예외로 끝날 때도 그 파일의 출력을 닫아야 한다 — 열린 채로는 Windows에서 지우지 못하고, Android에서는 지운 뒤에도 열린 fd가 남는다.
+쓰기 시작한 뒤 입출력 실패로 멈춘 파일은 지우지 않는다(`deletingOnCancel`, [README](../README.md) "지원 범위", #319). 예외: 닫을 때 목차를 써서 멈춘 곳까지만 담고도 온전히 열리는 형식(ZIP 압축)은 입출력 실패도 지운다(`deletingUnlessCompleted`, #427). 지울 파일은 그 작업이 새로 만들었거나 이미 비우고 쓰기 시작한 것이어야 한다 — 내용이 남아 있는 기존 파일을 지우지 않도록. 감싼 블록은 예외로 끝날 때도 그 파일의 출력을 닫아야 한다 — 열린 채로는 Windows에서 지우지 못하고, Android에서는 지운 뒤에도 열린 fd가 남는다.
 
 ## 압축 (`LocalArchiveCompression`, `ArchiveCompressor`)
 

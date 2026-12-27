@@ -94,7 +94,7 @@ sealed interface FailureReason {
     data class MergedSourceNotRemoved(val name: String) : FailureReason
 
     /**
-     * 실패한 쓰기가 남긴 파일을 지우지 못해, 그 항목의 자리에 쓰다 만 파일이 남았다.
+     * 실패한 쓰기가 남긴 파일을 지우지 못해 쓰다 만 파일이 남았다.
      * @param cause 쓰기가 실패한 원인
      * @param removal 남은 파일을 지우지 못한 원인
      */
