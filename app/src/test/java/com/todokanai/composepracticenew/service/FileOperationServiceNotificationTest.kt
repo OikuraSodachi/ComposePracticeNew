@@ -6,8 +6,10 @@ import com.todokanai.composepracticenew.MutableProgressRepository
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.NotificationPoster
+import com.todokanai.composepracticenew.notification.OperationNotificationStatus
 import com.todokanai.composepracticenew.notification.channelIdOf
 import com.todokanai.composepracticenew.notification.factoryOf
+import com.todokanai.composepracticenew.notification.iconResOf
 import com.todokanai.composepracticenew.usecase.ProgressUseCase
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -33,6 +35,13 @@ class FileOperationServiceNotificationTest {
 
         assertEquals(channelIdOf(NotificationKind.Quiet.PROGRESS), shown.channelId)
         assertEquals(Notification.VISIBILITY_SECRET, shown.visibility)
+    }
+
+    @Test
+    fun `서비스 알림은 진행 중 아이콘을 쓴다`() {
+        val shown = foregroundNotificationWith(InMemoryNotificationSettings())
+
+        assertEquals(iconResOf(OperationNotificationStatus.IN_PROGRESS), shown.smallIcon.resId)
     }
 
     private fun foregroundNotificationWith(repo: InMemoryNotificationSettings): Notification {

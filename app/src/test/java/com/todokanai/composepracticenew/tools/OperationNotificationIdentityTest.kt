@@ -12,8 +12,10 @@ import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.NotificationPoster
+import com.todokanai.composepracticenew.notification.OperationNotificationStatus
 import com.todokanai.composepracticenew.notification.channelIdOf
 import com.todokanai.composepracticenew.notification.factoryOf
+import com.todokanai.composepracticenew.notification.iconResOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
@@ -78,6 +80,22 @@ class OperationNotificationIdentityTest {
         report()
 
         assertEquals(channelIdOf(NotificationKind.Quiet.PROGRESS), manager.activeNotifications.single().notification.channelId)
+    }
+
+    @Test
+    fun `작업 알림은 지금 상태의 아이콘을 쓴다`() {
+        val shown = listOf(::report, ::ask, ::report, ::complete).map { step ->
+            step()
+            manager.activeNotifications.single().notification.smallIcon.resId
+        }
+
+        val expected = listOf(
+            OperationNotificationStatus.IN_PROGRESS,
+            OperationNotificationStatus.NEEDS_ANSWER,
+            OperationNotificationStatus.IN_PROGRESS,
+            OperationNotificationStatus.COMPLETED
+        ).map(::iconResOf)
+        assertEquals(expected, shown)
     }
 
     @Test
