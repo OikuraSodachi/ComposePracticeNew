@@ -9,7 +9,7 @@ sealed interface NoticeMessage {
     data class OperationFailed(val kind: OperationKind, val failure: IoResult.Failure) : NoticeMessage
 
     /**
-     * 작업의 질문 하나에 정해진 시간 동안 답이 없어 작업을 멈췄다. 이미 처리한 항목은 그대로 둔다.
+     * 작업의 질문 하나에 정해진 시간 동안 답이 없어 작업을 멈췄다. 남는 결과는 그 작업을 취소했을 때와 같다.
      * @param name 질문이 가리킨 이름
      */
     data class UnansweredQuestion(val operationType: FileOperationType, val kind: QuestionKind, val name: String, val waitHours: Long) : NoticeMessage

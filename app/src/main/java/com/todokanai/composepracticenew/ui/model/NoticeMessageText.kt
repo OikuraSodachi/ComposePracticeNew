@@ -17,7 +17,12 @@ fun noticeTextOf(message: NoticeMessage): UiText = when (message) {
     is NoticeMessage.OperationFailed -> failureTextOf(message.failure, message.kind) ?: UiText.Resource(R.string.notice_unknown_failure)
     is NoticeMessage.UnansweredQuestion -> UiText.Resource(
         unansweredQuestionRes(message.kind),
-        listOf(UiText.Resource(operationNameRes(message.operationType)), message.name, message.waitHours)
+        listOf(
+            UiText.Resource(operationNameRes(message.operationType)),
+            message.name,
+            message.waitHours,
+            UiText.Resource(stoppedRemainderRes(message.operationType))
+        )
     )
     is NoticeMessage.InvalidName -> UiText.Resource(R.string.notice_invalid_name, listOf(UiText.Resource(namingPrefixRes(message.operation)), message.name))
     is NoticeMessage.DestinationInsideSource ->
@@ -48,7 +53,7 @@ fun completionTextRes(kind: OperationKind): Int = when (kind) {
 
 private fun cancelledTextOf(kind: OperationKind): UiText = when (kind) {
     is OperationKind.Tracked ->
-        UiText.Resource(R.string.notice_cancelled, listOf(UiText.Resource(operationNameRes(kind.type)), UiText.Resource(cancelRemainderRes(kind.type))))
+        UiText.Resource(R.string.notice_cancelled, listOf(UiText.Resource(operationNameRes(kind.type)), UiText.Resource(stoppedRemainderRes(kind.type))))
     is OperationKind.Instant -> UiText.Resource(R.string.notice_cancelled_instant)
 }
 
@@ -68,15 +73,15 @@ private fun operationNameRes(operationType: FileOperationType): Int = when (oper
 }
 
 @StringRes
-private fun cancelRemainderRes(operationType: FileOperationType): Int = when (operationType) {
-    FileOperationType.COPY, FileOperationType.ARCHIVE_COPY -> R.string.notice_cancel_remainder_copy
-    FileOperationType.MOVE -> R.string.notice_cancel_remainder_move
-    FileOperationType.DELETE, FileOperationType.REMOTE_DELETE -> R.string.notice_cancel_remainder_delete
-    FileOperationType.COMPRESS -> R.string.notice_cancel_remainder_compress
-    FileOperationType.ARCHIVE_ADD, FileOperationType.ARCHIVE_RENAME, FileOperationType.ARCHIVE_DELETE, FileOperationType.ARCHIVE_MOVE -> R.string.notice_cancel_remainder_archive_unchanged
-    FileOperationType.UNZIP -> R.string.notice_cancel_remainder_unzip
-    FileOperationType.DOWNLOAD -> R.string.notice_cancel_remainder_download
-    FileOperationType.UPLOAD -> R.string.notice_cancel_remainder_upload
+private fun stoppedRemainderRes(operationType: FileOperationType): Int = when (operationType) {
+    FileOperationType.COPY, FileOperationType.ARCHIVE_COPY -> R.string.notice_remainder_copy
+    FileOperationType.MOVE -> R.string.notice_remainder_move
+    FileOperationType.DELETE, FileOperationType.REMOTE_DELETE -> R.string.notice_remainder_delete
+    FileOperationType.COMPRESS -> R.string.notice_remainder_compress
+    FileOperationType.ARCHIVE_ADD, FileOperationType.ARCHIVE_RENAME, FileOperationType.ARCHIVE_DELETE, FileOperationType.ARCHIVE_MOVE -> R.string.notice_remainder_archive_unchanged
+    FileOperationType.UNZIP -> R.string.notice_remainder_unzip
+    FileOperationType.DOWNLOAD -> R.string.notice_remainder_download
+    FileOperationType.UPLOAD -> R.string.notice_remainder_upload
 }
 
 @StringRes
