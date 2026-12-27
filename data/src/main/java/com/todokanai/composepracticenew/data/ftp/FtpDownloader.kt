@@ -129,7 +129,7 @@ class FtpDownloader internal constructor(
 
     private fun ByteProgressTracker.passOver(name: String, size: Long?) {
         skipFiles(1)
-        size?.let { addBytes(it, name, fileBytes = null) }
+        size?.let { passOverBytes(it, name) }
     }
 
     private suspend fun claimLocalDirectory(dir: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<Unit>> =

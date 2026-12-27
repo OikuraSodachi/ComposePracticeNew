@@ -174,7 +174,7 @@ class LocalArchiveCompressionTest {
         assertEquals(1, reportedBeforeWrite)
         assertEquals(2, progress.size)
         assertEquals(
-            ProgressPhase.Bytes(ByteAmount.Known(0, 5), writtenBytes = 0, fileIndex = 0, fileCount = 1, currentFile = null),
+            ProgressPhase.Bytes(ByteAmount.Known(0, 5), writtenBytes = 0, passedOverBytes = 0, fileIndex = 0, fileCount = 1, currentFile = null),
             progress.first()
         )
         assertEquals(100, progress.last().asKnown().percent)

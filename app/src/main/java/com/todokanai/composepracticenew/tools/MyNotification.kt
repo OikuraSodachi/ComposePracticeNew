@@ -30,6 +30,7 @@ import com.todokanai.composepracticenew.ui.model.knownPartTextOf
 import com.todokanai.composepracticenew.ui.model.operationLabelRes
 import com.todokanai.composepracticenew.ui.model.percent
 import com.todokanai.composepracticenew.ui.model.phaseTextOf
+import com.todokanai.composepracticenew.ui.model.remainingTimeTextOf
 import com.todokanai.composepracticenew.ui.model.sizeText
 import com.todokanai.composepracticenew.ui.model.toModel
 import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
@@ -43,6 +44,7 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.time.Duration
 
 @Singleton
 class MyNotification @Inject constructor(
@@ -64,8 +66,8 @@ class MyNotification @Inject constructor(
         when (val phase = state.toModel().phase) {
             ProgressPhaseModel.Starting -> showStartingProgress(type, instanceId)
             is IndeterminatePhaseModel -> showIndeterminateProgress(type, phase, instanceId)
-            is ProgressPhaseModel.Counted -> showCountProgress(type, phase, instanceId)
-            is ProgressPhaseModel.Bytes -> showPercentProgress(type, phase, instanceId)
+            is ProgressPhaseModel.Counted -> showCountProgress(type, phase, state.remaining, instanceId)
+            is ProgressPhaseModel.Bytes -> showPercentProgress(type, phase, state.remaining, instanceId)
         }
     }
 
@@ -99,11 +101,12 @@ class MyNotification @Inject constructor(
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    private fun showCountProgress(type: FileOperationType, phase: ProgressPhaseModel.Counted, instanceId: Int) {
+    private fun showCountProgress(type: FileOperationType, phase: ProgressPhaseModel.Counted, remaining: Duration?, instanceId: Int) {
         val notificationId = ids.idFor(instanceId)
         val builder = progressBuilder(type)
             .setOngoing(true)
             .setProgress(100, phase.percent, false)
+            .setSubText(remainingText(remaining))
             .setContentIntent(buildClickIntent(type.id, instanceId, notificationId))
             .withDetail(
                 summaryText(phase.currentName, "${phase.processed} / ${phase.total}"),
@@ -112,17 +115,20 @@ class MyNotification @Inject constructor(
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
-    private fun showPercentProgress(type: FileOperationType, phase: ProgressPhaseModel.Bytes, instanceId: Int) {
+    private fun showPercentProgress(type: FileOperationType, phase: ProgressPhaseModel.Bytes, remaining: Duration?, instanceId: Int) {
         val progress = phase.percent()
         val notificationId = ids.idFor(instanceId)
         val progressText = progress?.let { "$it%" }
         val builder = progressBuilder(type)
             .setOngoing(progress == null || progress < 100)
             .setProgress(100, progress ?: 0, progress == null)
+            .setSubText(remainingText(remaining))
             .setContentIntent(buildClickIntent(type.id, instanceId, notificationId))
             .withDetail(summaryText(phase.currentFile?.name, progressText), byteDetailLines(type, phase, progressText))
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
+
+    private fun remainingText(remaining: Duration?): String? = remaining?.let { remainingTimeTextOf(it).resolve(context) }
 
     private fun summaryText(fileName: String?, progressText: String?): String? =
         listOfNotNull(fileName, progressText).joinToString(" · ").ifEmpty { null }

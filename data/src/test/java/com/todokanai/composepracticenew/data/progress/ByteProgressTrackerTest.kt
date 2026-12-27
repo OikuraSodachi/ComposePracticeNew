@@ -22,9 +22,23 @@ class ByteProgressTrackerTest {
         tracker.addBytes(50, "a", 200)
 
         assertEquals(
-            ProgressPhase.Bytes(ByteAmount.Known(25, 200), writtenBytes = 50, fileIndex = 1, fileCount = 1, currentFile = CurrentFile("a", 200)),
+            ProgressPhase.Bytes(ByteAmount.Known(25, 200), writtenBytes = 50, passedOverBytes = 0, fileIndex = 1, fileCount = 1, currentFile = CurrentFile("a", 200)),
             reports.single()
         )
+    }
+
+    @Test
+    fun `넘어간 바이트는 진행에 더하되 따로 세고, 이미 옮긴 몫은 넘어간 것으로 세지 않는다`() {
+        val tracker = knownTotalTracker(totalBytes = 200, totalFileCount = 2)
+
+        tracker.passOverBytes(100, "skipped")
+        val mark = tracker.mark()
+        tracker.startFile()
+        tracker.addBytes(40, "failed", 100)
+        tracker.catchUp(mark, fileCount = 1, bytes = 100, fileName = "failed")
+
+        assertEquals(listOf(100L, 140L, 200L), reports.map { it.asBytes().writtenBytes })
+        assertEquals(listOf(100L, 100L, 160L), reports.map { it.asBytes().passedOverBytes })
     }
 
     @Test
@@ -129,7 +143,7 @@ class ByteProgressTrackerTest {
 
         tracker.reportComplete()
 
-        assertEquals(ProgressPhase.Bytes(ByteAmount.Known(100, 0), writtenBytes = 0, fileIndex = 0, fileCount = 0, currentFile = null), reports.single())
+        assertEquals(ProgressPhase.Bytes(ByteAmount.Known(100, 0), writtenBytes = 0, passedOverBytes = 0, fileIndex = 0, fileCount = 0, currentFile = null), reports.single())
     }
 
     @Test
@@ -193,7 +207,7 @@ class ByteProgressTrackerTest {
         knownTotalTracker(totalBytes = 10, totalFileCount = 2).reportStart()
 
         assertEquals(
-            ProgressPhase.Bytes(ByteAmount.Known(0, 10), writtenBytes = 0, fileIndex = 0, fileCount = 2, currentFile = null),
+            ProgressPhase.Bytes(ByteAmount.Known(0, 10), writtenBytes = 0, passedOverBytes = 0, fileIndex = 0, fileCount = 2, currentFile = null),
             reports.single()
         )
     }

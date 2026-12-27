@@ -9,11 +9,13 @@ import com.todokanai.composepracticenew.model.KnownSizeProgress
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
+import kotlin.time.Duration
 
 @Immutable
 data class ProgressStateModel(
     val operationType: FileOperationType,
-    val phase: ProgressPhaseModel
+    val phase: ProgressPhaseModel,
+    val remaining: Duration? = null
 )
 
 sealed interface ProgressPhaseModel {
@@ -74,7 +76,7 @@ data class KnownSizeProgressModel(
     val unknownWrittenSize: String
 )
 
-fun ProgressState.toModel(): ProgressStateModel = ProgressStateModel(operationType, phase.toModel())
+fun ProgressState.toModel(): ProgressStateModel = ProgressStateModel(operationType, phase.toModel(), remaining)
 
 private fun ProgressPhase.toModel(): ProgressPhaseModel = when (this) {
     ProgressPhase.Starting -> ProgressPhaseModel.Starting

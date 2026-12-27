@@ -5,8 +5,6 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OperationKind
-import com.todokanai.composepracticenew.model.ProgressPhase
-import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
@@ -18,12 +16,14 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.TimeSource
 
 class FileOperationOrchestrator(
     private val notifier: FileOperationNotifier,
@@ -32,7 +32,8 @@ class FileOperationOrchestrator(
     private val protection: OperationProtection,
     private val questions: OperationQuestionAsker,
     private val failureRecorder: UnexpectedFailureRecorder,
-    private val appScope: CoroutineScope
+    private val appScope: CoroutineScope,
+    private val timeSource: TimeSource.WithComparableMarks = TimeSource.Monotonic
 ) {
     private val startLock = Any()
 
@@ -44,75 +45,81 @@ class FileOperationOrchestrator(
         runningJobs[instanceId]?.cancel()
     }
 
-    private fun startHandle(kind: OperationKind): ProgressHandle = synchronized(startLock) {
-        val handle = ProgressHandle(++lastInstanceId, progressReporter)
-        when (kind) {
-            is OperationKind.Tracked -> handle.set(ProgressState(kind.type, ProgressPhase.Starting))
-            is OperationKind.Instant -> Unit
-        }
-        handle
+    private fun issueInstanceId(): Int = synchronized(startLock) { ++lastInstanceId }
+
+    private fun startProgress(operationType: FileOperationType): OperationProgress = synchronized(startLock) {
+        OperationProgress(issueInstanceId(), operationType, progressReporter, notifier, RemainingTimeEstimator(timeSource)).also { it.start() }
     }
 
     internal fun launch(
         operationType: FileOperationType,
         onRefresh: suspend () -> Unit,
         block: suspend (onProgress: ProgressListener) -> IoResult<Unit>
-    ) {
-        val kind = OperationKind.Tracked(operationType)
-        val handle = startHandle(kind)
-        val callback = OperationCallback(kind, onRefresh)
-        launchOperation(handle, callback) {
-            protection.acquire().valueOr { return@launchOperation OperationOutcome.Finished(it) }
-            OperationOutcome.Finished(block(progressListenerOf(handle, operationType)))
-        }
-    }
+    ) = launchTracked(operationType, onRefresh) { progress -> OperationOutcome.Finished(block(progressListenerOf(progress))) }
 
     internal fun launchInstant(kind: OperationKind.Instant, onRefresh: suspend () -> Unit, block: suspend () -> IoResult<Unit>) {
-        val handle = startHandle(kind)
-        val callback = OperationCallback(kind, onRefresh)
-        launchOperation(handle, callback) { OperationOutcome.Finished(block()) }
+        launchOperation(issueInstanceId(), OperationCallback(kind, onRefresh)) { OperationOutcome.Finished(block()) }
     }
 
     internal fun launchAsking(
         operationType: FileOperationType,
         onRefresh: suspend () -> Unit,
         block: suspend (onProgress: ProgressListener, prompts: OperationPrompts) -> IoResult<Unit>
-    ) {
-        val kind = OperationKind.Tracked(operationType)
-        val handle = startHandle(kind)
-        val callback = OperationCallback(kind, onRefresh)
-        launchOperation(handle, callback) {
-            protection.acquire().valueOr { return@launchOperation OperationOutcome.Finished(it) }
-            val prompter = OperationPrompter(
-                operationType = operationType,
-                questions = questions,
-                onAwaiting = { kind -> notifier.awaitingAnswerNotification(operationType, kind, handle.instanceId) },
-                onAnswered = { handle.latest?.let { notifier.progressNotification(it, handle.instanceId) } },
-            )
-            try {
-                OperationOutcome.Finished(block(progressListenerOf(handle, operationType), prompter))
-            } catch (e: UnansweredQuestion) {
-                OperationOutcome.Unanswered(operationType, e.kind, e.name)
-            }
+    ) = launchTracked(operationType, onRefresh) { progress ->
+        val prompter = OperationPrompter(
+            operationType = operationType,
+            questions = questions,
+            onAwaiting = progress::onAwaitingAnswer,
+            onAnswered = progress::onAnswered,
+        )
+        try {
+            OperationOutcome.Finished(block(progressListenerOf(progress), prompter))
+        } catch (e: UnansweredQuestion) {
+            OperationOutcome.Unanswered(operationType, e.kind, e.name)
         }
     }
 
-    private suspend fun progressListenerOf(handle: ProgressHandle, operationType: FileOperationType): ProgressListener {
+    private fun launchTracked(
+        operationType: FileOperationType,
+        onRefresh: suspend () -> Unit,
+        work: suspend (OperationProgress) -> OperationOutcome
+    ) {
+        val progress = startProgress(operationType)
+        launchOperation(progress.instanceId, OperationCallback(OperationKind.Tracked(operationType), onRefresh)) {
+            protection.acquire().valueOr { return@launchOperation OperationOutcome.Finished(it) }
+            clearingStalledEstimate(progress) { work(progress) }
+        }
+    }
+
+    private suspend fun clearingStalledEstimate(progress: OperationProgress, work: suspend () -> OperationOutcome): OperationOutcome {
+        var finished: OperationOutcome? = null
+        return try {
+            coroutineScope {
+                val watch = launch { progress.clearEstimateWheneverStalled() }
+                try {
+                    work().also { finished = it }
+                } finally {
+                    watch.cancel()
+                }
+            }
+        } catch (e: CancellationException) {
+            finished ?: throw e
+        }
+    }
+
+    private suspend fun progressListenerOf(progress: OperationProgress): ProgressListener {
         val job = currentCoroutineContext().job
         return ProgressListener { phase ->
             job.ensureActive()
-            val state = ProgressState(operationType, phase)
-            handle.set(state)
-            notifier.progressNotification(state, handle.instanceId)
+            progress.report(phase)
         }
     }
 
     private fun launchOperation(
-        progressHandle: ProgressHandle,
+        instanceId: Int,
         callback: OperationCallback,
         work: suspend () -> OperationOutcome
     ) {
-        val instanceId = progressHandle.instanceId
         val job = appScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val outcome = runWork(instanceId, callback, work)
@@ -129,7 +136,7 @@ class FileOperationOrchestrator(
                     }
                 }
             } finally {
-                progressHandle.clear()
+                progressReporter.removeProgress(instanceId)
             }
         }
         runningJobs[instanceId] = job
@@ -152,22 +159,6 @@ class FileOperationOrchestrator(
         data class Finished(val result: IoResult<Unit>) : OperationOutcome
 
         data class Unanswered(val operationType: FileOperationType, val kind: QuestionKind, val name: String) : OperationOutcome
-    }
-
-    private class ProgressHandle(
-        val instanceId: Int,
-        private val progressReporter: ProgressReporter
-    ) {
-        @Volatile
-        var latest: ProgressState? = null
-            private set
-
-        fun set(state: ProgressState) {
-            latest = state
-            progressReporter.setProgressState(instanceId, state)
-        }
-
-        fun clear() = progressReporter.removeProgress(instanceId)
     }
 
     private inner class OperationCallback(

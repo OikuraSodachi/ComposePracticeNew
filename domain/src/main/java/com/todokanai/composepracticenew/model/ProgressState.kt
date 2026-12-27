@@ -1,8 +1,12 @@
 package com.todokanai.composepracticenew.model
 
+import kotlin.time.Duration
+
+/** @param remaining 끝날 때까지 남은 시간의 추정. 추정할 수 없으면 null */
 data class ProgressState(
     val operationType: FileOperationType,
-    val phase: ProgressPhase
+    val phase: ProgressPhase,
+    val remaining: Duration? = null
 )
 
 sealed interface ProgressPhase {
@@ -23,12 +27,14 @@ sealed interface ProgressPhase {
 
     /**
      * @param amount 작업 전체에 대한 바이트 진행
+     * @param passedOverBytes [writtenBytes] 중 실제로 옮기지 않고 넘어간 바이트(건너뛴 파일, 이름만 바꿔 옮긴 파일 등)
      * @param fileIndex 지금 처리하는 파일의 1-based 순번. 시작 전이면 0, 끝났으면 [fileCount]
      * @param currentFile 지금 처리하는 파일. 시작·완료 보고처럼 처리 중인 파일이 없으면 null
      */
     data class Bytes(
         val amount: ByteAmount,
         val writtenBytes: Long,
+        val passedOverBytes: Long,
         val fileIndex: Int,
         val fileCount: Int,
         val currentFile: CurrentFile?

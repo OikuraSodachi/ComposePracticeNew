@@ -6,9 +6,16 @@ import com.todokanai.composepracticenew.ui.model.KnownSizeProgressModel
 import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.ui.model.knownPartTextOf
 import com.todokanai.composepracticenew.ui.model.phaseTextOf
+import com.todokanai.composepracticenew.ui.model.remainingTimeTextOf
 import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class ProgressTextTest {
 
@@ -19,6 +26,24 @@ class ProgressTextTest {
         unknownFileCount = 2,
         unknownWrittenSize = "3 KB"
     )
+
+    @Test
+    fun `남은 시간은 1분 전까지 5초 단위로, 그 뒤로는 분 단위로 올린다`() {
+        val expected: Map<Duration, UiText> = mapOf(
+            1.milliseconds to UiText.Resource(R.string.progress_remaining_seconds, listOf(5)),
+            21.seconds to UiText.Resource(R.string.progress_remaining_seconds, listOf(25)),
+            55.seconds to UiText.Resource(R.string.progress_remaining_seconds, listOf(55)),
+            56.seconds to UiText.Resource(R.string.progress_remaining_minutes, listOf(1)),
+            61.seconds to UiText.Resource(R.string.progress_remaining_minutes, listOf(2)),
+            59.minutes + 1.seconds to UiText.Resource(R.string.progress_remaining_hours, listOf(1)),
+            80.minutes to UiText.Resource(R.string.progress_remaining_hours_minutes, listOf(1, 20)),
+            24.hours - 1.minutes to UiText.Resource(R.string.progress_remaining_hours_minutes, listOf(23, 59)),
+            24.hours to UiText.Resource(R.string.progress_remaining_over_a_day),
+            1_000_000_000.days to UiText.Resource(R.string.progress_remaining_over_a_day)
+        )
+
+        assertEquals(expected, expected.mapValues { (remaining, _) -> remainingTimeTextOf(remaining) })
+    }
 
     @Test
     fun `준비 단계는 찾은 항목 수를 넣은 준비 문구다`() {

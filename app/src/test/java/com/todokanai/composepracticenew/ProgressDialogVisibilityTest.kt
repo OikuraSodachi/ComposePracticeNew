@@ -145,7 +145,7 @@ class ProgressDialogVisibilityTest {
     fun `크기를 모르는 파일이 섞인 작업은 퍼센트가 없어도 진행 중으로 띄운다`() = runTest {
         backgroundScope.launch { viewModel.shownProgress.collect {} }
         progressRepo.setProgressState(1, uploadAt(50))
-        val partlyUnknown = ProgressPhase.Bytes(ByteAmount.PartlyUnknown(KnownSizeProgress(100, 100, 100, 1, 10)), 110, 2, 2, null)
+        val partlyUnknown = ProgressPhase.Bytes(ByteAmount.PartlyUnknown(KnownSizeProgress(100, 100, 100, 1, 10)), 110, 0, 2, 2, null)
         progressRepo.setProgressState(2, ProgressState(FileOperationType.DOWNLOAD, partlyUnknown))
 
         awaitShownId(2)
@@ -201,7 +201,7 @@ class ProgressDialogVisibilityTest {
 
     private fun copyAt(progress: Int) = ProgressState(FileOperationType.COPY, bytesAt(progress))
 
-    private fun bytesAt(progress: Int) = ProgressPhase.Bytes(ByteAmount.Known(progress, 100), progress.toLong(), 1, 1, null)
+    private fun bytesAt(progress: Int) = ProgressPhase.Bytes(ByteAmount.Known(progress, 100), progress.toLong(), 0, 1, 1, null)
 }
 
 internal class MutableProgressRepository : ProgressRepository {

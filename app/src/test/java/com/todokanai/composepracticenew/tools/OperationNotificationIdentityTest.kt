@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.tools
 
 import android.Manifest
 import android.app.Application
+import android.app.Notification
 import android.app.NotificationManager
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.NotificationKind
@@ -17,6 +18,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -24,6 +26,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import kotlin.time.Duration.Companion.minutes
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
@@ -86,6 +89,20 @@ class OperationNotificationIdentityTest {
 
         assertEquals(0, manager.activeNotifications.size)
     }
+
+    @Test
+    fun `남은 시간은 알 때만 진행 알림의 머리글에 보인다`() {
+        val phase = ProgressPhase.Counted(1, 2, "a")
+
+        notifier.progressNotification(ProgressState(FileOperationType.DELETE, phase, remaining = 3.minutes), INSTANCE_ID)
+        assertEquals("약 3분 남음", shownSubText())
+
+        notifier.progressNotification(ProgressState(FileOperationType.DELETE, phase), INSTANCE_ID)
+        assertNull(shownSubText())
+    }
+
+    private fun shownSubText(): String? =
+        manager.activeNotifications.single().notification.extras.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString()
 
     private fun report() = notifier.progressNotification(ProgressState(FileOperationType.COPY, ProgressPhase.Starting), INSTANCE_ID)
 

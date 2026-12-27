@@ -106,9 +106,7 @@ class ZipArchiveAppend @Inject constructor(
         if (edits.isEmpty) {
             archive.inputStream().use { input -> copy.outputStream().use { output -> tracker.pump(input, output, archive.name, size) } }
         } else {
-            writeEditedZip(archive, copy, listingIdOf(infos), edits, FailureReason.ArchiveChangedWhileReading(archive.name)) { bytes ->
-                tracker.addBytes(bytes, archive.name, size)
-            }
+            writeEditedZip(archive, copy, listingIdOf(infos), edits, FailureReason.ArchiveChangedWhileReading(archive.name), tracker)
         }
         tracker.onFileCompleted(archive.name, size)
     }
