@@ -49,7 +49,7 @@ class ProgressStateModelTest {
     }
 
     private fun bytes(amount: ByteAmount) =
-        ProgressState(FileOperationType.COPY, ProgressPhase.Bytes(amount, 10L, 1, 1, null)).toModel().phase as ProgressPhaseModel.Bytes
+        ProgressState(FileOperationType.COPY, ProgressPhase.Bytes(amount, 10L, 0, 1, 1, null)).toModel().phase as ProgressPhaseModel.Bytes
 
     private fun knownSizeModel(knownSize: KnownSizeProgress): KnownSizeProgressModel =
         (bytes(ByteAmount.PartlyUnknown(knownSize)).amount as ByteAmountModel.PartlyUnknown).knownSize

@@ -24,10 +24,11 @@ class ByteProgressTracker internal constructor(
         is TransferTotal.Partial -> KnownSizeCounting(total, throttle)
     }
     private var writtenBytes = 0L
+    private var passedOverBytes = 0L
     private var fileIndex = 0
 
     fun reportStart() {
-        onProgress(ProgressPhase.Bytes(counting.startReading(), writtenBytes = 0, fileIndex = 0, fileCount = totalFileCount, currentFile = null))
+        onProgress(ProgressPhase.Bytes(counting.startReading(), writtenBytes = 0, passedOverBytes = 0, fileIndex = 0, fileCount = totalFileCount, currentFile = null))
     }
 
     fun startFile() {
@@ -41,7 +42,12 @@ class ByteProgressTracker internal constructor(
 
     fun catchUp(mark: ProgressMark, fileCount: Int, bytes: Long, fileName: String) {
         skipFiles((fileCount - (fileIndex - mark.fileIndex)).coerceAtLeast(0))
-        addBytes((bytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0), fileName, fileBytes = null)
+        passOverBytes((bytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0), fileName)
+    }
+
+    fun passOverBytes(bytes: Long, fileName: String) {
+        passedOverBytes += bytes
+        addBytes(bytes, fileName, fileBytes = null)
     }
 
     fun addBytes(bytes: Long, fileName: String, fileBytes: Long?) {
@@ -69,12 +75,13 @@ class ByteProgressTracker internal constructor(
 
     fun reportComplete() {
         val completed = counting.completedBytes(writtenBytes)
-        onProgress(ProgressPhase.Bytes(ByteAmount.Known(100, completed), writtenBytes = completed, fileIndex = totalFileCount, fileCount = totalFileCount, currentFile = null))
+        onProgress(ProgressPhase.Bytes(ByteAmount.Known(100, completed), writtenBytes = completed, passedOverBytes = passedOverBytes, fileIndex = totalFileCount, fileCount = totalFileCount, currentFile = null))
     }
 
     private fun stateOf(amount: ByteAmount, fileName: String, fileBytes: Long?) = ProgressPhase.Bytes(
         amount = amount,
         writtenBytes = writtenBytes,
+        passedOverBytes = passedOverBytes,
         fileIndex = fileIndex,
         fileCount = totalFileCount,
         currentFile = CurrentFile(fileName, fileBytes)

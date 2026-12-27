@@ -40,8 +40,11 @@ import com.todokanai.composepracticenew.ui.model.knownPartTextOf
 import com.todokanai.composepracticenew.ui.model.operationLabelRes
 import com.todokanai.composepracticenew.ui.model.percent
 import com.todokanai.composepracticenew.ui.model.phaseTextOf
+import com.todokanai.composepracticenew.ui.model.remainingTimeTextOf
 import com.todokanai.composepracticenew.ui.model.sizeText
 import com.todokanai.composepracticenew.ui.model.unknownFilesTextOf
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun CustomProgressDialog(
@@ -74,15 +77,15 @@ private fun ProgressItem(state: ProgressStateModel) {
             style = MaterialTheme.typography.labelMedium
         )
         when (val phase = state.phase) {
-            ProgressPhaseModel.Starting -> PercentPart(percent = null, sizeText = null)
+            ProgressPhaseModel.Starting -> PercentPart(percent = null, sizeText = null, remaining = null)
             is IndeterminatePhaseModel -> IndeterminatePart(phase)
             is ProgressPhaseModel.Counted -> {
-                PercentPart(percent = phase.percent, sizeText = null)
+                PercentPart(percent = phase.percent, sizeText = null, remaining = state.remaining)
                 CurrentNamePart(phase.currentName, size = null)
                 CountPart(phase.processed, phase.total)
             }
             is ProgressPhaseModel.Bytes -> {
-                PercentPart(percent = phase.percent(), sizeText = phase.sizeText())
+                PercentPart(percent = phase.percent(), sizeText = phase.sizeText(), remaining = state.remaining)
                 when (val amount = phase.amount) {
                     is ByteAmountModel.Known -> Unit
                     is ByteAmountModel.PartlyUnknown -> KnownSizePart(amount.knownSize, state.operationType)
@@ -95,7 +98,7 @@ private fun ProgressItem(state: ProgressStateModel) {
 }
 
 @Composable
-private fun PercentPart(percent: Int?, sizeText: String?) {
+private fun PercentPart(percent: Int?, sizeText: String?, remaining: Duration?) {
     if (percent != null) {
         ProgressLinearIndicator(
             modifier = Modifier.fillMaxWidth().height(8.dp),
@@ -111,6 +114,7 @@ private fun PercentPart(percent: Int?, sizeText: String?) {
         Text(text = progressText(percent), style = MaterialTheme.typography.bodySmall)
         sizeText?.let { Text(text = it, style = MaterialTheme.typography.bodySmall) }
     }
+    remaining?.let { Text(text = remainingTimeTextOf(it).asString(), style = MaterialTheme.typography.bodySmall) }
 }
 
 @Composable
@@ -239,7 +243,8 @@ private fun CustomProgressDialogPreview() {
                     fileIndex = 1,
                     fileCount = 3,
                     currentFile = CurrentFileModel(name = "photo.jpg", size = "5 MB")
-                )
+                ),
+                remaining = 3.minutes
             )
         )
     }

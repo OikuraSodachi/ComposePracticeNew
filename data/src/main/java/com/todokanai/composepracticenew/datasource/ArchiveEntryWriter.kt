@@ -80,7 +80,7 @@ class ArchiveEntryWriter(
 
     private fun passOver(entryName: String, fileBytes: Long?) {
         tracker.skipFiles(1)
-        fileBytes?.let { tracker.addBytes(it, entryName, fileBytes = null) }
+        fileBytes?.let { tracker.passOverBytes(it, entryName) }
     }
 }
 
