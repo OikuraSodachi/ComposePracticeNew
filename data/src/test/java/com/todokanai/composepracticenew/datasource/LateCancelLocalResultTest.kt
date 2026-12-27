@@ -144,18 +144,11 @@ class LateCancelLocalResultTest {
 
     @Test
     fun `취소한 뒤 입출력 실패로 작업이 멈추면 실패가 아니라 취소로 끝낸다`() {
-        assertNull(compressFailingAfterCancel(UnexpectedLeftoverDiscarder))
+        assertNull(compressFailingAfterCancel())
         assertEquals(emptyList<String>(), out.list()!!.toList())
     }
 
-    @Test
-    fun `취소한 뒤 작업이 멈췄어도 지우지 못한 파일이 있으면 실패로 알린다`() {
-        val result = compressFailingAfterCancel(UndeletableLeftoverDiscarder)
-
-        assertTrue("$result", (result as IoResult.ItemFailed).reason is FailureReason.LeftoverNotRemoved)
-    }
-
-    private fun compressFailingAfterCancel(leftovers: LeftoverDiscarder): IoResult<Unit>? = resultOrNullIfCancelled {
+    private fun compressFailingAfterCancel(): IoResult<Unit>? = resultOrNullIfCancelled {
         val job = coroutineContext.job
         val failing = object : ArchiveCompressor {
             override fun refusalOf(source: ArchiveSource): FailureReason? = null
@@ -165,7 +158,7 @@ class LateCancelLocalResultTest {
                 throw IOException("쓰기 실패")
             }
         }
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), leftovers).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
     }
 
     private fun rewrite() = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)

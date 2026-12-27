@@ -86,7 +86,7 @@ class FtpLateCancelResultTest {
     }
 
     @Test
-    fun `작업이 결과를 내는 사이 취소하면 연결 유지를 멈추고 작업 결과를 돌려준다`() {
+    fun `작업이 결과를 내는 사이 취소하면 작업 결과를 돌려준다`() {
         assertEquals(IoResult.Done, operationCancelledBefore(IoResult.Done))
     }
 
