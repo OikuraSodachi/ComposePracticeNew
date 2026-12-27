@@ -122,8 +122,8 @@ class OperationLauncherTest {
 
     @Test
     fun `진행 알림과 완료 알림은 그 작업에 발급한 ID를 가리킨다`() {
-        launch(FileOperationType.COPY) { onProgress -> onProgress(ProgressPhase.Counted(1, 2, "a")); IoResult.Done }
-        launch(FileOperationType.MOVE) { onProgress -> onProgress(ProgressPhase.Counted(1, 2, "a")); IoResult.Done }
+        launch(FileOperationType.COPY) { onProgress -> onProgress(ProgressPhase.Counted(1, passedOver = 0, 2, "a")); IoResult.Done }
+        launch(FileOperationType.MOVE) { onProgress -> onProgress(ProgressPhase.Counted(1, passedOver = 0, 2, "a")); IoResult.Done }
 
         assertEquals(listOf("progress 1", "completed 1", "progress 2", "completed 2"), notifier.calls)
     }
@@ -138,7 +138,7 @@ class OperationLauncherTest {
     @Test
     fun `실패하면 그 작업에 발급한 ID의 알림을 지운다`() {
         launch { IoResult.Done }
-        launch(FileOperationType.COPY) { onProgress -> onProgress(ProgressPhase.Counted(1, 2, "a")); IoResult.ItemFailed(FailureReason.IoFailed("실패")) }
+        launch(FileOperationType.COPY) { onProgress -> onProgress(ProgressPhase.Counted(1, passedOver = 0, 2, "a")); IoResult.ItemFailed(FailureReason.IoFailed("실패")) }
 
         assertEquals(listOf("completed 1", "progress 2", "cancel 2"), notifier.calls)
     }
@@ -172,7 +172,7 @@ class OperationLauncherTest {
         var reachedAfterProgress = false
         launch(FileOperationType.UPLOAD) { onProgress ->
             orchestrator.cancel(1)
-            onProgress(ProgressPhase.Counted(1, 10, "a"))
+            onProgress(ProgressPhase.Counted(1, passedOver = 0, 10, "a"))
             reachedAfterProgress = true
             IoResult.Done
         }

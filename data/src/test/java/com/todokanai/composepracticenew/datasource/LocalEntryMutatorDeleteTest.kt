@@ -82,6 +82,25 @@ class LocalEntryMutatorDeleteTest {
     }
 
     @Test
+    fun `지우지 못한 항목을 품은 상위 폴더는 넘어간 항목으로 센다`() {
+        val target = File(dir, "target").apply { mkdirs() }
+        val locked = File(target, "sub").apply { mkdirs() }.let { File(it, "locked.txt").apply { writeText("L") } }
+        val mutator = LocalEntryMutator { file -> file != locked && file.delete() }
+        val reports = mutableListOf<ProgressPhase>()
+
+        runBlocking { mutator.delete(setOf(target.path)) { reports += it } }
+
+        assertEquals(
+            listOf(
+                ProgressPhase.Counted(1, passedOver = 0, 3, "locked.txt"),
+                ProgressPhase.Counted(2, passedOver = 1, 3, "sub"),
+                ProgressPhase.Counted(3, passedOver = 2, 3, "target")
+            ),
+            reports.filterIsInstance<ProgressPhase.Counted>()
+        )
+    }
+
+    @Test
     fun `여러 대상을 지우면 진행률을 작업 전체로 보고하고 대상마다 처음으로 돌아가지 않는다`() = runBlocking {
         val first = File(dir, "a").apply { mkdirs() }.also { File(it, "x.txt").writeText("X") }
         val second = File(dir, "b").apply { mkdirs() }.also { File(it, "y.txt").writeText("Y"); File(it, "z.txt").writeText("Z") }

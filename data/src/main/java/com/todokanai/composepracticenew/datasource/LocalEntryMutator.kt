@@ -104,7 +104,8 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
         forEachCollectingFailures(
             leafFirstFiles,
             nameOf = { root.slashRelativePathOf(it) },
-            isBlockedBy = { file, failed -> file.isAncestorOf(failed) }
+            isBlockedBy = { file, failed -> file.isAncestorOf(failed) },
+            onBlocked = { progress.passOver(it.name) }
         ) { file ->
             val deleted = deleteEntry(file)
             progress.afterDeleting(file.name)
@@ -127,11 +128,20 @@ private class LocalDeletionProgress(total: Int, private val onProgress: Progress
     private val total = total.coerceAtLeast(1)
 
     private var processed = 0
+    private var passedOver = 0
 
     fun afterDeleting(name: String) {
         processed++
-        onProgress(ProgressPhase.Counted(processed, total, name))
+        report(name)
     }
+
+    fun passOver(name: String) {
+        processed++
+        passedOver++
+        report(name)
+    }
+
+    private fun report(name: String) = onProgress(ProgressPhase.Counted(processed, passedOver, total, name))
 }
 
 private val LocalEntryKind.mergeKind: MergeEntryKind

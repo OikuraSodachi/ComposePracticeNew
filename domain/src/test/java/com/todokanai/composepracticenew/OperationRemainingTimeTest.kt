@@ -102,10 +102,10 @@ class OperationRemainingTimeTest {
     }
 
     private suspend fun reportFourSeconds(onProgress: ProgressListener) {
-        onProgress(ProgressPhase.Counted(0, 10, "a"))
+        onProgress(ProgressPhase.Counted(0, passedOver = 0, 10, "a"))
         repeat(4) {
             delay(1.seconds)
-            onProgress(ProgressPhase.Counted(it + 1, 10, "a"))
+            onProgress(ProgressPhase.Counted(it + 1, passedOver = 0, 10, "a"))
         }
     }
 

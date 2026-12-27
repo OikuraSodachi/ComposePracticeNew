@@ -13,13 +13,17 @@ sealed interface ProgressPhase {
 
     data object Starting : ProgressPhase
 
+    /** @param passedOver [processed] 중 시도하지 않고 넘어간 항목 수(읽지 못한 항목, 앞선 실패에 막힌 항목 등) */
     data class Counted(
         val processed: Int,
+        val passedOver: Int,
         val total: Int,
         val currentName: String
     ) : ProgressPhase {
         init {
-            require(total >= 1 && processed in 0..total) { "Counted 계약 위반: processed=$processed, total=$total" }
+            require(total >= 1 && processed in 0..total && passedOver in 0..processed) {
+                "Counted 계약 위반: processed=$processed, passedOver=$passedOver, total=$total"
+            }
         }
 
         val percent: Int get() = processed * 100 / total

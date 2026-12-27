@@ -102,18 +102,21 @@ class FailureCollectionTest {
     }
 
     @Test
-    fun `앞선 실패에 막힌 항목은 시도하지도 실패로 세지도 않는다`() = runBlocking {
+    fun `앞선 실패에 막힌 항목은 시도하지도 실패로 세지도 않고 막힌 것으로 알린다`() = runBlocking {
         val items = listOf("a/b/x", "a/b", "c", "a")
         val processed = mutableListOf<String>()
+        val blocked = mutableListOf<String>()
         val result = forEachCollectingFailures(
             items,
             nameOf = { it },
-            isBlockedBy = { item, failed -> failed.startsWith("$item/") }
+            isBlockedBy = { item, failed -> failed.startsWith("$item/") },
+            onBlocked = { blocked += it }
         ) {
             processed += it
             if (it == "a/b/x") IoResult.ItemFailed(FailureReason.IoFailed("권한 없음")) else IoResult.Done
         }
         assertEquals(listOf("a/b/x", "c"), processed)
+        assertEquals(listOf("a/b", "a"), blocked)
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a/b/x", FailureReason.IoFailed("권한 없음")))), result)
     }
 

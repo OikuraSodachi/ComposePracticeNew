@@ -67,7 +67,7 @@ class FtpTreeProgressTest {
 
         runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r"))) { if (it !is IndeterminatePhase) deleting += it } }
 
-        assertEquals(listOf(ProgressPhase.Counted(0, 3, "b.txt"), ProgressPhase.Counted(1, 3, "a.txt"), ProgressPhase.Counted(2, 3, "r")), deleting)
+        assertEquals(listOf(ProgressPhase.Counted(0, passedOver = 0, 3, "b.txt"), ProgressPhase.Counted(1, passedOver = 0, 3, "a.txt"), ProgressPhase.Counted(2, passedOver = 0, 3, "r")), deleting)
         assertTrue(deleting.all { it.asCounted().percent < 100 })
     }
 
@@ -84,9 +84,47 @@ class FtpTreeProgressTest {
         assertEquals(IndeterminatePhase.Preparing(1, "x.txt"), reported.first())
         assertTrue(reported.take(firstDeletion).all { it is IndeterminatePhase })
         assertEquals(
-            listOf(ProgressPhase.Counted(0, 3, "x.txt"), ProgressPhase.Counted(1, 3, "a.txt"), ProgressPhase.Counted(2, 3, "r")),
+            listOf(ProgressPhase.Counted(0, passedOver = 0, 3, "x.txt"), ProgressPhase.Counted(1, passedOver = 0, 3, "a.txt"), ProgressPhase.Counted(2, passedOver = 0, 3, "r")),
             reported.drop(firstDeletion)
         )
+    }
+
+    @Test
+    fun `읽지 못한 항목과 그 때문에 지울 수 없는 폴더는 넘어간 항목으로 센다`() {
+        loggedIn()
+        client.features = setOf("MLST")
+        client.mlsdListings = mapOf(
+            "/r" to listOf("type=dir; sub"),
+            "/r/sub" to listOf("type=file;size=1; a.txt", "type=file;size=abc; bad.txt")
+        )
+        val reported = mutableListOf<ProgressPhase>()
+
+        runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r"), fileTarget("ftp://host/x.txt"))) { reported += it } }
+
+        assertEquals(
+            listOf(
+                ProgressPhase.Counted(0, passedOver = 0, 5, "type=file;size=abc; bad.txt"),
+                ProgressPhase.Counted(1, passedOver = 1, 5, "a.txt"),
+                ProgressPhase.Counted(2, passedOver = 1, 5, "sub"),
+                ProgressPhase.Counted(3, passedOver = 2, 5, "r"),
+                ProgressPhase.Counted(4, passedOver = 3, 5, "x.txt")
+            ),
+            reported.filterIsInstance<ProgressPhase.Counted>()
+        )
+    }
+
+    @Test
+    fun `하위 항목을 지우다 연결이 끊기면 대상 폴더를 처리한 것으로 알리지 않는다`() {
+        loggedIn()
+        client.features = setOf("MLST")
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=1; a.txt"))
+        client.onDeleteFile = { throw SocketTimeoutException("Read timed out") }
+        val reported = mutableListOf<ProgressPhase>()
+
+        val result = runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r"))) { reported += it } }
+
+        assertTrue("$result", result is IoResult.ConnectionLost)
+        assertEquals(listOf(ProgressPhase.Counted(0, passedOver = 0, 2, "a.txt")), reported.filterIsInstance<ProgressPhase.Counted>())
     }
 
     @Test

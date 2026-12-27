@@ -47,18 +47,28 @@ class FtpRemoteDeletion internal constructor(
         forEachCollectingFailures(
             allItems.reversed(),
             nameOf = { it.failurePath(path) },
-            isBlockedBy = { item, failed -> item.isDirectoryEntry && item.occupiedPath.isAncestorOf(failed.occupiedPath) }
+            isBlockedBy = { item, failed -> item.isDirectoryEntry && item.occupiedPath.isAncestorOf(failed.occupiedPath) },
+            onBlocked = { progress.passOver(it.progressName) }
         ) { item ->
-            progress.beforeDeleting(item.progressName)
             when (item) {
-                is ListedItem.Unreadable -> IoResult.ItemFailed(item.failureReason)
+                is ListedItem.Unreadable -> {
+                    progress.passOver(item.progressName)
+                    IoResult.ItemFailed(item.failureReason)
+                }
                 is ListedItem.Entry -> {
+                    progress.beforeDeleting(item.progressName)
                     val entryFtpPath = item.locationPath.serverPath
                     if (item.isDirectoryEntry) commands.run(FtpCommand.RMD, commands.leavingTarget(entryFtpPath, outside)) { it.removeDirectory(entryFtpPath) }
                     else commands.run(FtpCommand.DELE) { it.deleteFile(entryFtpPath) }
                 }
             }
-        }.valueOr { return it }
+        }.valueOr { failure ->
+            when (failure) {
+                is IoResult.ItemFailed, is IoResult.PartiallyFailed -> progress.passOver(defaultDisplayName(path.value))
+                is IoResult.ConnectionLost -> Unit
+            }
+            return failure
+        }
         progress.beforeDeleting(defaultDisplayName(path.value))
         return commands.run(FtpCommand.RMD, commands.leavingTarget(ftpPath, outside)) { it.removeDirectory(ftpPath) }
     }
@@ -80,9 +90,18 @@ private sealed interface DeletionPlan {
 
 private class DeletionProgress(private val total: Int, private val onProgress: ProgressListener) {
     private var processed = 0
+    private var passedOver = 0
 
     fun beforeDeleting(name: String) {
-        onProgress(ProgressPhase.Counted(processed, total, name))
+        report(name)
         processed++
     }
+
+    fun passOver(name: String) {
+        report(name)
+        processed++
+        passedOver++
+    }
+
+    private fun report(name: String) = onProgress(ProgressPhase.Counted(processed, passedOver, total, name))
 }

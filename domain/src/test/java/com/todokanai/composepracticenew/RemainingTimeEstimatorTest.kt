@@ -54,10 +54,19 @@ class RemainingTimeEstimatorTest {
 
     @Test
     fun `개수로 세는 단계는 남은 항목 수로 추정한다`() {
-        estimator.estimateAfter(ProgressPhase.Counted(0, 10, "a"))
+        estimator.estimateAfter(ProgressPhase.Counted(0, passedOver = 0, 10, "a"))
         time += 4.seconds
 
-        assertEquals(6.seconds, estimator.estimateAfter(ProgressPhase.Counted(4, 10, "b")))
+        assertEquals(6.seconds, estimator.estimateAfter(ProgressPhase.Counted(4, passedOver = 0, 10, "b")))
+    }
+
+    @Test
+    fun `넘어간 항목은 남은 개수에서만 빠지고 속도에 들지 않는다`() {
+        estimator.estimateAfter(ProgressPhase.Counted(0, passedOver = 0, 1_000, "a"))
+        estimator.estimateAfter(ProgressPhase.Counted(500, passedOver = 500, 1_000, "b"))
+        time += 4.seconds
+
+        assertEquals(46.seconds, estimator.estimateAfter(ProgressPhase.Counted(540, passedOver = 500, 1_000, "c")))
     }
 
     @Test
