@@ -10,7 +10,6 @@ import androidx.core.os.bundleOf
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.model.FileOperationType
-import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.QuestionKind
@@ -21,7 +20,7 @@ import com.todokanai.composepracticenew.myobjects.OperationConstants.NOTIFICATIO
 import com.todokanai.composepracticenew.notification.AppNotificationFactory
 import com.todokanai.composepracticenew.notification.NotificationPoster
 import com.todokanai.composepracticenew.notification.OperationNotificationStatus
-import com.todokanai.composepracticenew.notification.iconResOf
+import com.todokanai.composepracticenew.notification.builder
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.ui.model.ByteAmountModel
 import com.todokanai.composepracticenew.ui.model.IndeterminatePhaseModel
@@ -76,7 +75,7 @@ class MyNotification @Inject constructor(
         discardNotification(instanceId)
         awaitingAnswer.add(instanceId)
         val notificationId = ids.idFor(instanceId)
-        val builder = operationBuilder(NotificationKind.Alerting.NEEDS_ANSWER, OperationNotificationStatus.NEEDS_ANSWER, operationType)
+        val builder = operationBuilder(OperationNotificationStatus.NEEDS_ANSWER, operationType)
             .setContentText(context.getString(awaitingAnswerTextRes(kind)))
             .setOngoing(true)
             .setContentIntent(buildAppOnlyClickIntent(notificationId))
@@ -159,11 +158,10 @@ class MyNotification @Inject constructor(
     }
 
     private fun progressBuilder(type: FileOperationType): NotificationCompat.Builder =
-        operationBuilder(NotificationKind.Quiet.PROGRESS, OperationNotificationStatus.IN_PROGRESS, type)
+        operationBuilder(OperationNotificationStatus.IN_PROGRESS, type)
 
-    private fun operationBuilder(kind: NotificationKind, status: OperationNotificationStatus, type: FileOperationType): NotificationCompat.Builder =
-        notifications.builder(kind)
-            .setSmallIcon(iconResOf(status))
+    private fun operationBuilder(status: OperationNotificationStatus, type: FileOperationType): NotificationCompat.Builder =
+        notifications.builder(status)
             .setContentTitle(titleFor(type))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .addExtras(bundleOf(EXTRA_ACTION_KEY to type.id))
@@ -242,8 +240,7 @@ class MyNotification @Inject constructor(
     }
 
     private fun finishedBuilder(status: OperationNotificationStatus, notificationId: Int): NotificationCompat.Builder =
-        notifications.builder(NotificationKind.Alerting.FINISHED)
-            .setSmallIcon(iconResOf(status))
+        notifications.builder(status)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .setContentIntent(buildAppOnlyClickIntent(notificationId))
