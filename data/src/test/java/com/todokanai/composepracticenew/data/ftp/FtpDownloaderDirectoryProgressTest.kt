@@ -24,7 +24,7 @@ class FtpDownloaderDirectoryProgressTest {
         features = setOf("MLST")
     }
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
     private val reports = mutableListOf<ProgressPhase>()
 
     @After

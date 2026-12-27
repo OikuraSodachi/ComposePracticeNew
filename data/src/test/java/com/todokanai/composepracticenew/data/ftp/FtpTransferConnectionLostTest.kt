@@ -20,8 +20,8 @@ class FtpTransferConnectionLostTest {
     private val dir: File = Files.createTempDirectory("ftp-connection-lost-test").toFile()
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client)
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
-    private val uploader = FtpOperationParts(session).uploader(OperationNotices())
+    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val uploader = FtpOperationParts(session).uploader(OperationNotices(), unlimitedThrottle())
 
     @After
     fun tearDown() {
@@ -77,7 +77,7 @@ class FtpTransferConnectionLostTest {
             }
         }
         val dataCommands = DataCommandRunner(session)
-        val observed = FtpUploader(counting, dataCommands, OperationNotices())
+        val observed = FtpUploader(counting, dataCommands, OperationNotices(), unlimitedThrottle())
 
         val result = runBlocking { observed.upload(listOf(UploadSource(first.path, FtpUri("ftp://host/r/a.txt")), UploadSource(second.path, FtpUri("ftp://host/r/b.txt")))) {} }
 

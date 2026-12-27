@@ -29,8 +29,8 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
     private val session = FtpSession(client)
     private val parts = FtpOperationParts(session)
     private val browsing = FtpBrowsingParts(session)
-    private val downloader = parts.downloader(UnexpectedLeftoverDiscarder)
-    private val uploader = parts.uploader(OperationNotices())
+    private val downloader = parts.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val uploader = parts.uploader(OperationNotices(), unlimitedThrottle())
 
     @After
     fun tearDown() {

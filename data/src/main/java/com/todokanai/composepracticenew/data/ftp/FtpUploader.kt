@@ -25,7 +25,8 @@ import kotlinx.coroutines.withContext
 class FtpUploader internal constructor(
     private val session: FtpCommandSession,
     private val dataCommands: DataCommandRunner,
-    private val notices: OperationNoticeReporter
+    private val notices: OperationNoticeReporter,
+    private val throttle: TransferThrottle
 ) {
 
     internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener): IoResult<Unit> =
@@ -132,7 +133,7 @@ class FtpUploader internal constructor(
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {
         val outcome = try {
-            dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, onChunk) }
+            dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, throttle, onChunk) }
         } catch (e: CancellationException) {
             discardCancelledUpload(client, ftpPath)
             throw e

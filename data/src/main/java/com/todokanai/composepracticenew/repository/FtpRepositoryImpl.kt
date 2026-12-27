@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.data.ftp.DownloadSource
 import com.todokanai.composepracticenew.data.ftp.FtpSessionManager
 import com.todokanai.composepracticenew.data.ftp.FtpUri
 import com.todokanai.composepracticenew.data.ftp.RemoteDeletionTarget
+import com.todokanai.composepracticenew.data.ftp.TransferThrottles
 import com.todokanai.composepracticenew.data.ftp.UploadSource
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.model.ConnectResult
@@ -21,7 +22,8 @@ import javax.inject.Singleton
 class FtpRepositoryImpl @Inject internal constructor(
     private val sessions: FtpSessionManager,
     private val notices: OperationNoticeReporter,
-    private val leftovers: LeftoverDiscarder
+    private val leftovers: LeftoverDiscarder,
+    private val throttles: TransferThrottles
 ): RemoteConnectionRepository, RemoteConnectionController, RemoteSessionProvider, RemoteFileTransferRepository, RemoteFileMutationRepository {
 
     override val isConnecting: StateFlow<Boolean> = sessions.isConnecting
@@ -38,12 +40,12 @@ class FtpRepositoryImpl @Inject internal constructor(
 
     override suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) =
         sessions.withOperationSession(session) { parts ->
-            parts.downloader(leftovers).download(items.map { DownloadSource(FtpUri(it.path), File(localDirPath, it.name).path, it.isDirectory) }, resolveConflict, onProgress)
+            parts.downloader(leftovers, throttles.download).download(items.map { DownloadSource(FtpUri(it.path), File(localDirPath, it.name).path, it.isDirectory) }, resolveConflict, onProgress)
         }
 
     override suspend fun upload(session: RemoteSession, items: List<FileHolderItem>, remoteDirPath: String, onProgress: ProgressListener) =
         sessions.withOperationSession(session) { parts ->
-            parts.uploader(notices).upload(items.map { UploadSource(it.path, FtpUri(remoteDirPath).child(it.name)) }, onProgress)
+            parts.uploader(notices, throttles.upload).upload(items.map { UploadSource(it.path, FtpUri(remoteDirPath).child(it.name)) }, onProgress)
         }
 
     override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) =

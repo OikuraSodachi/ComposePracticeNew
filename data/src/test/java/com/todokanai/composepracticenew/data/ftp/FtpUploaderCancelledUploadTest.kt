@@ -26,7 +26,7 @@ class FtpUploaderCancelledUploadTest {
     private val client = FakeFtpClient().apply { streamContent = ByteArray(0) }
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
     private val notices = RecordingNotices()
-    private val uploader = FtpOperationParts(session).uploader(notices)
+    private val uploader = FtpOperationParts(session).uploader(notices, unlimitedThrottle())
 
     @After
     fun tearDown() {

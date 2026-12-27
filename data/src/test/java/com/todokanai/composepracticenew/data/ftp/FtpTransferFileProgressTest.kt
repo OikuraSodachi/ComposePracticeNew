@@ -22,8 +22,8 @@ class FtpTransferFileProgressTest {
     private val dir: File = Files.createTempDirectory("ftp-file-progress-test").toFile()
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
-    private val uploader = FtpOperationParts(session).uploader(OperationNotices())
+    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val uploader = FtpOperationParts(session).uploader(OperationNotices(), unlimitedThrottle())
     private val reports = mutableListOf<ProgressPhase>()
 
     @After

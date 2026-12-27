@@ -19,7 +19,7 @@ class FtpDownloaderRemoteSizeTest {
     private val dir: File = Files.createTempDirectory("ftp-remote-size-test").toFile()
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @After
     fun tearDown() {

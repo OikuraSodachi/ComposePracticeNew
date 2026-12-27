@@ -13,9 +13,9 @@ internal class FtpOperationParts<S>(private val session: S, treeMemoryLimitBytes
 
     val deletion = FtpRemoteDeletion(trees, runner)
 
-    fun downloader(leftovers: LeftoverDiscarder): FtpDownloader =
-        FtpDownloader(session, trees, DataCommandRunner(session), leftovers)
+    fun downloader(leftovers: LeftoverDiscarder, throttle: TransferThrottle): FtpDownloader =
+        FtpDownloader(session, trees, DataCommandRunner(session), leftovers, throttle)
 
-    fun uploader(notices: OperationNoticeReporter): FtpUploader =
-        FtpUploader(session, DataCommandRunner(session), notices)
+    fun uploader(notices: OperationNoticeReporter, throttle: TransferThrottle): FtpUploader =
+        FtpUploader(session, DataCommandRunner(session), notices, throttle)
 }

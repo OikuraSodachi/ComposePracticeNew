@@ -24,7 +24,7 @@ class FtpUploaderSymlinkUploadTest {
 
     private val session = FtpSession(client)
 
-    private val uploader = FtpOperationParts(session).uploader(OperationNotices())
+    private val uploader = FtpOperationParts(session).uploader(OperationNotices(), unlimitedThrottle())
 
     @Before
     fun setUp() {

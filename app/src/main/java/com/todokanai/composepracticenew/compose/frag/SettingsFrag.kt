@@ -20,15 +20,18 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.dropUnlessResumed
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.settings.NotificationSettingsSection
+import com.todokanai.composepracticenew.compose.settings.TransferLimitSection
 import com.todokanai.composepracticenew.notification.openAppNotificationSettings
 import com.todokanai.composepracticenew.notification.openNotificationSettingsOf
 import com.todokanai.composepracticenew.viewmodel.NotificationSettingsViewModel
+import com.todokanai.composepracticenew.viewmodel.TransferLimitViewModel
 import com.todokanai.inputpolicy.compose.isLifecycleResumed
 
 @Composable
 fun SettingsFrag(
     modifier: Modifier,
-    notificationViewModel: NotificationSettingsViewModel
+    notificationViewModel: NotificationSettingsViewModel,
+    transferLimitViewModel: TransferLimitViewModel
 ) {
     Column(
         modifier = modifier
@@ -41,7 +44,15 @@ fun SettingsFrag(
             modifier = Modifier.padding(16.dp)
         )
         NotificationSettings(notificationViewModel)
+        TransferLimitSettings(transferLimitViewModel)
     }
+}
+
+@Composable
+private fun TransferLimitSettings(viewModel: TransferLimitViewModel) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    uiState?.let { TransferLimitSection(it, viewModel::onLimitChange) }
 }
 
 @Composable

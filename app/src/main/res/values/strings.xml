@@ -212,6 +212,12 @@
     <string name="notification_kind_blocked">시스템 설정에서 꺼져 있어 표시되지 않습니다</string>
     <string name="notification_kind_silenced">시스템 설정이 무음이라 소리를 켜도 울리지 않습니다</string>
     <string name="notification_kind_hidden_on_lock_screen">시스템 설정에서 잠금화면 표시가 꺼져 있어 잠금화면에 표시되지 않습니다</string>
+    <string name="settings_section_transfer">원격 전송</string>
+    <string name="transfer_limit_upload">업로드 속도 제한</string>
+    <string name="transfer_limit_download">다운로드 속도 제한</string>
+    <string name="transfer_limit_unlimited">제한 없음</string>
+    <string name="transfer_limit_per_second">%1$s/s</string>
+    <string name="transfer_limit_unreadable">저장된 전송 속도 제한을 읽지 못했습니다. 다시 읽을 때까지 마지막으로 읽은 제한을 쓰고, 읽은 적이 없으면 제한하지 않습니다</string>
 
     <!-- Notifications -->
     <string name="noti_move_complete">이동 완료</string>

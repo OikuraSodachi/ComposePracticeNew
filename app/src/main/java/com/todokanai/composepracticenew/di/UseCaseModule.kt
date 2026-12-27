@@ -29,6 +29,7 @@ import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepo
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepository
 import com.todokanai.composepracticenew.repository.NotificationSettingsRepository
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
+import com.todokanai.composepracticenew.repository.TransferLimitRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
 import com.todokanai.composepracticenew.repository.StoragePathRules
@@ -36,6 +37,7 @@ import com.todokanai.composepracticenew.repository.StorageVolumeLoader
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
 import com.todokanai.composepracticenew.usecase.AllFilesAccessUseCase
 import com.todokanai.composepracticenew.usecase.NotificationSettingsUseCase
+import com.todokanai.composepracticenew.usecase.TransferLimitUseCase
 import com.todokanai.composepracticenew.usecase.CancelOperationUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.OperationQuestionUseCase
@@ -197,6 +199,9 @@ object UseCaseModule {
     @Provides
     fun provideNotificationSettingsUseCase(repo: NotificationSettingsRepository, notices: OperationNoticeReporter) =
         NotificationSettingsUseCase(repo, notices)
+
+    @Provides
+    fun provideTransferLimitUseCase(repo: TransferLimitRepository) = TransferLimitUseCase(repo)
 
     @Provides
     fun provideRemoteSessionCheckUseCase(connection: RemoteConnectionRepository, notices: OperationNoticeReporter) =

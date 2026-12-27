@@ -71,7 +71,7 @@ class FtpDataConnectFailureTest {
             mapOf("PASV" to { exchange -> exchange.send("227 Entering Passive Mode (127,0,0,1,${refusedPort / 256},${refusedPort % 256})") })
         ).also { server = it }
         val session = connectedSession(scripted)
-        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
         val localFile = File(dir, "a.txt")
 
         val result = runBlocking {
@@ -104,7 +104,7 @@ class FtpDataConnectFailureTest {
             })
         ).also { server = it }
         val session = connectedSession(scripted)
-        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
         val result = runBlocking {
             downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}

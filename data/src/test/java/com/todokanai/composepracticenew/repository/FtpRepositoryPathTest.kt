@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.data.ftp.unlimitedThrottles
 import com.todokanai.composepracticenew.datasource.UnexpectedLeftoverDiscarder
 import com.todokanai.composepracticenew.data.ftp.ScriptedFtpServer
 import com.todokanai.composepracticenew.data.ftp.SessionManagerFixture
@@ -45,7 +46,7 @@ class FtpRepositoryPathTest {
             },
         )
     )
-    private val repo = FtpRepositoryImpl(fixture.manager, OperationNotices(), UnexpectedLeftoverDiscarder)
+    private val repo = FtpRepositoryImpl(fixture.manager, OperationNotices(), UnexpectedLeftoverDiscarder, unlimitedThrottles())
     private val session: RemoteSession = run {
         assertEquals(ConnectResult.Connected, fixture.connect(server))
         repo.current()!!

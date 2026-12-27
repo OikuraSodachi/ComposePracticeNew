@@ -312,7 +312,7 @@ private fun SettingsDestination(navController: NavHostController, entry: NavBack
         if (entry.isLifecycleResumed) navController.popBackStack(NavDestinations.SETTINGS, true)
     }
 
-    SettingsFrag(modifier = Modifier, notificationViewModel = hiltViewModel())
+    SettingsFrag(modifier = Modifier, notificationViewModel = hiltViewModel(), transferLimitViewModel = hiltViewModel())
 }
 
 @Composable

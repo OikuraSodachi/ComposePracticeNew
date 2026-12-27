@@ -23,10 +23,11 @@ internal suspend fun transferResult(
         }
 }
 
-internal inline fun pump(input: InputStream, output: OutputStream, onChunk: (Int) -> Unit) {
+internal suspend inline fun pump(input: InputStream, output: OutputStream, throttle: TransferThrottle, onChunk: (Int) -> Unit) {
     val buffer = ByteArray(TRANSFER_BUFFER_SIZE)
     var bytesRead: Int
-    while (input.read(buffer).also { bytesRead = it } != -1) {
+    while (input.read(buffer, 0, throttle.chunkSize()).also { bytesRead = it } != -1) {
+        throttle.awaitTurn(bytesRead)
         output.write(buffer, 0, bytesRead)
         onChunk(bytesRead)
     }

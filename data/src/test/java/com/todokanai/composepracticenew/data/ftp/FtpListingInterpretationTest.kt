@@ -113,7 +113,7 @@ class FtpListingInterpretationTest {
         client.streamContent = "abc".toByteArray()
 
         val result = runBlocking {
-            commands.downloader(UnexpectedLeftoverDiscarder)
+            commands.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
@@ -149,7 +149,7 @@ class FtpListingInterpretationTest {
         val received = String("type=file;size=3; 가.txt".toByteArray(charset("EUC-KR")), Charsets.UTF_8)
 
         val result = runBlocking {
-            commands.downloader(UnexpectedLeftoverDiscarder)
+            commands.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
@@ -255,7 +255,7 @@ class FtpListingInterpretationTest {
         client.streamContent = "abc".toByteArray()
 
         val result = runBlocking {
-            commands.downloader(UnexpectedLeftoverDiscarder)
+            commands.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), UnexpectedConflictResolver) {}
         }
 
@@ -308,7 +308,7 @@ class FtpListingInterpretationTest {
         client.mlsdListings = mapOf("/r" to listOf("type=dir; sub"), "/r/sub" to listOf(UNPARSEABLE_SIZE))
 
         val result = runBlocking {
-            commands.downloader(UnexpectedLeftoverDiscarder)
+            commands.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
                 .download(listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), WriteConflictResolver { conflict ->
                     if (conflict.name == "sub") ConflictChoice.SKIP else ConflictChoice.PROCEED
                 }) {}
