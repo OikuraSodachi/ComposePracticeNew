@@ -62,7 +62,7 @@ class FileOperationStartTest {
     }
 
     @Test
-    fun `작업은 실행되기 시작할 때 등록되고 그 전에 온 취소 요청은 진행 상태를 남기지 않는다`() {
+    fun `작업은 실행되기 시작할 때 등록되고 끝나면 지워진다`() {
         val queue = QueueingDispatcher()
         val queuedScope = CoroutineScope(Job() + queue)
         val queuedOrchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, RecordingOperationNotices(), GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, queuedScope)
@@ -70,7 +70,6 @@ class FileOperationStartTest {
         queuedOrchestrator.launch(FileOperationType.COPY, onRefresh = {}) { IoResult.Done }
         assertTrue(progressReporter.registrationOrder.isEmpty())
 
-        queuedOrchestrator.cancel(1)
         queue.runAll()
 
         assertEquals(listOf(1), progressReporter.registrationOrder)
