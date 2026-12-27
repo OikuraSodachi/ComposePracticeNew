@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.datasource.cancelledIfStoppedMidway
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
@@ -161,7 +162,10 @@ internal class FtpSessionManager(
         return block(current.parts)
     }
 
-    suspend fun <T> withOperationSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> {
+    suspend fun <T> withOperationSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> =
+        runInOwnSession(token, block).cancelledIfStoppedMidway()
+
+    private suspend fun <T> runInOwnSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> {
         val session = newSession()
         try {
             return when (val opening = session.open(endpointOf(token.server))) {

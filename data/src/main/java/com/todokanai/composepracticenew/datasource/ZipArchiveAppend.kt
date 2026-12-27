@@ -31,14 +31,12 @@ class ZipArchiveAppend @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = finishingOnIo {
+    ): IoResult<Unit> = localOperation {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
-        localIo {
-            val archive = File(archivePath)
-            if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-            rewrite.withLock(archive) { locked -> addLocked(locked, sources, folderNames, ask, askPassword, job, onProgress) }
-        }
+        val archive = File(archivePath)
+        if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
+        rewrite.withLock(archive) { locked -> addLocked(locked, sources, folderNames, ask, askPassword, job, onProgress) }
     }
 
     private fun addLocked(

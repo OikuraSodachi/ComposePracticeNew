@@ -52,12 +52,10 @@ class ZipArchiveEdit @Inject constructor(
         listing: ArchiveListingId,
         onProgress: ProgressListener,
         planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
-    ): IoResult<Unit> = finishingOnIo {
-        localIo {
-            val archive = File(archivePath)
-            if (!rewrite.canModify(archivePath)) return@localIo IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-            rewrite.withLock(archive) { locked -> editLocked(locked, listing, onProgress, planOf) }
-        }
+    ): IoResult<Unit> = localOperation {
+        val archive = File(archivePath)
+        if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
+        rewrite.withLock(archive) { locked -> editLocked(locked, listing, onProgress, planOf) }
     }
 
     private fun editLocked(

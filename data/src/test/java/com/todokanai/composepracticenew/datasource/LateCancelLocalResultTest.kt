@@ -1,8 +1,13 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.ProgressListener
@@ -12,6 +17,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import net.lingala.zip4j.ZipFile
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +25,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -112,15 +119,71 @@ class LateCancelLocalResultTest {
         assertFalse(File(out, "b.txt").exists())
     }
 
-    private fun unzipCancellingOn(name: String): IoResult<Unit>? {
-        val zip = File(dir, "src.zip")
+    @Test
+    fun `압축 안의 이름을 바꾼 사본으로 교체하는 중 취소하면 결과를 돌려준다`() {
+        val zip = zipOf(a, b)
+        val target = ArchiveEntryTarget(zip.path, listingIdOf(ZipFile(zip).use { zf -> zipHeadersOf(zf).map(::zipEntryInfoOf) }), emptyList(), ArchiveEntryKey.Item(0))
+
+        val result = resultOrNullIfCancelled { ZipArchiveEdit(rewrite()).rename(target, "c.txt", overwrite = false, cancellingOnCommit()) }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(setOf("c.txt", "b.txt"), namesOf(zip))
+    }
+
+    @Test
+    fun `압축에 추가한 사본으로 교체하는 중 취소하면 결과를 돌려준다`() {
+        val zip = zipOf(a)
+
+        val result = resultOrNullIfCancelled {
+            ZipArchiveAppend(rewrite()).addFiles(setOf(b.path), zip.path, emptyList(), UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOnCommit())
+        }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(setOf("a.txt", "b.txt"), namesOf(zip))
+    }
+
+    @Test
+    fun `취소한 뒤 입출력 실패로 작업이 멈추면 실패가 아니라 취소로 끝낸다`() {
+        assertNull(compressFailingAfterCancel(UnexpectedLeftoverDiscarder))
+        assertEquals(emptyList<String>(), out.list()!!.toList())
+    }
+
+    @Test
+    fun `취소한 뒤 작업이 멈췄어도 지우지 못한 파일이 있으면 실패로 알린다`() {
+        val result = compressFailingAfterCancel(UndeletableLeftoverDiscarder)
+
+        assertTrue("$result", (result as IoResult.ItemFailed).reason is FailureReason.LeftoverNotRemoved)
+    }
+
+    private fun compressFailingAfterCancel(leftovers: LeftoverDiscarder): IoResult<Unit>? = resultOrNullIfCancelled {
+        val job = coroutineContext.job
+        val failing = object : ArchiveCompressor {
+            override fun refusalOf(source: ArchiveSource): FailureReason? = null
+
+            override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
+                job.cancel()
+                throw IOException("쓰기 실패")
+            }
+        }
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), leftovers).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
+    }
+
+    private fun rewrite() = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
+
+    private fun namesOf(zip: File): Set<String> = ZipFile(zip).use { zf -> zf.fileHeaders.mapTo(HashSet()) { it.fileName } }
+
+    private fun zipOf(vararg files: File): File = File(dir, "src.zip").also { zip ->
         ZipOutputStream(zip.outputStream()).use { zos ->
-            listOf(a, b).forEach { file ->
+            files.forEach { file ->
                 zos.putNextEntry(ZipEntry(file.name))
                 zos.write(file.readBytes())
                 zos.closeEntry()
             }
         }
+    }
+
+    private fun unzipCancellingOn(name: String): IoResult<Unit>? {
+        val zip = zipOf(a, b)
         return resultOrNullIfCancelled {
             LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
                 .unzip(zip.path, out.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOn(name))
@@ -138,6 +201,11 @@ class LateCancelLocalResultTest {
     private fun CoroutineScope.cancellingOn(name: String): ProgressListener {
         val job = coroutineContext.job
         return listener(job, onInvoke = { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == name) job.cancel() })
+    }
+
+    private fun CoroutineScope.cancellingOnCommit(): ProgressListener {
+        val job = coroutineContext.job
+        return listener(job, onInvoke = { if (it is ProgressPhase.Bytes && it.fileIndex == it.fileCount && it.currentFile == null) job.cancel() })
     }
 
     private fun checking(job: Job) = listener(job)

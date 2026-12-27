@@ -25,11 +25,9 @@ class LocalArchiveCompression @Inject constructor(
         format: ArchiveFormat,
         password: String?,
         onProgress: ProgressListener
-    ): IoResult<Unit> = finishingOnIo {
-        localIo {
-            val compressor = compressors[format] ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
-            compressEntries(compressor, targetFiles, File(parentPath, "$baseName${format.extension}"), password, onProgress)
-        }
+    ): IoResult<Unit> = localOperation {
+        val compressor = compressors[format] ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
+        compressEntries(compressor, targetFiles, File(parentPath, "$baseName${format.extension}"), password, onProgress)
     }
 
     private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: ProgressListener): IoResult<Unit> {

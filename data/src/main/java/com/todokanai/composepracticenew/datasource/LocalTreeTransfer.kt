@@ -29,48 +29,44 @@ class LocalTreeTransfer internal constructor(
 
     @Inject constructor(leftovers: LeftoverDiscarder) : this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers)
 
-    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo {
-        localIo copy@{
-            val roots = targetFiles.map(::File)
-            val totals = treeTotalsOf(roots)
-            val totalBytes = roots.sumOf { totals.of(it).bytes }
-            checkDiskSpace(totalBytes, freeSpaceOf(File(targetPath)))?.let { return@copy IoResult.ItemFailed(it) }
-            val progress = TreeProgress(ByteProgressTracker(totalBytes, roots.sumOf { totals.of(it).fileCount }, onProgress), totals)
-            progress.reportStart()
+    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation copy@{
+        val roots = targetFiles.map(::File)
+        val totals = treeTotalsOf(roots)
+        val totalBytes = roots.sumOf { totals.of(it).bytes }
+        checkDiskSpace(totalBytes, freeSpaceOf(File(targetPath)))?.let { return@copy IoResult.ItemFailed(it) }
+        val progress = TreeProgress(ByteProgressTracker(totalBytes, roots.sumOf { totals.of(it).fileCount }, onProgress), totals)
+        progress.reportStart()
 
-            forEachCollectingFailures(roots, nameOf = { it.name }) { root ->
-                transferRoot(root) { failures -> copyEntry(root, File(targetPath, root.name), progress, resolveConflict, deleteSource = false, failures) }
-            }.also { progress.reportComplete() }
-        }
+        forEachCollectingFailures(roots, nameOf = { it.name }) { root ->
+            transferRoot(root) { failures -> copyEntry(root, File(targetPath, root.name), progress, resolveConflict, deleteSource = false, failures) }
+        }.also { progress.reportComplete() }
     }
 
-    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo {
-        localIo move@{
-            val roots = targetFiles.map(::File)
-            val destDir = File(targetPath)
+    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation move@{
+        val roots = targetFiles.map(::File)
+        val destDir = File(targetPath)
 
-            val totals = treeTotalsOf(roots)
-            val samePartition = roots.map { isSamePartition(it, destDir) }
+        val totals = treeTotalsOf(roots)
+        val samePartition = roots.map { isSamePartition(it, destDir) }
 
-            val crossBytes = roots.indices
-                .filter { !samePartition[it] }
-                .sumOf { totals.of(roots[it]).bytes }
-            if (crossBytes > 0) {
-                val free = freeSpaceOf(destDir)
-                if (free == 0L) return@move IoResult.ItemFailed(FailureReason.NoFreeSpace)
-                checkDiskSpace(crossBytes, free)?.let { return@move IoResult.ItemFailed(it) }
-            }
-            val progress = TreeProgress(ByteProgressTracker(roots.sumOf { totals.of(it).bytes }, roots.sumOf { totals.of(it).fileCount }, onProgress), totals)
-            progress.reportStart()
-
-            forEachCollectingFailures(roots.zip(samePartition), nameOf = { (root, _) -> root.name }) { (root, samePartitionAsDest) ->
-                val dest = File(targetPath, root.name)
-                transferRoot(root) { failures ->
-                    if (samePartitionAsDest) renameEntry(root, dest, progress, resolveConflict, failures)
-                    else copyEntry(root, dest, progress, resolveConflict, deleteSource = true, failures)
-                }
-            }.also { progress.reportComplete() }
+        val crossBytes = roots.indices
+            .filter { !samePartition[it] }
+            .sumOf { totals.of(roots[it]).bytes }
+        if (crossBytes > 0) {
+            val free = freeSpaceOf(destDir)
+            if (free == 0L) return@move IoResult.ItemFailed(FailureReason.NoFreeSpace)
+            checkDiskSpace(crossBytes, free)?.let { return@move IoResult.ItemFailed(it) }
         }
+        val progress = TreeProgress(ByteProgressTracker(roots.sumOf { totals.of(it).bytes }, roots.sumOf { totals.of(it).fileCount }, onProgress), totals)
+        progress.reportStart()
+
+        forEachCollectingFailures(roots.zip(samePartition), nameOf = { (root, _) -> root.name }) { (root, samePartitionAsDest) ->
+            val dest = File(targetPath, root.name)
+            transferRoot(root) { failures ->
+                if (samePartitionAsDest) renameEntry(root, dest, progress, resolveConflict, failures)
+                else copyEntry(root, dest, progress, resolveConflict, deleteSource = true, failures)
+            }
+        }.also { progress.reportComplete() }
     }
 
     private inline fun transferRoot(root: File, transfer: (MutableList<EntryFailure>) -> Unit): IoResult<Unit> {
