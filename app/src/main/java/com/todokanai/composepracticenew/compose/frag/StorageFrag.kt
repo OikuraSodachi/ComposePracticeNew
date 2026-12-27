@@ -23,15 +23,11 @@ import androidx.lifecycle.compose.dropUnlessResumed
 import com.todokanai.composepracticenew.compose.PendingRequestEffect
 import com.todokanai.composepracticenew.compose.StorageMenuButtons
 import com.todokanai.composepracticenew.compose.dialog.AddRemoteStorageDialog
-import com.todokanai.composepracticenew.compose.dialog.BinaryTypeRefusedDialog
+import com.todokanai.composepracticenew.compose.dialog.ConnectFailureNoticeDialog
 import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
-import com.todokanai.composepracticenew.compose.dialog.InvalidPortDialog
-import com.todokanai.composepracticenew.compose.dialog.UnencodableCredentialsDialog
-import com.todokanai.composepracticenew.compose.dialog.UnreadableServerDialog
 import com.todokanai.composepracticenew.compose.holder.RemoteStorageHolder
 import com.todokanai.composepracticenew.compose.holder.StorageHolder
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
-import com.todokanai.composepracticenew.ui.model.ConnectFailureDialog
 import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.StorageExit
@@ -136,12 +132,8 @@ fun StorageFrag(
         onDelete = { viewModel.remoteStorageEditor.delete(it) },
         violations = viewModel.remoteStorageEditor::inputViolations,
     )
-    when (connectFailureDialog) {
-        ConnectFailureDialog.UNREADABLE_SERVER -> UnreadableServerDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
-        ConnectFailureDialog.BINARY_TYPE_REFUSED -> BinaryTypeRefusedDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
-        ConnectFailureDialog.INVALID_PORT -> InvalidPortDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
-        ConnectFailureDialog.CREDENTIALS_UNENCODABLE -> UnencodableCredentialsDialog(onDismiss = viewModel.opening::dismissConnectFailureDialog)
-        null -> Unit
+    connectFailureDialog?.let { kind ->
+        ConnectFailureNoticeDialog(kind = kind, onDismiss = viewModel.opening::dismissConnectFailureDialog)
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
