@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.datasource.FileReservation
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.WriteSlot
 import com.todokanai.composepracticenew.datasource.createDirectoryResolving
+import com.todokanai.composepracticenew.datasource.finishingOnIo
 import com.todokanai.composepracticenew.datasource.localIo
 import com.todokanai.composepracticenew.datasource.map
 import com.todokanai.composepracticenew.datasource.reserveFileResolving
@@ -21,8 +22,6 @@ import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import java.io.File
 import java.io.OutputStream
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class FtpDownloader internal constructor(
     private val session: FtpCommandSession,
@@ -37,9 +36,9 @@ class FtpDownloader internal constructor(
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener
     ): IoResult<Unit> =
-        withContext(Dispatchers.IO) {
+        finishingOnIo {
             val preparation = PreparationProgressReporter(onProgress)
-            val plans = sources.map { source -> source to planOf(source, preparation).also { if (it is IoResult.ConnectionLost) return@withContext it } }
+            val plans = sources.map { source -> source to planOf(source, preparation).also { if (it is IoResult.ConnectionLost) return@finishingOnIo it } }
             val sizes = plans.flatMap { (_, plan) -> (plan as? IoResult.Success)?.value?.fileSizes.orEmpty() }
             val progress = ByteProgressTracker(transferTotalOf(sizes), sizes.size, onProgress)
             forEachCollectingFailures(plans, nameOf = { (source, _) -> File(source.localPath).name }) { (_, plan) ->

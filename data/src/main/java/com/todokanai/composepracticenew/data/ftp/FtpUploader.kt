@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.datasource.LocalEntryKind
 import com.todokanai.composepracticenew.datasource.LocalTreeEntry
 import com.todokanai.composepracticenew.datasource.entryKind
 import com.todokanai.composepracticenew.datasource.localIo
+import com.todokanai.composepracticenew.datasource.finishingOnIo
 import com.todokanai.composepracticenew.datasource.localTreeTopDown
 import com.todokanai.composepracticenew.datasource.slashRelativePathOf
 import com.todokanai.composepracticenew.model.FailureReason
@@ -19,8 +20,6 @@ import java.io.File
 import java.io.InputStream
 import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 
 class FtpUploader internal constructor(
     private val session: FtpCommandSession,
@@ -30,7 +29,7 @@ class FtpUploader internal constructor(
 ) {
 
     internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener): IoResult<Unit> =
-        withContext(Dispatchers.IO) {
+        finishingOnIo {
             val plans = sources.map { uploadPlanOf(it) }
             val files = plans.flatMap { it.files }
             val progress = ByteProgressTracker(files.sumOf { it.length() }, files.size, onProgress)
@@ -106,7 +105,7 @@ class FtpUploader internal constructor(
 
     private suspend fun ensureDirectory(ftpPath: String): IoResult<Unit> =
         session.withConnectedClient { client ->
-            withContext(Dispatchers.IO) {
+            finishingOnIo {
                 if (client.makeDirectory(ftpPath)) {
                     IoResult.Done
                 } else {

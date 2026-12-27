@@ -10,8 +10,8 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -29,7 +29,7 @@ class LocalTreeTransfer internal constructor(
 
     @Inject constructor(leftovers: LeftoverDiscarder) : this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers)
 
-    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo {
         localIo copy@{
             val roots = targetFiles.map(::File)
             val totals = treeTotalsOf(roots)
@@ -44,7 +44,7 @@ class LocalTreeTransfer internal constructor(
         }
     }
 
-    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo {
         localIo move@{
             val roots = targetFiles.map(::File)
             val destDir = File(targetPath)
@@ -96,7 +96,10 @@ class LocalTreeTransfer internal constructor(
         resolveConflict: WriteConflictResolver,
         deleteSource: Boolean,
         failures: MutableList<EntryFailure>
-    ): Boolean = attempting(src, progress, failures) { copyEntryOrThrow(src, target, progress, resolveConflict, deleteSource, failures) }
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        return attempting(src, progress, failures) { copyEntryOrThrow(src, target, progress, resolveConflict, deleteSource, failures) }
+    }
 
     private suspend fun copyEntryOrThrow(
         src: File,
@@ -149,7 +152,10 @@ class LocalTreeTransfer internal constructor(
         progress: TreeProgress,
         resolveConflict: WriteConflictResolver,
         failures: MutableList<EntryFailure>
-    ): Boolean = attempting(src, progress, failures) { renameEntryOrThrow(src, target, progress, resolveConflict, failures) }
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        return attempting(src, progress, failures) { renameEntryOrThrow(src, target, progress, resolveConflict, failures) }
+    }
 
     private suspend fun renameEntryOrThrow(
         src: File,

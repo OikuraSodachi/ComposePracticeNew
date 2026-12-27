@@ -88,5 +88,5 @@ class ArchiveEntryWriterConflictTest {
     }
 
     private fun writer(answer: (WriteConflict) -> ConflictChoice) =
-        ArchiveEntryWriter(ExtractionRoot(root), { conflict -> asked += conflict; answer(conflict) }, tracker, UnexpectedLeftoverDiscarder)
+        ArchiveEntryWriter(ExtractionRoot(root), { conflict -> asked += conflict; answer(conflict) }, tracker, UnexpectedLeftoverDiscarder, {})
 }

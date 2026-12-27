@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.operation.keepingFinished
 import com.todokanai.composepracticenew.repository.ConnectionLossNoticeReporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -176,12 +177,14 @@ internal class FtpSessionManager(
         }
     }
 
-    private suspend fun <T> runKeepingAlive(session: FtpSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> = coroutineScope {
-        val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
-        try {
-            block(FtpOperationParts(session))
-        } finally {
-            keepAlive.cancel()
+    private suspend fun <T> runKeepingAlive(session: FtpSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> = keepingFinished { finish ->
+        coroutineScope {
+            val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
+            try {
+                finish(block(FtpOperationParts(session)))
+            } finally {
+                keepAlive.cancel()
+            }
         }
     }
 

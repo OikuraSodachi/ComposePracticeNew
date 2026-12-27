@@ -93,15 +93,15 @@ private class DeletionProgress(private val total: Int, private val onProgress: P
     private var passedOver = 0
 
     fun beforeDeleting(name: String) {
-        report(name)
+        onProgress(phaseOf(name))
         processed++
     }
 
     fun passOver(name: String) {
-        report(name)
+        onProgress.afterItem(phaseOf(name))
         processed++
         passedOver++
     }
 
-    private fun report(name: String) = onProgress(ProgressPhase.Counted(processed, passedOver, total, name))
+    private fun phaseOf(name: String) = ProgressPhase.Counted(processed, passedOver, total, name)
 }

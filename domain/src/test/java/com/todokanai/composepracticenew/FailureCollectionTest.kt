@@ -5,6 +5,8 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -85,6 +87,28 @@ class FailureCollectionTest {
             }
         }
         assertEquals(listOf("a"), processed)
+    }
+
+    @Test
+    fun `항목을 처리하는 중 취소되면 다음 항목을 시도하지 않고 취소를 전파한다`() = runBlocking {
+        val processed = mutableListOf<String>()
+        var result: IoResult<Unit>? = null
+        launch {
+            result = forEachCollectingFailures(listOf("a", "b"), nameOf = { it }) { processed += it; cancel(); IoResult.Done }
+        }.join()
+
+        assertEquals(listOf("a"), processed)
+        assertEquals(null, result)
+    }
+
+    @Test
+    fun `마지막 항목을 처리하는 중 취소되면 모은 결과를 돌려준다`() = runBlocking {
+        var result: IoResult<Unit>? = null
+        launch {
+            result = forEachCollectingFailures(listOf("a", "b"), nameOf = { it }) { if (it == "b") cancel(); IoResult.ItemFailed(null) }
+        }.join()
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a", null), FailedItem("b", null))), result)
     }
 
     @Test

@@ -16,11 +16,10 @@ import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -36,7 +35,7 @@ class LocalArchiveExtraction @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = withContext(Dispatchers.IO) {
+    ): IoResult<Unit> = finishingOnIo {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         localIo {
@@ -53,7 +52,7 @@ class LocalArchiveExtraction @Inject constructor(
                 WriteSlot.Skipped -> return@localIo IoResult.Done.also { tracker.reportComplete() }
                 WriteSlot.Link -> return@localIo IoResult.PartiallyFailed(listOf(FailedItem(placement.root.name, FailureReason.UnsupportedLink()))).also { tracker.reportComplete() }
             }
-            val failures = extractInto(placement.root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask)
+            val failures = extractInto(placement.root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask, job::ensureActive)
                 .map(placement.toDestinationRelative)
             if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
         }
@@ -65,7 +64,7 @@ class LocalArchiveExtraction @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = withContext(Dispatchers.IO) {
+    ): IoResult<Unit> = finishingOnIo {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         localIo {
@@ -80,7 +79,7 @@ class LocalArchiveExtraction @Inject constructor(
             val size = extractor.measure(selection.archivePath, passwords, scope)
             checkDiskSpace(size.knownBytes, dest.freeSpace)?.let { return@localIo IoResult.ItemFailed(it) }
             val tracker = startedTrackerOf(size, onProgress)
-            val failures = extractInto(dest, selection.archivePath, extractor, passwords, tracker, scope, ask)
+            val failures = extractInto(dest, selection.archivePath, extractor, passwords, tracker, scope, ask, job::ensureActive)
             if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
         }
     }
@@ -95,9 +94,10 @@ class LocalArchiveExtraction @Inject constructor(
         passwords: ArchivePasswordSession,
         tracker: ByteProgressTracker,
         scope: ExtractionScope,
-        ask: (WriteConflict) -> ConflictChoice
+        ask: (WriteConflict) -> ConflictChoice,
+        ensureActive: () -> Unit
     ): List<FailedItem> {
-        val writer = ArchiveEntryWriter(ExtractionRoot(root), ask, tracker, leftovers)
+        val writer = ArchiveEntryWriter(ExtractionRoot(root), ask, tracker, leftovers, ensureActive)
         extractor.extract(archivePath, writer, passwords, tracker, scope)
         tracker.reportComplete()
         return writer.failures

@@ -11,11 +11,9 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.nio.file.Files
 import javax.inject.Inject
@@ -33,7 +31,7 @@ class ZipArchiveAppend @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = withContext(Dispatchers.IO) {
+    ): IoResult<Unit> = finishingOnIo {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         localIo {

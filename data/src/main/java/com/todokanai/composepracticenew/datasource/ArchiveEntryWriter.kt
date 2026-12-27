@@ -14,6 +14,7 @@ class ArchiveEntryWriter(
     private val ask: (WriteConflict) -> ConflictChoice,
     private val tracker: ByteProgressTracker,
     private val leftovers: LeftoverDiscarder,
+    private val ensureActive: () -> Unit,
 ) {
 
     val failures: List<FailedItem>
@@ -24,17 +25,22 @@ class ArchiveEntryWriter(
     private val skippedFolders = mutableSetOf<File>()
 
     fun createFolder(entryName: String) {
+        ensureActive()
         folderCreated(entryName)
     }
 
     fun createFolderWithoutContent(entryName: String) {
+        ensureActive()
         if (folderCreated(entryName)) failureList += FailedItem(entryName, FailureReason.ArchiveFolderEntryHasContent)
     }
 
-    fun openFile(entryName: String, fileBytes: Long?): OutputStream? =
-        openOrSkip(entryName) ?: null.also { passOver(entryName, fileBytes) }
+    fun openFile(entryName: String, fileBytes: Long?): OutputStream? {
+        ensureActive()
+        return openOrSkip(entryName) ?: null.also { passOver(entryName, fileBytes) }
+    }
 
     fun skipLink(entryName: String, fileBytes: Long?) {
+        ensureActive()
         failureList += FailedItem(entryName, FailureReason.UnsupportedLink())
         passOver(entryName, fileBytes)
     }

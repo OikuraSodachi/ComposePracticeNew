@@ -27,6 +27,8 @@ class ByteProgressTracker internal constructor(
     private var passedOverBytes = 0L
     private var fileIndex = 0
 
+    val hasFilesLeft: Boolean get() = fileIndex < totalFileCount
+
     fun reportStart() {
         onProgress(ProgressPhase.Bytes(counting.startReading(), writtenBytes = 0, passedOverBytes = 0, fileIndex = 0, fileCount = totalFileCount, currentFile = null))
     }
@@ -47,12 +49,16 @@ class ByteProgressTracker internal constructor(
 
     fun passOverBytes(bytes: Long, fileName: String, fileBytes: Long? = null) {
         passedOverBytes += bytes
-        addBytes(bytes, fileName, fileBytes)
+        countBytes(bytes, fileName, fileBytes)?.let(onProgress::afterItem)
     }
 
     fun addBytes(bytes: Long, fileName: String, fileBytes: Long?) {
+        countBytes(bytes, fileName, fileBytes)?.let(onProgress::invoke)
+    }
+
+    private fun countBytes(bytes: Long, fileName: String, fileBytes: Long?): ProgressPhase? {
         writtenBytes += bytes
-        counting.onBytes(bytes, writtenBytes, fileBytes)?.let { onProgress(stateOf(it, fileName, fileBytes)) }
+        return counting.onBytes(bytes, writtenBytes, fileBytes)?.let { stateOf(it, fileName, fileBytes) }
     }
 
     fun reportCurrent(fileName: String, fileBytes: Long?) {
@@ -70,12 +76,16 @@ class ByteProgressTracker internal constructor(
     }
 
     fun onFileCompleted(fileName: String, fileBytes: Long?) {
-        counting.onFileCompleted(fileBytes)?.let { onProgress(stateOf(it, fileName, fileBytes)) }
+        counting.onFileCompleted(fileBytes)?.let { onProgress.afterItem(stateOf(it, fileName, fileBytes)) }
     }
 
-    fun reportComplete() {
+    fun reportComplete() = onProgress.afterItem(completedState())
+
+    fun reportReadyToCommit() = onProgress(completedState())
+
+    private fun completedState(): ProgressPhase {
         val completed = counting.completedBytes(writtenBytes)
-        onProgress(ProgressPhase.Bytes(ByteAmount.Known(100, completed), writtenBytes = completed, passedOverBytes = passedOverBytes, fileIndex = totalFileCount, fileCount = totalFileCount, currentFile = null))
+        return ProgressPhase.Bytes(ByteAmount.Known(100, completed), writtenBytes = completed, passedOverBytes = passedOverBytes, fileIndex = totalFileCount, fileCount = totalFileCount, currentFile = null)
     }
 
     private fun stateOf(amount: ByteAmount, fileName: String, fileBytes: Long?) = ProgressPhase.Bytes(

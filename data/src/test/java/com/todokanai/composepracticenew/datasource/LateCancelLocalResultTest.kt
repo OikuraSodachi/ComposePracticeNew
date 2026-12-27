@@ -1,0 +1,155 @@
+package com.todokanai.composepracticenew.datasource
+
+import com.todokanai.composepracticenew.model.ConflictChoice
+import com.todokanai.composepracticenew.model.ExtractLayout
+import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.ProgressPhase
+import com.todokanai.composepracticenew.repository.ProgressListener
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.nio.file.Files
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+class LateCancelLocalResultTest {
+
+    private val dir: File = Files.createTempDirectory("late-cancel-test").toFile()
+    private val a = File(dir, "a.txt").apply { writeText("AAAA") }
+    private val b = File(dir, "b.txt").apply { writeText("BBBB") }
+    private val out = File(dir, "out").apply { mkdirs() }
+    private val sources = linkedSetOf(a.path, b.path)
+
+    @After
+    fun tearDown() {
+        dir.deleteRecursively()
+    }
+
+    @Test
+    fun `마지막 파일을 복사하는 중 취소하면 복사 결과를 돌려준다`() {
+        val result = resultOrNullIfCancelled { transfer().copy(sources, out.path, UnexpectedConflictResolver, cancellingOn("b.txt")) }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals("BBBB", File(out, "b.txt").readText())
+    }
+
+    @Test
+    fun `남은 파일이 있을 때 취소하면 다음 파일을 복사하지 않고 취소한다`() {
+        val result = resultOrNullIfCancelled { transfer().copy(sources, out.path, UnexpectedConflictResolver, cancellingOn("a.txt")) }
+
+        assertNull(result)
+        assertEquals("AAAA", File(out, "a.txt").readText())
+        assertFalse(File(out, "b.txt").exists())
+    }
+
+    @Test
+    fun `마지막 파일을 옮기는 중 취소하면 원본까지 지우고 결과를 돌려준다`() {
+        val result = resultOrNullIfCancelled { transfer().move(sources, out.path, UnexpectedConflictResolver, cancellingOn("b.txt")) }
+
+        assertEquals(IoResult.Done, result)
+        assertFalse(b.exists())
+    }
+
+    @Test
+    fun `폴더 안의 남은 파일이 있을 때 취소하면 같은 저장소의 이동도 멈춘다`() {
+        val folder = File(dir, "folder").apply { mkdirs() }
+        listOf("x.txt", "y.txt").forEach { File(folder, it).writeText("XX") }
+        File(out, "folder").mkdirs()
+        val merging = LocalTreeTransfer(isSamePartition = { _, _ -> true }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+
+        val result = resultOrNullIfCancelled {
+            val job = coroutineContext.job
+            merging.move(setOf(folder.path), out.path, { ConflictChoice.PROCEED }, afterItem(job) { job.cancel() })
+        }
+
+        assertNull(result)
+        assertEquals(1, folder.list()!!.size)
+    }
+
+    @Test
+    fun `마지막 항목을 지우는 중 취소하면 실패 항목을 담은 결과를 돌려준다`() {
+        val result = resultOrNullIfCancelled {
+            val job = coroutineContext.job
+            LocalEntryMutator { file -> if (file == b) job.cancel(); file != a && file.delete() }.delete(sources, checking(job))
+        }
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", null))), result)
+        assertFalse(b.exists())
+    }
+
+    @Test
+    fun `남은 항목이 있을 때 취소하면 나머지를 지우지 않고 취소한다`() {
+        val result = resultOrNullIfCancelled {
+            val job = coroutineContext.job
+            LocalEntryMutator { file -> job.cancel(); file.delete() }.delete(sources, checking(job))
+        }
+
+        assertNull(result)
+        assertTrue(b.exists())
+    }
+
+    @Test
+    fun `압축의 마지막 항목을 푸는 중 취소하면 결과를 돌려준다`() {
+        assertEquals(IoResult.Done, unzipCancellingOn("b.txt"))
+        assertEquals("BBBB", File(out, "b.txt").readText())
+    }
+
+    @Test
+    fun `압축에 남은 항목이 있을 때 취소하면 다음 항목을 풀지 않고 취소한다`() {
+        assertNull(unzipCancellingOn("a.txt"))
+        assertEquals("AAAA", File(out, "a.txt").readText())
+        assertFalse(File(out, "b.txt").exists())
+    }
+
+    private fun unzipCancellingOn(name: String): IoResult<Unit>? {
+        val zip = File(dir, "src.zip")
+        ZipOutputStream(zip.outputStream()).use { zos ->
+            listOf(a, b).forEach { file ->
+                zos.putNextEntry(ZipEntry(file.name))
+                zos.write(file.readBytes())
+                zos.closeEntry()
+            }
+        }
+        return resultOrNullIfCancelled {
+            LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
+                .unzip(zip.path, out.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOn(name))
+        }
+    }
+
+    private fun transfer() = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+
+    private fun resultOrNullIfCancelled(operation: suspend CoroutineScope.() -> IoResult<Unit>): IoResult<Unit>? = runBlocking {
+        var result: IoResult<Unit>? = null
+        launch { result = operation() }.join()
+        result
+    }
+
+    private fun CoroutineScope.cancellingOn(name: String): ProgressListener {
+        val job = coroutineContext.job
+        return listener(job, onInvoke = { if ((it as? ProgressPhase.Bytes)?.currentFile?.name == name) job.cancel() })
+    }
+
+    private fun checking(job: Job) = listener(job)
+
+    private fun afterItem(job: Job, action: () -> Unit) = listener(job, onAfterItem = { action() })
+
+    private fun listener(job: Job, onInvoke: (ProgressPhase) -> Unit = {}, onAfterItem: (ProgressPhase) -> Unit = {}) = object : ProgressListener {
+        override fun invoke(phase: ProgressPhase) {
+            job.ensureActive()
+            onInvoke(phase)
+        }
+
+        override fun afterItem(phase: ProgressPhase) = onAfterItem(phase)
+    }
+}
