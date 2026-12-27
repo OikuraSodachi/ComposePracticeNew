@@ -245,7 +245,7 @@
     <string name="notice_remainder_copy">이미 복사한 항목은 그대로 둡니다</string>
     <string name="notice_remainder_move">이미 이동한 항목은 그대로 둡니다</string>
     <string name="notice_remainder_delete">이미 삭제한 항목은 되돌리지 않습니다</string>
-    <string name="notice_remainder_compress">끝나지 않은 압축 파일은 지웁니다</string>
+    <string name="notice_remainder_compress">압축 파일을 완성하지 않았습니다</string>
     <string name="notice_remainder_archive_unchanged">압축 파일은 바뀌지 않았습니다</string>
     <string name="notice_remainder_unzip">이미 푼 항목은 그대로 둡니다</string>
     <string name="notice_remainder_download">이미 받은 파일은 그대로 둡니다</string>

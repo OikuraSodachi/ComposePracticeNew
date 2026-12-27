@@ -13,7 +13,7 @@ interface RemoteFileTransferRepository {
 
     /**
      * 원격 항목 [items]를 차례로 [localDirPath] 아래 각자의 이름으로 다운로드한다. 진행률은 모든 항목을 합쳐 보고한다.
-     * 일부 파일이 실패해도 나머지를 끝까지 받은 뒤 실패한 파일을 모아 알린다(연결이 끊기면 멈춘다). 데이터를 받기 시작한 뒤 실패한 로컬 파일은 남겨 두고, 받기 전에 실패하면 만든 자리를 지운다.
+     * 일부 파일이 실패해도 나머지를 끝까지 받은 뒤 실패한 파일을 모아 알린다(연결이 끊기면 멈춘다). 데이터를 받기 시작한 뒤 실패한 로컬 파일은 남겨 두고, 받기 전에 실패하면 만든 자리를 지우려 하고, 지우지 못하면 실패 원인을 [com.todokanai.composepracticenew.model.FailureReason.LeftoverNotRemoved]로 알린다.
      * 같은 이름의 로컬 항목은 [resolveConflict]에 묻고, 묻는 동안 원격 세션을 붙잡지 않는다.
      */
     suspend fun download(session: RemoteSession, items: List<FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit>
