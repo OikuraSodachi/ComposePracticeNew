@@ -10,7 +10,7 @@ domain 모듈의 모델·저장소 계약·UseCase가 코드만으로 드러나�
 
 ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 시작한 작업들이 `progressMap`에 ID 순서대로 나타나고, `progressMap`에 나타나는 시점이 곧 작업 시작이다. `lastInstanceId`는 이 잠금 안에서만 읽고 쓴다. ID는 발급할 때마다 커지므로 나중에 시작한 작업일수록 ID가 크다.
 
-작업은 진행 보고가 던진 취소를 전파한다(계약은 `ProgressListener`). 일시 중단 없이 진행하는 작업은 진행 보고에서만 취소를 알 수 있어, 잡으면 취소한 뒤에도 작업이 이어진다.
+작업은 진행 보고가 던진 취소를 전파한다(계약은 `ProgressListener`). 잡으면 취소한 뒤에도 작업이 이어진다.
 
 ## 남은 시간 추정 (`RemainingTimeEstimator`)
 

@@ -82,7 +82,7 @@ class CancelledLocalWriteTest {
 
         assertThrows(CancellationException::class.java) {
             val tracker = ByteProgressTracker(8, 2, cancelOnB)
-            ZipArchiveExtractor().extract(zip.path, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder), unexpectedPasswordSession(), tracker, ExtractionScope.Whole)
+            ZipArchiveExtractor().extract(zip.path, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder, {}), unexpectedPasswordSession(), tracker, ExtractionScope.Whole)
         }
 
         assertEquals("AAAA", File(out, "a.txt").readText())
@@ -92,7 +92,7 @@ class CancelledLocalWriteTest {
     @Test
     fun `RAR 해제를 취소하면 닫을 때 쓰던 항목을 지운다`() {
         val tracker = ByteProgressTracker(4, 1, cancelOnB)
-        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("b.txt") }, { "b.txt" }, { 4L }, { null }, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder), tracker)
+        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("b.txt") }, { "b.txt" }, { 4L }, { null }, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder, {}), tracker)
 
         val stream = callback.getStream(0, ExtractAskMode.EXTRACT)!!
         assertThrows(CancellationException::class.java) { stream.write("BB".toByteArray()) }

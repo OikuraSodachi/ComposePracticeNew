@@ -70,7 +70,7 @@ class ZipArchiveExtractorIntegrityTest {
     }
 
     private fun extract(zip: File) = ByteProgressTracker(1, 1, onProgress = {}).let { tracker ->
-        ZipArchiveExtractor().extract(zip.path, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder), unexpectedPasswordSession(), tracker, ExtractionScope.Whole)
+        ZipArchiveExtractor().extract(zip.path, ArchiveEntryWriter(ExtractionRoot(out), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder, {}), unexpectedPasswordSession(), tracker, ExtractionScope.Whole)
     }
 
     private fun storedZipOf(content: String): File = storedZipOf("a.txt" to content)

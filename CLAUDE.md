@@ -62,6 +62,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 - 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다.
 - FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
 - 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 취소와 작업 결과가 겹칠 때 무엇을 알릴지의 원칙은 `.claude/rules/cancelled-results.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - 로컬 트리 순회·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
 - IOException이 아닌 예외로 오는 실패(`startActivity`, `Files.newDirectoryStream` 등)를 바꾸는 원칙은 `.claude/rules/non-io-failures.md`에 있다 — main Kotlin 코드를 다룰 때 자동으로 로드된다.

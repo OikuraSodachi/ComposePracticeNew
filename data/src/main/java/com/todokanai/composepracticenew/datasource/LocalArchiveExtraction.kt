@@ -16,11 +16,10 @@ import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -36,27 +35,25 @@ class LocalArchiveExtraction @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = withContext(Dispatchers.IO) {
+    ): IoResult<Unit> = localOperation {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
-        localIo {
-            val archive = targetArchiveOf(openPath)
-                ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(File(openPath).name))
-            val passwords = passwordSessionOf(File(archive.openPath).name, askPassword, job, IndeterminateProgressReporter(onProgress))
-            val size = archive.extractor.measure(archive.openPath, passwords, ExtractionScope.Whole)
-            checkDiskSpace(size.knownBytes, File(destPath).freeSpace)?.let { return@localIo IoResult.ItemFailed(it) }
-            val tracker = startedTrackerOf(size, onProgress)
+        val archive = targetArchiveOf(openPath)
+            ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(File(openPath).name))
+        val passwords = passwordSessionOf(File(archive.openPath).name, askPassword, job, IndeterminateProgressReporter(onProgress))
+        val size = archive.extractor.measure(archive.openPath, passwords, ExtractionScope.Whole)
+        checkDiskSpace(size.knownBytes, File(destPath).freeSpace)?.let { return@localOperation IoResult.ItemFailed(it) }
+        val tracker = startedTrackerOf(size, onProgress)
 
-            val placement = placementOf(File(destPath), archive.folderName, layout)
-            when (placement.claimRoot(ask)) {
-                is WriteSlot.Ready -> Unit
-                WriteSlot.Skipped -> return@localIo IoResult.Done.also { tracker.reportComplete() }
-                WriteSlot.Link -> return@localIo IoResult.PartiallyFailed(listOf(FailedItem(placement.root.name, FailureReason.UnsupportedLink()))).also { tracker.reportComplete() }
-            }
-            val failures = extractInto(placement.root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask)
-                .map(placement.toDestinationRelative)
-            if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
+        val placement = placementOf(File(destPath), archive.folderName, layout)
+        when (placement.claimRoot(ask)) {
+            is WriteSlot.Ready -> Unit
+            WriteSlot.Skipped -> return@localOperation IoResult.Done.also { tracker.reportComplete() }
+            WriteSlot.Link -> return@localOperation IoResult.PartiallyFailed(listOf(FailedItem(placement.root.name, FailureReason.UnsupportedLink()))).also { tracker.reportComplete() }
         }
+        val failures = extractInto(placement.root, archive.openPath, archive.extractor, passwords, tracker, ExtractionScope.Whole, ask, job::ensureActive)
+            .map(placement.toDestinationRelative)
+        if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
     }
 
     suspend fun extractEntries(
@@ -65,24 +62,22 @@ class LocalArchiveExtraction @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = withContext(Dispatchers.IO) {
+    ): IoResult<Unit> = localOperation {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
-        localIo {
-            val name = File(selection.archivePath).name
-            val extractor = extractors.matchOf(name)?.takeIf { it.role is ArchiveNameRole.Entry }?.extractor
-                ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(name))
-            val passwords = passwordSessionOf(name, askPassword, job, IndeterminateProgressReporter(onProgress))
-            val entries = extractor.entries(selection.archivePath, passwords)
-            if (listingIdOf(entries) != selection.listing) return@localIo IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(name))
-            val scope = ExtractionScope.Selected(selectedEntryPathsOf(entries, selection.folderNames, selection.keys))
-            val dest = File(destPath)
-            val size = extractor.measure(selection.archivePath, passwords, scope)
-            checkDiskSpace(size.knownBytes, dest.freeSpace)?.let { return@localIo IoResult.ItemFailed(it) }
-            val tracker = startedTrackerOf(size, onProgress)
-            val failures = extractInto(dest, selection.archivePath, extractor, passwords, tracker, scope, ask)
-            if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
-        }
+        val name = File(selection.archivePath).name
+        val extractor = extractors.matchOf(name)?.takeIf { it.role is ArchiveNameRole.Entry }?.extractor
+            ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(name))
+        val passwords = passwordSessionOf(name, askPassword, job, IndeterminateProgressReporter(onProgress))
+        val entries = extractor.entries(selection.archivePath, passwords)
+        if (listingIdOf(entries) != selection.listing) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(name))
+        val scope = ExtractionScope.Selected(selectedEntryPathsOf(entries, selection.folderNames, selection.keys))
+        val dest = File(destPath)
+        val size = extractor.measure(selection.archivePath, passwords, scope)
+        checkDiskSpace(size.knownBytes, dest.freeSpace)?.let { return@localOperation IoResult.ItemFailed(it) }
+        val tracker = startedTrackerOf(size, onProgress)
+        val failures = extractInto(dest, selection.archivePath, extractor, passwords, tracker, scope, ask, job::ensureActive)
+        if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)
     }
 
     private fun startedTrackerOf(size: ArchiveSize, onProgress: ProgressListener): ByteProgressTracker =
@@ -95,9 +90,10 @@ class LocalArchiveExtraction @Inject constructor(
         passwords: ArchivePasswordSession,
         tracker: ByteProgressTracker,
         scope: ExtractionScope,
-        ask: (WriteConflict) -> ConflictChoice
+        ask: (WriteConflict) -> ConflictChoice,
+        ensureActive: () -> Unit
     ): List<FailedItem> {
-        val writer = ArchiveEntryWriter(ExtractionRoot(root), ask, tracker, leftovers)
+        val writer = ArchiveEntryWriter(ExtractionRoot(root), ask, tracker, leftovers, ensureActive)
         extractor.extract(archivePath, writer, passwords, tracker, scope)
         tracker.reportComplete()
         return writer.failures

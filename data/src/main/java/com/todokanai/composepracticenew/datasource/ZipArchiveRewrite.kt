@@ -50,7 +50,7 @@ class ZipArchiveRewrite internal constructor(
         return leftovers.deletingUnlessCompleted(copy) {
             writeCopy(copy)
             syncToDisk(copy)
-            tracker.reportComplete()
+            tracker.reportReadyToCommit()
             replaceFileAtomically(copy, archive)
         }
     }

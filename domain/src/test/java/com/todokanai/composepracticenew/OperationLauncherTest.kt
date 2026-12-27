@@ -196,6 +196,19 @@ class OperationLauncherTest {
     }
 
     @Test
+    fun `항목을 마친 뒤의 보고는 취소된 뒤에도 던지지 않아 끝난 작업의 실패를 알린다`() {
+        val failure = IoResult.ItemFailed(FailureReason.IoFailed("x"))
+        launch(FileOperationType.DELETE) { onProgress ->
+            orchestrator.cancel(1)
+            onProgress.afterItem(ProgressPhase.Counted(10, passedOver = 0, 10, "a"))
+            failure
+        }
+
+        assertEquals(listOf(NoticeMessage.OperationFailed(OperationKind.Tracked(FileOperationType.DELETE), failure)), notices.failures)
+        assertEquals(emptyList<NoticeMessage>(), notices.completions)
+    }
+
+    @Test
     fun `작업이 끝난 뒤에 온 취소 요청은 결과 알림과 목록 갱신을 바꾸지 않는다`() {
         val refreshGate = CompletableDeferred<Unit>()
         var refreshed = false

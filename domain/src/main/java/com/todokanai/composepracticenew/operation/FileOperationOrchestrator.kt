@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OperationKind
+import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
@@ -98,27 +99,27 @@ class FileOperationOrchestrator(
         }
     }
 
-    private suspend fun clearingStalledEstimate(progress: OperationProgress, work: suspend () -> OperationOutcome): OperationOutcome {
-        var finished: OperationOutcome? = null
-        return try {
+    private suspend fun clearingStalledEstimate(progress: OperationProgress, work: suspend () -> OperationOutcome): OperationOutcome =
+        keepingFinished { finish ->
             coroutineScope {
                 val watch = launch { progress.clearEstimateWheneverStalled() }
                 try {
-                    work().also { finished = it }
+                    finish(work())
                 } finally {
                     watch.cancel()
                 }
             }
-        } catch (e: CancellationException) {
-            finished ?: throw e
         }
-    }
 
     private suspend fun progressListenerOf(progress: OperationProgress): ProgressListener {
         val job = currentCoroutineContext().job
-        return ProgressListener { phase ->
-            job.ensureActive()
-            progress.report(phase)
+        return object : ProgressListener {
+            override fun invoke(phase: ProgressPhase) {
+                job.ensureActive()
+                progress.report(phase)
+            }
+
+            override fun afterItem(phase: ProgressPhase) = progress.report(phase)
         }
     }
 

@@ -19,7 +19,7 @@ class ArchiveEntryWriterTest {
     private val dir: File = Files.createTempDirectory("archive-entry-writer-test").toFile()
     private val root = File(dir, "out").also { it.mkdirs() }
     private val tracker = ByteProgressTracker(1, 1, onProgress = {})
-    private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder)
+    private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder, {})
 
     @After
     fun tearDown() {

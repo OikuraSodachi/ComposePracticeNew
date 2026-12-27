@@ -199,7 +199,10 @@ internal class SevenZipExtractCallback(
     }
 
     override fun setTotal(total: Long) {}
-    override fun setCompleted(complete: Long) = recorder.record { tracker.reportCurrent(currentPath, currentItemBytes) }
+    override fun setCompleted(complete: Long) = recorder.record {
+        val isLastFileDone = currentOutputStream == null && !tracker.hasFilesLeft
+        if (!isLastFileDone) tracker.reportCurrent(currentPath, currentItemBytes)
+    }
 
     override fun close() {
         val output = currentOutputStream ?: return

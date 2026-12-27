@@ -7,7 +7,7 @@ import com.todokanai.composepracticenew.model.RemoteSession
 /**
  * 구현은 전송마다 묶은 세션([RemoteSession])의 서버에 자기 연결을 열어 쓰고 끝나면 닫으므로, 화면의 연결이 끊겨도 전송한다.
  * 전송용 연결을 열지 못했거나 전송 중 끊기면 [IoResult.ConnectionLost]를 돌려준다.
- * 작업이 취소되면([ProgressListener]) 쓰다 만 파일을 지운다(이미 다 보낸 파일은 남긴다).
+ * 작업이 취소됐을 때 파일(업로드는 서버의 파일)의 처리는 [FileActionRepository]와 같다.
  */
 interface RemoteFileTransferRepository {
 

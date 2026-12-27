@@ -8,8 +8,6 @@ import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ProgressListener
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
@@ -27,11 +25,9 @@ class LocalArchiveCompression @Inject constructor(
         format: ArchiveFormat,
         password: String?,
         onProgress: ProgressListener
-    ): IoResult<Unit> = withContext(Dispatchers.IO) {
-        localIo {
-            val compressor = compressors[format] ?: return@localIo IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
-            compressEntries(compressor, targetFiles, File(parentPath, "$baseName${format.extension}"), password, onProgress)
-        }
+    ): IoResult<Unit> = localOperation {
+        val compressor = compressors[format] ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
+        compressEntries(compressor, targetFiles, File(parentPath, "$baseName${format.extension}"), password, onProgress)
     }
 
     private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: ProgressListener): IoResult<Unit> {
@@ -51,7 +47,7 @@ class LocalArchiveCompression @Inject constructor(
         val output = createUniqueFile(desired)
         leftovers.deletingUnlessCompleted(output) {
             compressor.write(entries, output, password, tracker)
-            tracker.reportComplete()
+            tracker.reportReadyToCommit()
         }.valueOr { return it }
         return if (skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(skipped)
     }

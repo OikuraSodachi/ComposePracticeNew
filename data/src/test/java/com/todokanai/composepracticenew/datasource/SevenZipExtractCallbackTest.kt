@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.data.progress.TransferTotal
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import kotlinx.coroutines.CancellationException
@@ -22,7 +23,7 @@ class SevenZipExtractCallbackTest {
 
     private val dir: File = Files.createTempDirectory("rar-extract-callback-test").toFile()
     private val root = File(dir, "out").also { it.mkdirs() }
-    private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker(), UnexpectedLeftoverDiscarder)
+    private val writer = ArchiveEntryWriter(ExtractionRoot(root), UnexpectedConflictAsk, tracker(), UnexpectedLeftoverDiscarder, {})
 
     @After
     fun tearDown() {
@@ -95,7 +96,7 @@ class SevenZipExtractCallbackTest {
     @Test
     fun `파일을 만들지 못하면 건너뛰지 않고 그 IOException을 보관한다`() {
         File(root, "p").writeText("file")
-        val failingWriter = ArchiveEntryWriter(ExtractionRoot(root), { throw IOException("만들 수 없음") }, tracker(), UnexpectedLeftoverDiscarder)
+        val failingWriter = ArchiveEntryWriter(ExtractionRoot(root), { throw IOException("만들 수 없음") }, tracker(), UnexpectedLeftoverDiscarder, {})
         val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("p/a.txt") }, { "p/a.txt" }, { null }, { null }, failingWriter, tracker())
 
         val thrown = assertThrows(IOException::class.java) { callback.getStream(0, ExtractAskMode.EXTRACT) }
@@ -147,6 +148,18 @@ class SevenZipExtractCallbackTest {
         assertThrows(CancellationException::class.java) { callback.setCompleted(0) }
 
         assertSame(cancelled, callback.failure)
+    }
+
+    @Test
+    fun `마지막 파일을 마친 뒤의 진행 알림에서는 취소를 확인하지 않는다`() {
+        val cancelling = ByteProgressTracker(TransferTotal.of(0, 1), 1, onProgress = { throw CancellationException("취소") })
+        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("a.txt") }, { "a.txt" }, { null }, { null }, writer, cancelling)
+
+        callback.getStream(0, ExtractAskMode.EXTRACT)
+        callback.setOperationResult(ExtractOperationResult.OK)
+        callback.setCompleted(0)
+
+        assertNull(callback.failure)
     }
 
     @Test

@@ -6,8 +6,6 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.ProgressListener
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -20,7 +18,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     @Inject constructor() : this(File::delete)
 
-    suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = finishingOnIo {
         val source = File(targetFile)
         localIo { renameEntry(source, newName, overwrite) }
     }
@@ -91,7 +89,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             false
         }
 
-    suspend fun delete(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun delete(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo {
         onProgress(ProgressPhase.Starting)
         val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().map { entry -> entry.file }.toList() } }
         val progress = LocalDeletionProgress(trees.sumOf { (_, files) -> files.size }, onProgress)
@@ -116,7 +114,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 
-    suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = withContext(Dispatchers.IO) {
+    suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = finishingOnIo {
         localIo {
             Files.createDirectory(File(parentPath, name).toPath())
             IoResult.Done
@@ -141,7 +139,7 @@ private class LocalDeletionProgress(total: Int, private val onProgress: Progress
         report(name)
     }
 
-    private fun report(name: String) = onProgress(ProgressPhase.Counted(processed, passedOver, total, name))
+    private fun report(name: String) = onProgress.afterItem(ProgressPhase.Counted(processed, passedOver, total, name))
 }
 
 private val LocalEntryKind.mergeKind: MergeEntryKind

@@ -62,7 +62,7 @@ class ZipUndecodableEntryTest {
             }
         }
         val tracker = ByteProgressTracker(1, 1, onProgress = {})
-        val writer = ArchiveEntryWriter(ExtractionRoot(dest), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder)
+        val writer = ArchiveEntryWriter(ExtractionRoot(dest), UnexpectedConflictAsk, tracker, UnexpectedLeftoverDiscarder, {})
 
         val thrown = assertThrows(LocalFailureException::class.java) {
             ZipArchiveExtractor().extract(zip.path, writer, unexpectedPasswordSession(), tracker, ExtractionScope.Selected(mapOf(0 to "a.txt")))

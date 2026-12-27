@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.datasource.cancelledIfStoppedMidway
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
@@ -10,6 +11,7 @@ import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.operation.keepingFinished
 import com.todokanai.composepracticenew.repository.ConnectionLossNoticeReporter
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -160,7 +162,10 @@ internal class FtpSessionManager(
         return block(current.parts)
     }
 
-    suspend fun <T> withOperationSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> {
+    suspend fun <T> withOperationSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> =
+        runInOwnSession(token, block).cancelledIfStoppedMidway()
+
+    private suspend fun <T> runInOwnSession(token: RemoteSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> {
         val session = newSession()
         try {
             return when (val opening = session.open(endpointOf(token.server))) {
@@ -176,12 +181,14 @@ internal class FtpSessionManager(
         }
     }
 
-    private suspend fun <T> runKeepingAlive(session: FtpSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> = coroutineScope {
-        val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
-        try {
-            block(FtpOperationParts(session))
-        } finally {
-            keepAlive.cancel()
+    private suspend fun <T> runKeepingAlive(session: FtpSession, block: suspend (FtpOperationParts<FtpSession>) -> IoResult<T>): IoResult<T> = keepingFinished { finish ->
+        coroutineScope {
+            val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
+            try {
+                finish(block(FtpOperationParts(session)))
+            } finally {
+                keepAlive.cancel()
+            }
         }
     }
 
