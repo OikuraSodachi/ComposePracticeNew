@@ -25,6 +25,7 @@ import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.net.ConnectException
 import java.net.NoRouteToHostException
+import java.net.Socket
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.concurrent.atomic.AtomicLong
@@ -37,7 +38,8 @@ internal class FtpSessionManager(
     private val scope: CoroutineScope,
     private val newClient: () -> SessionFtpClient,
     private val ioTimeoutMillis: Int = FtpSession.IO_TIMEOUT_MILLIS,
-    private val keepAliveIntervalMillis: Long = KEEPALIVE_INTERVAL_MS
+    private val keepAliveIntervalMillis: Long = KEEPALIVE_INTERVAL_MS,
+    private val enableKeepAlive: (Socket) -> Unit = ::enableControlKeepAlive
 ) {
 
     @Inject constructor(lossNotices: ConnectionLossNoticeReporter, @ApplicationScope scope: CoroutineScope) :
@@ -218,7 +220,7 @@ internal class FtpSessionManager(
         _isConnecting.value = busyCount > 0
     }
 
-    private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioTimeoutMillis, onLost)
+    private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioTimeoutMillis, enableKeepAlive, onLost)
 
     private fun endpointOf(server: RemoteStorageItem): FtpEndpoint = when (val settings = server.settings) {
         is RemoteProtocolSettings.Ftp -> FtpEndpoint(server.address, server.port, server.userId, server.password, settings.encoding)

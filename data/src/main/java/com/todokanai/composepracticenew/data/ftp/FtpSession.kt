@@ -15,12 +15,14 @@ import org.apache.commons.net.ftp.FTPConnectionClosedException
 import org.apache.commons.net.ftp.FTPReply
 import java.io.Closeable
 import java.io.IOException
+import java.net.Socket
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal class FtpSession(
     private val client: SessionFtpClient,
     ioTimeoutMillis: Int = IO_TIMEOUT_MILLIS,
+    private val enableKeepAlive: (Socket) -> Unit = ::enableControlKeepAlive,
     private val onLost: suspend () -> Unit = {}
 ) : FtpCommandSession, FtpDataCommandSession {
 
@@ -101,7 +103,7 @@ internal class FtpSession(
         val result = try {
             client.connectTimeout = CONNECT_TIMEOUT_MS
             client.setControlEncoding(endpoint.controlEncoding)
-            client.connect(ftpServerOf(endpoint.address), endpoint.port)
+            connectKeepingAlive(client, endpoint)
             val checked = loginAndCheck(client, endpoint)
             if (checked != SessionOpening.Opened) checked
             else if (markLoggedIn(client.printWorkingDirectory())) SessionOpening.Opened
@@ -111,6 +113,12 @@ internal class FtpSession(
         }
         if (result != SessionOpening.Opened) closeQuietly(client)
         return result
+    }
+
+    private fun connectKeepingAlive(client: SessionFtpClient, endpoint: FtpEndpoint) {
+        val control = mutableListOf<WriteBoundedSocket>()
+        sockets.capturing(control) { client.connect(ftpServerOf(endpoint.address), endpoint.port) }
+        control.forEach(enableKeepAlive)
     }
 
     private fun loginAndCheck(client: SessionFtpClient, endpoint: FtpEndpoint): SessionOpening {

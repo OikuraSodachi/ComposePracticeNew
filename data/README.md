@@ -46,6 +46,8 @@ Android는 소켓 연결 실패를 errno와 관계없이 대부분 `ConnectExcep
 
 유지 루프(`keepAlive`)는 NOOP 거부 응답을 보지 않는다 — 세션 유지에 영향이 없다.
 
+알려진 한계: 파일 하나를 오래 전송하는 동안, `CONTROL_KEEPALIVE_SECONDS`보다 짧게 조용한 연결을 지우거나 TCP keepalive를 활동으로 치지 않는 중간 장비를 거치면, 전송 뒤 완료 응답을 받지 못해 연결 끊김으로 실패할 수 있다(#735).
+
 데이터 연결은 수동 모드만 연다 — 능동 모드 데이터 소켓은 서버 소켓의 accept로 만들어져 `AbortableSocketFactory`를 거치지 않아, 쓰기 상한도 잠금 밖 종료도 받지 않는다. 그래서 `PassiveOnlyServerSocketFactory`로 열지 못하게 한다.
 
 ## FTP 소켓 상한과 잠금 밖 종료 (`AbortableSocketFactory`, `WriteBoundedSocket`)
