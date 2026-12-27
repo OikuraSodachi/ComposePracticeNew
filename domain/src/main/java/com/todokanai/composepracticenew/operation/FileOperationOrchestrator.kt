@@ -13,7 +13,6 @@ import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.coroutineScope
@@ -45,11 +44,19 @@ class FileOperationOrchestrator(
         runningJobs[instanceId]?.cancel()
     }
 
-    private fun issueInstanceId(): Int = synchronized(startLock) { ++lastInstanceId }
-
-    private fun startProgress(operationType: FileOperationType): OperationProgress = synchronized(startLock) {
-        OperationProgress(issueInstanceId(), operationType, progressReporter, notifier, RemainingTimeEstimator(timeSource)).also { it.start() }
+    private fun <T> register(job: Job, onRegistered: (instanceId: Int) -> T): Registration<T> = synchronized(startLock) {
+        val instanceId = ++lastInstanceId
+        runningJobs[instanceId] = job
+        Registration(instanceId, onRegistered(instanceId))
     }
+
+    private fun unregister(instanceId: Int) {
+        progressReporter.removeProgress(instanceId)
+        runningJobs.remove(instanceId)
+    }
+
+    private fun startProgress(instanceId: Int, operationType: FileOperationType): OperationProgress =
+        OperationProgress(instanceId, operationType, progressReporter, notifier, RemainingTimeEstimator(timeSource)).also { it.start() }
 
     internal fun launch(
         operationType: FileOperationType,
@@ -58,7 +65,7 @@ class FileOperationOrchestrator(
     ) = launchTracked(operationType, onRefresh) { progress -> OperationOutcome.Finished(block(progressListenerOf(progress))) }
 
     internal fun launchInstant(kind: OperationKind.Instant, onRefresh: suspend () -> Unit, block: suspend () -> IoResult<Unit>) {
-        launchOperation(issueInstanceId(), OperationCallback(kind, onRefresh)) { OperationOutcome.Finished(block()) }
+        launchOperation(OperationCallback(kind, onRefresh), onRegistered = {}) { OperationOutcome.Finished(block()) }
     }
 
     internal fun launchAsking(
@@ -84,8 +91,8 @@ class FileOperationOrchestrator(
         onRefresh: suspend () -> Unit,
         work: suspend (OperationProgress) -> OperationOutcome
     ) {
-        val progress = startProgress(operationType)
-        launchOperation(progress.instanceId, OperationCallback(OperationKind.Tracked(operationType), onRefresh)) {
+        val callback = OperationCallback(OperationKind.Tracked(operationType), onRefresh)
+        launchOperation(callback, onRegistered = { startProgress(it, operationType) }) { progress ->
             protection.acquire().valueOr { return@launchOperation OperationOutcome.Finished(it) }
             clearingStalledEstimate(progress) { work(progress) }
         }
@@ -115,14 +122,18 @@ class FileOperationOrchestrator(
         }
     }
 
-    private fun launchOperation(
-        instanceId: Int,
+    private fun <T> launchOperation(
         callback: OperationCallback,
-        work: suspend () -> OperationOutcome
+        onRegistered: (instanceId: Int) -> T,
+        work: suspend (T) -> OperationOutcome
     ) {
-        val job = appScope.launch(start = CoroutineStart.LAZY) {
+        appScope.launch {
+            val (instanceId, registered) = register(coroutineContext.job, onRegistered)
             try {
-                val outcome = runWork(instanceId, callback, work)
+                val outcome = runWork(instanceId, callback) {
+                    ensureActive()
+                    work(registered)
+                }
                 withContext(NonCancellable) {
                     when (outcome) {
                         is OperationOutcome.Finished -> when (val result = outcome.result) {
@@ -136,12 +147,9 @@ class FileOperationOrchestrator(
                     }
                 }
             } finally {
-                progressReporter.removeProgress(instanceId)
+                unregister(instanceId)
             }
         }
-        runningJobs[instanceId] = job
-        job.invokeOnCompletion { runningJobs.remove(instanceId) }
-        job.start()
     }
 
     private suspend fun runWork(instanceId: Int, callback: OperationCallback, work: suspend () -> OperationOutcome): OperationOutcome =
@@ -154,6 +162,8 @@ class FileOperationOrchestrator(
             failureRecorder.record(e)
             OperationOutcome.Finished(IoResult.ItemFailed(FailureReason.Unexpected))
         }
+
+    private data class Registration<T>(val instanceId: Int, val registered: T)
 
     private sealed interface OperationOutcome {
         data class Finished(val result: IoResult<Unit>) : OperationOutcome

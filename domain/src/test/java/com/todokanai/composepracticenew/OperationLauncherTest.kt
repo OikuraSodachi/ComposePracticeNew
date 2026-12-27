@@ -168,6 +168,19 @@ class OperationLauncherTest {
     }
 
     @Test
+    fun `진행 상태가 나타나자마자 취소하면 작업을 실행하지 않고 취소를 한 번 알리며 진행 상태를 지운다`() {
+        var ran = false
+        progressReporter.onSet = { orchestrator.cancel(it) }
+
+        launch(FileOperationType.COPY) { ran = true; IoResult.Done }
+
+        assertFalse(ran)
+        assertEquals(listOf(NoticeMessage.Cancelled(OperationKind.Tracked(FileOperationType.COPY))), notices.completions)
+        assertTrue(notices.failures.isEmpty())
+        assertEquals(listOf(1), progressReporter.removed)
+    }
+
+    @Test
     fun `취소된 뒤의 진행 보고는 취소를 던져 작업을 멈춘다`() {
         var reachedAfterProgress = false
         launch(FileOperationType.UPLOAD) { onProgress ->
@@ -224,7 +237,8 @@ class OperationLauncherTest {
 
     private class RecordingProgressReporter : ProgressReporter {
         val removed = mutableListOf<Int>()
-        override fun setProgressState(instanceId: Int, state: ProgressState) {}
+        var onSet: (instanceId: Int) -> Unit = {}
+        override fun setProgressState(instanceId: Int, state: ProgressState) = onSet(instanceId)
         override fun removeProgress(instanceId: Int) { removed += instanceId }
     }
 
