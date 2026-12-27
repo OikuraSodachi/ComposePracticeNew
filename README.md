@@ -7,7 +7,7 @@ Jetpack Compose로 만드는 Android 파일 관리자. 기기 저장소와 FTP �
 - **파일 작업**: 복사·이동·삭제·이름 변경·새 폴더. 복사·이동·삭제는 진행 상황과 예상 남은 시간을 보여 주고 도중에 취소할 수 있다
 - **압축**: ZIP 만들기(비밀번호 설정 가능), ZIP·RAR·7z·ISO 풀기
 - **압축 파일 내용 보기**: 풀지 않고 폴더처럼 탐색하고, 고른 항목만 풀기. ZIP은 안의 항목 추가·이름 변경·이동·삭제도 가능
-- **원격 저장소(FTP)**: 서버 저장, 탐색, 업로드·다운로드(방향별 속도 제한 가능), 이름 변경·삭제·새 폴더
+- **원격 저장소(FTP)**: 서버 저장, 탐색, 업로드·다운로드, 이름 변경·삭제·새 폴더
 - **검색**: 기기의 모든 저장소에서 이름으로 찾기
 - **목록**: 이름·크기·종류·날짜순 정렬, 이미지·동영상 썸네일, 폴더의 하위 항목 수
 - **알림 설정**: 알림 종류별 소리와 잠금화면 표시
@@ -51,7 +51,7 @@ sh gradlew assembleDebug     # macOS·Linux
 
 ### 로컬 저장소
 - [Room](https://developer.android.com/training/data-storage/room) — 저장한 원격 서버 목록 (KSP)
-- [DataStore Preferences](https://developer.android.com/topic/libraries/architecture/datastore) — 정렬·알림·전송 속도 제한 설정 저장
+- [DataStore Preferences](https://developer.android.com/topic/libraries/architecture/datastore) — 앱 설정 저장
 
 ### 이미지 로딩
 - [Coil](https://coil-kt.github.io/coil/) — 이미지·동영상 썸네일
