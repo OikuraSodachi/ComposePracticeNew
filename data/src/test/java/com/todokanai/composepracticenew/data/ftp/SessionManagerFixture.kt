@@ -12,6 +12,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.fail
 import java.io.Closeable
+import java.net.Socket
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.TimeUnit
 
@@ -21,7 +22,8 @@ internal class SessionManagerFixture(keepAliveIntervalMillis: Long = 60_000) : C
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     val clients = CopyOnWriteArrayList<SessionFtpClient>()
     @Volatile var clientFactory: () -> SessionFtpClient = { SessionFtpClient() }
-    val manager = FtpSessionManager(notices, scope, { clientFactory().also { clients += it } }, ScriptedFtpServer.TIMEOUT_MILLIS, keepAliveIntervalMillis)
+    @Volatile var enableKeepAlive: (Socket) -> Unit = {}
+    val manager = FtpSessionManager(notices, scope, { clientFactory().also { clients += it } }, ScriptedFtpServer.TIMEOUT_MILLIS, keepAliveIntervalMillis, { enableKeepAlive(it) })
     private val servers = mutableListOf<ScriptedFtpServer>()
 
     fun server(
