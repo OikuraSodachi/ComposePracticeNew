@@ -443,6 +443,21 @@ class ZipArchiveEditTest {
         assertEquals(listOf("a.zip"), dir.list()!!.toList())
     }
 
+    @Test
+    fun `지운 항목의 바이트는 넘어간 바이트로 알린다`() {
+        val zip = zipOf("a.txt" to "A".repeat(100), "b.txt" to "B")
+        val size = zip.length()
+        val removedBytes = ZipFile(zip).use { zf -> zf.getFileHeader("b.txt").offsetLocalHeader }
+        val progress = mutableListOf<ProgressPhase.Bytes>()
+        val selection = ArchiveEntrySelection<ArchiveEntryKey>(zip.path, listingOf(zip), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
+
+        val result = runBlocking { edit.delete(selection) { phase -> if (phase is ProgressPhase.Bytes) progress += phase } }
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(size, progress.last().writtenBytes)
+        assertEquals(removedBytes, progress.last().passedOverBytes)
+    }
+
     private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder))
 
     private fun centralHeaderOffsetsOf(bytes: ByteArray): List<Int> = signatureOffsetsOf(bytes, 1, 2)

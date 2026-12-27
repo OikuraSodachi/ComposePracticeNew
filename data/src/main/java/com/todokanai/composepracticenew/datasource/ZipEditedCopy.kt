@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FailureReason
 import net.lingala.zip4j.headers.HeaderWriter
@@ -16,14 +17,14 @@ internal fun writeEditedZip(
     listing: ArchiveListingId,
     plan: ZipEditPlan,
     changedReason: FailureReason,
-    onProcessed: (Long) -> Unit,
+    tracker: ByteProgressTracker,
 ) {
     RandomAccessFile(original, "r").use { input ->
         val model = readZipModel(input)
         val headers = model.centralDirectory.fileHeaders
         if (listingIdOf(headers.map(::zipEntryInfoOf)) != listing) throw LocalFailureException(changedReason)
         SplitOutputStream(copy).use { output ->
-            EditedZipWriter(original.name, input, output, onProcessed).write(model, headers, plan)
+            EditedZipWriter(original.name, original.length(), input, output, tracker).write(model, headers, plan)
         }
     }
 }
@@ -43,9 +44,10 @@ private fun addedNameBytes(oldPath: String, edit: ZipEntryEdit): Long = when (ed
 
 private class EditedZipWriter(
     private val archiveName: String,
+    private val archiveBytes: Long,
     private val input: RandomAccessFile,
     private val output: SplitOutputStream,
-    private val onProcessed: (Long) -> Unit,
+    private val tracker: ByteProgressTracker,
 ) {
     private val buffer = ByteArray(COPY_BUFFER_BYTES)
 
@@ -62,7 +64,7 @@ private class EditedZipWriter(
         requireDataWithin(range, localHeader, header)
         val newStart = output.filePointer
         when (edit) {
-            ZipEntryEdit.Remove -> onProcessed(range.end - range.start)
+            ZipEntryEdit.Remove -> tracker.passOverBytes(range.end - range.start, archiveName, archiveBytes)
             ZipEntryEdit.Keep -> {
                 copyRange(range.start, range.end)
                 header.offsetLocalHeader = newStart
@@ -71,7 +73,7 @@ private class EditedZipWriter(
                 val name = edit.path.toByteArray(Charsets.UTF_8)
                 val contentStart = range.start + LOCAL_HEADER_BYTES + shortAt(localHeader, NAME_LENGTH_OFFSET)
                 output.write(withNameLength(localHeader, name.size) + name)
-                onProcessed(contentStart - range.start)
+                tracker.addBytes(contentStart - range.start, archiveName, archiveBytes)
                 copyRange(contentStart, range.end)
                 header.offsetLocalHeader = newStart
                 header.fileName = edit.path
@@ -110,7 +112,7 @@ private class EditedZipWriter(
             val count = minOf(remaining, buffer.size.toLong()).toInt()
             input.readFully(buffer, 0, count)
             output.write(buffer, 0, count)
-            onProcessed(count.toLong())
+            tracker.addBytes(count.toLong(), archiveName, archiveBytes)
             remaining -= count
         }
     }

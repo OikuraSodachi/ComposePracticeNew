@@ -45,9 +45,9 @@ class ByteProgressTracker internal constructor(
         passOverBytes((bytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0), fileName)
     }
 
-    fun passOverBytes(bytes: Long, fileName: String) {
+    fun passOverBytes(bytes: Long, fileName: String, fileBytes: Long? = null) {
         passedOverBytes += bytes
-        addBytes(bytes, fileName, fileBytes = null)
+        addBytes(bytes, fileName, fileBytes)
     }
 
     fun addBytes(bytes: Long, fileName: String, fileBytes: Long?) {
