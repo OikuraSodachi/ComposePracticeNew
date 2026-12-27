@@ -11,6 +11,7 @@ import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -20,6 +21,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.coroutines.CoroutineContext
 
 class FileOperationStartTest {
 
@@ -60,6 +62,22 @@ class FileOperationStartTest {
     }
 
     @Test
+    fun `작업은 실행되기 시작할 때 등록되고 끝나면 지워진다`() {
+        val queue = QueueingDispatcher()
+        val queuedScope = CoroutineScope(Job() + queue)
+        val queuedOrchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, RecordingOperationNotices(), GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, queuedScope)
+
+        queuedOrchestrator.launch(FileOperationType.COPY, onRefresh = {}) { IoResult.Done }
+        assertTrue(progressReporter.registrationOrder.isEmpty())
+
+        queue.runAll()
+
+        assertEquals(listOf(1), progressReporter.registrationOrder)
+        assertTrue(progressReporter.progressMap.value.isEmpty())
+        queuedScope.cancel()
+    }
+
+    @Test
     fun `순간 작업은 등록하지 않는다`() {
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.MAKE_FOLDER, "new"), onRefresh = {}) {
             gate.await()
@@ -78,6 +96,18 @@ class FileOperationStartTest {
         }
         override fun removeProgress(instanceId: Int) {
             progressMap.value = progressMap.value - instanceId
+        }
+    }
+
+    private class QueueingDispatcher : CoroutineDispatcher() {
+        private val queue = ArrayDeque<Runnable>()
+
+        override fun dispatch(context: CoroutineContext, block: Runnable) {
+            queue += block
+        }
+
+        fun runAll() {
+            while (queue.isNotEmpty()) queue.removeFirst().run()
         }
     }
 
