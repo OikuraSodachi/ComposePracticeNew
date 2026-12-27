@@ -114,6 +114,20 @@ class FtpTreeProgressTest {
     }
 
     @Test
+    fun `하위 항목을 지우다 연결이 끊기면 대상 폴더를 처리한 것으로 알리지 않는다`() {
+        loggedIn()
+        client.features = setOf("MLST")
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=1; a.txt"))
+        client.onDeleteFile = { throw SocketTimeoutException("Read timed out") }
+        val reported = mutableListOf<ProgressPhase>()
+
+        val result = runBlocking { commands.deletion.delete(listOf(directoryTarget("ftp://host/r"))) { reported += it } }
+
+        assertTrue("$result", result is IoResult.ConnectionLost)
+        assertEquals(listOf(ProgressPhase.Counted(0, passedOver = 0, 2, "a.txt")), reported.filterIsInstance<ProgressPhase.Counted>())
+    }
+
+    @Test
     fun `여러 대상 중 일부가 실패해도 나머지를 지우고 대상 이름 아래 실패를 모아 알린다`() {
         loggedIn()
         client.features = setOf("MLST")

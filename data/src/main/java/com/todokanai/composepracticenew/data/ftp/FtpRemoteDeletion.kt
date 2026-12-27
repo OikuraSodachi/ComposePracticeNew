@@ -63,7 +63,10 @@ class FtpRemoteDeletion internal constructor(
                 }
             }
         }.valueOr { failure ->
-            if (failure !is IoResult.ConnectionLost) progress.passOver(defaultDisplayName(path.value))
+            when (failure) {
+                is IoResult.ItemFailed, is IoResult.PartiallyFailed -> progress.passOver(defaultDisplayName(path.value))
+                is IoResult.ConnectionLost -> Unit
+            }
             return failure
         }
         progress.beforeDeleting(defaultDisplayName(path.value))
