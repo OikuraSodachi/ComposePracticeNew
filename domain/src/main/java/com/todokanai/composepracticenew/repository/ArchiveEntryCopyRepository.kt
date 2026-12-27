@@ -6,7 +6,7 @@ import com.todokanai.composepracticenew.model.IoResult
 
 /**
  * 형식·비밀번호·분할 압축·충돌 처리는 압축 해제([FileActionRepository.unzipAction])와 같다.
- * 작업이 취소됐을 때 쓰던 파일의 처리는 [FileActionRepository]와 같다.
+ * 작업이 취소됐을 때 파일의 처리는 [FileActionRepository]와 같다.
  */
 interface ArchiveEntryCopyRepository {
 

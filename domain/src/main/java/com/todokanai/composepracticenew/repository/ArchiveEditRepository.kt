@@ -14,7 +14,7 @@ import com.todokanai.composepracticenew.model.IoResult
  * 고칠 수 없는 압축 파일([ArchiveModifiability.canModify]가 아닌 형식, 분할 압축)이면 실패한다.
  * 압축된 내용은 그대로 옮겨 비밀번호를 묻지 않는다.
  * 이름은 압축 파일 안의 이름 그대로(대소문자 구별) 비교한다.
- * 작업이 취소되면([ProgressListener]) 쓰던 사본을 지운다.
+ * 작업이 취소됐을 때 쓰던 사본의 처리는 [FileActionRepository]와 같다.
  */
 interface ArchiveEditRepository {
 

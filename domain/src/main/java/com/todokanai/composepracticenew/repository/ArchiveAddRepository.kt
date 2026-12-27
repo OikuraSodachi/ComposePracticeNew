@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.NonEmptySet
 
 /**
  * 압축 파일은 끝까지 쓴 사본으로 한 번에 교체해, 실패·취소하면 원래 압축 파일이 그대로 남는다.
- * 작업이 취소되면([ProgressListener]) 쓰던 사본을 지운다.
+ * 작업이 취소됐을 때 쓰던 사본의 처리는 [FileActionRepository]와 같다.
  */
 interface ArchiveAddRepository {
 
