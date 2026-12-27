@@ -362,7 +362,7 @@
     <string name="toast_connection_unreachable">서버에 접속할 수 없습니다. 포트와 네트워크를 확인하세요</string>
     <string name="toast_connection_login_refused">서버가 로그인을 거부했습니다. 아이디와 비밀번호를 확인하세요</string>
     <string name="notice_connection_lost">서버 연결이 끊어졌습니다</string>
-    <string name="toast_preference_read_failed">설정을 읽지 못했습니다. 정렬은 기본값으로 하고, 알림은 소리 없이 잠금화면에 숨깁니다</string>
+    <string name="toast_preference_read_failed">설정을 읽지 못했습니다. 정렬은 기본값으로 하고, 알림은 소리 없이 잠금화면에 숨기며, 전송 속도 제한은 적용되지 않을 수 있습니다</string>
     <string name="toast_preference_save_failed">설정을 저장하지 못했습니다</string>
     <string name="toast_preference_reset">설정 파일이 손상돼 설정을 초기화했습니다</string>
     <string name="toast_remote_storage_save_failed">원격 스토리지를 저장하지 못했습니다: %1$s</string>
