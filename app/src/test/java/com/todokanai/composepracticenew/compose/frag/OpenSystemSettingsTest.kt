@@ -14,13 +14,16 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.todokanai.composepracticenew.R
+import com.todokanai.composepracticenew.InMemoryTransferLimits
 import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.SystemNotificationStatus
 import com.todokanai.composepracticenew.ui.model.SystemDelivery
 import com.todokanai.composepracticenew.usecase.NotificationSettingsUseCase
+import com.todokanai.composepracticenew.usecase.TransferLimitUseCase
 import com.todokanai.composepracticenew.viewmodel.NotificationSettingsViewModel
+import com.todokanai.composepracticenew.viewmodel.TransferLimitViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -68,7 +71,7 @@ class OpenSystemSettingsTest {
         )
         composeRule.setContent {
             CompositionLocalProvider(LocalLifecycleOwner provides FixedLifecycleOwner(state)) {
-                SettingsFrag(Modifier, viewModel)
+                SettingsFrag(Modifier, viewModel, TransferLimitViewModel(TransferLimitUseCase(InMemoryTransferLimits())))
             }
         }
         composeRule.waitForIdle()

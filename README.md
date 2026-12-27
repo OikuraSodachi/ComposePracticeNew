@@ -51,7 +51,7 @@ sh gradlew assembleDebug     # macOS·Linux
 
 ### 로컬 저장소
 - [Room](https://developer.android.com/training/data-storage/room) — 저장한 원격 서버 목록 (KSP)
-- [DataStore Preferences](https://developer.android.com/topic/libraries/architecture/datastore) — 정렬·알림 설정 저장
+- [DataStore Preferences](https://developer.android.com/topic/libraries/architecture/datastore) — 앱 설정 저장
 
 ### 이미지 로딩
 - [Coil](https://coil-kt.github.io/coil/) — 이미지·동영상 썸네일

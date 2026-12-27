@@ -4,6 +4,7 @@ import android.os.Environment
 import com.todokanai.composepracticenew.data.datastore.DataStoreRepository
 import com.todokanai.composepracticenew.data.datastore.NotificationSettingsStore
 import com.todokanai.composepracticenew.data.datastore.PreferenceFailureNotices
+import com.todokanai.composepracticenew.data.datastore.TransferLimitStore
 import com.todokanai.composepracticenew.data.room.RemoteStorageResetNotices
 import com.todokanai.composepracticenew.datasource.ArchiveCompressor
 import com.todokanai.composepracticenew.datasource.ArchiveExtractor
@@ -75,6 +76,8 @@ import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepo
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailures
 import com.todokanai.composepracticenew.repository.NotificationSettingsRepository
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
+import com.todokanai.composepracticenew.repository.TransferLimitReader
+import com.todokanai.composepracticenew.repository.TransferLimitRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
 import com.todokanai.composepracticenew.repository.StoragePathRules
@@ -100,6 +103,12 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindNotificationSettingsRepository(impl: NotificationSettingsStore): NotificationSettingsRepository
+
+    @Binds
+    abstract fun bindTransferLimitRepository(impl: TransferLimitStore): TransferLimitRepository
+
+    @Binds
+    abstract fun bindTransferLimitReader(impl: TransferLimitStore): TransferLimitReader
 
     @Binds
     abstract fun bindPreferenceFailureRepository(impl: PreferenceFailureNotices): PreferenceFailureRepository

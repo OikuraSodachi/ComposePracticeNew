@@ -16,7 +16,7 @@ class FtpDownloaderStreamOpenFailureTest {
     private val dir: File = Files.createTempDirectory("ftp-transfer-test").toFile()
     private val client = FakeFtpClient()
     private val session = FtpSession(client)
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @After
     fun tearDown() {

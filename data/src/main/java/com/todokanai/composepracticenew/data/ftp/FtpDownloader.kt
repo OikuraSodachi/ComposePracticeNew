@@ -28,7 +28,8 @@ class FtpDownloader internal constructor(
     private val session: FtpCommandSession,
     private val treeCollector: FtpTreeCollector,
     private val dataCommands: DataCommandRunner,
-    private val leftovers: LeftoverDiscarder
+    private val leftovers: LeftoverDiscarder,
+    private val throttle: TransferThrottle
 ) {
 
     internal suspend fun download(
@@ -189,7 +190,7 @@ class FtpDownloader internal constructor(
             DataStreamRequest.Retrieve(ftpPath),
             onCancel = { leftovers.discardReporting(localFile) }
         ) { stream ->
-            openOutput().use { output -> pump(stream, output, onChunk) }
+            openOutput().use { output -> pump(stream, output, throttle, onChunk) }
         }
         return transferResult(client, outcome, onAcked)
     }

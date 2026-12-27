@@ -28,7 +28,7 @@ class FtpDownloaderSymlinkDownloadTest {
 
     private val session = FtpSession(client)
 
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @Before
     fun setUp() {

@@ -62,7 +62,7 @@ class FtpDataCommandRefusalTest {
 
     private fun downloadFailureReason(scripted: ScriptedFtpServer): FailureReason? {
         val session = connectedSession(scripted)
-        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder)
+        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
         val result = runBlocking {
             downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}
         }

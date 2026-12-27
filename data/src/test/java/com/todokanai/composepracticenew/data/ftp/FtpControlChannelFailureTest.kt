@@ -23,7 +23,7 @@ class FtpControlChannelFailureTest {
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
     private val session = FtpSession(client)
     private val commands = FtpOperationParts(session)
-    private val downloader = commands.downloader(UnexpectedLeftoverDiscarder)
+    private val downloader = commands.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @After
     fun tearDown() {
