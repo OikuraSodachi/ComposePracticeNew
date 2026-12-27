@@ -76,6 +76,7 @@ import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailureRepo
 import com.todokanai.composepracticenew.repository.RemoteStorageWriteFailures
 import com.todokanai.composepracticenew.repository.NotificationSettingsRepository
 import com.todokanai.composepracticenew.repository.SortPreferenceRepository
+import com.todokanai.composepracticenew.repository.TransferLimitReader
 import com.todokanai.composepracticenew.repository.TransferLimitRepository
 import com.todokanai.composepracticenew.repository.StorageNameMatching
 import com.todokanai.composepracticenew.repository.StorageNameRules
@@ -105,6 +106,9 @@ abstract class RepositoryModule {
 
     @Binds
     abstract fun bindTransferLimitRepository(impl: TransferLimitStore): TransferLimitRepository
+
+    @Binds
+    abstract fun bindTransferLimitReader(impl: TransferLimitStore): TransferLimitReader
 
     @Binds
     abstract fun bindPreferenceFailureRepository(impl: PreferenceFailureNotices): PreferenceFailureRepository

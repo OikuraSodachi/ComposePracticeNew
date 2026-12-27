@@ -4,7 +4,7 @@ import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.model.StoredTransferLimits
 import com.todokanai.composepracticenew.model.TransferDirection
 import com.todokanai.composepracticenew.model.TransferLimits
-import com.todokanai.composepracticenew.repository.TransferLimitRepository
+import com.todokanai.composepracticenew.repository.TransferLimitReader
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,14 +23,14 @@ internal class TransferThrottles(val upload: TransferThrottle, val download: Tra
         download = throttleOf(limits, TransferDirection.DOWNLOAD)
     )
 
-    @Inject constructor(repo: TransferLimitRepository, @ApplicationScope scope: CoroutineScope) : this(lastReadLimitsOf(repo, scope))
+    @Inject constructor(reader: TransferLimitReader, @ApplicationScope scope: CoroutineScope) : this(lastReadLimitsOf(reader, scope))
 
     private companion object {
         fun throttleOf(limits: Flow<TransferLimits>, direction: TransferDirection) =
             TransferThrottle { limits.first().limitOf(direction) }
 
-        fun lastReadLimitsOf(repo: TransferLimitRepository, scope: CoroutineScope): Flow<TransferLimits> =
-            repo.limits
+        fun lastReadLimitsOf(reader: TransferLimitReader, scope: CoroutineScope): Flow<TransferLimits> =
+            reader.limits
                 .runningFold(null, ::limitsAfter)
                 .stateIn(scope, SharingStarted.Eagerly, null)
                 .filterNotNull()

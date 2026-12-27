@@ -1,10 +1,9 @@
 package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.model.StoredTransferLimits
-import com.todokanai.composepracticenew.model.TransferDirection
 import com.todokanai.composepracticenew.model.TransferLimits
 import com.todokanai.composepracticenew.model.TransferRateLimit
-import com.todokanai.composepracticenew.repository.TransferLimitRepository
+import com.todokanai.composepracticenew.repository.TransferLimitReader
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -68,11 +67,10 @@ class TransferThrottlesTest {
     }
 
     private fun TestScope.throttles(): TransferThrottles {
-        val repo = object : TransferLimitRepository {
+        val reader = object : TransferLimitReader {
             override val limits = stored
-            override fun save(direction: TransferDirection, limit: TransferRateLimit) = error("저장하지 않는다")
         }
-        return TransferThrottles(repo, backgroundScope).also { runCurrent() }
+        return TransferThrottles(reader, backgroundScope).also { runCurrent() }
     }
 
     private companion object {
