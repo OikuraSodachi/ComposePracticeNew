@@ -6,7 +6,10 @@ import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.UnzipTarget
 
-/** 작업이 취소되면([ProgressListener]) 쓰다 만 파일(압축은 만들던 아카이브)을 지운다(이미 다 쓴 파일은 남긴다). */
+/**
+ * 작업이 취소되면([ProgressListener]) 쓰다 만 파일(압축은 만들던 아카이브)을 지우려 하고, 지우지 못하면 [com.todokanai.composepracticenew.model.NoticeMessage.Leftover]로 알린다. 이미 다 쓴 파일은 남긴다.
+ * 취소한 뒤 입출력 실패나 연결 끊김으로 쓰기가 멈추면 쓰다 만 파일이 알림 없이 남을 수 있다.
+ */
 interface FileActionRepository {
 
     /**
