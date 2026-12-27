@@ -49,7 +49,7 @@ internal class RemainingTimeEstimator(private val timeSource: TimeSource.WithCom
 
     private fun workloadOf(phase: ProgressPhase): Workload? = when (phase) {
         ProgressPhase.Starting, is IndeterminatePhase -> null
-        is ProgressPhase.Counted -> Workload(phase.processed.toLong(), (phase.total - phase.processed).toLong())
+        is ProgressPhase.Counted -> Workload((phase.processed - phase.passedOver).toLong(), (phase.total - phase.processed).toLong())
         is ProgressPhase.Bytes -> when (val amount = phase.amount) {
             is ByteAmount.Known -> Workload(phase.writtenBytes - phase.passedOverBytes, amount.totalBytes - phase.writtenBytes)
             is ByteAmount.PartlyUnknown -> null

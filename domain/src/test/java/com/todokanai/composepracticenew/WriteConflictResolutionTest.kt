@@ -143,7 +143,7 @@ class WriteConflictResolutionTest {
     @Test
     fun `묻는 동안 알림을 답을 기다리는 상태로 바꾸고 답한 뒤 마지막 진행 상태로 되돌린다`() = runTest {
         val asker = ScriptedAsker(ConflictAnswer.Choose(ConflictChoice.SKIP, applyToRest = false))
-        val progress = ProgressPhase.Counted(2, 5, "a")
+        val progress = ProgressPhase.Counted(2, passedOver = 0, 5, "a")
 
         orchestrator(asker).launchAsking(FileOperationType.UNZIP, onRefresh = {}) { onProgress, resolve ->
             onProgress(progress)
@@ -209,7 +209,7 @@ class WriteConflictResolutionTest {
         val asker = ScriptedAsker(passwordAnswers = listOf(PasswordAnswer.Enter("secret")))
 
         orchestrator(asker).launchAsking(FileOperationType.UNZIP, onRefresh = {}) { onProgress, prompts ->
-            onProgress(ProgressPhase.Counted(1, 10, "a"))
+            onProgress(ProgressPhase.Counted(1, passedOver = 0, 10, "a"))
             prompts.passwordFor("a.zip", ArchivePasswordPrompt.FIRST)
             IoResult.Done
         }

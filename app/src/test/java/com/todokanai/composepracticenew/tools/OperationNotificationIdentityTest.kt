@@ -110,7 +110,7 @@ class OperationNotificationIdentityTest {
 
     @Test
     fun `남은 시간은 알 때만 진행 알림의 머리글에 보인다`() {
-        val phase = ProgressPhase.Counted(1, 2, "a")
+        val phase = ProgressPhase.Counted(1, passedOver = 0, 2, "a")
 
         notifier.progressNotification(ProgressState(FileOperationType.DELETE, phase, remaining = 3.minutes), INSTANCE_ID)
         assertEquals("약 3분 남음", shownSubText())
