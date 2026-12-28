@@ -12,6 +12,8 @@ A File Manager app built with Jetpack Compose (Android).
 
 SOLID 원칙을 준수한다.
 
+아래에서 가리키는 `.claude/rules/`의 규칙은 각 규칙의 `paths`에 맞는 파일을 Read로 열면 자동으로 로드된다.
+
 ### Modules
 
 - `domain`: 모델·Repository 인터페이스·UseCase (순수 Kotlin).
@@ -32,7 +34,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 | `ProgressTracker` | `progressMap` | Ongoing operation progress |
 | `StorageVolumeRepositoryImpl` | `storageList` | Available storage volumes |
 
-- 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 이름 충돌 판정의 원칙(로컬 쓰기는 쓰는 시점의 파일 시스템, 업로드·이름 변경은 목록)은 `.claude/rules/write-conflicts.md`에 있다.
 
 ### Navigation (`navigation/NavController.kt`)
 
@@ -40,33 +42,33 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 ### 사용자 입력
 
-연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/input-and-requests.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+연타 입력의 이 앱 적용과 화면 일회성 요청(`PendingRequest`)은 `.claude/rules/input-and-requests.md`에 있다.
 
 ### UI Modes (`ui/model/SelectMode`)
 
-선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+선택 상태(`SelectionState`)를 다루는 원칙은 `.claude/rules/selection-state.md`에 있다.
 
 ### Dialog State
 
-다이얼로그의 열림 상태를 둘 곳(대상과 수명이 같은 곳)은 `.claude/rules/dialog-state.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+다이얼로그의 열림 상태를 둘 곳(대상과 수명이 같은 곳)은 `.claude/rules/dialog-state.md`에 있다.
 
 ### File Operations
 
 - 로컬: `LocalFileOperationUseCase` → `FileActionRepository`(`FileActionRepositoryImpl`). 구현은 작업 단위 클래스(`LocalTreeTransfer`, `LocalArchiveCompression` + 형식별 `ArchiveCompressor`(@IntoMap, 키는 domain `ArchiveFormat`), `LocalArchiveExtraction` + 형식별 `ArchiveExtractor`(@IntoSet, 항목 생성·건너뜀 집계는 공통 `ArchiveEntryWriter`로만), `LocalEntryMutator`)로 나뉘고, `FileActionRepositoryImpl`이 이들에 직접 맡긴다(사이에 data source 인터페이스를 두지 않는다 — 교체 지점은 `FileActionRepository` 바인딩).
-- 압축·압축 해제(비밀번호, 분할 압축)·압축 파일 내용 보기(`ArchiveViewUseCase` → `ArchiveContentRepository`)의 원칙은 `.claude/rules/archive.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 압축·압축 해제(비밀번호, 분할 압축)·압축 파일 내용 보기(`ArchiveViewUseCase` → `ArchiveContentRepository`)의 원칙은 `.claude/rules/archive.md`에 있다.
 - 원격: `RemoteFileOperationUseCase` → `RemoteFileTransferRepository` / `RemoteFileMutationRepository` (FTP 구현: `FtpRepositoryImpl`). 원격 작업은 실행을 요청할 때 지금의 원격 세션에 묶인다(`RemoteFileOperationUseCase`, `RemoteSession`).
 - 실행·진행 보고·완료/실패 처리는 `FileOperationOrchestrator`가 담당한다.
-- 진행 표시 작업의 저장소 계약(대상 전체를 한 번에), 진행 상태·사용자 알림의 의존 방향, 진행 단계를 받는 방식은 `.claude/rules/progress-notices.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- 진행 표시 작업의 저장소 계약(대상 전체를 한 번에), 진행 상태·사용자 알림의 의존 방향, 진행 단계를 받는 방식은 `.claude/rules/progress-notices.md`에 있다.
 - 화면이 꺼내 알릴 때까지 보관하는 알림은 `NoticeInbox`로 만들고, 화면 호스트(`AppNoticeHost`) 한곳에서 꺼내 알린다.
 - 작업 종류는 `FileOperationType` enum이며, 레이어별 표시 문자열은 enum에 대한 exhaustive `when`으로 매핑한다.
 - 여러 항목 작업은 `forEachCollectingFailures`로 실패를 모은다.
-- FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다 — FTP 코드·테스트를 다룰 때 자동으로 로드된다.
-- 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 취소와 작업 결과가 겹칠 때 무엇을 알릴지의 원칙은 `.claude/rules/cancelled-results.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- 로컬 트리 순회·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
-- IOException이 아닌 예외로 오는 실패(`startActivity`, `Files.newDirectoryStream` 등)를 바꾸는 원칙은 `.claude/rules/non-io-failures.md`에 있다 — main Kotlin 코드를 다룰 때 자동으로 로드된다.
-- 심볼릭 링크(로컬·FTP·압축 파일 모두 지원 범위 밖)의 원칙은 `.claude/rules/symlinks.md`에 있다 — 해당 코드를 다룰 때 자동으로 로드된다.
+- FTP 구현의 원칙(지원 범위, 응답 해석, 세션, 데이터 연결)은 `.claude/rules/ftp.md`에 있다.
+- 원격 연결 상태(`RemoteConnectionState`)와 연결 시작·원격 화면 진입의 원칙은 `.claude/rules/remote-connection.md`에 있다.
+- 취소와 작업 결과가 겹칠 때 무엇을 알릴지의 원칙은 `.claude/rules/cancelled-results.md`에 있다.
+- 포그라운드 서비스(연결 유지·파일 작업 보호)의 원칙은 `.claude/rules/foreground-service.md`에 있다.
+- 로컬 트리 순회·남은 파일 정리·로컬 입출력 실패 변환·파일 교체의 원칙은 `.claude/rules/local-tree.md`에 있다.
+- IOException이 아닌 예외로 오는 실패(`startActivity`, `Files.newDirectoryStream` 등)를 바꾸는 원칙은 `.claude/rules/non-io-failures.md`에 있다.
+- 심볼릭 링크(로컬·FTP·압축 파일 모두 지원 범위 밖)의 원칙은 `.claude/rules/symlinks.md`에 있다.
 
 ### Data Layer
 

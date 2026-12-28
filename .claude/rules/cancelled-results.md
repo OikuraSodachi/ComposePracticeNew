@@ -1,5 +1,5 @@
 ---
-paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
+paths: "data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 취소와 작업 결과
