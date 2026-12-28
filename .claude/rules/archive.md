@@ -1,5 +1,5 @@
 ---
-paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
+paths: "data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 압축·압축 해제·내용 보기
