@@ -1,5 +1,5 @@
 ---
-paths: "**/Local*.kt, **/*Archive*.kt, **/ftp/**, **/*Ftp*.kt, **/*Operation*.kt, **/*Progress*.kt, **/FinishingOnIo.kt, **/FinishedResult.kt, **/FailureCollection.kt"
+paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 취소와 작업 결과

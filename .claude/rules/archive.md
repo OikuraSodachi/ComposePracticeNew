@@ -1,5 +1,5 @@
 ---
-paths: "**/*Archive*.kt, **/*Zip*.kt, **/*Password*.kt, **/UnzipTarget*.kt, **/ExtractionRoot*.kt, **/FileActionRepository*.kt"
+paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 압축·압축 해제·내용 보기
