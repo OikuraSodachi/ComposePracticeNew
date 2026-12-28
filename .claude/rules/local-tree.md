@@ -1,5 +1,5 @@
 ---
-paths: "**/Local*.kt, **/*Archive*.kt, **/*Link*.kt, **/ftp/**, **/*Ftp*.kt, **/DataCommandRunner.kt"
+paths: "**/Local*.kt, **/*Archive*.kt, **/*Link*.kt, **/ftp/**, **/*Ftp*.kt, **/DataCommandRunner.kt, **/LeftoverDiscarder*.kt"
 ---
 
 # 로컬 트리·쓰다 만 파일

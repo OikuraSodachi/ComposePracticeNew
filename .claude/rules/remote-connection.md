@@ -1,5 +1,5 @@
 ---
-paths: "**/*Connection*.kt, **/*Connect*.kt, **/ftp/**, **/*Ftp*.kt, **/RemoteFileList*.kt"
+paths: "**/*Connection*.kt, **/*Connect*.kt, **/ftp/**, **/*Ftp*.kt, **/RemoteFileList*.kt, **/RemoteSessionCheck*.kt, **/FileTransferCoordinator*.kt"
 ---
 
 # 원격 연결 상태
