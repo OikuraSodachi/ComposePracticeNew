@@ -1,5 +1,5 @@
 ---
-paths: "data/src/**/*.kt, **/*Ftp*.kt"
+paths: "data/src/**/*.kt"
 ---
 
 # FTP 규칙
