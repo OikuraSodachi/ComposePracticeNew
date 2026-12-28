@@ -1,5 +1,5 @@
 ---
-paths: "**/*Conflict*.kt, **/*Question*.kt, **/*Upload*.kt, **/*Rename*.kt, **/*NameMatching*.kt, **/LocalTreeTransfer.kt, **/LocalArchiveExtraction.kt, **/FileOperationOrchestrator.kt, **/*Download*.kt, **/ArchiveEditRepository*.kt"
+paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 이름 충돌 판정

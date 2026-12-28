@@ -1,5 +1,5 @@
 ---
-paths: "**/Local*.kt, **/*Archive*.kt, **/*Link*.kt, **/ftp/**, **/*Ftp*.kt, **/DataCommandRunner.kt"
+paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 심볼릭 링크

@@ -1,5 +1,5 @@
 ---
-paths: "**/*Progress*.kt, **/*Phase*.kt, **/*Notice*.kt, **/*Notification*.kt, **/*Orchestrator*.kt, **/*Operation*.kt, **/*UseCase*.kt, **/*Repository*.kt, **/FailureText.kt, **/MainActivity.kt, **/MyApplication.kt, **/LeftoverDiscarder*.kt, **/ftp/**, **/PathNavigator*.kt, **/InvalidNameRejection*.kt, **/RemainingTime*.kt, **/LocalEntryMutator*.kt, **/LocalArchiveExtraction*.kt, **/ZipArchiveAppend*.kt"
+paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 작업 진행·알림

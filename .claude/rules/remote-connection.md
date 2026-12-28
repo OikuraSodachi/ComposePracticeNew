@@ -1,5 +1,5 @@
 ---
-paths: "**/*Connection*.kt, **/*Connect*.kt, **/ftp/**, **/*Ftp*.kt, **/RemoteFileList*.kt, **/RemoteSessionCheck*.kt, **/FileTransferCoordinator*.kt, **/NavController.kt, **/StorageOpeningStateHolder*.kt, **/ProgressDialogViewModel*.kt"
+paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 원격 연결 상태

@@ -1,5 +1,5 @@
 ---
-paths: "**/*Service*.kt, **/*Protection*.kt, **/*ServicePolicy*.kt, **/MyApplication.kt, **/AppExitHandler.kt, **/FileOperationOrchestrator.kt, **/ForegroundStartRefusal*.kt"
+paths: "app/src/**/*.kt, domain/src/**/*.kt"
 ---
 
 # 포그라운드 서비스

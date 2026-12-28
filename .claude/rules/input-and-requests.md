@@ -1,5 +1,5 @@
 ---
-paths: "**/navigation/**, **/*ViewModel*.kt, **/*StateHolder*.kt, **/RemoteStorageEditor*.kt, **/*Frag.kt, **/PendingRequest*.kt, **/inputpolicy*/**, **/GuardedConfirmButton*.kt"
+paths: "app/src/**/*.kt, **/inputpolicy*/**"
 ---
 
 # 연타 막기와 일회성 요청

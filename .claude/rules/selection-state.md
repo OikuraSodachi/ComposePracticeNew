@@ -1,5 +1,5 @@
 ---
-paths: "**/*Selection*.kt, **/*SelectMode*.kt, **/*Upload*.kt, **/ConflictGate*.kt, app/src/**/compose/**, app/src/**/navigation/**, app/src/**/viewmodel/**"
+paths: "app/src/**/*.kt"
 ---
 
 # 선택 상태
