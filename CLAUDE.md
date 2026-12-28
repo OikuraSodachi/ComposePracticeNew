@@ -12,7 +12,7 @@ A File Manager app built with Jetpack Compose (Android).
 
 SOLID 원칙을 준수한다.
 
-아래에서 가리키는 `.claude/rules/`의 규칙은 각 규칙의 `paths`에 맞는 파일을 다룰 때 자동으로 로드된다.
+아래에서 가리키는 `.claude/rules/`의 규칙은 각 규칙의 `paths`에 맞는 파일을 Read로 열면 자동으로 로드된다.
 
 ### Modules
 
