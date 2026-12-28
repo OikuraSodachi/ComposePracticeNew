@@ -1,5 +1,5 @@
 ---
-paths: "**/src/main/**/*.kt"
+paths: "app/src/main/**/*.kt, data/src/main/**/*.kt"
 ---
 
 # IOException이 아닌 예외로 오는 실패

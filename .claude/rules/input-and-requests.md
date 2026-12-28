@@ -1,5 +1,5 @@
 ---
-paths: "app/src/**/*.kt, **/inputpolicy*/**"
+paths: "app/src/**/*.kt"
 ---
 
 # 연타 막기와 일회성 요청
