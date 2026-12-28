@@ -1,5 +1,5 @@
 ---
-paths: "app/src/**/*.kt, data/src/**/*.kt, domain/src/**/*.kt"
+paths: "data/src/**/*.kt"
 ---
 
 # 로컬 트리·쓰다 만 파일
