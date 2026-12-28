@@ -1,5 +1,5 @@
 ---
-paths: "**/*Selection*.kt, **/*SelectMode*.kt, **/FileTransferCoordinator*.kt, **/*Upload*.kt, **/ConflictGate*.kt, **/ListWithBottomButtons*.kt, **/DragSelect*.kt, **/SelectAllBar*.kt, **/SelectableFileRow*.kt, **/ArchiveAddPicker*.kt"
+paths: "**/*Selection*.kt, **/*SelectMode*.kt, **/*Upload*.kt, **/ConflictGate*.kt, app/src/**/compose/**, app/src/**/navigation/**, app/src/**/viewmodel/**"
 ---
 
 # 선택 상태
