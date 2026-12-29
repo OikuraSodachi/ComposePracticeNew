@@ -1,10 +1,15 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.model.FailureReason
+import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Test
+import java.io.IOException
 import java.util.concurrent.Executors
 
 class FtpSessionDispatcherTest {
@@ -30,6 +35,21 @@ class FtpSessionDispatcherTest {
         runBlocking { session.endUnusableSession() }
 
         assertEquals(listOf("disconnect" to IO_THREAD), client.calls)
+    }
+
+    @Test
+    fun `다른 디스패처에서 취소된 명령도 연결이 끊긴 결과를 돌려준다`() = runBlocking {
+        var result: IoResult<Unit>? = null
+
+        launch {
+            val caller = coroutineContext.job
+            result = session.withConnectedClient {
+                caller.cancel()
+                throw IOException("read timed out")
+            }
+        }.join()
+
+        assertEquals(IoResult.ConnectionLost(FailureReason.NoResponse("read timed out")), result)
     }
 
     private class ThreadRecordingClient : SessionFtpClient() {

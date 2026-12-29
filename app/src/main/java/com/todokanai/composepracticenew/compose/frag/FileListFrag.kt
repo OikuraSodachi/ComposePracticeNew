@@ -88,7 +88,7 @@ fun FileListFrag(
     BackHandler(enabled = selectMode == SelectMode.MultiSelect, onBack = onResetSelection)
 
     if (isSearchOpen) {
-        FileSearchFrag(modifier = modifier, selectMode = selectMode, viewModel = searchViewModel)
+        FileSearchFrag(modifier = modifier, selectMode = selectMode, viewModel = searchViewModel, navigating = viewModel.navigating)
         return
     }
 
@@ -158,7 +158,7 @@ fun FileListFrag(
                     selectMode = selectMode,
                     clickActionOf = { selectMode.clickActionOf(it) },
                     onOpen = viewModel::openItem,
-                    onStartMultiSelect = onStartMultiSelect,
+                    onStartMultiSelect = { first -> viewModel.startSelection { onStartMultiSelect(first) } },
                     onReplaceSelection = onReplaceSelection,
                     addToList = addToList,
                     removeFromList = removeFromList

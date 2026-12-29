@@ -87,12 +87,14 @@ class ArchiveAddPickerViewModel @Inject constructor(
     }
 
     fun select(item: FileHolderItem) {
-        if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else selection.startMultiSelect(item)
+        if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else startMultiSelect(item)
     }
 
     fun deselect(item: FileHolderItem) = selection.remove(item)
 
-    fun startMultiSelect(first: FileHolderItem) = selection.startMultiSelect(first)
+    fun startMultiSelect(first: FileHolderItem) {
+        if (!navigating.isRunning.value) selection.startMultiSelect(first)
+    }
 
     fun replaceSelection(items: List<FileHolderItem>) = selection.replaceSelection(items)
 

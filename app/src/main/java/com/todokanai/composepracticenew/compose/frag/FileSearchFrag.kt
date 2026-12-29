@@ -41,12 +41,14 @@ import com.todokanai.composepracticenew.ui.model.SearchResult
 import com.todokanai.composepracticenew.ui.model.SearchStatus
 import com.todokanai.composepracticenew.ui.model.SearchUiState
 import com.todokanai.composepracticenew.viewmodel.FileSearchViewModel
+import com.todokanai.inputpolicy.ExhaustLauncher
 
 @Composable
 fun FileSearchFrag(
     modifier: Modifier,
     selectMode: LocalSelectMode,
-    viewModel: FileSearchViewModel
+    viewModel: FileSearchViewModel,
+    navigating: ExhaustLauncher
 ) {
     val state = viewModel.state.collectAsStateWithLifecycle().value ?: return
 
@@ -72,8 +74,8 @@ fun FileSearchFrag(
         Box(modifier = Modifier.weight(1f)) {
             SearchResultContent(
                 state = state,
-                onResultClick = { viewModel.onResultClick(it, selectMode) },
-                onOpenLocation = viewModel::onOpenLocation
+                onResultClick = { viewModel.onResultClick(it, selectMode, navigating) },
+                onOpenLocation = { viewModel.onOpenLocation(it, navigating) }
             )
         }
     }

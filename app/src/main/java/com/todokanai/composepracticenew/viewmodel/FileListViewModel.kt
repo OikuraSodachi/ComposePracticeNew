@@ -53,7 +53,7 @@ class FileListViewModel @Inject constructor(
 
     val sortModeStateHolder = SortModeStateHolder(sortModeUseCase, viewModelScope)
 
-    private val navigating = ExhaustLauncher(viewModelScope)
+    val navigating = ExhaustLauncher(viewModelScope)
 
     val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope, navigating)
 
@@ -87,6 +87,10 @@ class FileListViewModel @Inject constructor(
         navigating.launch {
             fileNavigatorUseCase.navigateBack(toRoot = {})
         }
+    }
+
+    fun startSelection(start: () -> Unit) {
+        if (!navigating.isRunning.value) start()
     }
 
     fun openItem(selected: FileHolderItem) {

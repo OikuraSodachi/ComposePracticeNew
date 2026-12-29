@@ -86,9 +86,11 @@ internal class FtpSession(
         opened.isNotEmpty() && opened.none { it.isConnected }
 
     override suspend fun endUnusableSession() {
-        withContext(NonCancellable + ioDispatcher) {
-            markConnectionDropped()
-            runCatching { client.disconnect() }
+        withContext(NonCancellable) {
+            withContext(ioDispatcher) {
+                markConnectionDropped()
+                runCatching { client.disconnect() }
+            }
         }
     }
 

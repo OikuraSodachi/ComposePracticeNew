@@ -21,6 +21,7 @@ import com.todokanai.inputpolicy.ExhaustLauncher
 import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,7 +30,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.runningFold
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -51,13 +51,18 @@ class FileSearchViewModel @Inject constructor(
 
     private val searching = LatestLauncher(viewModelScope)
 
-    private val navigating = ExhaustLauncher(viewModelScope)
+    private var navigation: Job? = null
 
     fun open() {
         if (_state.value == null) _state.value = SearchUiState()
     }
 
     fun close() {
+        navigation?.cancel()
+        reset()
+    }
+
+    private fun reset() {
         searching.cancel()
         query = ""
         _state.value = null
@@ -79,16 +84,16 @@ class FileSearchViewModel @Inject constructor(
         }
     }
 
-    fun onResultClick(item: FileHolderItem, selectMode: LocalSelectMode) {
+    fun onResultClick(item: FileHolderItem, selectMode: LocalSelectMode, navigating: ExhaustLauncher) {
         when (selectMode.clickActionOf(item)) {
             ItemClickAction.OPEN ->
-                if (item.isDirectory) navigateAndClose { fileSearchUseCase.openFolder(item.toDomain()) } else openFile(item)
+                if (item.isDirectory) navigateAndClose(navigating) { fileSearchUseCase.openFolder(item.toDomain()) } else openFile(item, navigating)
             ItemClickAction.TOGGLE, ItemClickAction.IGNORE -> {}
         }
     }
 
-    fun onOpenLocation(item: FileHolderItem) {
-        navigateAndClose { fileSearchUseCase.openLocation(item.toDomain()) }
+    fun onOpenLocation(item: FileHolderItem, navigating: ExhaustLauncher) {
+        navigateAndClose(navigating) { fileSearchUseCase.openLocation(item.toDomain()) }
     }
 
     private suspend fun search(searchQuery: SearchQuery) {
@@ -117,13 +122,14 @@ class FileSearchViewModel @Inject constructor(
     private fun finished(state: SearchUiState): SearchUiState =
         if (state.status == SearchStatus.Searching) state.copy(status = SearchStatus.Finished) else state
 
-    private fun openFile(item: FileHolderItem) {
-        viewModelScope.launch { itemOpener.open(item) }
+    private fun openFile(item: FileHolderItem, navigating: ExhaustLauncher) {
+        navigating.launch { itemOpener.open(item) }
     }
 
-    private fun navigateAndClose(navigate: suspend () -> NavigateResult) {
-        navigating.launch {
-            if (navigate() == NavigateResult.Navigated) close()
+    private fun navigateAndClose(navigating: ExhaustLauncher, navigate: suspend () -> NavigateResult) {
+        val started = navigating.launch {
+            if (navigate() == NavigateResult.Navigated) reset()
         }
+        if (started != null) navigation = started
     }
 }
