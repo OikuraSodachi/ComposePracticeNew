@@ -33,6 +33,7 @@ class FolderScrollStateTest {
 
     private var shown by mutableStateOf<Folder?>(Folder("/a", ROWS))
     private var screenHeight by mutableIntStateOf(800)
+    private var isListDrawn by mutableStateOf(true)
     private lateinit var listState: LazyListState
 
     @Test
@@ -207,6 +208,35 @@ class FolderScrollStateTest {
         assertEquals("row36" to 0, topRow())
     }
 
+    @Test
+    fun `목록을 그리지 않은 채 저장과 복원을 되풀이해도 위치가 남는다`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { FolderList() }
+        scrollTo(30, 12)
+        drawList(false)
+
+        restoration.emulateSavedInstanceStateRestore()
+        restoration.emulateSavedInstanceStateRestore()
+        drawList(true)
+
+        assertEquals("row30" to 12, topRow())
+    }
+
+    @Test
+    fun `상위 폴더로 나온 뒤 목록을 그리기 전에 저장했다 복원하면 들어갔던 폴더가 맨 위쪽에 보인다`() {
+        val restoration = StateRestorationTester(composeRule)
+        restoration.setContent { FolderList() }
+        scrollTo(30)
+        open("/a/row33")
+        drawList(false)
+        open("/a")
+
+        restoration.emulateSavedInstanceStateRestore()
+        drawList(true)
+
+        assertEquals("row33" to 0, topRow())
+    }
+
     @Composable
     private fun FolderList() {
         val folder = shown
@@ -217,7 +247,7 @@ class FolderScrollStateTest {
             parentOf = { path -> path.substringBeforeLast('/').ifEmpty { null } },
             screenHeight = screenHeight
         )
-        if (rows.isEmpty()) return
+        if (rows.isEmpty() || !isListDrawn) return
         LazyColumn(state = listState, modifier = Modifier.height(400.dp)) {
             items(rows, key = { it }) { Box(Modifier.fillMaxWidth().height(50.dp)) }
         }
@@ -230,6 +260,11 @@ class FolderScrollStateTest {
 
     private fun show(folder: Folder?) {
         composeRule.runOnIdle { shown = folder }
+        composeRule.waitForIdle()
+    }
+
+    private fun drawList(drawn: Boolean) {
+        composeRule.runOnIdle { isListDrawn = drawn }
         composeRule.waitForIdle()
     }
 

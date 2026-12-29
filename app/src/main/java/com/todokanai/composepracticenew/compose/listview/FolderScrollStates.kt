@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.IntSize
 
 internal class FolderRows<F, T>(
     private val items: List<T>,
@@ -18,6 +19,8 @@ internal class FolderRows<F, T>(
     private val identityOf: (T) -> String
 ) {
     fun identityAt(listKey: Any): String? = items.firstOrNull { listKeyOf(it) == listKey }?.let(identityOf)
+
+    fun identityAtIndex(index: Int): String? = items.getOrNull(index)?.let(identityOf)
 
     fun indexOfIdentity(identity: String): Int? = indexOrNull { identityOf(it) == identity }
 
@@ -51,7 +54,7 @@ internal class FolderScrollStates<F : Any> private constructor(
 
         enteredRows.keys.retainAll(generateSequence(parentOf(folder), parentOf).toSet())
         restored = null
-        shown = ShownFolder(folder, state, rows, screenHeight)
+        shown = ShownFolder(folder, state, startRowOf(state, rows), rows, screenHeight)
         return state
     }
 
@@ -80,8 +83,13 @@ internal class FolderScrollStates<F : Any> private constructor(
         return LazyListState(index, topRow.scrolledPast)
     }
 
+    private fun startRowOf(state: LazyListState, rows: FolderRows<F, *>): TopRow? = Snapshot.withoutReadObservation {
+        rows.identityAtIndex(state.firstVisibleItemIndex)?.let { TopRow(it, state.firstVisibleItemScrollOffset.coerceAtLeast(0)) }
+    }
+
     private fun leftFolder(): LeftFolder<F>? {
         val current = shown ?: return restored
+        if (!current.isDrawn()) return LeftFolder(current.folder, current.startRow)
         val topIndex = Snapshot.withoutReadObservation { current.state.firstVisibleItemIndex }
         val topRow = current.visibleRow { it.index == topIndex }?.let { row ->
             current.rows.identityAt(row.key)?.let { TopRow(it, -row.offset) }
@@ -89,7 +97,15 @@ internal class FolderScrollStates<F : Any> private constructor(
         return LeftFolder(current.folder, topRow)
     }
 
-    private class ShownFolder<F>(val folder: F, val state: LazyListState, var rows: FolderRows<F, *>, var screenHeight: Int) {
+    private class ShownFolder<F>(
+        val folder: F,
+        val state: LazyListState,
+        val startRow: TopRow?,
+        var rows: FolderRows<F, *>,
+        var screenHeight: Int
+    ) {
+        fun isDrawn(): Boolean = Snapshot.withoutReadObservation { state.layoutInfo.viewportSize != IntSize.Zero }
+
         fun visibleRow(matches: (LazyListItemInfo) -> Boolean): LazyListItemInfo? =
             Snapshot.withoutReadObservation { state.layoutInfo.visibleItemsInfo.firstOrNull(matches) }
     }
