@@ -144,7 +144,7 @@ fun RemoteFileListFrag(
                     selectMode = selectMode,
                     clickActionOf = { selectMode.clickActionOf(it) },
                     onOpen = viewModel::openFolder,
-                    onStartMultiSelect = onStartMultiSelect,
+                    tryStartMultiSelect = { first -> onStartMultiSelect(first); true },
                     onReplaceSelection = onReplaceSelection,
                     addToList = addToList,
                     removeFromList = removeFromList

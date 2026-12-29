@@ -114,7 +114,7 @@ class ArchiveAddPickerViewModelTest {
         nav.gate = gate
 
         viewModel.openFolder(folder("/s/dir/sub"))
-        viewModel.startMultiSelect(file("/s/dir/x.txt"))
+        viewModel.tryStartMultiSelect(file("/s/dir/x.txt"))
         viewModel.select(file("/s/dir/x.txt"))
         gate.complete(Unit)
 
@@ -162,7 +162,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `닫혀 있으면 고른 항목이 있어도 꺼내지 않는다`() {
         val viewModel = viewModel()
-        viewModel.startMultiSelect(file("/s/dir/x.txt"))
+        viewModel.tryStartMultiSelect(file("/s/dir/x.txt"))
 
         assertNull(viewModel.submit())
     }

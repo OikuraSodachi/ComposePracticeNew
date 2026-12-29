@@ -158,7 +158,7 @@ fun FileListFrag(
                     selectMode = selectMode,
                     clickActionOf = { selectMode.clickActionOf(it) },
                     onOpen = viewModel::openItem,
-                    onStartMultiSelect = { first -> viewModel.startSelection { onStartMultiSelect(first) } },
+                    tryStartMultiSelect = { first -> viewModel.tryStartSelection { onStartMultiSelect(first) } },
                     onReplaceSelection = onReplaceSelection,
                     addToList = addToList,
                     removeFromList = removeFromList

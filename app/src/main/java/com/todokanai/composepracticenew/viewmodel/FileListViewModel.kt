@@ -89,8 +89,10 @@ class FileListViewModel @Inject constructor(
         }
     }
 
-    fun startSelection(start: () -> Unit) {
-        if (!navigating.isRunning.value) start()
+    fun tryStartSelection(start: () -> Unit): Boolean {
+        if (navigating.isRunning.value) return false
+        start()
+        return true
     }
 
     fun openItem(selected: FileHolderItem) {
