@@ -17,7 +17,7 @@ class NotificationPoster @Inject constructor(@ApplicationContext private val con
 
     /** 알림 권한이 없으면 아무것도 띄우지 않는다. 이미 떠 있는 알림의 갱신은 시스템이 버릴 수 있다. */
     fun postIfPermitted(tag: String?, id: Int, notification: Notification) {
-        if (!isPermitted()) return
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) return
         NotificationManagerCompat.from(context).notify(tag, id, notification)
     }
 
