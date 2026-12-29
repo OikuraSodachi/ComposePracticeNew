@@ -32,7 +32,7 @@ import com.todokanai.composepracticenew.usecase.FileSearchUseCase
 import com.todokanai.composepracticenew.usecase.OpenFileUseCase
 import com.todokanai.composepracticenew.viewmodel.ChildCountSource
 import com.todokanai.composepracticenew.viewmodel.FileSearchViewModel
-import com.todokanai.composepracticenew.viewmodel.GatedNavigator
+import com.todokanai.composepracticenew.viewmodel.GatedLocalNavigator
 import com.todokanai.composepracticenew.viewmodel.LocalItemOpener
 import com.todokanai.composepracticenew.viewmodel.fileListViewModel
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +57,7 @@ class FileListFragNavigationInputTest {
     @get:Rule
     val composeRule = createComposeRule()
 
-    private val nav = GatedNavigator().apply {
+    private val nav = GatedLocalNavigator().apply {
         directoryListing.value = DirectoryListing.Loaded(
             ListingRequest("/s/dir", 0L), listOf(item("/s/dir/slow", isDirectory = true), item("/s/dir/x.txt", isDirectory = false)), emptyList()
         )

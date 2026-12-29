@@ -114,12 +114,13 @@ class ArchiveAddPickerViewModelTest {
         nav.gate = gate
 
         viewModel.openFolder(folder("/s/dir/sub"))
-        viewModel.tryStartMultiSelect(file("/s/dir/x.txt"))
+        assertFalse(viewModel.tryStartMultiSelect(file("/s/dir/x.txt")))
         viewModel.select(file("/s/dir/x.txt"))
         gate.complete(Unit)
 
         assertEquals("/s/dir/sub", nav.currentPath.value)
         assertEquals(SelectionState.Default, viewModel.selectionState.value)
+        assertTrue(viewModel.tryStartMultiSelect(file("/s/dir/sub/x.txt")))
     }
 
     @Test

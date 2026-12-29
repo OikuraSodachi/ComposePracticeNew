@@ -32,7 +32,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.lang.reflect.Proxy
 
-internal fun fileListViewModel(nav: GatedNavigator, launcher: FileLauncher, dispatcher: CoroutineDispatcher): FileListViewModel {
+internal fun fileListViewModel(nav: GatedLocalNavigator, launcher: FileLauncher, dispatcher: CoroutineDispatcher): FileListViewModel {
     val notices = RecordingOperationNotices()
     val orchestrator = FileOperationOrchestrator(
         NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, CoroutineScope(dispatcher)
@@ -53,7 +53,7 @@ private fun unexpectedFileActions(): FileActionRepository =
         throw AssertionError("이동 입력이 파일 작업을 불렀다: ${method.name}")
     } as FileActionRepository
 
-internal class GatedNavigator : FileNavigatorRepository, StoragePathRules {
+internal class GatedLocalNavigator : FileNavigatorRepository, StoragePathRules {
     override val currentPath = MutableStateFlow<String?>("/s/dir")
     override val listingRequest = MutableStateFlow<ListingRequest?>(null)
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)

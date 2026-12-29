@@ -19,7 +19,7 @@ import org.junit.Test
 class FileListNavigationInputTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
-    private val nav = GatedNavigator()
+    private val nav = GatedLocalNavigator()
     private val launcher = RecordingFileLauncher()
 
     @Before
