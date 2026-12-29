@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -41,7 +42,7 @@ class FtpControlKeepAliveTest {
             exchange.send("150 Opening")
             exchange.send("226 Done")
         }))
-        val session = FtpSession(SessionFtpClient(), ScriptedFtpServer.TIMEOUT_MILLIS, ::record)
+        val session = FtpSession(SessionFtpClient(), Dispatchers.IO, ScriptedFtpServer.TIMEOUT_MILLIS, ::record)
 
         runBlocking {
             assertEquals(SessionOpening.Opened, session.open(FtpEndpoint(server.host, server.port, "user", "password", "UTF-8")))

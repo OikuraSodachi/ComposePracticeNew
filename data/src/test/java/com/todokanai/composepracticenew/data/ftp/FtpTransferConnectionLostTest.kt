@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.repository.OperationNotices
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.apache.commons.net.ftp.FTPConnectionClosedException
 import org.junit.After
@@ -19,9 +20,9 @@ class FtpTransferConnectionLostTest {
 
     private val dir: File = Files.createTempDirectory("ftp-connection-lost-test").toFile()
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
-    private val session = FtpSession(client)
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
-    private val uploader = FtpOperationParts(session).uploader(OperationNotices(), unlimitedThrottle())
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val uploader = FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle())
 
     @After
     fun tearDown() {
@@ -77,7 +78,7 @@ class FtpTransferConnectionLostTest {
             }
         }
         val dataCommands = DataCommandRunner(session)
-        val observed = FtpUploader(counting, dataCommands, OperationNotices(), unlimitedThrottle())
+        val observed = FtpUploader(counting, dataCommands, OperationNotices(), unlimitedThrottle(), Dispatchers.IO)
 
         val result = runBlocking { observed.upload(listOf(UploadSource(first.path, FtpUri("ftp://host/r/a.txt")), UploadSource(second.path, FtpUri("ftp://host/r/b.txt")))) {} }
 

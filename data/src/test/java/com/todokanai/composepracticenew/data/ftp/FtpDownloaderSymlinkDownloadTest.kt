@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,9 +27,9 @@ class FtpDownloaderSymlinkDownloadTest {
 
     private val client = FakeFtpClient()
 
-    private val session = FtpSession(client)
+    private val session = FtpSession(client, Dispatchers.IO)
 
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @Before
     fun setUp() {

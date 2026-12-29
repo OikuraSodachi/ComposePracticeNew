@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -18,7 +19,7 @@ import java.io.IOException
 class FtpSessionLossTest {
 
     private var lostCount = 0
-    private val session = FtpSession(FakeFtpClient(), onLost = { lostCount++ })
+    private val session = FtpSession(FakeFtpClient(), Dispatchers.IO, onLost = { lostCount++ })
         .also { runBlocking { it.markLoggedIn(home = null) } }
 
     @Test
@@ -87,7 +88,7 @@ class FtpSessionLossTest {
     @Test
     fun `취소된 코루틴에서 세션이 끊겨도 끊김 알림은 끝까지 실행된다`() = runBlocking {
         var lost = false
-        val slowNotifying = FtpSession(FakeFtpClient(), onLost = { delay(1); lost = true })
+        val slowNotifying = FtpSession(FakeFtpClient(), Dispatchers.IO, onLost = { delay(1); lost = true })
         slowNotifying.markLoggedIn(home = null)
 
         launch {

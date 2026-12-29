@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.data.progress.IndeterminateProgressReporter
 import com.todokanai.composepracticenew.data.progress.TransferTotal
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ConflictChoice
@@ -16,6 +17,7 @@ import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -25,7 +27,8 @@ import javax.inject.Inject
 
 class LocalArchiveExtraction @Inject constructor(
     private val extractors: Set<@JvmSuppressWildcards ArchiveExtractor>,
-    private val leftovers: LeftoverDiscarder
+    private val leftovers: LeftoverDiscarder,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
     suspend fun unzip(
@@ -35,7 +38,7 @@ class LocalArchiveExtraction @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = localOperation {
+    ): IoResult<Unit> = localOperation(ioDispatcher) {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         val archive = targetArchiveOf(openPath)
@@ -62,7 +65,7 @@ class LocalArchiveExtraction @Inject constructor(
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
-    ): IoResult<Unit> = localOperation {
+    ): IoResult<Unit> = localOperation(ioDispatcher) {
         val job = coroutineContext.job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         val name = File(selection.archivePath).name

@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -203,7 +204,7 @@ class LocalTreeTransferConflictTest {
         File(src, "dir/a.txt").writeText("a")
         File(src, "dir/b.txt").writeText("b")
         File(dest, "dir").mkdir()
-        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> true }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UndeletableLeftoverDiscarder)
+        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> true }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UndeletableLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
 
         val result = runBlocking {
             transfer.move(setOf(File(src, "dir").path), dest.path, AnsweringResolver { ConflictChoice.PROCEED }) {
@@ -241,7 +242,7 @@ class LocalTreeTransferConflictTest {
         transfer(samePartition).move(names.mapTo(LinkedHashSet()) { File(src, it).path }, dest.path, resolver) {}
     }
 
-    private fun transfer(samePartition: Boolean) = LocalTreeTransfer(isSamePartition = { _, _ -> samePartition }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+    private fun transfer(samePartition: Boolean) = LocalTreeTransfer(isSamePartition = { _, _ -> samePartition }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
 
     private class AnsweringResolver(
         private val answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("예상하지 못한 충돌: $it") }

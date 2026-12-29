@@ -12,6 +12,7 @@ import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -22,8 +23,8 @@ import java.net.SocketTimeoutException
 class FtpTreeProgressTest {
 
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val commands = FtpOperationParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val commands = FtpOperationParts(session, Dispatchers.IO)
 
     @Test
     fun `수집하는 동안 받은 항목마다 찾은 항목 수를 알린다`() {

@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.data.ftp.ScriptedFtpServer.Companion.TIM
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -17,7 +18,7 @@ import java.util.concurrent.atomic.AtomicReference
 class FtpListingStalledDataTest {
 
     private val client = SessionFtpClient()
-    private val session = FtpSession(client, ioTimeoutMillis = IO_TIMEOUT_MILLIS)
+    private val session = FtpSession(client, Dispatchers.IO, ioTimeoutMillis = IO_TIMEOUT_MILLIS)
     private var server: ScriptedFtpServer? = null
 
     @After
@@ -39,7 +40,7 @@ class FtpListingStalledDataTest {
             }
             exchange.send(if (stall) "426 Transfer aborted" else "226 Transfer complete")
         }
-        val commands = FtpBrowsingParts(session)
+        val commands = FtpBrowsingParts(session, Dispatchers.IO)
 
         val stalled = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
         val next = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
@@ -7,7 +8,7 @@ import com.todokanai.composepracticenew.model.ItemAttributes
 import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.SizeMeasurement
 import com.todokanai.composepracticenew.model.failedItemsAt
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -26,24 +27,27 @@ import java.nio.file.SimpleFileVisitor
 import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 
-class LocalFileInfoDataSource internal constructor(private val openDirectory: (Path) -> DirectoryStream<Path>) {
+class LocalFileInfoDataSource internal constructor(
+    private val ioDispatcher: CoroutineDispatcher,
+    private val openDirectory: (Path) -> DirectoryStream<Path>
+) {
 
-    @Inject constructor() : this({ Files.newDirectoryStream(it) })
+    @Inject constructor(@IoDispatcher ioDispatcher: CoroutineDispatcher) : this(ioDispatcher, { Files.newDirectoryStream(it) })
 
-    suspend fun readAttributes(path: String): IoResult<ItemAttributes> = withContext(Dispatchers.IO) {
+    suspend fun readAttributes(path: String): IoResult<ItemAttributes> = withContext(ioDispatcher) {
         localIo {
             val attrs = Files.readAttributes(Paths.get(path), BasicFileAttributes::class.java)
             IoResult.Success(ItemAttributes(isDirectory = attrs.isDirectory, lastModifiedMillis = attrs.lastModifiedTime().toMillis()))
         }
     }
 
-    suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = withContext(Dispatchers.IO) {
+    suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = withContext(ioDispatcher) {
         val visitor = SizeVisitor(coroutineContext.job)
         paths.forEach { measureRoot(Paths.get(it), visitor) }
         IoResult.Success(visitor.result())
     }
 
-    suspend fun countChildren(path: String): IoResult<Int> = withContext(Dispatchers.IO) {
+    suspend fun countChildren(path: String): IoResult<Int> = withContext(ioDispatcher) {
         localIo(describe = ::listFailureReason) {
             IoResult.Success(childCountOf(Paths.get(path)))
         }

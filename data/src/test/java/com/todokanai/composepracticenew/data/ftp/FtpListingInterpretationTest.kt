@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.repository.FtpFileSystem
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,8 +22,8 @@ class FtpListingInterpretationTest {
 
     private val dir: File = Files.createTempDirectory("ftp-listing-test").toFile()
     private val client = FakeFtpClient().apply { features = setOf("MLST") }
-    private val session = FtpSession(client)
-    private val commands = FtpOperationParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val commands = FtpOperationParts(session, Dispatchers.IO)
 
     @Before
     fun setUp() {
@@ -71,10 +72,10 @@ class FtpListingInterpretationTest {
             listHeaderLines = listOf("total 3", "drwxr-xr-x 1 user group 0 Jan  1 00:00 .", "drwxr-xr-x 1 user group 0 Jan  1 00:00 ..")
             remoteFiles = listOf("a.txt")
         }
-        val listSession = FtpSession(listClient)
+        val listSession = FtpSession(listClient, Dispatchers.IO)
         runBlocking { listSession.markLoggedIn(home = null) }
 
-        val items = (runBlocking { FtpBrowsingParts(listSession).listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
+        val items = (runBlocking { FtpBrowsingParts(listSession, Dispatchers.IO).listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
 
         assertEquals(listOf("a.txt"), items.map { (it as ListedItem.Entry).entry.name })
     }
@@ -98,10 +99,10 @@ class FtpListingInterpretationTest {
             listHeaderLines = listOf(escape, slash)
             remoteFiles = listOf("a.txt")
         }
-        val listSession = FtpSession(listClient)
+        val listSession = FtpSession(listClient, Dispatchers.IO)
         runBlocking { listSession.markLoggedIn(home = null) }
 
-        val items = (runBlocking { FtpBrowsingParts(listSession).listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
+        val items = (runBlocking { FtpBrowsingParts(listSession, Dispatchers.IO).listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
 
         assertEquals(listOf(escape, slash), items.filterIsInstance<ListedItem.Unreadable>().map { it.line })
         assertEquals(listOf("a.txt"), items.filterIsInstance<ListedItem.Entry>().map { it.entry.name })
@@ -213,9 +214,9 @@ class FtpListingInterpretationTest {
             listHeaderLines = headerLines
             remoteFiles = files
         }
-        val listSession = FtpSession(listClient)
+        val listSession = FtpSession(listClient, Dispatchers.IO)
         runBlocking { listSession.markLoggedIn(home = null) }
-        return (runBlocking { FtpBrowsingParts(listSession).listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
+        return (runBlocking { FtpBrowsingParts(listSession, Dispatchers.IO).listing.listFiles(FtpUri("ftp://host/r")) } as IoResult.Success).value
     }
 
     @Test

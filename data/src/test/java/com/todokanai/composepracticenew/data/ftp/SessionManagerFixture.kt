@@ -23,7 +23,7 @@ internal class SessionManagerFixture(keepAliveIntervalMillis: Long = 60_000) : C
     val clients = CopyOnWriteArrayList<SessionFtpClient>()
     @Volatile var clientFactory: () -> SessionFtpClient = { SessionFtpClient() }
     @Volatile var enableKeepAlive: (Socket) -> Unit = {}
-    val manager = FtpSessionManager(notices, scope, { clientFactory().also { clients += it } }, ScriptedFtpServer.TIMEOUT_MILLIS, keepAliveIntervalMillis, { enableKeepAlive(it) })
+    val manager = FtpSessionManager(notices, scope, Dispatchers.IO, { clientFactory().also { clients += it } }, ScriptedFtpServer.TIMEOUT_MILLIS, keepAliveIntervalMillis, { enableKeepAlive(it) })
     private val servers = mutableListOf<ScriptedFtpServer>()
 
     fun server(
@@ -53,9 +53,9 @@ internal fun awaitUntil(description: String, condition: () -> Boolean) {
 }
 
 internal fun managerConnectedWith(client: FakeFtpClient): FtpSessionManager =
-    FtpSessionManager(ConnectionLossNotices(), TestScope(), { client }).also { manager ->
+    FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, { client }).also { manager ->
         val server = RemoteStorageItem(name = "server", address = "host", port = 21, userId = "user", password = "password", settings = RemoteProtocolSettings.Ftp("UTF-8"))
         check(runBlocking { manager.connect(server) } == ConnectResult.Connected)
     }
 
-internal fun unconnectedManager(): FtpSessionManager = FtpSessionManager(ConnectionLossNotices(), TestScope(), { FakeFtpClient() })
+internal fun unconnectedManager(): FtpSessionManager = FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, { FakeFtpClient() })

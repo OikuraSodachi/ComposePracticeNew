@@ -13,6 +13,7 @@ import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
@@ -29,8 +30,8 @@ class FtpDownloaderDownloadConflictTest {
 
     private val dir: File = Files.createTempDirectory("ftp-download-conflict-test").toFile()
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
     private val local = File(dir, "a.txt")
 
     private val asked = mutableListOf<WriteConflict>()
@@ -86,7 +87,7 @@ class FtpDownloaderDownloadConflictTest {
     @Test
     fun `새로 만든 자리를 지우지 못하면 전송 실패의 원인에 그 사실을 담는다`() {
         loggedIn()
-        val undeletable = FtpOperationParts(session).downloader(UndeletableLeftoverDiscarder, unlimitedThrottle())
+        val undeletable = FtpOperationParts(session, Dispatchers.IO).downloader(UndeletableLeftoverDiscarder, unlimitedThrottle())
 
         val result = runBlocking {
             undeletable.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) {}.singleItemResult()
@@ -139,7 +140,7 @@ class FtpDownloaderDownloadConflictTest {
         val discarder = LeftoverDiscarder(object : OperationNoticeReporter {
             override fun report(message: NoticeMessage) { reported += message }
         }) { throw IOException(UNDELETABLE_MESSAGE) }
-        val failing = FtpOperationParts(session).downloader(discarder, unlimitedThrottle())
+        val failing = FtpOperationParts(session, Dispatchers.IO).downloader(discarder, unlimitedThrottle())
 
         assertThrows(IllegalStateException::class.java) {
             runBlocking { failing.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) {} }

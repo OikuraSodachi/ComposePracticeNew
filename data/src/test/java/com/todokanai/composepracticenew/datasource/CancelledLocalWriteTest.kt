@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchiveFormat
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.sf.sevenzipjbinding.ExtractAskMode
 import org.junit.After
@@ -35,7 +36,7 @@ class CancelledLocalWriteTest {
 
     @Test
     fun `복사를 취소하면 쓰던 파일만 지우고 이미 복사한 파일은 남긴다`() {
-        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
 
         assertThrows(CancellationException::class.java) { runBlocking { transfer.copy(linkedSetOf(a.path, b.path), out.path, UnexpectedConflictResolver, cancelOnB) } }
 
@@ -45,7 +46,7 @@ class CancelledLocalWriteTest {
 
     @Test
     fun `압축을 취소하면 만들던 압축 파일을 지운다`() {
-        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder)
+        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         assertThrows(CancellationException::class.java) {
             runBlocking { compression.compress(linkedSetOf(a.path, b.path), out.path, "archive", ArchiveFormat.ZIP, null, cancelOnB) }
@@ -56,7 +57,7 @@ class CancelledLocalWriteTest {
 
     @Test
     fun `압축을 다 쓴 직후의 완료 보고에서 취소돼도 압축 파일을 지운다`() {
-        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder)
+        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         assertThrows(CancellationException::class.java) {
             runBlocking {

@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,7 +16,7 @@ import java.nio.file.Files
 class LocalEntryMutatorRenameTest {
 
     private val dir: File = Files.createTempDirectory("rename-test").toFile()
-    private val mutator = LocalEntryMutator()
+    private val mutator = LocalEntryMutator(Dispatchers.IO)
     private val isWindows = System.getProperty("os.name").startsWith("Windows")
 
     @After

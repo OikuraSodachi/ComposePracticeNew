@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.map
 import com.todokanai.composepracticenew.data.FileEntry
 import com.todokanai.composepracticenew.data.ftp.ListedItem.Unreadable.Cause
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import org.apache.commons.net.ftp.FTPFile
 import org.apache.commons.net.ftp.FTPFileEntryParser
@@ -66,7 +66,8 @@ private class BoundedListingStream(
 
 class FtpListingReader internal constructor(
     private val session: FtpCommandSession,
-    private val dataCommands: DataCommandRunner
+    private val dataCommands: DataCommandRunner,
+    private val ioDispatcher: CoroutineDispatcher
 ) {
 
     internal suspend fun listFiles(path: FtpUri): IoResult<List<ListedItem>> = list(path, withIdentities = false).map { it.items }
@@ -74,7 +75,7 @@ class FtpListingReader internal constructor(
     internal suspend fun list(path: FtpUri, withIdentities: Boolean, limit: ListingLimit? = null): IoResult<IdentifiedListing> {
         val ftpPath = path.serverPath
         return session.withConnectedClient { client ->
-            withContext(Dispatchers.IO) {
+            withContext(ioDispatcher) {
                 if (FtpListingFormat.usesMlsd(client)) listWithMlsd(client, ftpPath, path, withIdentities, limit)
                 else listWithList(client, ftpPath, path, limit)
             }

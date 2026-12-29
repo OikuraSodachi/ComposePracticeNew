@@ -38,7 +38,7 @@ class RemoteStorageDatabaseRecoveryTest {
     private val context: Context = RuntimeEnvironment.getApplication()
     private val scope = CoroutineScope(Dispatchers.Unconfined)
     private val resets = newResets()
-    private val databases by lazy { RemoteStorageDatabases(context, resets) }
+    private val databases by lazy { RemoteStorageDatabases(context, resets, Dispatchers.IO) }
     private val dao by lazy { RecoveringRemoteStorageInfoDao(databases, resets) }
     private val nas = RemoteStorageInfo(id = 1, name = "nas", address = "a", port = 21, userId = "u", password = "p", protocol = StoredProtocol.FTP, encoding = "UTF-8")
     private val office = nas.copy(id = 2, name = "office")
@@ -229,7 +229,7 @@ class RemoteStorageDatabaseRecoveryTest {
 
     private val recordFile get() = File(context.noBackupFilesDir, "room_db_corrupt")
 
-    private fun newResets() = RemoteStorageResetNotices(CorruptDatabaseRecord(context), scope)
+    private fun newResets() = RemoteStorageResetNotices(CorruptDatabaseRecord(context), scope, Dispatchers.IO)
 
     private fun writeCorruptFile() {
         context.getDatabasePath("room_db").apply {
@@ -240,7 +240,7 @@ class RemoteStorageDatabaseRecoveryTest {
 
     private suspend fun createDatabaseWithCorruptTable() {
         val file = context.getDatabasePath("room_db")
-        RemoteStorageDatabases(context, resets).current.value.run {
+        RemoteStorageDatabases(context, resets, Dispatchers.IO).current.value.run {
             database.remoteStorageInfoDao().insert(nas)
             closeAfterWork()
         }

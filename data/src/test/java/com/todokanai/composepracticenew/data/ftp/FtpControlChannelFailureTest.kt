@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,8 +22,8 @@ class FtpControlChannelFailureTest {
 
     private val dir: File = Files.createTempDirectory("ftp-control-channel-test").toFile()
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
-    private val session = FtpSession(client)
-    private val commands = FtpOperationParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val commands = FtpOperationParts(session, Dispatchers.IO)
     private val downloader = commands.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @After

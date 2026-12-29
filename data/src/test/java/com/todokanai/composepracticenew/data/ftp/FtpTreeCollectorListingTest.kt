@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,8 +19,8 @@ import java.nio.file.Files
 class FtpTreeCollectorListingTest {
 
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val commands = FtpOperationParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val commands = FtpOperationParts(session, Dispatchers.IO)
 
     @Test
     fun `MLSD 서버에서 빈 하위 폴더는 실패가 아닌 빈 폴더로 수집하고 자신·상위 항목은 걸러낸다`() {
@@ -229,7 +230,7 @@ class FtpTreeCollectorListingTest {
     fun `LIST 서버에서 상위를 가리키는 링크가 여럿이어도 메모리 상한에서 멈추고 판별할 수 없음을 알린다`() {
         loggedIn()
         client.remoteDirectories = listOf("a", "b")
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
@@ -244,7 +245,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListingOf = { path -> (0 until 10).map { "type=dir;unique=$path/d$it; d$it" } }
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
@@ -264,7 +265,7 @@ class FtpTreeCollectorListingTest {
                 else -> (0 until 10).map { "type=dir;unique=$path/d$it; d$it" }
             }
         }
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
@@ -278,14 +279,14 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/$DEEP_NAME" to listOf("type=file;size=1; a"))
-        val exact = FtpOperationParts(session, treeMemoryLimitBytes = 1358)
+        val exact = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = 1358)
 
         val tree = (runBlocking { exact.trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) } as IoResult.Success).value
 
         assertEquals(listOf("$DEEP_PATH/a"), tree.map { (it as ListedItem.Entry).entry.path })
         assertEquals(
             IoResult.ItemFailed(FailureReason.TooManyEntries("/$DEEP_NAME", false)),
-            runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = 1357).trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
+            runBlocking { FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = 1357).trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
         )
     }
 
@@ -301,12 +302,12 @@ class FtpTreeCollectorListingTest {
                 val receiving = 250L + 2L * prefixLength + 4L * (line.length + 2)
                 val case = "폴더 이름 ${dirName.length}자, 항목 이름 ${name.length}자"
 
-                val collected = runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = receiving).trees.collectRemoteTree(FtpUri("ftp://host/$dirName"), PreparationProgressReporter({})) }
+                val collected = runBlocking { FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = receiving).trees.collectRemoteTree(FtpUri("ftp://host/$dirName"), PreparationProgressReporter({})) }
                 assertTrue("$case: $collected", collected is IoResult.Success)
                 assertEquals(
                     case,
                     IoResult.ItemFailed(FailureReason.TooManyEntries("/$dirName", false)),
-                    runBlocking { FtpOperationParts(session, treeMemoryLimitBytes = receiving - 1).trees.collectRemoteTree(FtpUri("ftp://host/$dirName"), PreparationProgressReporter({})) }
+                    runBlocking { FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = receiving - 1).trees.collectRemoteTree(FtpUri("ftp://host/$dirName"), PreparationProgressReporter({})) }
                 )
             }
         }
@@ -317,7 +318,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/$DEEP_NAME" to List(2000) { "type=file;size=1; a" })
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = 1024L * 1024)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = 1024L * 1024)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
 
@@ -331,7 +332,7 @@ class FtpTreeCollectorListingTest {
         client.features = setOf("MLST")
         client.listingLineEnd = "\r"
         client.mlsdListings = mapOf("/$DEEP_NAME" to List(2000) { "type=file;size=1; a" })
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = 1024L * 1024)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = 1024L * 1024)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri(DEEP_PATH), PreparationProgressReporter({})) }
 
@@ -344,7 +345,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to (0 until 1000).map { "type=file;size=1; f$it" })
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
@@ -361,7 +362,7 @@ class FtpTreeCollectorListingTest {
             "/r/a" to (0 until 20).map { "type=file;size=1; f$it" },
             "/r/b" to (0 until 20).map { "type=file;size=1; f$it" }
         )
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = 10L * 1024)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = 10L * 1024)
 
         val result = runBlocking { limited.trees.collectRemoteTree(FtpUri("ftp://host/r"), PreparationProgressReporter({})) }
 
@@ -370,8 +371,8 @@ class FtpTreeCollectorListingTest {
 
     @Test
     fun `메모리 상한이 0 이하면 명령 실행기를 만들지 않는다`() {
-        assertThrows(IllegalArgumentException::class.java) { FtpOperationParts(session, treeMemoryLimitBytes = 0) }
-        assertThrows(IllegalArgumentException::class.java) { FtpOperationParts(session, treeMemoryLimitBytes = -1) }
+        assertThrows(IllegalArgumentException::class.java) { FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = 0) }
+        assertThrows(IllegalArgumentException::class.java) { FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = -1) }
     }
 
     @Test
@@ -379,7 +380,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.features = setOf("MLST")
         client.mlsdListings = mapOf("/r" to (0 until 1000).map { "type=file;size=1; f$it" })
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
         val listing = runBlocking { limited.listing.listFiles(FtpUri("ftp://host/r")) }
 
@@ -391,7 +392,7 @@ class FtpTreeCollectorListingTest {
         loggedIn()
         client.remoteDirectories = listOf("a", "b")
         client.remoteFiles = listOf("x.txt")
-        val limited = FtpOperationParts(session, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
+        val limited = FtpOperationParts(session, Dispatchers.IO, treeMemoryLimitBytes = SMALL_LIMIT_BYTES)
 
         val result = runBlocking { limited.deletion.delete(listOf(directoryTarget("ftp://host/r"))) {}.singleItemResult() }
 

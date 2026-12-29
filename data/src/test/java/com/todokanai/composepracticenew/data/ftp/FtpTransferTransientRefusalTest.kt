@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.repository.OperationNotices
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -79,7 +80,7 @@ class FtpTransferTransientRefusalTest {
 
     private fun connectedParts(refusal: ServerBehavior.Refuse): Triple<FakeFtpClient, FtpSession, FtpOperationParts<*>> {
         val client = FakeFtpClient().apply { streamRefusal = refusal }
-        val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
-        return Triple(client, session, FtpOperationParts(session))
+        val session = FtpSession(client, Dispatchers.IO).also { runBlocking { it.markLoggedIn(home = null) } }
+        return Triple(client, session, FtpOperationParts(session, Dispatchers.IO))
     }
 }

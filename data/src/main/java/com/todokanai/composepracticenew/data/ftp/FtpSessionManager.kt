@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.datasource.cancelledIfStoppedMidway
 import com.todokanai.composepracticenew.di.ApplicationScope
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.FailureReason
@@ -13,6 +14,7 @@ import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.operation.keepingFinished
 import com.todokanai.composepracticenew.repository.ConnectionLossNoticeReporter
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
@@ -38,17 +40,21 @@ import javax.inject.Singleton
 internal class FtpSessionManager(
     private val lossNotices: ConnectionLossNoticeReporter,
     private val scope: CoroutineScope,
+    private val ioDispatcher: CoroutineDispatcher,
     private val newClient: () -> SessionFtpClient,
     private val ioTimeoutMillis: Int = FtpSession.IO_TIMEOUT_MILLIS,
     private val keepAliveIntervalMillis: Long = KEEPALIVE_INTERVAL_MS,
     private val enableKeepAlive: (Socket) -> Unit = ::enableControlKeepAlive
 ) {
 
-    @Inject constructor(lossNotices: ConnectionLossNoticeReporter, @ApplicationScope scope: CoroutineScope) :
-        this(lossNotices, scope, ::SessionFtpClient)
+    @Inject constructor(
+        lossNotices: ConnectionLossNoticeReporter,
+        @ApplicationScope scope: CoroutineScope,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ) : this(lossNotices, scope, ioDispatcher, ::SessionFtpClient)
 
-    private class Browsing(val token: RemoteSession, val session: FtpSession) {
-        val parts = FtpBrowsingParts(session)
+    private class Browsing(val token: RemoteSession, val session: FtpSession, ioDispatcher: CoroutineDispatcher) {
+        val parts = FtpBrowsingParts(session, ioDispatcher)
         var keepAlive: Job? = null
 
         suspend fun close() {
@@ -76,7 +82,7 @@ internal class FtpSessionManager(
 
     suspend fun connect(server: RemoteStorageItem): ConnectResult = connectMutex.withLock {
         val token = RemoteSession(lastSessionId.incrementAndGet(), server)
-        val mine = Browsing(token, newSession(onLost = { markBrowsingLost(token) }))
+        val mine = Browsing(token, newSession(onLost = { markBrowsingLost(token) }), ioDispatcher)
         val previous = stateMutex.withLock {
             beginBusyLocked()
             lossNotices.connectionStarted()
@@ -185,7 +191,7 @@ internal class FtpSessionManager(
         coroutineScope {
             val keepAlive = launch { session.keepAlive(keepAliveIntervalMillis) }
             try {
-                finish(block(FtpOperationParts(session)))
+                finish(block(FtpOperationParts(session, ioDispatcher)))
             } finally {
                 keepAlive.cancel()
             }
@@ -227,7 +233,7 @@ internal class FtpSessionManager(
         _isConnecting.value = busyCount > 0
     }
 
-    private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioTimeoutMillis, enableKeepAlive, onLost)
+    private fun newSession(onLost: suspend () -> Unit = {}): FtpSession = FtpSession(newClient(), ioDispatcher, ioTimeoutMillis, enableKeepAlive, onLost)
 
     private fun endpointOf(server: RemoteStorageItem): FtpEndpoint = when (val settings = server.settings) {
         is RemoteProtocolSettings.Ftp -> FtpEndpoint(server.address, server.port, server.userId, server.password, settings.encoding)

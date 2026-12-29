@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.repository.OperationNotices
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.apache.commons.net.ftp.FTPConnectionClosedException
 import org.junit.After
@@ -26,9 +27,9 @@ class FtpCommandContractTest internal constructor(private val command: CommandRo
 
     private val dir: File = Files.createTempDirectory("ftp-contract-test").toFile()
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val parts = FtpOperationParts(session)
-    private val browsing = FtpBrowsingParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val parts = FtpOperationParts(session, Dispatchers.IO)
+    private val browsing = FtpBrowsingParts(session, Dispatchers.IO)
     private val downloader = parts.downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
     private val uploader = parts.uploader(OperationNotices(), unlimitedThrottle())
 

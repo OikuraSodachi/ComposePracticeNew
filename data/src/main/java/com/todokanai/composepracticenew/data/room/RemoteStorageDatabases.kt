@@ -2,8 +2,9 @@ package com.todokanai.composepracticenew.data.room
 
 import android.content.Context
 import androidx.room.Room
+import com.todokanai.composepracticenew.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -22,7 +23,8 @@ class OpenedDatabase(val database: MyDatabase, val corruption: DatabaseCorruptio
 @Singleton
 class RemoteStorageDatabases @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val resets: RemoteStorageResetNotices
+    private val resets: RemoteStorageResetNotices,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
     private val replacing = Mutex()
 
@@ -31,7 +33,7 @@ class RemoteStorageDatabases @Inject constructor(
 
     suspend fun replaceIfCorrupt() = replacing.withLock {
         val opened = _current.value
-        if (opened.corruption.detected.value) withContext(Dispatchers.IO) { replace(opened) }
+        if (opened.corruption.detected.value) withContext(ioDispatcher) { replace(opened) }
     }
 
     private suspend fun replace(corrupt: OpenedDatabase) {
@@ -43,7 +45,7 @@ class RemoteStorageDatabases @Inject constructor(
 
     private fun open(): OpenedDatabase {
         val corruption = DatabaseCorruption()
-        val work = DatabaseWork(Dispatchers.IO.asExecutor())
+        val work = DatabaseWork(ioDispatcher.asExecutor())
         val database = Room.databaseBuilder(context, MyDatabase::class.java, DATABASE_NAME)
             .openHelperFactory(GuardedOpenHelperFactory(corruption))
             .setQueryExecutor(work)

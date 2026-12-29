@@ -1,11 +1,15 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-internal suspend fun localOperation(block: suspend CoroutineScope.() -> IoResult<Unit>): IoResult<Unit> = finishingOnIo {
+internal suspend fun localOperation(
+    ioDispatcher: CoroutineDispatcher,
+    block: suspend CoroutineScope.() -> IoResult<Unit>
+): IoResult<Unit> = finishingOnIo(ioDispatcher) {
     localIo { block() }.cancelledIfStoppedMidway()
 }
 

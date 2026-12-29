@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.repository.UploadEntryNamesRepositoryImpl
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -40,7 +41,7 @@ class LocalTreeUnlistedFolderTest {
     @Test
     fun `압축은 나열하지 못한 폴더를 빈 폴더로 넣지 않고 나머지로 만든 뒤 실패로 알린다`() = runBlocking {
         assumeUnlistable(locked)
-        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder)
+        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         val result = compression.compress(setOf(source.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
@@ -52,7 +53,7 @@ class LocalTreeUnlistedFolderTest {
     fun `업로드 전 이름 읽기는 업로드가 만들지 않는 나열하지 못한 폴더를 넣지 않는다`() = runBlocking {
         assumeUnlistable(locked)
 
-        val result = UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(source.path))
+        val result = UploadEntryNamesRepositoryImpl(Dispatchers.IO).folderEntryNames(listOf(source.path))
 
         assertEquals(mapOf("src" to listOf("a.txt")), result.associate { it.folderLabel to it.names })
     }
@@ -62,7 +63,7 @@ class LocalTreeUnlistedFolderTest {
         val dest = File(dir, "dest").apply { mkdirs(); File(this, "locked").mkdirs() }
         assumeUnlistable(locked)
 
-        val result = LocalEntryMutator().rename(source.path, dest.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
 
         assertEquals(IoResult.ItemFailed(FailureReason.FolderUnreadable("dest/locked")), result)
         assertEquals("A", File(source, "a.txt").readText())
@@ -74,7 +75,7 @@ class LocalTreeUnlistedFolderTest {
         val dest = File(dir, "dest").apply { mkdirs() }
         assumeUnlistable(source)
         try {
-            val result = LocalEntryMutator().rename(source.path, dest.name, overwrite = true)
+            val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
 
             assertEquals(IoResult.ItemFailed(FailureReason.FolderUnreadable("dest")), result)
         } finally {
@@ -89,7 +90,7 @@ class LocalTreeUnlistedFolderTest {
         val moved = File(dest, "locked")
         assumeUnlistable(locked)
         try {
-            val result = LocalEntryMutator().rename(source.path, dest.name, overwrite = true)
+            val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
 
             assertEquals(IoResult.Done, result)
             assertFalse(source.exists())

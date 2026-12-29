@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.data.progress.ProgressMark
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.failedItemsAt
@@ -10,6 +11,7 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import java.io.File
@@ -24,12 +26,14 @@ class LocalTreeTransfer internal constructor(
     private val isSamePartition: (File, File) -> Boolean,
     private val freeSpaceOf: (File) -> Long,
     private val syncToDisk: (File) -> Unit,
-    private val leftovers: LeftoverDiscarder
+    private val leftovers: LeftoverDiscarder,
+    private val ioDispatcher: CoroutineDispatcher
 ) {
 
-    @Inject constructor(leftovers: LeftoverDiscarder) : this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers)
+    @Inject constructor(leftovers: LeftoverDiscarder, @IoDispatcher ioDispatcher: CoroutineDispatcher) :
+        this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers, ioDispatcher)
 
-    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation copy@{
+    suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation(ioDispatcher) copy@{
         val roots = targetFiles.map(::File)
         val totals = treeTotalsOf(roots)
         val totalBytes = roots.sumOf { totals.of(it).bytes }
@@ -42,7 +46,7 @@ class LocalTreeTransfer internal constructor(
         }.also { progress.reportComplete() }
     }
 
-    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation move@{
+    suspend fun move(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation(ioDispatcher) move@{
         val roots = targetFiles.map(::File)
         val destDir = File(targetPath)
 

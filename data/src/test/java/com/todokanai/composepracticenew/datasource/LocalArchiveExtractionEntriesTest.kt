@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.repository.ProgressListener
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -27,7 +28,7 @@ class LocalArchiveExtractionEntriesTest {
 
     private val dir: File = Files.createTempDirectory("archive-entries-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
+    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {
@@ -94,6 +95,7 @@ class LocalArchiveExtractionEntriesTest {
         val allFormats = LocalArchiveExtraction(
             setOf(ZipArchiveExtractor(), SevenZipArchiveExtractor.rar(), SevenZipArchiveExtractor.sevenZip(), SevenZipArchiveExtractor.iso()),
             UnexpectedLeftoverDiscarder,
+            Dispatchers.IO,
         )
         val selection = ArchiveEntrySelection(File(dir, "a.part2.rar").path, ArchiveListingId("x"), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 

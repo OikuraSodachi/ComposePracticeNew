@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.kind
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -24,9 +25,9 @@ class FtpUploaderCancelledUploadTest {
     private val dir: File = Files.createTempDirectory("ftp-cancelled-upload-test").toFile()
     private val localFile = File(dir, "a.bin").apply { writeText("data") }
     private val client = FakeFtpClient().apply { streamContent = ByteArray(0) }
-    private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
+    private val session = FtpSession(client, Dispatchers.IO).also { runBlocking { it.markLoggedIn(home = null) } }
     private val notices = RecordingNotices()
-    private val uploader = FtpOperationParts(session).uploader(notices, unlimitedThrottle())
+    private val uploader = FtpOperationParts(session, Dispatchers.IO).uploader(notices, unlimitedThrottle())
 
     @After
     fun tearDown() {

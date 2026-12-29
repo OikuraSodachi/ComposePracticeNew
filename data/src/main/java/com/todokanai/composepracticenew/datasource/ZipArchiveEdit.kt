@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
@@ -12,6 +13,7 @@ import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
@@ -22,6 +24,7 @@ import javax.inject.Singleton
 @Singleton
 class ZipArchiveEdit @Inject constructor(
     private val rewrite: ZipArchiveRewrite,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
     suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit> =
@@ -52,7 +55,7 @@ class ZipArchiveEdit @Inject constructor(
         listing: ArchiveListingId,
         onProgress: ProgressListener,
         planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
-    ): IoResult<Unit> = localOperation {
+    ): IoResult<Unit> = localOperation(ioDispatcher) {
         val archive = File(archivePath)
         if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
         rewrite.withLock(archive) { locked -> editLocked(locked, listing, onProgress, planOf) }
