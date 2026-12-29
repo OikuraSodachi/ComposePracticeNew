@@ -51,7 +51,7 @@ fun ArchiveAddPickerFrag(
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
     val selectMode by remember(selection) { derivedStateOf { selection.value.pickerMode() } }
     val selectedList: () -> List<FileHolderItem> = { selection.value.selected }
-    val listState = rememberListingScrollState(listing)
+    val listState = rememberListingScrollState(listing, viewModel.dirTreeStateHolder::parentOf)
 
     Column(modifier = modifier.fillMaxSize()) {
         Box(modifier = Modifier.fillMaxWidth()) {

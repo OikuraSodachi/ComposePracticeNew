@@ -15,7 +15,6 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -35,9 +34,10 @@ private val ScrollbarTouchTargetWidth = 48.dp
 internal fun fileListKeyOf(item: FileHolderItem): Any = item.path
 
 @Composable
-fun rememberListingScrollState(listing: ListingUiState): LazyListState {
-    val listedPath = (listing as? ListingUiState.Loaded)?.key?.path
-    return rememberSaveable(listedPath, saver = LazyListState.Saver) { LazyListState() }
+fun rememberListingScrollState(listing: ListingUiState, parentOf: (String) -> String?): LazyListState {
+    val loaded = listing as? ListingUiState.Loaded
+    val rows = FolderRows<String, FileHolderItem>(loaded?.items.orEmpty(), ::fileListKeyOf, folderListKeyOf = { it }, identityOf = { it.path })
+    return rememberFolderScrollState(loaded?.key?.path, rows, parentOf)
 }
 
 @Composable
