@@ -12,7 +12,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
-import java.io.File
 import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.DirectoryIteratorException

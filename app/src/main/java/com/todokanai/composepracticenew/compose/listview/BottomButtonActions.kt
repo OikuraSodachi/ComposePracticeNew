@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.compose.listview
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
-import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 class LocalTransferActions(

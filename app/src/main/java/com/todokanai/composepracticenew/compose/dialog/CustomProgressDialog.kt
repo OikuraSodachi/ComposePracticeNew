@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -211,12 +210,11 @@ private fun ProgressLinearIndicator(
     modifier: Modifier = Modifier,
     progress: Float,
     progressColor: Color = Color.Red,
-    backgroundColor: Color = Color.Red.copy(0.24f),
-    clipShape: Shape = RoundedCornerShape(16.dp)
+    backgroundColor: Color = Color.Red.copy(0.24f)
 ) {
     Box(
         modifier = modifier
-            .clip(clipShape)
+            .clip(RoundedCornerShape(16.dp))
             .background(backgroundColor)
             .drawBehind {
                 val filledWidth = size.width * progress.coerceIn(0f, 1f)

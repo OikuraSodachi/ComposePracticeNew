@@ -15,7 +15,6 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.AppAlertDialog
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
-import com.todokanai.composepracticenew.ui.model.PendingConflict
 
 @Composable
 fun FileConflictDialog(

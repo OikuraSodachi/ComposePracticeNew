@@ -10,8 +10,11 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+
+private val THUMB_COLOR = Color.Gray.copy(alpha = 0.6f)
+private val THUMB_WIDTH = 8.dp
+private const val MIN_THUMB_HEIGHT_FRACTION = 0.05f
 
 private data class ScrollMetrics(
     val firstVisibleItemHeight: Float,
@@ -19,7 +22,7 @@ private data class ScrollMetrics(
     val thumbHeightFraction: Float
 )
 
-private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): ScrollMetrics? {
+private fun LazyListState.computeScrollMetrics(): ScrollMetrics? {
     val info = layoutInfo
     val visibleItems = info.visibleItemsInfo
     val totalItems = info.totalItemsCount
@@ -30,21 +33,16 @@ private fun LazyListState.computeScrollMetrics(minThumbHeightFraction: Float): S
     val contentHeight = totalItems * firstVisibleItemHeight + info.beforeContentPadding + info.afterContentPadding
     val scrollableHeight = (contentHeight - viewportHeight).coerceAtLeast(1f)
     val thumbHeightFraction = (visibleItems.size.toFloat() / totalItems)
-        .coerceIn(minThumbHeightFraction, 1f)
+        .coerceIn(MIN_THUMB_HEIGHT_FRACTION, 1f)
     return ScrollMetrics(firstVisibleItemHeight, scrollableHeight, thumbHeightFraction)
 }
 
-fun Modifier.verticalScrollbar(
-    state: LazyListState,
-    thumbColor: Color = Color.Gray.copy(alpha = 0.6f),
-    thumbWidth: Dp = 8.dp,
-    minThumbHeightFraction: Float = 0.05f
-): Modifier = this
+fun Modifier.verticalScrollbar(state: LazyListState): Modifier = this
     .pointerInput(state) {
         awaitEachGesture {
             val down = awaitFirstDown(pass = PointerEventPass.Initial)
 
-            val metricsAtDown = state.computeScrollMetrics(minThumbHeightFraction)
+            val metricsAtDown = state.computeScrollMetrics()
             if (metricsAtDown == null || metricsAtDown.thumbHeightFraction >= 1f) return@awaitEachGesture
 
             down.consume()
@@ -59,7 +57,7 @@ fun Modifier.verticalScrollbar(
                 lastY = change.position.y
                 change.consume()
 
-                val metrics = state.computeScrollMetrics(minThumbHeightFraction) ?: break
+                val metrics = state.computeScrollMetrics() ?: break
                 if (metrics.thumbHeightFraction >= 1f) break
                 val thumbTrackHeight = (size.height * (1f - metrics.thumbHeightFraction)).coerceAtLeast(1f)
 
@@ -69,9 +67,9 @@ fun Modifier.verticalScrollbar(
     }
     .drawWithContent {
         drawContent()
-        val thumbWidthPx = thumbWidth.toPx()
+        val thumbWidthPx = THUMB_WIDTH.toPx()
 
-        val metrics = state.computeScrollMetrics(minThumbHeightFraction) ?: return@drawWithContent
+        val metrics = state.computeScrollMetrics() ?: return@drawWithContent
         if (metrics.thumbHeightFraction >= 1f) return@drawWithContent
 
         val scrolledHeight = state.firstVisibleItemIndex * metrics.firstVisibleItemHeight + state.firstVisibleItemScrollOffset
@@ -81,7 +79,7 @@ fun Modifier.verticalScrollbar(
         val thumbOffset = (size.height - thumbHeight) * scrollProgress
 
         drawRect(
-            color = thumbColor,
+            color = THUMB_COLOR,
             topLeft = Offset(x = size.width - thumbWidthPx, y = thumbOffset),
             size = Size(width = thumbWidthPx, height = thumbHeight)
         )
