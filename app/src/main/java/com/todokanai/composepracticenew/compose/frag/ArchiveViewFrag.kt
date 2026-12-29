@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -42,11 +41,13 @@ import com.todokanai.composepracticenew.compose.dialog.ArchivePasswordDialog
 import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
 import com.todokanai.composepracticenew.compose.dialog.InfoDialog
 import com.todokanai.composepracticenew.compose.holder.ArchiveEntryHolder
+import com.todokanai.composepracticenew.compose.listview.FolderRows
 import com.todokanai.composepracticenew.compose.listview.ListWithBottomButtons
 import com.todokanai.composepracticenew.compose.listview.RenameActions
 import com.todokanai.composepracticenew.compose.listview.SelectAllBar
 import com.todokanai.composepracticenew.compose.listview.SelectionRenameDialogs
 import com.todokanai.composepracticenew.compose.listview.dragSelectGesture
+import com.todokanai.composepracticenew.compose.listview.rememberFolderScrollState
 import com.todokanai.composepracticenew.compose.listview.rememberTypeIcons
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
@@ -63,12 +64,26 @@ import com.todokanai.composepracticenew.viewmodel.ArchiveEditActions
 import com.todokanai.composepracticenew.viewmodel.ArchivePasswordStateHolder
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
+import com.todokanai.composepracticenew.viewmodel.ArchiveViewUiState
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
 
 internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.key) {
     is ArchiveEntryKey.Item -> key.index
     is ArchiveEntryKey.Folder -> key.name
     is ArchiveEntryKey.UnsafePath -> key.index
+}
+
+internal fun archiveFolderRowsOf(rows: List<ArchiveEntryRow>): FolderRows<ArrayList<String>, ArchiveEntryRow> =
+    FolderRows(rows, ::archiveListKeyOf, folderListKeyOf = { it.last() }, identityOf = { it.name })
+
+@Composable
+private fun rememberArchiveScrollState(uiState: ArchiveViewUiState): LazyListState {
+    val loaded = uiState.content as? ArchiveViewContent.Loaded
+    return rememberFolderScrollState(
+        shownFolder = loaded?.let { ArrayList(uiState.folderNames) },
+        rows = archiveFolderRowsOf(loaded?.rows.orEmpty()),
+        parentOf = { names -> if (names.isEmpty()) null else ArrayList(names.dropLast(1)) }
+    )
 }
 
 @Composable
@@ -82,7 +97,7 @@ fun ArchiveViewFrag(
     val pendingRename by viewModel.edit.pendingRename.collectAsStateWithLifecycle()
     val infoSummary by viewModel.info.summary.collectAsStateWithLifecycle()
     val dialogState = rememberArchiveViewDialogState()
-    val listState = rememberSaveable(uiState.folderNames, saver = LazyListState.Saver) { LazyListState() }
+    val listState = rememberArchiveScrollState(uiState)
     val selectedRows: () -> List<ArchiveEntryRow> = { selectedRowsOf(uiState.selection) }
     val rows = (uiState.content as? ArchiveViewContent.Loaded)?.rows.orEmpty()
     val isMultiSelect = uiState.selection is ArchiveViewSelection.MultiSelect

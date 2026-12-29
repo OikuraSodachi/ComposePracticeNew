@@ -66,7 +66,7 @@ fun FileListFrag(
     val newFolderTarget by viewModel.entryNaming.newFolderTarget.collectAsStateWithLifecycle()
     val searchState = searchViewModel.state.collectAsStateWithLifecycle()
     val isSearchOpen by remember(searchState) { derivedStateOf { searchState.value != null } }
-    val listState = rememberListingScrollState(uiState.value.listing)
+    val listState = rememberListingScrollState(uiState.value.listing, viewModel.dirTreeStateHolder::parentOf)
     val compressActions = remember(viewModel) {
         CompressActions(
             folderOf = viewModel.archiveNaming::folderOf,

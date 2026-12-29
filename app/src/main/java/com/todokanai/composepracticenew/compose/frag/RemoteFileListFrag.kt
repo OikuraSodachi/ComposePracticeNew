@@ -68,7 +68,7 @@ fun RemoteFileListFrag(
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
     val newFolderTarget by viewModel.entryNaming.newFolderTarget.collectAsStateWithLifecycle()
     val pendingRename by viewModel.entryNaming.pendingRename.collectAsStateWithLifecycle()
-    val listState = rememberListingScrollState(uiState.value.listing)
+    val listState = rememberListingScrollState(uiState.value.listing, viewModel.dirTreeStateHolder::parentOf)
     val renameActions = remember(viewModel, onSubmitItem) {
         RenameActions(
             onSubmitItem = onSubmitItem,

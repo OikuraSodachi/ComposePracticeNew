@@ -25,4 +25,6 @@ class DirTreeStateHolder(
     fun onDirClick(entry: DirectoryItem) {
         scope.launch { fileNavigatorUseCase.setPath(entry.path) }
     }
+
+    fun parentOf(path: String): String? = fileNavigatorUseCase.parentOf(path)
 }
