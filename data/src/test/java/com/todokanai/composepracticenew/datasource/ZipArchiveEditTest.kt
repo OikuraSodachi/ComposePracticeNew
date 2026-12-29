@@ -35,7 +35,7 @@ class ZipArchiveEditTest {
 
     private val dir: File = Files.createTempDirectory("zip-edit-test").toFile()
 
-    private val edit = ZipArchiveEdit(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+    private val edit = ZipArchiveEdit(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
     @After
     fun tearDown() {
@@ -457,7 +457,7 @@ class ZipArchiveEditTest {
         assertEquals(removedBytes, progress.last().passedOverBytes)
     }
 
-    private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+    private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
     private fun centralHeaderOffsetsOf(bytes: ByteArray): List<Int> = signatureOffsetsOf(bytes, 1, 2)
 

@@ -66,7 +66,7 @@ class BackslashNameDeviceTest {
     fun 추가는_역슬래시만_다른_기존_항목을_같은_자리로_보지_않는다() {
         fileOf("a/b.txt", "nested")
         compress(File(dir, "a"))
-        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
         val result = runBlocking {
             append.addFiles(setOf(fileOf("a\\b.txt", "backslash").path), File(dir, "out.zip").path, emptyList(), { error("겹침 없음: $it") }, { _, _ -> error("비밀번호 없음") }) {}

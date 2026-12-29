@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 
 class ArchiveInfoStateHolder(
@@ -33,7 +34,7 @@ class ArchiveInfoStateHolder(
         val selected = folder.entries.filter { it.key in keys }
         _summary.value = archiveSelectionSummaryOf(selected, archiveName, names)
         loading.launch {
-            val measurement = withContext(defaultDispatcher) { measureArchiveSize(selected) }
+            val measurement = withContext(defaultDispatcher) { measureArchiveSize(selected, coroutineContext.job) }
             _summary.update { it?.withSize(SizeInfo.from(measurement)) }
         }
     }

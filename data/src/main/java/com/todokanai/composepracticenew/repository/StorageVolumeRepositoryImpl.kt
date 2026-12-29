@@ -3,23 +3,27 @@ package com.todokanai.composepracticenew.repository
 import android.content.Context
 import android.os.Environment
 import android.os.storage.StorageManager
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.StorageVolumeInfo
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
 class StorageVolumeRepositoryImpl @Inject constructor(
-    @ApplicationContext private val context: Context
+    @ApplicationContext private val context: Context,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : StorageVolumeRepository, StorageVolumeLoader {
     private val _storageList = MutableStateFlow<List<StorageVolumeInfo>>(emptyList())
     override val storageList: StateFlow<List<StorageVolumeInfo>> = _storageList.asStateFlow()
 
-    override fun load() {
-        _storageList.value = scanPhysicalVolumes()
+    override suspend fun load() {
+        _storageList.value = withContext(ioDispatcher) { scanPhysicalVolumes() }
     }
 
     private fun scanPhysicalVolumes(): List<StorageVolumeInfo> {

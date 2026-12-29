@@ -13,6 +13,7 @@ import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.LocalFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
+import com.todokanai.inputpolicy.ExhaustLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
@@ -22,7 +23,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -53,7 +53,9 @@ class FileListViewModel @Inject constructor(
 
     val sortModeStateHolder = SortModeStateHolder(sortModeUseCase, viewModelScope)
 
-    val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope)
+    private val navigating = ExhaustLauncher(viewModelScope)
+
+    val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope, navigating)
 
     val entryNaming = EntryNamingStateHolder(
         validateEntryName = localFileOperationUseCase::validateEntryName,
@@ -82,13 +84,13 @@ class FileListViewModel @Inject constructor(
     fun retryListing() = fileNavigatorUseCase.refresh()
 
     fun onBackPressed() {
-        viewModelScope.launch {
+        navigating.launch {
             fileNavigatorUseCase.navigateBack(toRoot = {})
         }
     }
 
     fun openItem(selected: FileHolderItem) {
-        viewModelScope.launch { itemOpener.open(selected) }
+        navigating.launch { itemOpener.open(selected) }
     }
 
     fun requestConfirm(selection: SubmittedSelection, mode: SelectMode.LocalOperation) {

@@ -2,13 +2,14 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.data.ftp.unconnectedManager
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DisplayNameTest {
 
     private val ftp = FtpFileSystem(unconnectedManager())
-    private val local = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
+    private val local = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
 
     @Test
     fun `FTP 경로는 마지막 구간을, 서버 루트는 호스트를 이름으로 쓴다`() {

@@ -2,16 +2,17 @@ package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
+import com.todokanai.inputpolicy.ExhaustLauncher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 class DirTreeStateHolder(
     private val fileNavigatorUseCase: FileNavigatorUseCase,
-    private val scope: CoroutineScope
+    scope: CoroutineScope,
+    private val navigating: ExhaustLauncher
 ) {
 
     val dirTree: StateFlow<List<DirectoryItem>> = fileNavigatorUseCase.dirTree
@@ -23,7 +24,7 @@ class DirTreeStateHolder(
         )
 
     fun onDirClick(entry: DirectoryItem) {
-        scope.launch { fileNavigatorUseCase.setPath(entry.path) }
+        navigating.launch { fileNavigatorUseCase.setPath(entry.path) }
     }
 
     fun parentOf(path: String): String? = fileNavigatorUseCase.parentOf(path)

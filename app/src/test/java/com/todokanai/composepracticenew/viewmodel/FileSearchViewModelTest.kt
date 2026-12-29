@@ -16,6 +16,7 @@ import com.todokanai.composepracticenew.ui.model.SearchUiState
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
 import com.todokanai.composepracticenew.usecase.OpenFileUseCase
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -163,6 +164,21 @@ class FileSearchViewModelTest {
     }
 
     @Test
+    fun `이동하는 동안 누른 다른 폴더 결과와 위치 열기는 버린다`() {
+        val results = searchedResults()
+        val gate = CompletableDeferred<Unit>()
+        nav.gate = gate
+
+        viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Default)
+        viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Default)
+        viewModel.onOpenLocation(results.first { !it.isDirectory })
+        gate.complete(Unit)
+
+        assertEquals(listOf(music.path), nav.navigated)
+        assertNull(viewModel.state.value)
+    }
+
+    @Test
     fun `폴더 결과로 이동이 거부되면 검색과 결과를 그대로 둔다`() {
         nav.rejected += music.path
         val result = searchedResults().first { it.isDirectory }
@@ -297,8 +313,10 @@ class FileSearchViewModelTest {
         val navigated = mutableListOf<String>()
         val rejected = mutableSetOf<String>()
         val rejections = MutableStateFlow(0)
+        var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun navigate(path: String): NavigateResult {
+            gate?.await()
             if (path in rejected) return NavigateResult.Rejected.also { rejections.value++ }
             navigated += path
             return NavigateResult.Navigated

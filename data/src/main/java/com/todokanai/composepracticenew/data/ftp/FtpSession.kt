@@ -65,6 +65,11 @@ internal class FtpSession(
         }
     }
 
+    suspend fun sendNoOp(): IoResult<Unit> = withConnectedClient { client ->
+        withContext(ioDispatcher) { client.sendNoOp() }
+        IoResult.Done
+    }
+
     override fun <S : Closeable> openDataConnection(open: () -> S?): DataConnectionOpening<S> {
         val opened = mutableListOf<WriteBoundedSocket>()
         val stream = try {
@@ -81,7 +86,7 @@ internal class FtpSession(
         opened.isNotEmpty() && opened.none { it.isConnected }
 
     override suspend fun endUnusableSession() {
-        withContext(NonCancellable) {
+        withContext(NonCancellable + ioDispatcher) {
             markConnectionDropped()
             runCatching { client.disconnect() }
         }

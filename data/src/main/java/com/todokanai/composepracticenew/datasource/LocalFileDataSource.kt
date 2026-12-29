@@ -1,24 +1,37 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.data.FileEntry
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
+import java.nio.file.Paths
 import java.nio.file.attribute.BasicFileAttributes
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class LocalFileDataSource @Inject constructor() {
+class LocalFileDataSource @Inject constructor(
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+) {
 
-    fun listFiles(path: String): IoResult<List<FileEntry>> {
-        val files = File(path).listFiles() ?: return IoResult.ItemFailed(FailureReason.FolderUnreadable())
-        return IoResult.Success(files.map(::entryOf))
+    suspend fun listFiles(path: String): IoResult<List<FileEntry>> = withContext(ioDispatcher) {
+        val files = File(path).listFiles()
+        if (files == null) IoResult.ItemFailed(FailureReason.FolderUnreadable()) else IoResult.Success(files.map { entryOf(it) })
     }
 
-    fun canRead(path: String): Boolean = File(path).listFiles() != null
+    suspend fun canOpenDirectory(path: String): Boolean = withContext(ioDispatcher) {
+        try {
+            Files.newDirectoryStream(Paths.get(path)).close()
+            true
+        } catch (e: IOException) {
+            false
+        }
+    }
 
     fun entryOf(file: File, walkedAttrs: BasicFileAttributes? = null): FileEntry {
         val attrs = walkedAttrs?.takeUnless { it.isSymbolicLink } ?: attributesOf(file)

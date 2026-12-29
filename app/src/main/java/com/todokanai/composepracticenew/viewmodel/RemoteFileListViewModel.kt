@@ -14,6 +14,7 @@ import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
 import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
+import com.todokanai.inputpolicy.ExhaustLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +24,6 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -58,20 +58,22 @@ class RemoteFileListViewModel @Inject constructor(
             initialValue = UiState()
         )
 
-    val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope)
+    private val navigating = ExhaustLauncher(viewModelScope)
+
+    val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope, navigating)
 
     val sortModeStateHolder = SortModeStateHolder(sortModeUseCase, viewModelScope)
 
     fun retryListing() = fileNavigatorUseCase.refresh()
 
     fun openFolder(folder: FileHolderItem) {
-        viewModelScope.launch {
+        navigating.launch {
             fileNavigatorUseCase.setPath(folder.path)
         }
     }
 
     fun onBackPressed(leaveScreen: () -> Unit) {
-        viewModelScope.launch {
+        navigating.launch {
             fileNavigatorUseCase.navigateBack(leaveScreen)
         }
     }

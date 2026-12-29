@@ -21,7 +21,7 @@ class RemoteRootNavigationWiringTest {
 
     private val sessions = FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, { FakeFtpClient() })
     private val ftpFileSystem = FtpFileSystem(sessions)
-    private val localFileSystem = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
+    private val localFileSystem = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
     private val nav = RepositoryModule.provideRemoteFileNavigatorRepository(
         FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {
             override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)

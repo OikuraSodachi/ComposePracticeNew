@@ -17,6 +17,7 @@ import com.todokanai.composepracticenew.ui.model.SearchStatus
 import com.todokanai.composepracticenew.ui.model.SearchUiState
 import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
+import com.todokanai.inputpolicy.ExhaustLauncher
 import com.todokanai.inputpolicy.LatestLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -49,6 +50,8 @@ class FileSearchViewModel @Inject constructor(
         private set
 
     private val searching = LatestLauncher(viewModelScope)
+
+    private val navigating = ExhaustLauncher(viewModelScope)
 
     fun open() {
         if (_state.value == null) _state.value = SearchUiState()
@@ -119,7 +122,7 @@ class FileSearchViewModel @Inject constructor(
     }
 
     private fun navigateAndClose(navigate: suspend () -> NavigateResult) {
-        viewModelScope.launch {
+        navigating.launch {
             if (navigate() == NavigateResult.Navigated) close()
         }
     }

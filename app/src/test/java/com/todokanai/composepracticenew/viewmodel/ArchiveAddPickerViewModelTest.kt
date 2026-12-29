@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.StoragePathRules
+import com.todokanai.composepracticenew.ui.model.DirectoryItem
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
@@ -86,6 +87,35 @@ class ArchiveAddPickerViewModelTest {
 
         assertEquals(listOf("/s/dir"), nav.navigations)
         assertTrue(viewModel.isOpen.value)
+    }
+
+    @Test
+    fun `폴더를 여는 동안 들어온 다른 폴더·경로·뒤로가기 입력은 버린다`() {
+        val viewModel = viewModel()
+        viewModel.open(emptyList())
+        val gate = CompletableDeferred<Unit>()
+        nav.gate = gate
+
+        viewModel.openFolder(folder("/s/dir/sub"))
+        viewModel.openFolder(folder("/s/dir/other"))
+        viewModel.dirTreeStateHolder.onDirClick(DirectoryItem("s", "/s"))
+        viewModel.onBackPressed()
+        gate.complete(Unit)
+
+        assertEquals(listOf("/s/dir", "/s/dir/sub"), nav.navigations)
+        assertEquals("/s/dir/sub", nav.currentPath.value)
+    }
+
+    @Test
+    fun `폴더 열기가 거부된 뒤에는 다음 이동 입력을 받는다`() {
+        nav.rejected += "/s/dir/sub"
+        val viewModel = viewModel()
+        viewModel.open(emptyList())
+
+        viewModel.openFolder(folder("/s/dir/sub"))
+        viewModel.onBackPressed()
+
+        assertEquals("/s", nav.currentPath.value)
     }
 
     @Test
