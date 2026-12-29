@@ -73,13 +73,15 @@ internal fun archiveListKeyOf(row: ArchiveEntryRow): Any = when (val key = row.k
     is ArchiveEntryKey.UnsafePath -> key.index
 }
 
+internal fun archiveFolderRowsOf(rows: List<ArchiveEntryRow>): FolderRows<ArrayList<String>, ArchiveEntryRow> =
+    FolderRows(rows, ::archiveListKeyOf, folderListKeyOf = { it.last() }, identityOf = { it.name })
+
 @Composable
 private fun rememberArchiveScrollState(uiState: ArchiveViewUiState): LazyListState {
     val loaded = uiState.content as? ArchiveViewContent.Loaded
-    val rows = FolderRows<ArrayList<String>, ArchiveEntryRow>(loaded?.rows.orEmpty(), ::archiveListKeyOf, folderListKeyOf = { it.last() }, identityOf = { it.name })
     return rememberFolderScrollState(
         shownFolder = loaded?.let { ArrayList(uiState.folderNames) },
-        rows = rows,
+        rows = archiveFolderRowsOf(loaded?.rows.orEmpty()),
         parentOf = { names -> if (names.isEmpty()) null else ArrayList(names.dropLast(1)) }
     )
 }
