@@ -15,7 +15,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 import java.io.IOException
 import java.nio.file.DirectoryIteratorException
 import java.nio.file.DirectoryStream

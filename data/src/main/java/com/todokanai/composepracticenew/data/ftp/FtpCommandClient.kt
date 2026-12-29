@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
 import org.apache.commons.net.ftp.FTPCmd
-import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 

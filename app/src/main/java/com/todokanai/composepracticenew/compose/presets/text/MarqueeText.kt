@@ -30,8 +30,7 @@ private val END_FADE_WIDTH = 24.dp
 fun MarqueeText(
     text: String,
     modifier: Modifier = Modifier,
-    style: TextStyle = LocalTextStyle.current,
-    color: Color = Color.Unspecified
+    style: TextStyle = LocalTextStyle.current
 ) {
     var contentWidth by remember { mutableStateOf(0) }
     Text(
@@ -44,7 +43,6 @@ fun MarqueeText(
             }
             .basicMarquee(iterations = Int.MAX_VALUE),
         style = style,
-        color = color,
         maxLines = 1,
         softWrap = false,
         onTextLayout = { contentWidth = it.size.width }

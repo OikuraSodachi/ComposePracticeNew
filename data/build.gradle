@@ -36,7 +36,6 @@ dependencies {
     kapt libs.hilt.android.compiler
 
     implementation libs.kotlinx.coroutines.android
-    implementation libs.androidx.core.ktx
 
     implementation 'commons-net:commons-net:3.10.0'
     implementation libs.zip4j

@@ -8,11 +8,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import com.todokanai.composepracticenew.R
 
 @Composable
 fun <E> EditTextDialog(
@@ -21,8 +19,6 @@ fun <E> EditTextDialog(
     defaultText:String,
     initialText: String = "",
     initialSelection: TextRange = TextRange(0, initialText.length),
-    dismissText: String = stringResource(R.string.btn_cancel),
-    confirmText: String = stringResource(R.string.btn_confirm),
     validate: (String) -> Set<E>,
     errorMessage: @Composable (E) -> String,
     onConfirm: (String) -> Unit,
@@ -45,9 +41,7 @@ fun <E> EditTextDialog(
         title = title,
         onConfirm = { onConfirm(field.text) },
         onDismiss = onDismiss,
-        canConfirm = { errors.isEmpty() && extraValid() },
-        confirmText = confirmText,
-        dismissText = dismissText
+        canConfirm = { errors.isEmpty() && extraValid() }
     ) {
         Column {
             TextField(

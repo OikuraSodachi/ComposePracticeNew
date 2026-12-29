@@ -27,11 +27,6 @@ sealed interface IoResult<out T> {
     }
 }
 
-inline fun <T, R> IoResult<T>.andThen(next: (T) -> IoResult<R>): IoResult<R> = when (this) {
-    is IoResult.Success -> next(value)
-    is IoResult.Failure -> this
-}
-
 inline fun <T, R> IoResult<T>.map(transform: (T) -> R): IoResult<R> = when (this) {
     is IoResult.Success -> IoResult.Success(transform(value))
     is IoResult.Failure -> this
