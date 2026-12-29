@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.data.room
 
 import android.content.Context
 import androidx.room.Room
+import com.todokanai.composepracticenew.di.IoDispatcher
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.asExecutor
@@ -11,7 +12,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import com.todokanai.composepracticenew.di.IoDispatcher
 import javax.inject.Inject
 import javax.inject.Singleton
 
