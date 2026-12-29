@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -18,7 +19,7 @@ import kotlin.random.Random
 class ZipArchiveRewriteTest {
 
     private val dir: File = Files.createTempDirectory("zip-archive-rewrite-test").toFile()
-    private val rewrite = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
+    private val rewrite = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {

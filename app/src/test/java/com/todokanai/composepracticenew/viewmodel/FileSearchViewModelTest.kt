@@ -16,6 +16,9 @@ import com.todokanai.composepracticenew.ui.model.SearchUiState
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
 import com.todokanai.composepracticenew.usecase.OpenFileUseCase
+import com.todokanai.inputpolicy.ExhaustLauncher
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
@@ -32,7 +35,9 @@ import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
@@ -49,6 +54,7 @@ class FileSearchViewModelTest {
     private val nav = RecordingNavigator()
     private val launcher = RecordingFileLauncher()
     private val archives = ViewableArchives()
+    private val navigating = ExhaustLauncher(CoroutineScope(dispatcher))
     private lateinit var viewModel: FileSearchViewModel
 
     private val music = DomainFileHolderItem(path = "/storage/0/music", isDirectory = true, name = "music", sizeBytes = null, lastModifiedMillis = 0L)
@@ -155,11 +161,73 @@ class FileSearchViewModelTest {
     fun `폴더 결과를 누르면 그 폴더로 이동하고 검색을 닫는다`() {
         val result = searchedResults().first { it.isDirectory }
 
-        viewModel.onResultClick(result, SelectMode.Default)
+        viewModel.onResultClick(result, SelectMode.Default, navigating)
 
         assertEquals(listOf(music.path), nav.navigated)
         assertNull(viewModel.state.value)
         assertEquals("", viewModel.query)
+    }
+
+    @Test
+    fun `이동하는 동안 누른 다른 폴더 결과와 위치 열기는 버린다`() {
+        val results = searchedResults()
+        val gate = CompletableDeferred<Unit>()
+        nav.gate = gate
+
+        viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Default, navigating)
+        viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Default, navigating)
+        viewModel.onOpenLocation(results.first { !it.isDirectory }, navigating)
+        gate.complete(Unit)
+
+        assertEquals(listOf(music.path), nav.navigated)
+        assertNull(viewModel.state.value)
+    }
+
+    @Test
+    fun `목록이 폴더를 여는 동안 누른 폴더·파일 결과와 위치 열기는 버린다`() {
+        val results = searchedResults()
+        val folder = results.first { it.isDirectory }
+        val file = results.first { !it.isDirectory }
+        val listNavigation = CompletableDeferred<Unit>()
+        navigating.launch { listNavigation.await() }
+
+        viewModel.onResultClick(folder, SelectMode.Default, navigating)
+        viewModel.onResultClick(file, SelectMode.Default, navigating)
+        viewModel.onOpenLocation(file, navigating)
+        listNavigation.complete(Unit)
+
+        assertEquals(emptyList<String>(), nav.navigated)
+        assertEquals(emptyList<String>(), launcher.launched)
+        assertEquals(2, viewModel.state.value?.results?.size)
+    }
+
+    @Test
+    fun `검색을 닫으면 끝나지 않은 이동을 취소하고 다시 연 검색을 지우지 않는다`() {
+        val gate = CompletableDeferred<Unit>()
+        val folder = searchedResults().first { it.isDirectory }
+        nav.gate = gate
+        viewModel.onResultClick(folder, SelectMode.Default, navigating)
+
+        viewModel.close()
+        viewModel.open()
+        viewModel.onQueryChange("song")
+        gate.complete(Unit)
+
+        assertEquals(emptyList<String>(), nav.navigated)
+        assertEquals("song", viewModel.query)
+        assertFalse(navigating.isRunning.value)
+    }
+
+    @Test
+    fun `검색을 닫아도 목록이 시작한 이동은 취소하지 않는다`() {
+        val listNavigation = CompletableDeferred<Unit>()
+        var finished = false
+        navigating.launch { listNavigation.await(); finished = true }
+
+        viewModel.close()
+        listNavigation.complete(Unit)
+
+        assertTrue(finished)
     }
 
     @Test
@@ -168,7 +236,7 @@ class FileSearchViewModelTest {
         val result = searchedResults().first { it.isDirectory }
         val before = viewModel.state.value
 
-        viewModel.onResultClick(result, SelectMode.Default)
+        viewModel.onResultClick(result, SelectMode.Default, navigating)
 
         awaitRejection()
         assertEquals(emptyList<String>(), nav.navigated)
@@ -182,7 +250,7 @@ class FileSearchViewModelTest {
         val file = searchedResults().first { !it.isDirectory }
         val before = viewModel.state.value
 
-        viewModel.onOpenLocation(file)
+        viewModel.onOpenLocation(file, navigating)
 
         awaitRejection()
         assertEquals(before, viewModel.state.value)
@@ -192,7 +260,7 @@ class FileSearchViewModelTest {
     fun `기본 모드에서 파일 결과를 누르면 열고 검색은 그대로 둔다`() {
         val result = searchedResults().first { !it.isDirectory }
 
-        viewModel.onResultClick(result, SelectMode.Default)
+        viewModel.onResultClick(result, SelectMode.Default, navigating)
 
         assertEquals(listOf(song.path), launcher.launched)
         assertEquals(2, viewModel.state.value?.results?.size)
@@ -203,7 +271,7 @@ class FileSearchViewModelTest {
         val result = searchedResults().first { !it.isDirectory }
         archives.viewable += result.path
 
-        viewModel.onResultClick(result, SelectMode.Default)
+        viewModel.onResultClick(result, SelectMode.Default, navigating)
 
         assertEquals(result.path, runBlocking { viewModel.itemOpener.archiveViewRequest.filterNotNull().first() })
         assertEquals(emptyList<String>(), launcher.launched)
@@ -214,10 +282,10 @@ class FileSearchViewModelTest {
     fun `목적지 확인 중에는 파일 결과를 열지 않고 폴더 결과로는 이동한다`() {
         val results = searchedResults()
 
-        viewModel.onResultClick(results.first { !it.isDirectory }, SelectMode.LocalOperation.Copy)
+        viewModel.onResultClick(results.first { !it.isDirectory }, SelectMode.LocalOperation.Copy, navigating)
         assertEquals(emptyList<String>(), launcher.launched)
 
-        viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Download(emptyList()))
+        viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Download(emptyList()), navigating)
         assertEquals(listOf(music.path), nav.navigated)
     }
 
@@ -225,7 +293,7 @@ class FileSearchViewModelTest {
     fun `다중 선택 중에는 결과를 열지도 선택하지도 않는다`() {
         val results = searchedResults()
 
-        results.forEach { viewModel.onResultClick(it, SelectMode.MultiSelect) }
+        results.forEach { viewModel.onResultClick(it, SelectMode.MultiSelect, navigating) }
 
         assertEquals(emptyList<String>(), launcher.launched)
         assertEquals(emptyList<String>(), nav.navigated)
@@ -235,7 +303,7 @@ class FileSearchViewModelTest {
     fun `위치 열기는 항목이 들어 있는 폴더로 이동하고 검색을 닫는다`() {
         val file = searchedResults().first { !it.isDirectory }
 
-        viewModel.onOpenLocation(file)
+        viewModel.onOpenLocation(file, navigating)
 
         assertEquals(listOf("/storage/0/music"), nav.navigated)
         assertNull(viewModel.state.value)
@@ -297,8 +365,10 @@ class FileSearchViewModelTest {
         val navigated = mutableListOf<String>()
         val rejected = mutableSetOf<String>()
         val rejections = MutableStateFlow(0)
+        var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun navigate(path: String): NavigateResult {
+            gate?.await()
             if (path in rejected) return NavigateResult.Rejected.also { rejections.value++ }
             navigated += path
             return NavigateResult.Navigated

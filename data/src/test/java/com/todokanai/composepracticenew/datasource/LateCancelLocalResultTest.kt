@@ -162,7 +162,7 @@ class LateCancelLocalResultTest {
         LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
     }
 
-    private fun rewrite() = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
+    private fun rewrite() = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     private fun namesOf(zip: File): Set<String> = ZipFile(zip).use { zf -> zf.fileHeaders.mapTo(HashSet()) { it.fileName } }
 

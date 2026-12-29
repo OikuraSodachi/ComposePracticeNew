@@ -24,7 +24,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 import javax.inject.Inject
 
 @HiltViewModel
@@ -55,7 +54,9 @@ class ArchiveAddPickerViewModel @Inject constructor(
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ListingUiState.NoPath)
 
-    val dirTreeStateHolder = DirTreeStateHolder(navigator, viewModelScope)
+    private val navigating = ExhaustLauncher(viewModelScope)
+
+    val dirTreeStateHolder = DirTreeStateHolder(navigator, viewModelScope, navigating)
 
     init {
         navigator.listing
@@ -63,12 +64,10 @@ class ArchiveAddPickerViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    private val opening = ExhaustLauncher(viewModelScope)
-
     fun open(target: List<String>) {
         if (targetFolder.value != null) return
         val start = navigator.parentOf(archivePath) ?: return
-        opening.launch {
+        navigating.launch {
             if (navigator.setPath(start) != NavigateResult.Navigated) return@launch
             selection.reset()
             targetFolder.value = target.toList()
@@ -88,17 +87,21 @@ class ArchiveAddPickerViewModel @Inject constructor(
     }
 
     fun select(item: FileHolderItem) {
-        if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else selection.startMultiSelect(item)
+        if (selection.state.value is SelectionState.MultiSelect) selection.add(item) else tryStartMultiSelect(item)
     }
 
     fun deselect(item: FileHolderItem) = selection.remove(item)
 
-    fun startMultiSelect(first: FileHolderItem) = selection.startMultiSelect(first)
+    fun tryStartMultiSelect(first: FileHolderItem): Boolean {
+        if (navigating.isRunning.value) return false
+        selection.startMultiSelect(first)
+        return true
+    }
 
     fun replaceSelection(items: List<FileHolderItem>) = selection.replaceSelection(items)
 
     fun openFolder(folder: FileHolderItem) {
-        viewModelScope.launch { navigator.setPath(folder.path) }
+        navigating.launch { navigator.setPath(folder.path) }
     }
 
     fun retryListing() = navigator.refresh()
@@ -108,7 +111,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
             selection.reset()
             return
         }
-        viewModelScope.launch { navigator.navigateBack(toRoot = ::close) }
+        navigating.launch { navigator.navigateBack(toRoot = ::close) }
     }
 }
 

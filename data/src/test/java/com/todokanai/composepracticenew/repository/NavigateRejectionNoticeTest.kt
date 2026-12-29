@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.OperationNotice
 import com.todokanai.composepracticenew.model.SortMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.runBlocking
@@ -22,7 +23,7 @@ class NavigateRejectionNoticeTest {
 
     private val notices = OperationNotices()
 
-    private val localFileSystem = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
+    private val localFileSystem = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
 
     private val nav = FileExplorerRepositoryImpl(
         FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {

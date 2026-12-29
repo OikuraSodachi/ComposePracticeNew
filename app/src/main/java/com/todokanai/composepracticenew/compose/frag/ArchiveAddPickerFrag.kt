@@ -103,7 +103,7 @@ fun ArchiveAddPickerFrag(
                     selectMode = selectMode,
                     clickActionOf = { selectMode.clickActionOf(it) },
                     onOpen = viewModel::openFolder,
-                    onStartMultiSelect = viewModel::startMultiSelect,
+                    tryStartMultiSelect = viewModel::tryStartMultiSelect,
                     onReplaceSelection = viewModel::replaceSelection,
                     addToList = viewModel::select,
                     removeFromList = viewModel::deselect

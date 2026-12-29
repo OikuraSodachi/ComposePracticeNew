@@ -53,7 +53,7 @@ class ZipArchiveAppendTest {
 
     @Test
     fun `이름으로 단일 ZIP만 추가할 수 있다고 판정한다`() {
-        val rewrite = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
+        val rewrite = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         assertTrue(rewrite.canModify("a.zip"))
         assertTrue(rewrite.canModify("A.ZIP"))
@@ -228,7 +228,7 @@ class ZipArchiveAppendTest {
     fun `교체 전에 입출력 실패하면 실패로 알리고 원본을 그대로 두며 임시 사본을 지운다`() {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
-        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, { throw IOException("기록 실패") }, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, { throw IOException("기록 실패") }, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
         val result = add(setOf(localFile("new.txt", "new").path), zip, append = append)
 
@@ -241,7 +241,7 @@ class ZipArchiveAppendTest {
     fun `공간이 부족하면 아무것도 쓰지 않고 실패한다`() {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
-        val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
         val result = add(setOf(localFile("new.txt", "new").path), zip, append = append)
 
@@ -300,7 +300,7 @@ class ZipArchiveAppendTest {
     fun `덮어써도 공간 검사에 원본 크기를 한 번만 센다`() {
         val zip = zipOf("a.zip", "a.txt")
         val before = zip.readBytes()
-        val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ 0L }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
         val result = add(setOf(localFile("a.txt", "new").path), zip, resolver = answering(ConflictChoice.PROCEED), append = append)
 
@@ -447,7 +447,7 @@ class ZipArchiveAppendTest {
         append: ZipArchiveAppend = appendOf(),
     ): IoResult<Unit> = runBlocking { append.addFiles(sources, zip.path, folderNames, resolver, passwords, onProgress) }
 
-    private fun appendOf() = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
+    private fun appendOf() = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
     private fun answering(choice: ConflictChoice, asked: MutableList<WriteConflict> = mutableListOf()) = WriteConflictResolver { conflict ->
         asked += conflict

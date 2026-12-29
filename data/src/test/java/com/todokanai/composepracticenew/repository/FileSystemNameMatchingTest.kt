@@ -2,13 +2,14 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.data.ftp.unconnectedManager
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
 
 class FileSystemNameMatchingTest {
 
-    private val local = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
+    private val local = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
     private val ftp = FtpFileSystem(unconnectedManager())
 
     private val fileSystems = listOf<Pair<NameMatchFileSystem, String>>(local to "/dir", ftp to "ftp://host/dir")

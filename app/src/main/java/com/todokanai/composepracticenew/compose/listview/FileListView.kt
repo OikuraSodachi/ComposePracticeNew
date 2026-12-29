@@ -51,7 +51,7 @@ fun FileListView(
     selectMode: SelectMode,
     clickActionOf: (FileHolderItem) -> ItemClickAction,
     onOpen: (FileHolderItem) -> Unit,
-    onStartMultiSelect: (FileHolderItem) -> Unit,
+    tryStartMultiSelect: (FileHolderItem) -> Boolean,
     onReplaceSelection: (List<FileHolderItem>) -> Unit,
     addToList: (FileHolderItem) -> Unit,
     removeFromList: (FileHolderItem) -> Unit
@@ -69,7 +69,7 @@ fun FileListView(
                 listState = listState,
                 items = fileHolderItemList,
                 keyOf = ::fileListKeyOf,
-                startSelection = { anchor -> startDragSelection(selectMode, anchor, selectedList, onStartMultiSelect) },
+                startSelection = { anchor -> startDragSelection(selectMode, anchor, selectedList, tryStartMultiSelect) },
                 onReplaceSelection = onReplaceSelection
             )
     ) {
@@ -115,9 +115,9 @@ private fun startDragSelection(
     selectMode: SelectMode,
     anchor: FileHolderItem,
     selectedList: () -> List<FileHolderItem>,
-    onStartMultiSelect: (FileHolderItem) -> Unit
+    tryStartMultiSelect: (FileHolderItem) -> Boolean
 ): DragSelection<FileHolderItem>? = when (selectMode) {
-    SelectMode.Default -> DragSelection.fresh(::fileListKeyOf).also { onStartMultiSelect(anchor) }
+    SelectMode.Default -> if (tryStartMultiSelect(anchor)) DragSelection.fresh(::fileListKeyOf) else null
     SelectMode.MultiSelect -> DragSelection.startingAt(anchor, selectedList(), ::fileListKeyOf)
     is SelectMode.LocalOperation, is SelectMode.Download, is SelectMode.ArchiveCopy, is SelectMode.Upload -> null
 }

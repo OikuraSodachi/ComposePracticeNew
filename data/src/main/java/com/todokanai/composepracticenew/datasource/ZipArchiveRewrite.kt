@@ -2,8 +2,11 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.withContext
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import java.io.File
@@ -20,16 +23,20 @@ class ZipArchiveRewrite internal constructor(
     private val freeSpaceOf: (File) -> Long,
     private val syncToDisk: (File) -> Unit,
     private val leftovers: LeftoverDiscarder,
+    private val ioDispatcher: CoroutineDispatcher,
 ) {
 
-    @Inject constructor(leftovers: LeftoverDiscarder) : this(File::getFreeSpace, ::forceToDisk, leftovers)
+    @Inject constructor(leftovers: LeftoverDiscarder, @IoDispatcher ioDispatcher: CoroutineDispatcher) : this(File::getFreeSpace, ::forceToDisk, leftovers, ioDispatcher)
 
     private val archiveLocks = KeyedMutex()
 
     fun canModify(archivePath: String): Boolean =
         (zipNameRoleOf(File(archivePath).name) as? ArchiveNameRole.Entry)?.set?.layout == VolumeLayout.SELF_LOCATING
 
-    suspend fun <T> withLock(archive: File, block: suspend (LockedZipArchive) -> T): T = archiveLocks.withLock(archive.canonicalPath) { block(Held(archive)) }
+    suspend fun <T> withLock(archive: File, block: suspend (LockedZipArchive) -> T): T {
+        val lockKey = withContext(ioDispatcher) { archive.canonicalPath }
+        return archiveLocks.withLock(lockKey) { block(Held(archive)) }
+    }
 
     fun openOriginal(locked: LockedZipArchive): ZipFile {
         val archive = locked.file

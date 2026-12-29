@@ -4,13 +4,14 @@ import com.todokanai.composepracticenew.data.ftp.unconnectedManager
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.NameLocation
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FileSystemNameRulesTest {
 
-    private val local = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
+    private val local = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
     private val ftp = FtpFileSystem(unconnectedManager())
 
     @Test

@@ -17,6 +17,7 @@ import coil.key.Keyer
 import coil.request.Options
 import coil.size.Dimension
 import coil.size.pxOrElse
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -25,6 +26,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
@@ -79,9 +81,9 @@ class VideoThumbnailFetcher(
         }
     }
 
-    class Factory : Fetcher.Factory<Thumbnail.Video> {
+    class Factory(ioDispatcher: CoroutineDispatcher) : Fetcher.Factory<Thumbnail.Video> {
 
-        private val generation = VideoThumbnailGeneration()
+        private val generation = VideoThumbnailGeneration(ioDispatcher)
 
         override fun create(data: Thumbnail.Video, options: Options, imageLoader: ImageLoader): Fetcher =
             VideoThumbnailFetcher(data, options, lazy { imageLoader.diskCache }, generation)
@@ -94,7 +96,7 @@ class VideoThumbnailFetcher(
     }
 }
 
-class VideoThumbnailGeneration {
+class VideoThumbnailGeneration(private val ioDispatcher: CoroutineDispatcher) {
 
     private val permits = Semaphore(MAX_PARALLELISM)
 
@@ -105,7 +107,7 @@ class VideoThumbnailGeneration {
         if (failureKey in failures) throw IOException("이전에 썸네일을 만들지 못한 동영상: ${video.path}")
         return permits.withPermit {
             try {
-                createCancellable(File(video.path), size)
+                withContext(ioDispatcher) { createCancellable(File(video.path), size) }
             } catch (e: IOException) {
                 currentCoroutineContext().ensureActive()
                 failures += failureKey

@@ -24,7 +24,7 @@ class LocalFileSearchDataSourceTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val dataSource = LocalFileSearchDataSource(LocalFileDataSource(), Dispatchers.IO)
+    private val dataSource = LocalFileSearchDataSource(LocalFileDataSource(Dispatchers.IO), Dispatchers.IO)
 
     @Test
     fun `여러 루트의 하위까지 이름이 맞는 파일과 폴더를 찾는다`() = runTest {
@@ -99,7 +99,7 @@ class LocalFileSearchDataSourceTest {
         val file = temp.newFile("file.bin").apply { writeBytes(ByteArray(4)) }
         val dirAttrs = Files.readAttributes(dir.toPath(), BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
 
-        val entry = LocalFileDataSource().entryOf(file, dirAttrs)
+        val entry = LocalFileDataSource(Dispatchers.IO).entryOf(file, dirAttrs)
 
         assertTrue(entry.isDirectory)
         assertEquals(null, entry.size)

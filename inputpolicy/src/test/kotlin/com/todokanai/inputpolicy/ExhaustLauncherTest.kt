@@ -4,8 +4,10 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withContext
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -38,6 +40,38 @@ class ExhaustLauncherTest {
 
         assertEquals(2, runs)
         assertFalse(launcher.isRunning.value)
+    }
+
+    @Test
+    fun `시작한 작업은 돌려주고 버린 실행은 null을 돌려준다`() = runTest(UnconfinedTestDispatcher()) {
+        val launcher = ExhaustLauncher(backgroundScope)
+
+        val started = launcher.launch { CompletableDeferred<Unit>().await() }
+
+        assertEquals(true, started?.isActive)
+        assertEquals(null, launcher.launch {})
+    }
+
+    @Test
+    fun `돌려받은 작업을 취소하면 작업이 멈춘 뒤에 다음 실행을 받는다`() = runTest(UnconfinedTestDispatcher()) {
+        val launcher = ExhaustLauncher(backgroundScope)
+        val stopping = CompletableDeferred<Unit>()
+        var runs = 0
+        val started = launcher.launch {
+            try {
+                CompletableDeferred<Unit>().await()
+            } finally {
+                withContext(NonCancellable) { stopping.await() }
+            }
+        }
+
+        started?.cancel()
+        launcher.launch { runs++ }
+        assertEquals(0, runs)
+
+        stopping.complete(Unit)
+        launcher.launch { runs++ }
+        assertEquals(1, runs)
     }
 
     @Test
