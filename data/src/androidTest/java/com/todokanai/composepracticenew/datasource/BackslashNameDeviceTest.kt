@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -65,7 +66,7 @@ class BackslashNameDeviceTest {
     fun 추가는_역슬래시만_다른_기존_항목을_같은_자리로_보지_않는다() {
         fileOf("a/b.txt", "nested")
         compress(File(dir, "a"))
-        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder))
+        val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
 
         val result = runBlocking {
             append.addFiles(setOf(fileOf("a\\b.txt", "backslash").path), File(dir, "out.zip").path, emptyList(), { error("겹침 없음: $it") }, { _, _ -> error("비밀번호 없음") }) {}
@@ -106,7 +107,7 @@ class BackslashNameDeviceTest {
     }
 
     private fun extract(zip: File, passwords: ArchivePasswordProvider): IoResult<Unit> = runBlocking {
-        LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
+        LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
             .unzip(zip.path, File(dir, "restored").apply { mkdirs() }.path, ExtractLayout.IntoDestination, { error("겹침 없음: $it") }, passwords) {}
     }
 
@@ -117,7 +118,7 @@ class BackslashNameDeviceTest {
     }
 
     private fun compress(source: File): IoResult<Unit> = runBlocking {
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder)
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
             .compress(setOf(source.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
     }
 

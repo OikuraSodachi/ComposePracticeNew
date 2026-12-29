@@ -1,11 +1,13 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.ProgressListener
+import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.LinkOption
@@ -13,11 +15,14 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.StandardCopyOption
 import javax.inject.Inject
 
-class LocalEntryMutator internal constructor(private val removeEntry: (File) -> Boolean) {
+class LocalEntryMutator internal constructor(
+    private val ioDispatcher: CoroutineDispatcher,
+    private val removeEntry: (File) -> Boolean
+) {
 
-    @Inject constructor() : this(File::delete)
+    @Inject constructor(@IoDispatcher ioDispatcher: CoroutineDispatcher) : this(ioDispatcher, File::delete)
 
-    suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = finishingOnIo {
+    suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         val source = File(targetFile)
         localIo { renameEntry(source, newName, overwrite) }
     }
@@ -88,7 +93,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
             false
         }
 
-    suspend fun delete(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo {
+    suspend fun delete(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         onProgress(ProgressPhase.Starting)
         val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().map { entry -> entry.file }.toList() } }
         val progress = LocalDeletionProgress(trees.sumOf { (_, files) -> files.size }, onProgress)
@@ -113,7 +118,7 @@ class LocalEntryMutator internal constructor(private val removeEntry: (File) -> 
 
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 
-    suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = finishingOnIo {
+    suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         localIo {
             Files.createDirectory(File(parentPath, name).toPath())
             IoResult.Done

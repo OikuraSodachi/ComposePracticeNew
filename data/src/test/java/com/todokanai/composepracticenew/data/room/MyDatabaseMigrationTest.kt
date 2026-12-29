@@ -24,8 +24,8 @@ import org.robolectric.annotation.Config
 class MyDatabaseMigrationTest {
 
     private val context: Context = RuntimeEnvironment.getApplication()
-    private val resets = RemoteStorageResetNotices(CorruptDatabaseRecord(context), CoroutineScope(Dispatchers.Unconfined))
-    private val databases by lazy { RemoteStorageDatabases(context, resets) }
+    private val resets = RemoteStorageResetNotices(CorruptDatabaseRecord(context), CoroutineScope(Dispatchers.Unconfined), Dispatchers.IO)
+    private val databases by lazy { RemoteStorageDatabases(context, resets, Dispatchers.IO) }
 
     @After
     fun tearDown() {

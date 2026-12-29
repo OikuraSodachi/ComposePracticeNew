@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -16,7 +17,7 @@ import java.nio.file.Files
 class LocalEntryMutatorDeleteTest {
 
     private val dir: File = Files.createTempDirectory("delete-test").toFile()
-    private val mutator = LocalEntryMutator()
+    private val mutator = LocalEntryMutator(Dispatchers.IO)
 
     @After
     fun tearDown() {
@@ -47,7 +48,7 @@ class LocalEntryMutatorDeleteTest {
         val target = File(dir, "target").apply { mkdirs() }
         val locked = File(target, "locked").apply { mkdirs() }.let { File(it, "locked.txt").apply { writeText("L") } }
         val free = File(target, "free.txt").apply { writeText("F") }
-        val mutator = LocalEntryMutator { file -> file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != locked && file.delete() }
 
         val result = runBlocking { mutator.delete(setOf(target.path)) {} }
 
@@ -61,7 +62,7 @@ class LocalEntryMutatorDeleteTest {
         val target = File(dir, "target").apply { mkdirs() }
         val lockedA = File(target, "a").apply { mkdirs() }.let { File(it, "x.txt").apply { writeText("X") } }
         val lockedB = File(target, "b").apply { mkdirs() }.let { File(it, "y.txt").apply { writeText("Y") } }
-        val mutator = LocalEntryMutator { file -> file != lockedA && file != lockedB && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != lockedA && file != lockedB && file.delete() }
 
         val result = runBlocking { mutator.delete(setOf(target.path)) {} }
 
@@ -74,7 +75,7 @@ class LocalEntryMutatorDeleteTest {
         val sub = File(target, "sub").apply { mkdirs() }
         val locked = File(sub, "locked.txt").apply { writeText("L") }
         val attempts = mutableListOf<File>()
-        val mutator = LocalEntryMutator { file -> attempts += file; file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> attempts += file; file != locked && file.delete() }
 
         runBlocking { mutator.delete(setOf(target.path)) {} }
 
@@ -85,7 +86,7 @@ class LocalEntryMutatorDeleteTest {
     fun `지우지 못한 항목을 품은 상위 폴더는 넘어간 항목으로 센다`() {
         val target = File(dir, "target").apply { mkdirs() }
         val locked = File(target, "sub").apply { mkdirs() }.let { File(it, "locked.txt").apply { writeText("L") } }
-        val mutator = LocalEntryMutator { file -> file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != locked && file.delete() }
         val reports = mutableListOf<ProgressPhase>()
 
         runBlocking { mutator.delete(setOf(target.path)) { reports += it } }
@@ -120,7 +121,7 @@ class LocalEntryMutatorDeleteTest {
     @Test
     fun `대상 자신을 지우지 못하면 대상 이름만으로 알린다`() {
         val file = File(dir, "a.txt").apply { writeText("A") }
-        val mutator = LocalEntryMutator { false }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { false }
 
         val result = runBlocking { mutator.delete(setOf(file.path)) {} }
 
@@ -132,7 +133,7 @@ class LocalEntryMutatorDeleteTest {
         val target = File(dir, "dir").apply { mkdirs() }
         val locked = File(target, "sub").apply { mkdirs() }.let { File(it, "x.txt").apply { writeText("X") } }
         val other = File(dir, "ok.txt").apply { writeText("O") }
-        val mutator = LocalEntryMutator { file -> file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != locked && file.delete() }
 
         val result = runBlocking { mutator.delete(setOf(target.path, other.path)) {} }
 

@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.datasource.UnexpectedLeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -15,8 +16,8 @@ class FtpDownloaderStreamOpenFailureTest {
 
     private val dir: File = Files.createTempDirectory("ftp-transfer-test").toFile()
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
     @After
     fun tearDown() {

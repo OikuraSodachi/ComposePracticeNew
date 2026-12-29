@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -32,7 +33,7 @@ class FtpDataCommandRefusalTest {
     fun `목록 조회의 PASV가 거부되면 LIST가 아니라 PASV 실패로 알리고 세션을 유지한다`() {
         val scripted = ScriptedFtpServer(mapOf("PASV" to { exchange -> exchange.send("500 PASV not understood") })).also { server = it }
         val session = connectedSession(scripted)
-        val executor = FtpOperationParts(session)
+        val executor = FtpOperationParts(session, Dispatchers.IO)
 
         val result = runBlocking { executor.listing.listFiles(FtpUri("ftp://host/r")) }
 
@@ -62,7 +63,7 @@ class FtpDataCommandRefusalTest {
 
     private fun downloadFailureReason(scripted: ScriptedFtpServer): FailureReason? {
         val session = connectedSession(scripted)
-        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+        val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
         val result = runBlocking {
             downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}
         }
@@ -74,6 +75,6 @@ class FtpDataCommandRefusalTest {
         client.connect(scripted.host, scripted.port)
         client.soTimeout = TIMEOUT_MILLIS
         client.enterLocalPassiveMode()
-        return FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
+        return FtpSession(client, Dispatchers.IO).also { runBlocking { it.markLoggedIn(home = null) } }
     }
 }

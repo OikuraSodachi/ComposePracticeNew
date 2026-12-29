@@ -20,16 +20,18 @@ import java.io.File
 import java.io.InputStream
 import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 
 class FtpUploader internal constructor(
     private val session: FtpCommandSession,
     private val dataCommands: DataCommandRunner,
     private val notices: OperationNoticeReporter,
-    private val throttle: TransferThrottle
+    private val throttle: TransferThrottle,
+    private val ioDispatcher: CoroutineDispatcher
 ) {
 
     internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener): IoResult<Unit> =
-        finishingOnIo {
+        finishingOnIo(ioDispatcher) {
             val plans = sources.map { uploadPlanOf(it) }
             val files = plans.flatMap { it.files }
             val progress = ByteProgressTracker(files.sumOf { it.length() }, files.size, onProgress)
@@ -105,7 +107,7 @@ class FtpUploader internal constructor(
 
     private suspend fun ensureDirectory(ftpPath: String): IoResult<Unit> =
         session.withConnectedClient { client ->
-            finishingOnIo {
+            finishingOnIo(ioDispatcher) {
                 if (client.makeDirectory(ftpPath)) {
                     IoResult.Done
                 } else {

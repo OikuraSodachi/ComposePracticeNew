@@ -13,6 +13,7 @@ import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -34,7 +35,7 @@ class ZipArchiveEditTest {
 
     private val dir: File = Files.createTempDirectory("zip-edit-test").toFile()
 
-    private val edit = ZipArchiveEdit(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder))
+    private val edit = ZipArchiveEdit(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
 
     @After
     fun tearDown() {
@@ -456,7 +457,7 @@ class ZipArchiveEditTest {
         assertEquals(removedBytes, progress.last().passedOverBytes)
     }
 
-    private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder))
+    private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder), Dispatchers.IO)
 
     private fun centralHeaderOffsetsOf(bytes: ByteArray): List<Int> = signatureOffsetsOf(bytes, 1, 2)
 

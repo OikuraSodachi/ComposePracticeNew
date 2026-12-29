@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.datasource.ZipArchiveCompressor
 import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -21,10 +22,10 @@ class FileActionRepositoryPathTest {
 
     private val dir: File = Files.createTempDirectory("file-action-path-test").toFile()
     private val repo = FileActionRepositoryImpl(
-        LocalTreeTransfer(UnexpectedLeftoverDiscarder),
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder),
-        LocalArchiveExtraction(emptySet(), UnexpectedLeftoverDiscarder),
-        LocalEntryMutator()
+        LocalTreeTransfer(UnexpectedLeftoverDiscarder, Dispatchers.IO),
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO),
+        LocalArchiveExtraction(emptySet(), UnexpectedLeftoverDiscarder, Dispatchers.IO),
+        LocalEntryMutator(Dispatchers.IO)
     )
 
     @After

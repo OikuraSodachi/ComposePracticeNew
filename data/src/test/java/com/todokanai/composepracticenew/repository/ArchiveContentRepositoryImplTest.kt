@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -28,7 +29,7 @@ import kotlin.random.Random
 class ArchiveContentRepositoryImplTest {
 
     private val dir: File = Files.createTempDirectory("archive-content-test").toFile()
-    private val repository = ArchiveContentRepositoryImpl(setOf(ZipArchiveExtractor()))
+    private val repository = ArchiveContentRepositoryImpl(setOf(ZipArchiveExtractor()), Dispatchers.IO)
 
     @After
     fun tearDown() {

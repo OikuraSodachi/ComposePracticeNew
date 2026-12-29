@@ -3,7 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 internal class FtpSession(
     private val client: SessionFtpClient,
+    private val ioDispatcher: CoroutineDispatcher,
     ioTimeoutMillis: Int = IO_TIMEOUT_MILLIS,
     private val enableKeepAlive: (Socket) -> Unit = ::enableControlKeepAlive,
     private val onLost: suspend () -> Unit = {}
@@ -89,7 +90,7 @@ internal class FtpSession(
     suspend fun open(endpoint: FtpEndpoint): SessionOpening {
         check(openRequested.compareAndSet(false, true)) { "FtpSession can be opened only once" }
         return coroutineScope {
-            val opening = async(Dispatchers.IO) { withClient { client -> openOn(client, endpoint) } }
+            val opening = async(ioDispatcher) { withClient { client -> openOn(client, endpoint) } }
             try {
                 opening.await()
             } catch (e: CancellationException) {
@@ -157,7 +158,7 @@ internal class FtpSession(
         if (wasLoggedIn) onLost()
     }
 
-    suspend fun close(): Unit = withContext(Dispatchers.IO) {
+    suspend fun close(): Unit = withContext(ioDispatcher) {
         stateMutex.withLock {
             isClosed = true
             isLoggedIn = false

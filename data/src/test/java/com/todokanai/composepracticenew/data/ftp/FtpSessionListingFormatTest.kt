@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -107,7 +108,7 @@ class FtpSessionListingFormatTest {
     @Test
     fun `소켓을 만들기 전에 닫은 세션은 그 뒤 서버에 접속하지 않는다`() {
         server = fixture.server()
-        val session = FtpSession(SessionFtpClient(), ioTimeoutMillis = ScriptedFtpServer.TIMEOUT_MILLIS)
+        val session = FtpSession(SessionFtpClient(), Dispatchers.IO, ioTimeoutMillis = ScriptedFtpServer.TIMEOUT_MILLIS)
         runBlocking { session.close() }
 
         val opening = runBlocking { session.open(FtpEndpoint(server.host, server.port, "user", "password", "UTF-8")) }

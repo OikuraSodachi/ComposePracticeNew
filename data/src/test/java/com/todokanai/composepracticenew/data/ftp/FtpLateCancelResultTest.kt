@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.repository.OperationNotices
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -25,8 +26,8 @@ class FtpLateCancelResultTest {
     @get:Rule val folder = TemporaryFolder()
 
     private val client = FakeFtpClient().apply { streamContent = "data".toByteArray() }
-    private val session = FtpSession(client)
-    private val parts = FtpOperationParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val parts = FtpOperationParts(session, Dispatchers.IO)
     private val fixture = SessionManagerFixture()
 
     @After

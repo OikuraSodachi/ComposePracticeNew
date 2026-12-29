@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.model.SortMode
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -18,7 +19,7 @@ import org.junit.Test
 
 class RemoteRootNavigationWiringTest {
 
-    private val sessions = FtpSessionManager(ConnectionLossNotices(), TestScope(), { FakeFtpClient() })
+    private val sessions = FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, { FakeFtpClient() })
     private val ftpFileSystem = FtpFileSystem(sessions)
     private val localFileSystem = LocalFileSystem(LocalFileDataSource(), FakeStorageVolumes())
     private val nav = RepositoryModule.provideRemoteFileNavigatorRepository(

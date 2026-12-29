@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -51,7 +52,7 @@ class FtpDataConnectFailureTest {
             )
         ).also { server = it }
         val session = connectedSession(scripted)
-        val executor = FtpOperationParts(session)
+        val executor = FtpOperationParts(session, Dispatchers.IO)
 
         val failed = runBlocking { executor.listing.listFiles(FtpUri("ftp://host/r")) }
 
@@ -71,7 +72,7 @@ class FtpDataConnectFailureTest {
             mapOf("PASV" to { exchange -> exchange.send("227 Entering Passive Mode (127,0,0,1,${refusedPort / 256},${refusedPort % 256})") })
         ).also { server = it }
         val session = connectedSession(scripted)
-        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+        val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
         val localFile = File(dir, "a.txt")
 
         val result = runBlocking {
@@ -104,7 +105,7 @@ class FtpDataConnectFailureTest {
             })
         ).also { server = it }
         val session = connectedSession(scripted)
-        val downloader = FtpOperationParts(session).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
+        val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
 
         val result = runBlocking {
             downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), File(dir, "a.txt").path, false)), resolveConflict = UnexpectedConflictResolver) {}
@@ -118,7 +119,7 @@ class FtpDataConnectFailureTest {
         client.connect(scripted.host, scripted.port)
         client.soTimeout = TIMEOUT_MILLIS
         client.enterLocalPassiveMode()
-        return FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
+        return FtpSession(client, Dispatchers.IO).also { runBlocking { it.markLoggedIn(home = null) } }
     }
 
     private fun unusedPort(): Int = ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }

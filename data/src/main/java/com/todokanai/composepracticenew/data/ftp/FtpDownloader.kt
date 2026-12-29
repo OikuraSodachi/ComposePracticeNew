@@ -20,6 +20,7 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
 import java.io.OutputStream
 
@@ -28,7 +29,8 @@ class FtpDownloader internal constructor(
     private val treeCollector: FtpTreeCollector,
     private val dataCommands: DataCommandRunner,
     private val leftovers: LeftoverDiscarder,
-    private val throttle: TransferThrottle
+    private val throttle: TransferThrottle,
+    private val ioDispatcher: CoroutineDispatcher
 ) {
 
     internal suspend fun download(
@@ -36,7 +38,7 @@ class FtpDownloader internal constructor(
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener
     ): IoResult<Unit> =
-        finishingOnIo {
+        finishingOnIo(ioDispatcher) {
             val preparation = PreparationProgressReporter(onProgress)
             val plans = sources.map { source -> source to planOf(source, preparation).also { if (it is IoResult.ConnectionLost) return@finishingOnIo it } }
             val sizes = plans.flatMap { (_, plan) -> (plan as? IoResult.Success)?.value?.fileSizes.orEmpty() }

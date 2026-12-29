@@ -6,8 +6,9 @@ import com.todokanai.composepracticenew.datasource.LocalEntryKind
 import com.todokanai.composepracticenew.datasource.entryKind
 import com.todokanai.composepracticenew.datasource.localTreeTopDown
 import com.todokanai.composepracticenew.datasource.slashRelativePathOf
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FolderEntryNames
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -15,9 +16,11 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import javax.inject.Inject
 
-class UploadEntryNamesRepositoryImpl @Inject constructor() : FolderEntryNamesRepository {
+class UploadEntryNamesRepositoryImpl @Inject constructor(
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+) : FolderEntryNamesRepository {
 
-    override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> = withContext(Dispatchers.IO) {
+    override suspend fun folderEntryNames(paths: List<String>): List<FolderEntryNames> = withContext(ioDispatcher) {
         val job = coroutineContext.job
         paths.map(::File).filter { it.entryKind == LocalEntryKind.DIRECTORY }.flatMap { root -> entryNamesUnder(root, job) }
     }

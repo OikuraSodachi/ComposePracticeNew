@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.ZipParameters
@@ -22,7 +23,7 @@ class SplitZipExtractionTest {
     private val dir: File = Files.createTempDirectory("split-zip-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
     private val content: ByteArray = Random(1).nextBytes(SPLIT_SIZE * 3 + 1000)
-    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
+    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {

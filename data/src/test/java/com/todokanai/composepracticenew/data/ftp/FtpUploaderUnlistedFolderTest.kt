@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.repository.OperationNotices
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -26,9 +27,9 @@ class FtpUploaderUnlistedFolderTest {
 
     private val client = FakeFtpClient()
 
-    private val session = FtpSession(client)
+    private val session = FtpSession(client, Dispatchers.IO)
 
-    private val uploader = FtpOperationParts(session).uploader(OperationNotices(), unlimitedThrottle())
+    private val uploader = FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle())
 
     @Before
     fun setUp() {

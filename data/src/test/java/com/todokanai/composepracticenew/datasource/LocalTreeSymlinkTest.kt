@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.repository.UploadEntryNamesRepositoryImp
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -49,7 +50,7 @@ class LocalTreeSymlinkTest {
     fun `삭제는 트리 안의 링크 자신만 지우고 링크가 가리키는 폴더는 남긴다`() = runBlocking {
         assumeSymlink(File(source, "link"), outside)
 
-        assertEquals(IoResult.Done, LocalEntryMutator().delete(setOf(source.path)) {})
+        assertEquals(IoResult.Done, LocalEntryMutator(Dispatchers.IO).delete(setOf(source.path)) {})
 
         assertFalse(source.exists())
         assertEquals("K", File(outside, "keep.txt").readText())
@@ -60,7 +61,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "link")
         assumeSymlink(link, outside)
 
-        assertEquals(IoResult.Done, LocalEntryMutator().delete(setOf(link.path)) {})
+        assertEquals(IoResult.Done, LocalEntryMutator(Dispatchers.IO).delete(setOf(link.path)) {})
 
         assertFalse(Files.exists(link.toPath(), LinkOption.NOFOLLOW_LINKS))
         assertEquals("K", File(outside, "keep.txt").readText())
@@ -130,7 +131,7 @@ class LocalTreeSymlinkTest {
         val dest = File(dir, "dest").apply { mkdirs() }
         assumeSymlink(File(source, "link"), outside)
 
-        val result = LocalEntryMutator().rename(source.path, dest.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("dest/link")), result)
         assertEquals("A", File(source, "a.txt").readText())
@@ -143,7 +144,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "b")
         assumeSymlink(link, file.absoluteFile)
 
-        val result = LocalEntryMutator().rename(link.path, file.name, overwrite = false)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(link.path, file.name, overwrite = false)
 
         assertTrue("$result", result is IoResult.ItemFailed)
         assertFalse(Files.isSymbolicLink(file.toPath()))
@@ -156,7 +157,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "link")
         assumeSymlink(link, File(outside, "keep.txt").absoluteFile)
 
-        val result = LocalEntryMutator().rename(link.path, file.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(link.path, file.name, overwrite = true)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("c.txt")), result)
         assertEquals("C", file.readText())
@@ -169,7 +170,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "link")
         assumeSymlink(link, File(outside, "keep.txt").absoluteFile)
 
-        val result = LocalEntryMutator().rename(file.path, link.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(file.path, link.name, overwrite = true)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("link")), result)
         assertEquals("C", file.readText())
@@ -182,7 +183,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "dangling")
         assumeSymlink(link, File(dir, "missing"))
 
-        val result = LocalEntryMutator { false }.delete(setOf(link.path)) {}
+        val result = LocalEntryMutator(Dispatchers.IO) { false }.delete(setOf(link.path)) {}
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("dangling", null))), result)
     }
@@ -190,7 +191,7 @@ class LocalTreeSymlinkTest {
     @Test
     fun `압축은 링크를 넣지 않고 나머지로 만든 뒤 넣지 못한 링크를 알린다`() = runBlocking {
         assumeSymlink(File(source, "loop"), source)
-        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder)
+        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         val result = compression.compress(setOf(source.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
@@ -202,7 +203,7 @@ class LocalTreeSymlinkTest {
     fun `업로드 전 이름 읽기는 업로드가 올리지 않는 링크를 넣지 않는다`() = runBlocking {
         assumeSymlink(File(source, "loop"), source)
 
-        val result = UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(source.path))
+        val result = UploadEntryNamesRepositoryImpl(Dispatchers.IO).folderEntryNames(listOf(source.path))
 
         assertEquals(mapOf("src" to listOf("a.txt")), result.associate { it.folderLabel to it.names })
     }
@@ -254,7 +255,7 @@ class LocalTreeSymlinkTest {
         }
         assumeSymlink(File(target, "d"), outside.absoluteFile)
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("d", FailureReason.UnsupportedLink()))), result)
         assertFalse(File(outside, "new.txt").exists())
@@ -272,7 +273,7 @@ class LocalTreeSymlinkTest {
         }
         assumeSymlink(File(target, "d"), outside.absoluteFile)
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
 
         val expected = listOf(FailedItem("d", FailureReason.UnsupportedLink()), FailedItem("../evil.txt", FailureReason.UnsafeArchiveEntryPath))
         assertEquals(IoResult.PartiallyFailed(expected), result)
@@ -290,7 +291,7 @@ class LocalTreeSymlinkTest {
         val linkedDest = File(dir, "linkedDest")
         assumeSymlink(linkedDest, target.absoluteFile)
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, linkedDest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO).unzip(archive.path, linkedDest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
 
         assertEquals(IoResult.Done, result)
         assertEquals("N", File(target, "new.txt").readText())
@@ -303,7 +304,7 @@ class LocalTreeSymlinkTest {
         assumeSymlink(link, outside.absoluteFile)
         val states = mutableListOf<ProgressPhase>()
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO).unzip(archive.path, target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("in", FailureReason.UnsupportedLink()))), result)
         assertFalse(File(outside, "new.txt").exists())
@@ -319,7 +320,7 @@ class LocalTreeSymlinkTest {
         assumeSymlink(link, outside.absoluteFile)
         val states = mutableListOf<ProgressPhase>()
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO).unzip(archive.path, target.path, ExtractLayout.IntoArchiveFolder, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("in/d", FailureReason.UnsupportedLink()))), result)
         assertFalse(File(outside, "new.txt").exists())
@@ -334,7 +335,7 @@ class LocalTreeSymlinkTest {
         assumeSymlink(link, File(outside, "keep.txt").absoluteFile)
         val states = mutableListOf<ProgressPhase>()
 
-        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
+        val result = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO).unzip(archive.path, target.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) { states += it }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", FailureReason.UnsupportedLink()))), result)
         assertEquals("K", File(outside, "keep.txt").readText())
@@ -384,7 +385,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "lnk")
         assumeSymlink(link, source)
 
-        assertEquals(emptyList<Any>(), UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(link.path)))
+        assertEquals(emptyList<Any>(), UploadEntryNamesRepositoryImpl(Dispatchers.IO).folderEntryNames(listOf(link.path)))
     }
 
     private fun assertCompleted(states: List<ProgressPhase>) {
@@ -406,5 +407,5 @@ class LocalTreeSymlinkTest {
 
     private val ProceedingConflictResolver = WriteConflictResolver { ConflictChoice.PROCEED }
 
-    private fun transfer(samePartition: Boolean) = LocalTreeTransfer(isSamePartition = { _, _ -> samePartition }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+    private fun transfer(samePartition: Boolean) = LocalTreeTransfer(isSamePartition = { _, _ -> samePartition }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
 }

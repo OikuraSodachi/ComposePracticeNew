@@ -12,6 +12,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
@@ -73,7 +74,7 @@ class LateCancelLocalResultTest {
         val folder = File(dir, "folder").apply { mkdirs() }
         listOf("x.txt", "y.txt").forEach { File(folder, it).writeText("XX") }
         File(out, "folder").mkdirs()
-        val merging = LocalTreeTransfer(isSamePartition = { _, _ -> true }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+        val merging = LocalTreeTransfer(isSamePartition = { _, _ -> true }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
 
         val result = resultOrNullIfCancelled {
             val job = coroutineContext.job
@@ -88,7 +89,7 @@ class LateCancelLocalResultTest {
     fun `마지막 항목을 지우는 중 취소하면 실패 항목을 담은 결과를 돌려준다`() {
         val result = resultOrNullIfCancelled {
             val job = coroutineContext.job
-            LocalEntryMutator { file -> if (file == b) job.cancel(); file != a && file.delete() }.delete(sources, checking(job))
+            LocalEntryMutator(Dispatchers.IO) { file -> if (file == b) job.cancel(); file != a && file.delete() }.delete(sources, checking(job))
         }
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", null))), result)
@@ -99,7 +100,7 @@ class LateCancelLocalResultTest {
     fun `남은 항목이 있을 때 취소하면 나머지를 지우지 않고 취소한다`() {
         val result = resultOrNullIfCancelled {
             val job = coroutineContext.job
-            LocalEntryMutator { file -> job.cancel(); file.delete() }.delete(sources, checking(job))
+            LocalEntryMutator(Dispatchers.IO) { file -> job.cancel(); file.delete() }.delete(sources, checking(job))
         }
 
         assertNull(result)
@@ -124,7 +125,7 @@ class LateCancelLocalResultTest {
         val zip = zipOf(a, b)
         val target = ArchiveEntryTarget(zip.path, listingIdOf(ZipFile(zip).use { zf -> zipHeadersOf(zf).map(::zipEntryInfoOf) }), emptyList(), ArchiveEntryKey.Item(0))
 
-        val result = resultOrNullIfCancelled { ZipArchiveEdit(rewrite()).rename(target, "c.txt", overwrite = false, cancellingOnCommit()) }
+        val result = resultOrNullIfCancelled { ZipArchiveEdit(rewrite(), Dispatchers.IO).rename(target, "c.txt", overwrite = false, cancellingOnCommit()) }
 
         assertEquals(IoResult.Done, result)
         assertEquals(setOf("c.txt", "b.txt"), namesOf(zip))
@@ -135,7 +136,7 @@ class LateCancelLocalResultTest {
         val zip = zipOf(a)
 
         val result = resultOrNullIfCancelled {
-            ZipArchiveAppend(rewrite()).addFiles(setOf(b.path), zip.path, emptyList(), UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOnCommit())
+            ZipArchiveAppend(rewrite(), Dispatchers.IO).addFiles(setOf(b.path), zip.path, emptyList(), UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOnCommit())
         }
 
         assertEquals(IoResult.Done, result)
@@ -158,7 +159,7 @@ class LateCancelLocalResultTest {
                 throw IOException("쓰기 실패")
             }
         }
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
     }
 
     private fun rewrite() = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder)
@@ -178,12 +179,12 @@ class LateCancelLocalResultTest {
     private fun unzipCancellingOn(name: String): IoResult<Unit>? {
         val zip = zipOf(a, b)
         return resultOrNullIfCancelled {
-            LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder)
+            LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
                 .unzip(zip.path, out.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOn(name))
         }
     }
 
-    private fun transfer() = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder)
+    private fun transfer() = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { Long.MAX_VALUE }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
 
     private fun resultOrNullIfCancelled(operation: suspend CoroutineScope.() -> IoResult<Unit>): IoResult<Unit>? = runBlocking {
         var result: IoResult<Unit>? = null

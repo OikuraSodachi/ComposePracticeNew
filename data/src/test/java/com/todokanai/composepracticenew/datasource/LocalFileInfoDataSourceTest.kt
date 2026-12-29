@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.ItemAttributes
 import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.SizeMeasurement
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -28,7 +29,7 @@ class LocalFileInfoDataSourceTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val dataSource = LocalFileInfoDataSource()
+    private val dataSource = LocalFileInfoDataSource(Dispatchers.IO)
 
     @Test
     fun `중첩 폴더의 파일 크기를 모두 더한다`() = runTest {
@@ -157,7 +158,7 @@ class LocalFileInfoDataSourceTest {
 
     @Test
     fun `하위 항목을 읽는 도중의 입출력 실패는 예외가 아니라 그 원인을 적은 실패다`() = runTest {
-        val failing = LocalFileInfoDataSource { FailingDirectoryStream(IOException("EIO")) }
+        val failing = LocalFileInfoDataSource(Dispatchers.IO) { FailingDirectoryStream(IOException("EIO")) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.IoFailed("EIO")), failing.countChildren(temp.root.absolutePath))
     }

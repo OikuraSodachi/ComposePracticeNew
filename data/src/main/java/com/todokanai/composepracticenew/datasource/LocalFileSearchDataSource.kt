@@ -5,7 +5,8 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SearchQuery
 import com.todokanai.composepracticenew.model.failedItemsAt
 import com.todokanai.composepracticenew.data.FileEntry
-import kotlinx.coroutines.Dispatchers
+import com.todokanai.composepracticenew.di.IoDispatcher
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.ensureActive
@@ -26,7 +27,8 @@ import javax.inject.Singleton
 
 @Singleton
 class LocalFileSearchDataSource @Inject constructor(
-    private val localFiles: LocalFileDataSource
+    private val localFiles: LocalFileDataSource,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
     fun search(roots: List<String>, query: SearchQuery): Flow<LocalSearchBatch> = channelFlow {
@@ -36,7 +38,7 @@ class LocalFileSearchDataSource @Inject constructor(
         reporter.flush()
     }
         .buffer(Channel.UNLIMITED)
-        .flowOn(Dispatchers.IO)
+        .flowOn(ioDispatcher)
 
     private fun searchRoot(root: Path, query: SearchQuery, job: Job, reporter: SearchReporter) {
         val walked = localIo {

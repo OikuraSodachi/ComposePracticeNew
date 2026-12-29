@@ -1,12 +1,13 @@
 package com.todokanai.composepracticenew.data.room
 
 import com.todokanai.composepracticenew.di.ApplicationScope
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.PendingNotice
 import com.todokanai.composepracticenew.model.RemoteStorageReset
 import com.todokanai.composepracticenew.repository.NoticeBox
 import com.todokanai.composepracticenew.repository.RemoteStorageResetRepository
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -18,7 +19,8 @@ import javax.inject.Singleton
 @Singleton
 class RemoteStorageResetNotices @Inject constructor(
     private val record: CorruptDatabaseRecord,
-    @ApplicationScope private val appScope: CoroutineScope
+    @ApplicationScope private val appScope: CoroutineScope,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) : RemoteStorageResetRepository {
 
     private val box = NoticeBox<RemoteStorageReset>()
@@ -37,14 +39,14 @@ class RemoteStorageResetNotices @Inject constructor(
     }
 
     suspend fun onDatabaseAccessSucceeded() {
-        if (!recordChecked) withContext(Dispatchers.IO) { reportRecordedReset() }
+        if (!recordChecked) withContext(ioDispatcher) { reportRecordedReset() }
     }
 
     override fun claim(id: Long): Boolean = box.claim(id)
 
     override fun complete(id: Long) {
         box.complete(id)
-        appScope.launch(Dispatchers.IO) { eraseShownRecord() }
+        appScope.launch(ioDispatcher) { eraseShownRecord() }
     }
 
     override fun release(id: Long) = box.release(id)

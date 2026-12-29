@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -10,9 +11,9 @@ import org.junit.Test
 class FtpLeaveTargetTest {
 
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val commands = FtpOperationParts(session)
-    private val browsing = FtpBrowsingParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val commands = FtpOperationParts(session, Dispatchers.IO)
+    private val browsing = FtpBrowsingParts(session, Dispatchers.IO)
 
     @Test
     fun `폴더를 지우면 트리 수집이 들어간 폴더에서 상위 폴더로 한 번 나간 뒤 RMD를 보낸다`() {
@@ -146,7 +147,7 @@ class FtpLeaveTargetTest {
 
     @Test
     fun `나갈 곳이 대상 안이면 구현 오류로 실패한다`() {
-        assertThrows(IllegalArgumentException::class.java) { FtpCommandRunner(session).leavingTarget("/r/x", outside = "/r/x/y") }
+        assertThrows(IllegalArgumentException::class.java) { FtpCommandRunner(session, Dispatchers.IO).leavingTarget("/r/x", outside = "/r/x/y") }
     }
 
     private companion object {

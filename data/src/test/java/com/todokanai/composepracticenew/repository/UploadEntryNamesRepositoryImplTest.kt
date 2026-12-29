@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -19,7 +20,7 @@ class UploadEntryNamesRepositoryImplTest {
         root.resolve("sub/y.jpg").writeText("y")
         val file = temp.newFile("alone.txt")
 
-        val result = UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(root.absolutePath, file.absolutePath))
+        val result = UploadEntryNamesRepositoryImpl(Dispatchers.IO).folderEntryNames(listOf(root.absolutePath, file.absolutePath))
 
         assertEquals(
             mapOf("photos" to setOf("sub", "x.jpg"), "photos/sub" to setOf("deeper", "y.jpg")),
@@ -34,7 +35,7 @@ class UploadEntryNamesRepositoryImplTest {
         root.resolve("sub/deeper/z.txt").writeText("z")
         root.resolve("x.jpg").writeText("x")
 
-        val result = UploadEntryNamesRepositoryImpl().folderEntryNames(listOf(root.absolutePath))
+        val result = UploadEntryNamesRepositoryImpl(Dispatchers.IO).folderEntryNames(listOf(root.absolutePath))
 
         assertEquals(listOf("photos", "photos/sub", "photos/sub/deeper"), result.map { it.folderLabel })
     }

@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.SearchQuery
 import com.todokanai.composepracticenew.data.FileEntry
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
@@ -23,7 +24,7 @@ class LocalFileSearchDataSourceTest {
     @get:Rule
     val temp = TemporaryFolder()
 
-    private val dataSource = LocalFileSearchDataSource(LocalFileDataSource())
+    private val dataSource = LocalFileSearchDataSource(LocalFileDataSource(), Dispatchers.IO)
 
     @Test
     fun `여러 루트의 하위까지 이름이 맞는 파일과 폴더를 찾는다`() = runTest {

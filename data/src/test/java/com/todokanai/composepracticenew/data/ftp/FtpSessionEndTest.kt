@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.data.ftp
 
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
@@ -14,7 +15,7 @@ import kotlin.concurrent.thread
 class FtpSessionEndTest {
 
     private val client = FakeFtpClient()
-    private val session = FtpSession(client).also { runBlocking { it.markLoggedIn(home = null) } }
+    private val session = FtpSession(client, Dispatchers.IO).also { runBlocking { it.markLoggedIn(home = null) } }
 
     @Test
     fun `취소된 코루틴에서 상태 잠금이 경합 중이어도 세션을 끊김 상태로 바꾸고 소켓을 닫는다`() {

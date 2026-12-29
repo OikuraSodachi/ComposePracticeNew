@@ -2,18 +2,21 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
+import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ProgressListener
+import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
 import javax.inject.Inject
 
 class LocalArchiveCompression @Inject constructor(
     private val compressors: Map<ArchiveFormat, @JvmSuppressWildcards ArchiveCompressor>,
-    private val leftovers: LeftoverDiscarder
+    private val leftovers: LeftoverDiscarder,
+    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
 ) {
 
     fun supportedFormats(): Set<ArchiveFormat> = compressors.keys
@@ -25,7 +28,7 @@ class LocalArchiveCompression @Inject constructor(
         format: ArchiveFormat,
         password: String?,
         onProgress: ProgressListener
-    ): IoResult<Unit> = localOperation {
+    ): IoResult<Unit> = localOperation(ioDispatcher) {
         val compressor = compressors[format] ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
         compressEntries(compressor, targetFiles, File(parentPath, "$baseName${format.extension}"), password, onProgress)
     }

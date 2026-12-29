@@ -2,9 +2,11 @@ package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.datasource.finishingOnIo
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.CoroutineDispatcher
 
 class FtpCommandRunner internal constructor(
-    private val session: FtpCommandSession
+    private val session: FtpCommandSession,
+    private val ioDispatcher: CoroutineDispatcher
 ) {
 
     internal suspend fun run(
@@ -13,7 +15,7 @@ class FtpCommandRunner internal constructor(
         block: (FtpCommandClient) -> Boolean
     ): IoResult<Unit> =
         session.withConnectedClient { client ->
-            finishingOnIo {
+            finishingOnIo(ioDispatcher) {
                 leave?.invoke(client)
                 if (block(client)) IoResult.Done else FtpReplyRules.refusal(command, client.getReplyString())
             }

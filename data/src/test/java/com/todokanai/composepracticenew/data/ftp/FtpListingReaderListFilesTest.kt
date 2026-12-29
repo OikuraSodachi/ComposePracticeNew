@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.data.FileEntry
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -14,8 +15,8 @@ import java.net.SocketTimeoutException
 class FtpListingReaderListFilesTest {
 
     private val client = FakeFtpClient()
-    private val session = FtpSession(client)
-    private val commands = FtpOperationParts(session)
+    private val session = FtpSession(client, Dispatchers.IO)
+    private val commands = FtpOperationParts(session, Dispatchers.IO)
 
     @Test
     fun `MLST 서버는 화면 목록도 MLSD로 조회하며 숨김 파일을 포함한다`() {
