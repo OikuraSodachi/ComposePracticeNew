@@ -39,6 +39,9 @@ sealed interface FailureReason {
 
     data class UnreadableArchive(val name: String) : FailureReason
 
+    /** 지원하지 않는 압축 방식을 쓴 항목이 있어 압축 파일을 열지 못했다. */
+    data class UnsupportedArchiveCompression(val name: String) : FailureReason
+
     /** 이 기기에서 압축 해제 라이브러리를 불러오지 못해 이 형식의 압축 파일을 열 수 없다. */
     data object ArchiveLibraryUnavailable : FailureReason
 
@@ -47,12 +50,12 @@ sealed interface FailureReason {
     /** 내용 보기에서 항목을 고른 뒤 압축 파일의 항목 목록이 바뀌어, 아무것도 풀거나 바꾸지 않았다. */
     data class ArchiveChangedSinceViewed(val name: String) : FailureReason
 
-    /** 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나, 분할 압축이거나, 추가 정보가 너무 많은 항목이 있음). 압축 파일을 바꾸지 않았다. */
+    /** 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나, 분할 압축이거나, 고치면 잃는 정보가 있거나, 고친 결과를 다시 열 수 없음). 압축 파일을 바꾸지 않았다. */
     data class ArchiveNotModifiable(val name: String) : FailureReason
 
     /**
-     * 고친 뒤의 항목 경로가 압축 형식이 담을 수 있는 길이를 넘는다. 압축 파일을 바꾸지 않았다.
-     * @param limitBytes 압축 형식의 경로 길이 한도(UTF-8 바이트)
+     * 추가하거나 고친 뒤의 항목 경로가 앱이 다시 열 수 있는 길이를 넘는다. 압축 파일을 바꾸지 않았다.
+     * @param limitBytes 경로 길이 한도(UTF-8 바이트)
      */
     data class ArchiveEntryPathTooLong(val entryPath: String, val limitBytes: Int) : FailureReason
 

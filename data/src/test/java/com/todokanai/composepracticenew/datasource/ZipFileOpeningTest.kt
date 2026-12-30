@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
+import net.lingala.zip4j.exception.ZipException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -8,6 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
+import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 
@@ -56,12 +58,31 @@ class ZipFileOpeningTest {
         assertThrows(AccessDeniedException::class.java) { openZipFile(zip) }
     }
 
+    @Test
+    fun `지원하지 않는 압축 방식의 항목이 있으면 손상과 다른 원인으로 실패한다`() {
+        val zip = zipWithCompressionMethod(File(dir, "a.zip"), method = DEFLATE64)
+
+        val thrown = assertThrows(LocalFailureException::class.java) { openZipFile(zip) }
+
+        assertEquals(FailureReason.UnsupportedArchiveCompression("a.zip"), thrown.reason)
+    }
+
+    @Test
+    fun `파일 끝을 넘은 것이 아닌 입출력 실패는 손상으로 바꾸지 않고 그대로 던진다`() {
+        val zip = zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1)
+
+        val thrown = assertThrows(ZipException::class.java) { openZipFile(zip) }
+
+        assertEquals(IOException::class.java, thrown.cause?.javaClass)
+    }
+
     private fun assertUnreadable(zip: File) {
         val thrown = assertThrows(LocalFailureException::class.java) { openZipFile(zip) }
         assertEquals(FailureReason.UnreadableArchive(zip.name), thrown.reason)
     }
 
     private companion object {
+        const val DEFLATE64: Byte = 9
         const val ZIP64_CENTRAL_OFFSET_FROM_END = 22 + 20 + 7
     }
 }

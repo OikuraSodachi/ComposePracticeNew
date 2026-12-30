@@ -21,6 +21,23 @@ internal fun zipWithShortZip64Field(file: File): File = file.also {
     it.writeBytes(bytes)
 }
 
+internal fun zipWithCompressionMethod(file: File, method: Byte): File = file.also {
+    ZipOutputStream(it.outputStream()).use { zos ->
+        zos.putNextEntry(ZipEntry("a.txt"))
+        zos.closeEntry()
+    }
+    val bytes = it.readBytes()
+    bytes[centralHeaderOffsetOf(bytes) + CENTRAL_COMPRESSION_METHOD] = method
+    it.writeBytes(bytes)
+}
+
+internal fun zipWithOnlyEndRecord(file: File, entryCount: Byte): File = file.also {
+    ZipOutputStream(it.outputStream()).close()
+    val bytes = it.readBytes()
+    bytes[END_RECORD_ENTRY_COUNT] = entryCount
+    it.writeBytes(bytes)
+}
+
 internal fun zipWithZip64EndRecordSize(file: File, recordSize: Long): File = file.also {
     ZipOutputStream(it.outputStream()).use { zos ->
         zos.putNextEntry(ZipEntry("a.txt"))
@@ -46,11 +63,13 @@ private fun centralHeaderOffsetOf(bytes: ByteArray): Int =
 private fun shortAt(bytes: ByteArray, offset: Int): Int = (bytes[offset].toInt() and 0xFF) or ((bytes[offset + 1].toInt() and 0xFF) shl 8)
 
 private val CENTRAL_SIGNATURE = byteArrayOf(0x50, 0x4B, 0x01, 0x02)
+private const val CENTRAL_COMPRESSION_METHOD = 10
 private const val CENTRAL_NAME_LENGTH = 28
 private const val CENTRAL_DISK_NUMBER_START = 34
 private const val CENTRAL_NAME = 46
 private const val ZIP64_TAG: Byte = 0x01
 private const val END_RECORD_BYTES = 22
+private const val END_RECORD_ENTRY_COUNT = 10
 private const val ZIP64_END_RECORD_BYTES = 56
 private const val ZIP64_LOCATOR_BYTES = 20
 private const val ZIP64_END_RECORD_SIGNATURE = 0x06064B50

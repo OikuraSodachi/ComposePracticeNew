@@ -28,7 +28,7 @@ private fun readHeaders(zf: ZipFile, name: String) {
     try {
         zf.isSplitArchive
     } catch (e: ZipException) {
-        throw if (isRejectedContent(e)) LocalFailureException(FailureReason.UnreadableArchive(name), e) else e
+        throw rejectionReasonOf(e, name)?.let { LocalFailureException(it, e) } ?: e
     } catch (e: CancellationException) {
         throw e
     } catch (e: RuntimeException) {
@@ -36,4 +36,8 @@ private fun readHeaders(zf: ZipFile, name: String) {
     }
 }
 
-private fun isRejectedContent(e: ZipException): Boolean = e.cause.let { it == null || it is EOFException }
+private fun rejectionReasonOf(e: ZipException, name: String): FailureReason? = when {
+    e.type == ZipException.Type.UNKNOWN_COMPRESSION_METHOD -> FailureReason.UnsupportedArchiveCompression(name)
+    e.cause == null || e.cause is EOFException -> FailureReason.UnreadableArchive(name)
+    else -> null
+}

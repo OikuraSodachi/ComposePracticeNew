@@ -12,17 +12,23 @@ internal fun zipRefusalOf(source: ArchiveSource): FailureReason? = when (source)
     is ArchiveSource.Regular -> if (isZipFolderName(source.name)) FailureReason.FileNameEndsWithBackslash else null
 }
 
+internal fun zipStoredNameOf(name: String, source: ArchiveSource): String = when (source) {
+    is ArchiveSource.Folder -> "$name/"
+    is ArchiveSource.Regular -> name
+}
+
 private fun isZipFolderName(name: String): Boolean = name.endsWith('/') || name.endsWith('\\')
 
 internal fun writeZipSource(zos: ZipOutputStream, name: String, source: ArchiveSource, encrypt: Boolean, tracker: ByteProgressTracker) {
+    val storedName = zipStoredNameOf(name, source)
     when (source) {
-        is ArchiveSource.Folder -> writeFolder(zos, name)
-        is ArchiveSource.Regular -> writeFile(zos, name, source, encrypt, tracker)
+        is ArchiveSource.Folder -> writeFolder(zos, storedName)
+        is ArchiveSource.Regular -> writeFile(zos, storedName, source, encrypt, tracker)
     }
 }
 
 private fun writeFolder(zos: ZipOutputStream, name: String) {
-    zos.putNextEntry(ZipParameters().apply { fileNameInZip = "$name/" })
+    zos.putNextEntry(ZipParameters().apply { fileNameInZip = name })
     zos.closeEntry()
 }
 

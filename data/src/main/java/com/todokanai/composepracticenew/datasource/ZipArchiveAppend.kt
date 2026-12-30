@@ -68,6 +68,7 @@ class ZipArchiveAppend @Inject constructor(
         if (plan.writes.isEmpty()) {
             return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
         }
+        zipPathTooLongFailureOf(plan.writes.map { zipStoredNameOf(it.target, it.source) })?.let { return it }
         writeAndReplace(locked, plan, infos, password, onProgress).valueOr { return it }
         return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
     }
