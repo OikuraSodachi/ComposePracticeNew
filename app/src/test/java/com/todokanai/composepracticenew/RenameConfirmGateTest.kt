@@ -5,10 +5,14 @@ import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.viewmodel.RenameConfirmGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class RenameConfirmGateTest {
 
     private val gate = RenameConfirmGate(CoroutineScope(Dispatchers.Unconfined))
@@ -47,5 +51,18 @@ class RenameConfirmGateTest {
 
         assertEquals(emptyList<Boolean>(), calls)
         assertNull(gate.pending.value)
+    }
+
+    @Test
+    fun `화면에 보이는 확인 대기가 바뀌기 전에 다시 확인해도 한 번만 실행한다`() = runTest {
+        val gate = RenameConfirmGate(backgroundScope)
+        gate.request("b.txt", RenameConflict.FILE, RenameOverwrite.REPLACE_FILE) { calls += it }
+        runCurrent()
+
+        gate.confirm()
+        assertEquals("b.txt", gate.pending.value?.newName)
+        gate.confirm()
+
+        assertEquals(listOf(true), calls)
     }
 }

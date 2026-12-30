@@ -29,7 +29,7 @@ class RenameConfirmGate(scope: CoroutineScope) {
 
     fun confirm() {
         val confirmed = waiting.value
-        cancel()
+        waiting.value = null
         confirmed?.execute?.invoke(true)
     }
 

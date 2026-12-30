@@ -7,6 +7,9 @@ import com.todokanai.composepracticenew.ui.model.PendingConflict
 import com.todokanai.composepracticenew.viewmodel.ConflictGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -14,6 +17,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ConflictGateTest {
 
     private val gate = ConflictGate(CoroutineScope(Dispatchers.Unconfined))
@@ -131,6 +135,20 @@ class ConflictGateTest {
         assertFalse(gate.resolve(first, ConflictResolution.CANCEL))
         assertEquals(1, cancels)
         assertNotEquals(first, pendingId())
+    }
+
+    @Test
+    fun `화면에 보이는 충돌이 바뀌기 전에 같은 선택이 다시 와도 한 번만 실행한다`() = runTest {
+        val gate = ConflictGate(backgroundScope)
+        gate.request(targets, listOf(targets[0]), emptyList(), onCancel = { cancels++ }) { executions += it }
+        runCurrent()
+        val shown = gate.pending.value!!.id
+
+        assertTrue(gate.resolve(shown, ConflictResolution.OVERWRITE))
+        assertEquals(shown, gate.pending.value?.id)
+        assertFalse(gate.resolve(shown, ConflictResolution.OVERWRITE))
+
+        assertEquals(listOf(emptyList<FileHolderItem>()), executions)
     }
 
     private fun pendingId(): Long = gate.pending.value!!.id
