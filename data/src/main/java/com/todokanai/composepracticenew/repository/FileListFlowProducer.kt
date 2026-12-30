@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.data.FileEntry
@@ -94,11 +93,11 @@ class FileListFlowProducer @Inject constructor(
             throw e
         } catch (e: Exception) {
             onUnexpectedFailure(e)
-            return FetchState.FetchFailed(request, ListingFailureReason.UNEXPECTED, failure = null)
+            return FetchState.FetchFailed(request, failure = null)
         }
         return when (result) {
             is IoResult.Success -> FetchState.Fetched(request, result.value.entries, result.value.unreadable)
-            is IoResult.Failure -> FetchState.FetchFailed(request, failureReasonOf(result), result)
+            is IoResult.Failure -> FetchState.FetchFailed(request, result)
         }
     }
 
@@ -117,16 +116,11 @@ class FileListFlowProducer @Inject constructor(
             FetchState.NoPath -> DirectoryListing.NoPath
             is FetchState.Fetching -> DirectoryListing.Loading(state.request, state.stale?.let(loadedOf))
             is FetchState.Fetched -> loadedOf(state)
-            is FetchState.FetchFailed -> DirectoryListing.Failed(state.request, state.reason, state.failure)
+            is FetchState.FetchFailed -> DirectoryListing.Failed(state.request, state.failure)
         }
 
     private fun loadedOf(fetched: FetchState.Fetched, sortMode: SortMode): DirectoryListing.Loaded =
         DirectoryListing.Loaded(fetched.request, converter.fileHolderItemList(fetched.entries, sortMode), fetched.unreadable)
-
-    private fun failureReasonOf(failure: IoResult.Failure): ListingFailureReason = when (failure) {
-        is IoResult.ConnectionLost -> ListingFailureReason.CONNECTION_LOST
-        is IoResult.ItemFailed, is IoResult.PartiallyFailed -> ListingFailureReason.UNREADABLE
-    }
 
     private class SortedFetch(val fetched: FetchState.Fetched, val sortMode: SortMode, val loaded: DirectoryListing.Loaded)
 
@@ -138,6 +132,6 @@ class FileListFlowProducer @Inject constructor(
 
         data class Fetched(val request: ListingRequest, val entries: List<FileEntry>, val unreadable: List<FailureReason>) : FetchState
 
-        data class FetchFailed(val request: ListingRequest, val reason: ListingFailureReason, val failure: IoResult.Failure?) : FetchState
+        data class FetchFailed(val request: ListingRequest, val failure: IoResult.Failure?) : FetchState
     }
 }

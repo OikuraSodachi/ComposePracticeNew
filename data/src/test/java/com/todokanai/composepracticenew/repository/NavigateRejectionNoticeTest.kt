@@ -44,7 +44,7 @@ class NavigateRejectionNoticeTest {
         val result = runBlocking { nav.navigate(missing) }
 
         assertEquals(NavigateResult.Rejected, result)
-        assertEquals(null, nav.currentPath.value)
+        assertEquals(null, nav.listingRequest.value?.path)
         assertEquals(listOf(OperationNotice(NoticeMessage.FolderUnreadable("missing_279"))), noticesReported())
     }
 
@@ -55,7 +55,7 @@ class NavigateRejectionNoticeTest {
         val result = runBlocking { nav.navigate(folder) }
 
         assertEquals(NavigateResult.Navigated, result)
-        assertEquals(folder, nav.currentPath.value)
+        assertEquals(folder, nav.listingRequest.value?.path)
         assertEquals(emptyList<OperationNotice>(), noticesReported())
     }
 

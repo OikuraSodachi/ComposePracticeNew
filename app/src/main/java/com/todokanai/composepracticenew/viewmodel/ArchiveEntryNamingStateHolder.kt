@@ -7,14 +7,16 @@ import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 class ArchiveEntryNamingStateHolder(
+    scope: CoroutineScope,
     private val editUseCase: ArchiveEditUseCase,
     private val conflictCheckUseCase: ConflictCheckUseCase,
 ) {
 
-    private val renameGate = RenameConfirmGate()
+    private val renameGate = RenameConfirmGate(scope)
 
     val pendingRename: StateFlow<PendingRename?> = renameGate.pending
 

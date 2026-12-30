@@ -7,6 +7,8 @@ import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.viewmodel.EntryNamingStateHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,6 +20,7 @@ class EntryNamingNewFolderTest {
     private val validated = mutableListOf<Pair<String, NameLocation>>()
 
     private val holder = EntryNamingStateHolder(
+        scope = CoroutineScope(Dispatchers.Unconfined),
         validateEntryName = { name, location -> validated += name to location; setOf(FileNameError.BLANK) },
         renameOverwriteOf = { RenameOverwrite.STORAGE_DEFINED },
         conflictCheckUseCase = ConflictCheckUseCase(RecordingOperationNotices(), ExactNameMatching),

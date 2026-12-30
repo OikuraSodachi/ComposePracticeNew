@@ -44,7 +44,7 @@ class FileListNavigationInputTest {
         nav.gate.complete(Unit)
 
         assertEquals(listOf("/s/dir/slow"), nav.requested)
-        assertEquals("/s/dir/slow", nav.currentPath.value)
+        assertEquals("/s/dir/slow", nav.listingRequest.value?.path)
         assertEquals(emptyList<String>(), launcher.launched)
     }
 

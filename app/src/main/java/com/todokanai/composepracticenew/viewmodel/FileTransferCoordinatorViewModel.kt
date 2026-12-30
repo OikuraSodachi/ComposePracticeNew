@@ -120,7 +120,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
 
     fun confirmLocalTransfer() {
         val transfer = (local.state.value as? SelectionState.Receiving)?.transfer ?: return
-        val destPath = localNavigator.currentPath.value ?: return
+        val destPath = localNavigator.currentPath ?: return
         localTransfers.run(transfer, destPath)
         local.reset()
     }

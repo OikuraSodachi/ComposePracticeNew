@@ -4,7 +4,6 @@ import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.data.FileEntry
@@ -80,7 +79,7 @@ class FileListFlowProducerTest {
         runCurrent()
 
         assertEquals(
-            DirectoryListing.Failed(request, ListingFailureReason.UNREADABLE, IoResult.ItemFailed(FailureReason.IoFailed("LIST 실패: 550 Permission denied"))),
+            DirectoryListing.Failed(request, IoResult.ItemFailed(FailureReason.IoFailed("LIST 실패: 550 Permission denied"))),
             listing.value
         )
     }
@@ -92,7 +91,7 @@ class FileListFlowProducerTest {
         val request = request("/a")
         runCurrent()
 
-        assertEquals(DirectoryListing.Failed(request, ListingFailureReason.CONNECTION_LOST, IoResult.ConnectionLost(FailureReason.IoFailed("끊김"))), listing.value)
+        assertEquals(DirectoryListing.Failed(request, IoResult.ConnectionLost(FailureReason.IoFailed("끊김"))), listing.value)
     }
 
     @Test
@@ -103,7 +102,7 @@ class FileListFlowProducerTest {
         val failed = request("/a")
         runCurrent()
 
-        assertEquals(DirectoryListing.Failed(failed, ListingFailureReason.UNEXPECTED, failure = null), listing.value)
+        assertEquals(DirectoryListing.Failed(failed, failure = null), listing.value)
         assertEquals(listOf<Throwable>(bug), unexpectedFailures)
 
         val next = request("/b")
@@ -161,7 +160,7 @@ class FileListFlowProducerTest {
         runCurrent()
 
         assertEquals(
-            DirectoryListing.Failed(refresh, ListingFailureReason.UNREADABLE, IoResult.ItemFailed(FailureReason.IoFailed("LIST 실패: 550 Permission denied"))),
+            DirectoryListing.Failed(refresh, IoResult.ItemFailed(FailureReason.IoFailed("LIST 실패: 550 Permission denied"))),
             listing.value
         )
     }

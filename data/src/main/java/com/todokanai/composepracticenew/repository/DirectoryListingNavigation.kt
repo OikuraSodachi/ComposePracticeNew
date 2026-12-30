@@ -24,9 +24,6 @@ internal class DirectoryListingNavigation(
         const val TAG = "FileExplorerRepo"
     }
 
-    private val _currentPath = MutableStateFlow(initialPath)
-    val currentPath: StateFlow<String?> = _currentPath.asStateFlow()
-
     private val generation = AtomicLong(0L)
     private val _listingRequest = MutableStateFlow(initialPath?.let { newRequest(it) })
     val listingRequest: StateFlow<ListingRequest?> = _listingRequest.asStateFlow()
@@ -42,7 +39,6 @@ internal class DirectoryListingNavigation(
         )
 
     fun navigateToResolved(resolvedPath: String) {
-        _currentPath.value = resolvedPath
         _listingRequest.value = newRequest(resolvedPath)
     }
 

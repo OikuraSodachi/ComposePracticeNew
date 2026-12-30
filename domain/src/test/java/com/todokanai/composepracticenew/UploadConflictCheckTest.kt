@@ -118,7 +118,6 @@ class UploadConflictCheckTest {
     }
 
     private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
-        override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)
         override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
         override suspend fun navigate(path: String) = NavigateResult.Navigated

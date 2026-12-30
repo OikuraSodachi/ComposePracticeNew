@@ -13,9 +13,11 @@ import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 
 class ArchiveEditStateHolder(
+    scope: CoroutineScope,
     private val archivePath: String,
     private val archiveAddUseCase: ArchiveAddUseCase,
     private val archiveEditUseCase: ArchiveEditUseCase,
@@ -30,7 +32,7 @@ class ArchiveEditStateHolder(
 
     private val isEditable: Boolean = archiveEditUseCase.canEdit(archivePath)
 
-    private val naming = ArchiveEntryNamingStateHolder(archiveEditUseCase, conflictCheckUseCase)
+    private val naming = ArchiveEntryNamingStateHolder(scope, archiveEditUseCase, conflictCheckUseCase)
 
     val pendingRename: StateFlow<PendingRename?> = naming.pendingRename
 

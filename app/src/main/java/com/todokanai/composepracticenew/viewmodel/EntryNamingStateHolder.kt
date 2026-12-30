@@ -9,9 +9,13 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.stateIn
 
 class EntryNamingStateHolder(
+    scope: CoroutineScope,
     private val validateEntryName: (name: String, location: NameLocation) -> Set<FileNameError>,
     private val renameOverwriteOf: (isDirectory: Boolean) -> RenameOverwrite,
     private val conflictCheckUseCase: ConflictCheckUseCase,
@@ -19,7 +23,7 @@ class EntryNamingStateHolder(
     private val folderNames: NewFolderNameDefaults,
 ) {
 
-    private val renameGate = RenameConfirmGate()
+    private val renameGate = RenameConfirmGate(scope)
 
     val pendingRename: StateFlow<PendingRename?> = renameGate.pending
 
@@ -43,7 +47,8 @@ class EntryNamingStateHolder(
 
     fun cancelRename() = renameGate.cancel()
 
-    val newFolderTarget: StateFlow<String?> = folder.currentPath
+    val newFolderTarget: StateFlow<String?> = folder.currentPathFlow
+        .stateIn(scope, SharingStarted.Eagerly, folder.currentPath)
 
     fun suggestNewFolderName(): String = conflictCheckUseCase.suggestNewEntryName(
         baseName = folderNames.defaultNewFolderName,

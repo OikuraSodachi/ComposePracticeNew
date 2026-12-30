@@ -30,7 +30,7 @@ Cross-ViewModel reactive state is exposed as `StateFlow` by singleton-scoped rep
 
 | Repository | Key State | Purpose |
 |---|---|---|
-| `FileExplorerRepositoryImpl` (local, `@ArchivePickerNavigator`, `@RemoteNavigator` instances) | `currentPath`, `directoryListing` | Navigation and directory listing |
+| `FileExplorerRepositoryImpl` (local, `@ArchivePickerNavigator`, `@RemoteNavigator` instances) | `listingRequest`, `directoryListing` | Navigation and directory listing |
 | `ProgressTracker` | `progressMap` | Ongoing operation progress |
 | `StorageVolumeRepositoryImpl` | `storageList` | Available storage volumes |
 

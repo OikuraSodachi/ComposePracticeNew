@@ -48,15 +48,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 
 internal class FakeNavigator : FileNavigatorRepository, StoragePathRules {
-    override val currentPath = MutableStateFlow<String?>(null)
     override val listingRequest = MutableStateFlow<ListingRequest?>(null)
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
     private var generation = 0L
 
-    fun moveTo(path: String): ListingRequest {
-        currentPath.value = path
-        return ListingRequest(path, ++generation).also { listingRequest.value = it }
-    }
+    fun moveTo(path: String): ListingRequest = ListingRequest(path, ++generation).also { listingRequest.value = it }
 
     override suspend fun navigate(path: String) = NavigateResult.Navigated
     var refreshCount = 0

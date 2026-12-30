@@ -30,7 +30,7 @@ class UploadConfirmation(
     private val upload: (items: List<FileHolderItem>, remoteDestPath: String) -> Unit,
 ) {
 
-    private val gate = ConflictGate()
+    private val gate = ConflictGate(scope)
     val conflict: StateFlow<PendingConflict?> = gate.pending
 
     private val checks = SupervisorJob(scope.coroutineContext[Job])

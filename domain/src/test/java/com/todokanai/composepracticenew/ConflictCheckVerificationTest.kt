@@ -6,7 +6,6 @@ import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RenameConflict
@@ -113,7 +112,7 @@ class ConflictCheckVerificationTest {
 
     @Test
     fun `조회에 실패했으면 판정하지 않고 거부를 알린다`() {
-        show(DirectoryListing.Failed(current, ListingFailureReason.UNREADABLE, IoResult.ItemFailed(FailureReason.IoFailed("550"))))
+        show(DirectoryListing.Failed(current, IoResult.ItemFailed(FailureReason.IoFailed("550"))))
 
         assertUnverified(useCase.findUploadConflicts(incoming, navigator) { it.name })
     }
@@ -209,7 +208,6 @@ class ConflictCheckVerificationTest {
 
 
     private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
-        override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)
         override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
         override suspend fun navigate(path: String) = NavigateResult.Navigated

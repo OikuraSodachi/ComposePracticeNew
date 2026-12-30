@@ -54,8 +54,7 @@ private fun unexpectedFileActions(): FileActionRepository =
     } as FileActionRepository
 
 internal class GatedLocalNavigator : FileNavigatorRepository, StoragePathRules {
-    override val currentPath = MutableStateFlow<String?>("/s/dir")
-    override val listingRequest = MutableStateFlow<ListingRequest?>(null)
+    override val listingRequest = MutableStateFlow<ListingRequest?>(ListingRequest("/s/dir", 1L))
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
     val gate = CompletableDeferred<Unit>()
     val requested = mutableListOf<String>()
@@ -63,7 +62,7 @@ internal class GatedLocalNavigator : FileNavigatorRepository, StoragePathRules {
     override suspend fun navigate(path: String): NavigateResult {
         requested += path
         gate.await()
-        currentPath.value = path
+        listingRequest.value = ListingRequest(path, 2L)
         return NavigateResult.Navigated
     }
 

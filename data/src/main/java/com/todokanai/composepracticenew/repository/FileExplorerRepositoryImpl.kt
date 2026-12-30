@@ -25,7 +25,6 @@ class FileExplorerRepositoryImpl(
         listFiles = router::listFiles
     )
 
-    override val currentPath: StateFlow<String?> = navigation.currentPath
     override val listingRequest: StateFlow<ListingRequest?> = navigation.listingRequest
     override val directoryListing: StateFlow<DirectoryListing> = navigation.directoryListing
 

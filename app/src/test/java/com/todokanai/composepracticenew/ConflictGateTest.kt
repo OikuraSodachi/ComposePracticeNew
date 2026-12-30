@@ -5,6 +5,11 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
 import com.todokanai.composepracticenew.ui.model.PendingConflict
 import com.todokanai.composepracticenew.viewmodel.ConflictGate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.test.runCurrent
+import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -12,9 +17,10 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class ConflictGateTest {
 
-    private val gate = ConflictGate()
+    private val gate = ConflictGate(CoroutineScope(Dispatchers.Unconfined))
     private val executions = mutableListOf<List<FileHolderItem>>()
     private var cancels = 0
     private val targets = listOf(item("a.txt"), item("b.txt"))
@@ -129,6 +135,22 @@ class ConflictGateTest {
         assertFalse(gate.resolve(first, ConflictResolution.CANCEL))
         assertEquals(1, cancels)
         assertNotEquals(first, pendingId())
+    }
+
+    @Test
+    fun `화면에 보이는 충돌이 바뀌기 전에 같은 선택이 다시 와도 줄의 다음 충돌에 적용하지 않는다`() = runTest {
+        val gate = ConflictGate(backgroundScope)
+        val later = listOf(item("c.txt"))
+        gate.request(targets, listOf(targets[0]), emptyList(), onCancel = { cancels++ }) { executions += it }
+        gate.request(later, later, emptyList(), onCancel = { cancels++ }) { executions += it }
+        runCurrent()
+        val shown = gate.pending.value!!.id
+
+        assertTrue(gate.resolve(shown, ConflictResolution.OVERWRITE))
+        assertEquals(shown, gate.pending.value?.id)
+        assertFalse(gate.resolve(shown, ConflictResolution.OVERWRITE))
+
+        assertEquals(listOf(emptyList<FileHolderItem>()), executions)
     }
 
     private fun pendingId(): Long = gate.pending.value!!.id
