@@ -654,6 +654,18 @@ class ArchiveViewViewModelTest {
     }
 
     @Test
+    fun `이름을 바꾸던 항목이 다시 읽은 목록에 없으면 이름 검증은 판정할 수 없다는 오류를 돌려준다`() {
+        val viewModel = viewModel()
+        val gone = loadedRows(viewModel).first { it.name == "a.txt" }
+
+        archives.contents = { IoResult.Success(ArchiveFolder(tree.entries.filterNot { it.name == "a.txt" })) }
+        viewModel.retry()
+        awaitRows(viewModel) { rows -> rows.none { it.name == "a.txt" } }
+
+        assertEquals(setOf(FileNameError.UNVERIFIABLE_LOCATION), viewModel.edit.validateRename(gone, "b.txt"))
+    }
+
+    @Test
     fun `꺼낸 뒤 목록을 다시 읽었으면 같은 이름을 판정하지 않고 덮어쓰지 않는 실행을 한다`() {
         val viewModel = viewModel()
         loadedRows(viewModel)

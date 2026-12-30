@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavGraph
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -91,7 +92,7 @@ fun AppNavHost(
             enterTransition = { EnterTransition.None },
             exitTransition = { ExitTransition.None }
         ) {
-            composable(NavDestinations.STORAGE) { entry ->
+            screen(NavScreen.STORAGE) { entry ->
                 StorageFrag(
                     modifier = Modifier,
                     exitStorageFrag = { navController.enterFileBrowser(NavDestinations.FILE_LIST) },
@@ -104,16 +105,16 @@ fun AppNavHost(
                 startDestination = NavDestinations.FILE_LIST,
                 route = NavDestinations.FILE_BROWSER_GRAPH
             ) {
-                composable(NavDestinations.FILE_LIST) { entry ->
+                screen(NavScreen.FILE_LIST) { entry ->
                     FileListDestination(navController, mainViewModel::exit, entry)
                 }
-                composable(NavDestinations.REMOTE_FILE_LIST) { entry ->
+                screen(NavScreen.REMOTE_FILE_LIST) { entry ->
                     RemoteFileListDestination(navController, mainViewModel::exit, entry)
                 }
-                composable(NavDestinations.ARCHIVE_VIEW) { entry ->
+                screen(NavScreen.ARCHIVE_VIEW) { entry ->
                     ArchiveViewDestination(navController, entry)
                 }
-                composable(NavDestinations.SETTINGS) { entry ->
+                screen(NavScreen.SETTINGS) { entry ->
                     SettingsDestination(navController, entry)
                 }
             }
@@ -130,6 +131,9 @@ fun AppNavHost(
         onCancel = progressDialogViewModel::cancelOperation
     )
 }
+
+private fun NavGraphBuilder.screen(screen: NavScreen, content: @Composable (NavBackStackEntry) -> Unit) =
+    composable(screen.route) { entry -> content(entry) }
 
 @Composable
 private fun rememberGraphCoordinator(navController: NavHostController, entry: NavBackStackEntry): FileTransferCoordinatorViewModel {
@@ -172,8 +176,10 @@ private fun NavHostController.returnToLocalList() {
 }
 
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
-internal fun canNavigateToRemoteFrom(route: String?): Boolean =
-    route != NavDestinations.REMOTE_FILE_LIST && route != NavDestinations.ARCHIVE_VIEW && route != NavDestinations.SETTINGS
+internal fun canNavigateToRemoteFrom(route: String?): Boolean = when (NavScreen.of(route)) {
+    NavScreen.STORAGE, NavScreen.FILE_LIST -> true
+    NavScreen.REMOTE_FILE_LIST, NavScreen.ARCHIVE_VIEW, NavScreen.SETTINGS, null -> false
+}
 
 @VisibleForTesting(otherwise = VisibleForTesting.PRIVATE)
 internal fun NavHostController.openSettings(from: NavBackStackEntry) {

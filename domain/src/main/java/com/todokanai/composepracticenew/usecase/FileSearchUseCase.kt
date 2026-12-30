@@ -40,14 +40,8 @@ class FileSearchUseCase(
     /** 찾은 뒤 지워졌거나 처음부터 읽지 못한 폴더면 이동하지 않는다. */
     suspend fun openFolder(folder: FileHolderItem): NavigateResult = nav.navigate(folder.path)
 
-    /**
-     * [item]이 들어 있는 폴더로 이동한다.
-     * 상위 폴더가 없는 항목([locationOf]가 null)은 열 위치가 없으므로 부르지 않는다 — 부르면 구현 오류로 실패한다.
-     */
-    suspend fun openLocation(item: FileHolderItem): NavigateResult {
-        val location = checkNotNull(locationOf(item)) { "상위 폴더가 없는 항목의 위치는 열 수 없다: ${item.path}" }
-        return nav.navigate(location)
-    }
+    /** @param location [locationOf]가 돌려준 폴더 */
+    suspend fun openLocation(location: String): NavigateResult = nav.navigate(location)
 
     private fun Flow<SearchBatch>.limitedTo(max: Int): Flow<SearchBatch> = flow {
         var remaining = max

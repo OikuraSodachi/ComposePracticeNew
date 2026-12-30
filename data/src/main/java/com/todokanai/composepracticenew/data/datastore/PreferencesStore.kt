@@ -36,7 +36,7 @@ class PreferencesStore @Inject constructor(
             failures.readRecovered()
             corruptionReset.onDataStoreAccessSucceeded()
         }
-        .retryOnFailure<Preferences?>(accessSuccesses, isRecoverable = { it is IOException }) { cause, isFirstSinceValue ->
+        .retryOnFailure<Preferences?, IOException>(accessSuccesses, recoverableFailureOf = { it as? IOException }) { cause, isFirstSinceValue ->
             if (isFirstSinceValue) {
                 emit(null)
                 failures.report(PreferenceFailure.READ, cause)

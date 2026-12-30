@@ -1,8 +1,10 @@
 package com.todokanai.composepracticenew.viewmodel
 
+import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.NonEmptySet
@@ -48,15 +50,16 @@ class ArchiveEditStateHolder(
 
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
         val folder = reader.folderAt(reader.folderNames) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
-        return naming.validate(folder, row.key, name)
+        val entry = folder.entryOf(row.key) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
+        return naming.validate(folder, entry, name)
     }
 
     fun rename(target: ArchiveEntryTarget, name: String) {
         val execute: (Boolean) -> Unit = { overwrite -> archiveEditUseCase.rename(target, name, overwrite, ::refreshAfterWrite) }
         val loaded = reader.contents?.takeIf { it.listing == target.listing }
         val folder = loaded?.root?.folderAt(target.folderNames)
-        val entry = folder?.entries?.firstOrNull { it.key == target.key } ?: return execute(false)
-        naming.request(folder, target.key, entry.isDirectory, name, execute)
+        val entry = folder?.entryOf(target.key) ?: return execute(false)
+        naming.request(folder, entry, name, execute)
     }
 
     fun confirmRename() = naming.confirm()
@@ -82,6 +85,8 @@ class ArchiveEditStateHolder(
         val sources = picked.selection.items.mapTo(LinkedHashSet()) { it.path }.toNonEmptySetOrNull() ?: return
         archiveAddUseCase.add(sources, archivePath, picked.targetFolder, ::refreshAfterWrite)
     }
+
+    private fun ArchiveFolder.entryOf(key: ArchiveEntryKey): ArchiveEntry? = entries.firstOrNull { it.key == key }
 
     private fun renameKeyOf(keys: Set<ArchiveEntryKey>): ArchiveEntryKey.Placed? = keys.singleOrNull() as? ArchiveEntryKey.Placed
 

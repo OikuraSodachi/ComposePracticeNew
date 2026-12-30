@@ -14,27 +14,28 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
 
     /** 아이디·비밀번호는 익명 접속을 위해 빈 값을 허용한다. */
     fun validateInput(input: RemoteStorageInput): RemoteStorageInputCheck {
-        val errors = violationsOf(input)
-        return if (errors.isEmpty()) RemoteStorageInputCheck.Valid(itemOf(input)) else RemoteStorageInputCheck.Invalid(errors)
+        val port = validPortOf(input.port)
+        val errors = violationsOf(input, port)
+        return if (port != null && errors.isEmpty()) RemoteStorageInputCheck.Valid(itemOf(input, port)) else RemoteStorageInputCheck.Invalid(errors)
     }
 
     suspend fun save(input: RemoteStorageInputCheck.Valid): RemoteStorageWriteResult = repo.insert(input.item)
 
     suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = repo.delete(item)
 
-    private fun violationsOf(input: RemoteStorageInput): Set<RemoteStorageInputError> = buildSet {
+    private fun violationsOf(input: RemoteStorageInput, port: Int?): Set<RemoteStorageInputError> = buildSet {
         if (input.name.isBlank()) add(RemoteStorageInputError.NAME_BLANK)
         if (input.address.isBlank()) add(RemoteStorageInputError.ADDRESS_BLANK)
-        if (!isValidPort(input.port)) add(RemoteStorageInputError.PORT_OUT_OF_RANGE)
+        if (port == null) add(RemoteStorageInputError.PORT_OUT_OF_RANGE)
     }
 
-    private fun isValidPort(port: String): Boolean = port.toIntOrNull()?.let { it in RemoteStorageItem.PORT_RANGE } ?: false
+    private fun validPortOf(port: String): Int? = port.toIntOrNull()?.takeIf { it in RemoteStorageItem.PORT_RANGE }
 
-    private fun itemOf(input: RemoteStorageInput) = RemoteStorageItem(
+    private fun itemOf(input: RemoteStorageInput, port: Int) = RemoteStorageItem(
         id = input.id,
         name = input.name,
         address = input.address,
-        port = input.port.toInt(),
+        port = port,
         userId = input.userId,
         password = input.password,
         settings = input.settings

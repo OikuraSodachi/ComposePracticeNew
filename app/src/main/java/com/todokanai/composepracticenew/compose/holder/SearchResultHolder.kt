@@ -25,7 +25,7 @@ fun SearchResultHolder(
     result: SearchResult,
     typeIcons: Map<FileType, Painter>,
     onClick: () -> Unit,
-    onOpenLocation: () -> Unit
+    onOpenLocation: (location: String) -> Unit
 ) {
     Row(
         modifier = modifier
@@ -44,8 +44,8 @@ fun SearchResultHolder(
             )
         }
 
-        if (result.location != null) {
-            TextButton(onClick = onOpenLocation) {
+        result.location?.let { location ->
+            TextButton(onClick = { onOpenLocation(location) }) {
                 Text(text = stringResource(R.string.btn_open_location))
             }
         }

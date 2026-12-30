@@ -116,12 +116,16 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit, onClose:
 private fun SearchResultContent(
     state: SearchUiState,
     onResultClick: (FileHolderItem) -> Unit,
-    onOpenLocation: (FileHolderItem) -> Unit
+    onOpenLocation: (location: String) -> Unit
 ) {
-    when {
-        state.results.isNotEmpty() -> SearchResultList(results = state.results, onResultClick = onResultClick, onOpenLocation = onOpenLocation)
-        state.status == SearchStatus.Finished -> CenteredNotice(text = stringResource(R.string.search_no_results))
-        state.status == SearchStatus.NoStorage -> CenteredNotice(text = stringResource(R.string.search_no_storage))
+    if (state.results.isNotEmpty()) {
+        SearchResultList(results = state.results, onResultClick = onResultClick, onOpenLocation = onOpenLocation)
+        return
+    }
+    when (state.status) {
+        SearchStatus.Finished -> CenteredNotice(text = stringResource(R.string.search_no_results))
+        SearchStatus.NoStorage -> CenteredNotice(text = stringResource(R.string.search_no_storage))
+        SearchStatus.Idle, SearchStatus.Searching, SearchStatus.LimitReached -> Unit
     }
 }
 
@@ -129,7 +133,7 @@ private fun SearchResultContent(
 private fun SearchResultList(
     results: List<SearchResult>,
     onResultClick: (FileHolderItem) -> Unit,
-    onOpenLocation: (FileHolderItem) -> Unit
+    onOpenLocation: (location: String) -> Unit
 ) {
     val typeIcons = rememberTypeIcons()
     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -139,7 +143,7 @@ private fun SearchResultList(
                 result = result,
                 typeIcons = typeIcons,
                 onClick = { onResultClick(result.item) },
-                onOpenLocation = { onOpenLocation(result.item) }
+                onOpenLocation = onOpenLocation
             )
         }
     }

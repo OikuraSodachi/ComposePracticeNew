@@ -74,11 +74,6 @@ class FileSearchUseCaseTest {
         assertEquals(listOf(false), search.toList().map { it.limitReached })
     }
 
-    @Test(expected = IllegalStateException::class)
-    fun `상위 폴더가 없는 항목의 위치 열기는 거부로 돌려주지 않고 구현 오류로 실패한다`() {
-        runBlocking { useCaseWith {}.openLocation(items(1, "root").single()) }
-    }
-
     private suspend fun searchWith(walk: suspend FlowCollector<SearchBatch>.() -> Unit): List<SearchBatch> =
         useCaseWith(walk).search(query)!!.toList()
 

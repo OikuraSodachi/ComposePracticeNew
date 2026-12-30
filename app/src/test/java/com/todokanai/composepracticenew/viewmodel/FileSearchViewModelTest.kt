@@ -11,6 +11,7 @@ import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.repository.FileSearchRepository
 import com.todokanai.composepracticenew.repository.StorageVolumeRepository
+import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SearchStatus
 import com.todokanai.composepracticenew.ui.model.SearchUiState
 import com.todokanai.composepracticenew.ui.model.SelectMode
@@ -176,7 +177,7 @@ class FileSearchViewModelTest {
 
         viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Default, navigating)
         viewModel.onResultClick(results.first { it.isDirectory }, SelectMode.Default, navigating)
-        viewModel.onOpenLocation(results.first { !it.isDirectory }, navigating)
+        viewModel.onOpenLocation(locationOf(results.first { !it.isDirectory }), navigating)
         gate.complete(Unit)
 
         assertEquals(listOf(music.path), nav.navigated)
@@ -193,7 +194,7 @@ class FileSearchViewModelTest {
 
         viewModel.onResultClick(folder, SelectMode.Default, navigating)
         viewModel.onResultClick(file, SelectMode.Default, navigating)
-        viewModel.onOpenLocation(file, navigating)
+        viewModel.onOpenLocation(locationOf(file), navigating)
         listNavigation.complete(Unit)
 
         assertEquals(emptyList<String>(), nav.navigated)
@@ -250,7 +251,7 @@ class FileSearchViewModelTest {
         val file = searchedResults().first { !it.isDirectory }
         val before = viewModel.state.value
 
-        viewModel.onOpenLocation(file, navigating)
+        viewModel.onOpenLocation(locationOf(file), navigating)
 
         awaitRejection()
         assertEquals(before, viewModel.state.value)
@@ -303,7 +304,7 @@ class FileSearchViewModelTest {
     fun `위치 열기는 항목이 들어 있는 폴더로 이동하고 검색을 닫는다`() {
         val file = searchedResults().first { !it.isDirectory }
 
-        viewModel.onOpenLocation(file, navigating)
+        viewModel.onOpenLocation(locationOf(file), navigating)
 
         assertEquals(listOf("/storage/0/music"), nav.navigated)
         assertNull(viewModel.state.value)
@@ -338,6 +339,9 @@ class FileSearchViewModelTest {
     private fun awaitState(predicate: (SearchUiState) -> Boolean): SearchUiState = runBlocking {
         withTimeout(5_000) { viewModel.state.first { it != null && predicate(it) }!! }
     }
+
+    private fun locationOf(item: FileHolderItem): String =
+        viewModel.state.value!!.results.first { it.item == item }.location!!
 
     private fun awaitRejection() = runBlocking {
         withTimeout(5_000) { nav.rejections.first { it > 0 } }

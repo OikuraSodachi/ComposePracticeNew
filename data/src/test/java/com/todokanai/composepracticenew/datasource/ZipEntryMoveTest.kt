@@ -188,6 +188,16 @@ class ZipEntryMoveTest {
         assertThrows(IllegalArgumentException::class.java) { planOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("x")), emptyList()) }
     }
 
+    @Test
+    fun `옮긴 경로가 ZIP 경로 길이 한도를 넘는 항목이 여럿이면 압축 파일에 먼저 든 항목으로 실패한다`() {
+        val longFolder = "n".repeat(ZIP_ENTRY_PATH_LIMIT_BYTES)
+        val entries = List(33) { file(if (it == 17 || it == 32) "dir/$it.txt" else "$it.txt") }
+
+        val result = planOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("dir")), listOf(longFolder))
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong("$longFolder/dir/17.txt", ZIP_ENTRY_PATH_LIMIT_BYTES)), result)
+    }
+
     private fun file(path: String) = ZipRenameEntry(entryInfo(path), isUtf8Name = true)
 
     private fun link(path: String) = ZipRenameEntry(entryInfo(path, ArchiveEntryKind.LINK), isUtf8Name = true)

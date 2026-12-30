@@ -95,7 +95,7 @@ class ZipEntryRelocationRandomTest {
             targetFolderDepth = scene.destination.size,
             addedText = "",
         )
-        val result = zipRelocationPlanOf(relocation, scene.places, scene.infos, answers)
+        val result = zipRelocationPlanOf(relocation, placedZipEntriesOf(scene.infos), scene.infos, answers)
 
         val staying = scene.selected.filterTo(HashSet()) { i -> answers.skipped.any { scene.newPlaces.getValue(i).startsWith(it) } }
         val remaining = scene.unselected + staying
