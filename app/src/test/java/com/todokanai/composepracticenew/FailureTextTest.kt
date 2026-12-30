@@ -379,4 +379,18 @@ class FailureTextTest {
 
         assertEquals(expected, failureTextOf(IoResult.ItemFailed(reason), null))
     }
+
+    @Test
+    fun `합친 뒤 지우지 못한 같은 이름의 폴더는 경로만 다르면 한 원인으로 묶는다`() {
+        val failures = listOf("a", "b").map {
+            FailedItem(it, FailureReason.MergedSourceNotRemoved("sub", FailureReason.FileSystemRefused("/$it/sub", FileSystemRefusal.AccessDenied)))
+        }
+        val cause = UiText.Resource(
+            R.string.failure_with_cause,
+            listOf(UiText.Resource(R.string.failure_merged_source_not_removed, listOf("sub")), UiText.Resource(R.string.failure_fs_access_denied))
+        )
+        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, cause, listedPaths("a", "b")))
+
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
+    }
 }

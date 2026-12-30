@@ -43,10 +43,17 @@ class SevenZipArchiveExtractor(
 
     override fun extract(path: String, writer: ArchiveEntryWriter, passwords: ArchivePasswordSession, tracker: ByteProgressTracker, scope: ExtractionScope) {
         withArchive(path, passwords) { archive, input ->
-            passwordCheckIndexOf(archive, scope)?.let { index -> passwords.verifiedPassword { candidate -> input.checkingPassword { checkPassword(archive, index, candidate, passwords.reportChecking) } } }
+            verifyPassword(archive, input, scope, passwords)
             SevenZipExtractCallback({ scopedEntryOf(archive, it, scope) }, { entryKindOf(archive, it).path }, { knownBytesOf(archive, it) }, { passwords.verified }, writer, tracker).use { callback ->
                 runCollectingFailure(callback) { archive.extract(indicesOf(scope), false, callback) }
             }
+        }
+    }
+
+    private fun verifyPassword(archive: IInArchive, input: SevenZipInput, scope: ExtractionScope, passwords: ArchivePasswordSession) {
+        val index = passwordCheckIndexOf(archive, scope) ?: return
+        passwords.verifiedPassword { candidate ->
+            input.checkingPassword { checkPassword(archive, index, candidate, passwords.reportChecking) }
         }
     }
 

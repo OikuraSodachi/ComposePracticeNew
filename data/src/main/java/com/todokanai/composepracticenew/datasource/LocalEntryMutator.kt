@@ -9,6 +9,8 @@ import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
+import java.io.IOException
+import java.nio.file.DirectoryNotEmptyException
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.NoSuchFileException
@@ -97,25 +99,28 @@ class LocalEntryMutator internal constructor(
 
     suspend fun delete(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         onProgress(ProgressPhase.Starting)
-        val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().map { entry -> entry.file }.toList() } }
-        val progress = LocalDeletionProgress(trees.sumOf { (_, files) -> files.size }, onProgress)
-        forEachCollectingFailures(trees, nameOf = { (root, _) -> root.name }) { (root, files) ->
-            deleteTree(root, files, progress)
+        val trees = targetFiles.map { File(it).let { root -> root to root.localTreeBottomUp().toList() } }
+        val progress = LocalDeletionProgress(trees.sumOf { (_, entries) -> entries.size }, onProgress)
+        forEachCollectingFailures(trees, nameOf = { (root, _) -> root.name }) { (root, entries) ->
+            deleteTree(root, entries, progress)
         }
     }
 
-    private suspend fun deleteTree(root: File, leafFirstFiles: List<File>, progress: LocalDeletionProgress): IoResult<Unit> =
+    private suspend fun deleteTree(root: File, leafFirstEntries: List<LocalTreeEntry>, progress: LocalDeletionProgress): IoResult<Unit> =
         forEachCollectingFailures(
-            leafFirstFiles,
-            nameOf = { root.slashRelativePathOf(it) },
-            isBlockedBy = { file, failed -> file.isAncestorOf(failed) },
-            onBlocked = { progress.passOver(it.name) }
-        ) { file ->
-            localIo {
-                removeEntry(file)
+            leafFirstEntries,
+            nameOf = { root.slashRelativePathOf(it.file) },
+            isBlockedBy = { entry, failed -> entry.file.isAncestorOf(failed.file) },
+            onBlocked = { progress.passOver(it.file.name) }
+        ) { entry ->
+            localIo(describe = { deletionFailureReasonOf(entry.kind, it) }) {
+                removeEntry(entry.file)
                 IoResult.Done
-            }.also { progress.afterDeleting(file.name) }
+            }.also { progress.afterDeleting(entry.file.name) }
         }
+
+    private fun deletionFailureReasonOf(kind: LocalTreeEntryKind, e: IOException): FailureReason? =
+        if (kind is LocalTreeEntryKind.UnlistedDirectory && e is DirectoryNotEmptyException) kind.reason() else ioFailureReasonOf(e)
 
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 

@@ -218,6 +218,7 @@ private fun withoutTarget(reason: FailureReason): FailureReason = when (reason) 
     is FailureReason.FileSystemRefused -> reason.copy(target = null)
     is FailureReason.LeftoverNotRemoved ->
         reason.copy(cause = reason.cause?.let(::withoutTarget), removal = reason.removal?.let(::withoutTarget))
+    is FailureReason.MergedSourceNotRemoved -> reason.copy(removal = reason.removal?.let(::withoutTarget))
     else -> reason
 }
 

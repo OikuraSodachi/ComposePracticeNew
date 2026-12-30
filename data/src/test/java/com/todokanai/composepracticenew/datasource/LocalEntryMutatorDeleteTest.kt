@@ -2,7 +2,9 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.ProgressPhase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -140,4 +142,32 @@ class LocalEntryMutatorDeleteTest {
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("dir/sub/x.txt", deletionRefusedAt(locked)))), result)
         assertFalse(other.exists())
     }
+
+    @Test
+    fun `내용이 있는 폴더를 나열하지 못해 지우지 못하면 나열하지 못한 원인을 알린다`() {
+        val target = File(dir, "target").apply { mkdirs() }
+        val locked = File(target, "locked").apply { mkdirs() }.also { File(it, "x.txt").writeText("X") }
+
+        val result = withUnlistable(locked) { mutator.delete(setOf(target.path)) {} }
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("target/locked", FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED)))), result)
+    }
+
+    @Test
+    fun `나열하지 못한 폴더라도 비어 있으면 지운다`() {
+        val locked = File(dir, "locked").apply { mkdirs() }
+
+        val result = withUnlistable(locked) { mutator.delete(setOf(locked.path)) {} }
+
+        assertEquals(IoResult.Done, result)
+        assertFalse(locked.exists())
+    }
+
+    private fun <T> withUnlistable(folder: File, block: suspend () -> T): T =
+        try {
+            assumeUnlistable(folder)
+            runBlocking { block() }
+        } finally {
+            restoreListable(folder)
+        }
 }
