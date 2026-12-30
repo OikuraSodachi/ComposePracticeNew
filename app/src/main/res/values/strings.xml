@@ -285,7 +285,6 @@
     <string name="failure_listing_not_folder">디렉터리가 아닙니다</string>
     <string name="failure_listing_access_denied">읽을 권한이 없습니다</string>
     <string name="failure_listing_not_found">항목이 없습니다</string>
-    <string name="failure_folder_unreadable">디렉터리가 아니거나 읽을 권한이 없습니다</string>
     <string name="failure_not_enough_space">디스크 공간 부족: 필요 %1$d KB, 여유 %2$d KB</string>
     <string name="failure_no_free_space">디스크 공간 부족: 여유 공간 없음</string>
     <string name="failure_unsupported_link">심볼릭 링크는 지원하지 않습니다</string>

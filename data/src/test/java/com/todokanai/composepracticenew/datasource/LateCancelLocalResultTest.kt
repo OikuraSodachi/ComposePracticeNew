@@ -89,10 +89,10 @@ class LateCancelLocalResultTest {
     fun `마지막 항목을 지우는 중 취소하면 실패 항목을 담은 결과를 돌려준다`() {
         val result = resultOrNullIfCancelled {
             val job = coroutineContext.job
-            LocalEntryMutator(Dispatchers.IO) { file -> if (file == b) job.cancel(); file != a && file.delete() }.delete(sources, checking(job))
+            LocalEntryMutator(Dispatchers.IO) { file -> if (file == b) job.cancel(); refusingDeletionOf(a)(file) }.delete(sources, checking(job))
         }
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", null))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", deletionRefusedAt(a)))), result)
         assertFalse(b.exists())
     }
 
@@ -100,7 +100,7 @@ class LateCancelLocalResultTest {
     fun `남은 항목이 있을 때 취소하면 나머지를 지우지 않고 취소한다`() {
         val result = resultOrNullIfCancelled {
             val job = coroutineContext.job
-            LocalEntryMutator(Dispatchers.IO) { file -> job.cancel(); file.delete() }.delete(sources, checking(job))
+            LocalEntryMutator(Dispatchers.IO) { file -> job.cancel(); refusingDeletionOf()(file) }.delete(sources, checking(job))
         }
 
         assertNull(result)

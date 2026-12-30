@@ -2,7 +2,9 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.ProgressPhase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -48,11 +50,11 @@ class LocalEntryMutatorDeleteTest {
         val target = File(dir, "target").apply { mkdirs() }
         val locked = File(target, "locked").apply { mkdirs() }.let { File(it, "locked.txt").apply { writeText("L") } }
         val free = File(target, "free.txt").apply { writeText("F") }
-        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(locked))
 
         val result = runBlocking { mutator.delete(setOf(target.path)) {} }
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("target/locked/locked.txt", null))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("target/locked/locked.txt", deletionRefusedAt(locked)))), result)
         assertFalse("지울 수 있는 항목은 지워야 함", free.exists())
         assertTrue(locked.exists())
     }
@@ -62,7 +64,7 @@ class LocalEntryMutatorDeleteTest {
         val target = File(dir, "target").apply { mkdirs() }
         val lockedA = File(target, "a").apply { mkdirs() }.let { File(it, "x.txt").apply { writeText("X") } }
         val lockedB = File(target, "b").apply { mkdirs() }.let { File(it, "y.txt").apply { writeText("Y") } }
-        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != lockedA && file != lockedB && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(lockedA, lockedB))
 
         val result = runBlocking { mutator.delete(setOf(target.path)) {} }
 
@@ -75,7 +77,7 @@ class LocalEntryMutatorDeleteTest {
         val sub = File(target, "sub").apply { mkdirs() }
         val locked = File(sub, "locked.txt").apply { writeText("L") }
         val attempts = mutableListOf<File>()
-        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> attempts += file; file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> attempts += file; refusingDeletionOf(locked)(file) }
 
         runBlocking { mutator.delete(setOf(target.path)) {} }
 
@@ -86,7 +88,7 @@ class LocalEntryMutatorDeleteTest {
     fun `지우지 못한 항목을 품은 상위 폴더는 넘어간 항목으로 센다`() {
         val target = File(dir, "target").apply { mkdirs() }
         val locked = File(target, "sub").apply { mkdirs() }.let { File(it, "locked.txt").apply { writeText("L") } }
-        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(locked))
         val reports = mutableListOf<ProgressPhase>()
 
         runBlocking { mutator.delete(setOf(target.path)) { reports += it } }
@@ -121,11 +123,11 @@ class LocalEntryMutatorDeleteTest {
     @Test
     fun `대상 자신을 지우지 못하면 대상 이름만으로 알린다`() {
         val file = File(dir, "a.txt").apply { writeText("A") }
-        val mutator = LocalEntryMutator(Dispatchers.IO) { false }
+        val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(file))
 
         val result = runBlocking { mutator.delete(setOf(file.path)) {} }
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", null))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a.txt", deletionRefusedAt(file)))), result)
     }
 
     @Test
@@ -133,11 +135,39 @@ class LocalEntryMutatorDeleteTest {
         val target = File(dir, "dir").apply { mkdirs() }
         val locked = File(target, "sub").apply { mkdirs() }.let { File(it, "x.txt").apply { writeText("X") } }
         val other = File(dir, "ok.txt").apply { writeText("O") }
-        val mutator = LocalEntryMutator(Dispatchers.IO) { file -> file != locked && file.delete() }
+        val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(locked))
 
         val result = runBlocking { mutator.delete(setOf(target.path, other.path)) {} }
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("dir/sub/x.txt", null))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("dir/sub/x.txt", deletionRefusedAt(locked)))), result)
         assertFalse(other.exists())
     }
+
+    @Test
+    fun `내용이 있는 폴더를 나열하지 못해 지우지 못하면 나열하지 못한 원인을 알린다`() {
+        val target = File(dir, "target").apply { mkdirs() }
+        val locked = File(target, "locked").apply { mkdirs() }.also { File(it, "x.txt").writeText("X") }
+
+        val result = withUnlistable(locked) { mutator.delete(setOf(target.path)) {} }
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("target/locked", FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED)))), result)
+    }
+
+    @Test
+    fun `나열하지 못한 폴더라도 비어 있으면 지운다`() {
+        val locked = File(dir, "locked").apply { mkdirs() }
+
+        val result = withUnlistable(locked) { mutator.delete(setOf(locked.path)) {} }
+
+        assertEquals(IoResult.Done, result)
+        assertFalse(locked.exists())
+    }
+
+    private fun <T> withUnlistable(folder: File, block: suspend () -> T): T =
+        try {
+            assumeUnlistable(folder)
+            runBlocking { block() }
+        } finally {
+            restoreListable(folder)
+        }
 }

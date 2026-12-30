@@ -46,7 +46,7 @@ internal fun knownBytesSumOf(sizes: Iterable<Long>, archiveName: String): Long =
     try {
         sizes.fold(0L, Math::addExact)
     } catch (e: ArithmeticException) {
-        throw LocalFailureException(FailureReason.UnreadableArchive(archiveName))
+        throw LocalFailureException(FailureReason.UnreadableArchive(archiveName), e)
     }
 
 internal fun Collection<ArchiveExtractor>.matchOf(fileName: String): ArchiveMatch? {

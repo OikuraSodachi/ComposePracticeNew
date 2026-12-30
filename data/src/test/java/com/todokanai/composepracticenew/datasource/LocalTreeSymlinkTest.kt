@@ -43,7 +43,7 @@ class LocalTreeSymlinkTest {
 
         val entries = source.localTreeTopDown().associate { source.slashRelativePathOf(it.file) to it.kind }
 
-        assertEquals(mapOf("" to LocalTreeEntryKind.DIRECTORY, "a.txt" to LocalTreeEntryKind.FILE, "loop" to LocalTreeEntryKind.LINK), entries)
+        assertEquals(mapOf("" to LocalTreeEntryKind.Directory, "a.txt" to LocalTreeEntryKind.RegularFile, "loop" to LocalTreeEntryKind.Link), entries)
     }
 
     @Test
@@ -183,9 +183,9 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "dangling")
         assumeSymlink(link, File(dir, "missing"))
 
-        val result = LocalEntryMutator(Dispatchers.IO) { false }.delete(setOf(link.path)) {}
+        val result = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(link)).delete(setOf(link.path)) {}
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("dangling", null))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("dangling", deletionRefusedAt(link)))), result)
     }
 
     @Test

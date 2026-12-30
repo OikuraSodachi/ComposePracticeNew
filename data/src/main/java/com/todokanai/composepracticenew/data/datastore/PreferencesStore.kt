@@ -36,10 +36,10 @@ class PreferencesStore @Inject constructor(
             failures.readRecovered()
             corruptionReset.onDataStoreAccessSucceeded()
         }
-        .retryOnFailure<Preferences?>(accessSuccesses, isRecoverable = { it is IOException }) { _, isFirstSinceValue ->
+        .retryOnFailure<Preferences?>(accessSuccesses, isRecoverable = { it is IOException }) { cause, isFirstSinceValue ->
             if (isFirstSinceValue) {
                 emit(null)
-                failures.report(PreferenceFailure.READ)
+                failures.report(PreferenceFailure.READ, cause)
             }
         }
         .shareIn(appScope, SharingStarted.Eagerly, replay = 1)
@@ -67,8 +67,8 @@ class PreferencesStore @Inject constructor(
         try {
             dataStore.edit { transform(it) }
             onAccessSucceeded()
-        } catch (_: IOException) {
-            failures.report(PreferenceFailure.SAVE)
+        } catch (e: IOException) {
+            failures.report(PreferenceFailure.SAVE, e)
         }
     }
 

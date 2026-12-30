@@ -12,8 +12,8 @@ internal sealed interface UploadAction {
 }
 
 internal fun uploadActionOf(kind: LocalTreeEntryKind): UploadAction = when (kind) {
-    LocalTreeEntryKind.DIRECTORY -> UploadAction.CreateDirectory
-    LocalTreeEntryKind.FILE -> UploadAction.UploadFile
-    LocalTreeEntryKind.LINK -> UploadAction.Skip(FailureReason.UnsupportedLink())
-    LocalTreeEntryKind.UNLISTED_DIRECTORY -> UploadAction.Skip(FailureReason.FolderUnreadable())
+    LocalTreeEntryKind.Directory -> UploadAction.CreateDirectory
+    LocalTreeEntryKind.RegularFile -> UploadAction.UploadFile
+    LocalTreeEntryKind.Link -> UploadAction.Skip(FailureReason.UnsupportedLink())
+    is LocalTreeEntryKind.UnlistedDirectory -> UploadAction.Skip(kind.reason())
 }

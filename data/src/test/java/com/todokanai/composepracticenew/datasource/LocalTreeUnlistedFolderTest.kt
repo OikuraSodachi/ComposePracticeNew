@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
+import java.nio.file.NoSuchFileException
+import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
@@ -29,13 +31,10 @@ class LocalTreeUnlistedFolderTest {
 
     @Test
     fun `순회는 나열하지 못한 폴더를 빈 폴더와 구분해 내놓는다`() {
-        val unlistable = object : File(source.path) {
-            override fun listFiles(): Array<File>? = null
-        }
+        val entry = source.localTreeTopDown { throw NoSuchFileException(it.path) }.single()
 
-        val entries = unlistable.localTreeTopDown().map { it.kind }.toList()
-
-        assertEquals(listOf(LocalTreeEntryKind.UNLISTED_DIRECTORY), entries)
+        assertEquals(source, entry.file)
+        assertEquals(FailureReason.FolderNotListed(ListingRefusal.NOT_FOUND), (entry.kind as LocalTreeEntryKind.UnlistedDirectory).reason())
     }
 
     @Test
@@ -45,7 +44,7 @@ class LocalTreeUnlistedFolderTest {
 
         val result = compression.compress(setOf(source.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("src/locked", FailureReason.FolderUnreadable()))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("src/locked", FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED)))), result)
         ZipFile(File(dir, "out.zip")).use { zip -> assertEquals(listOf("src/", "src/a.txt"), zip.entries().toList().map { it.name }) }
     }
 
@@ -65,7 +64,7 @@ class LocalTreeUnlistedFolderTest {
 
         val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
 
-        assertEquals(IoResult.ItemFailed(FailureReason.FolderUnreadable("dest/locked")), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, "dest/locked")), result)
         assertEquals("A", File(source, "a.txt").readText())
         assertFalse(File(dest, "a.txt").exists())
     }
@@ -77,7 +76,7 @@ class LocalTreeUnlistedFolderTest {
         try {
             val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
 
-            assertEquals(IoResult.ItemFailed(FailureReason.FolderUnreadable("dest")), result)
+            assertEquals(IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, "dest")), result)
         } finally {
             restoreListable(source)
         }

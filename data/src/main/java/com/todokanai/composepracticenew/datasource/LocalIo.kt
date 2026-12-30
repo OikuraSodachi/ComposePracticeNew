@@ -24,9 +24,11 @@ internal open class LocalFailureException(val reason: FailureReason, cause: Thro
 
 internal fun ioFailureReasonOf(e: IOException): FailureReason? = when {
     e is LocalFailureException -> e.reason
-    e is FileSystemException && e.reason == null -> FailureReason.FileSystemRefused(e.message, missingReasonOf(e))
+    e is FileSystemException -> FailureReason.FileSystemRefused(targetOf(e), e.reason?.let(FileSystemRefusal::Reported) ?: missingReasonOf(e))
     else -> e.message?.let(FailureReason::IoFailed)
 }
+
+private fun targetOf(e: FileSystemException): String? = e.otherFile?.let { "${e.file.orEmpty()} -> $it" } ?: e.file
 
 private fun missingReasonOf(e: FileSystemException): FileSystemRefusal = when (e) {
     is FileAlreadyExistsException -> FileSystemRefusal.AlreadyExists

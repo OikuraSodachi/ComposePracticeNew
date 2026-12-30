@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -157,4 +158,16 @@ class LocalEntryMutatorRenameTest {
 
     private fun file(relative: String, content: String): File =
         File(dir, relative).apply { parentFile!!.mkdirs(); writeText(content) }
+
+    @Test
+    fun `합친 뒤 원래 폴더를 지우지 못하면 그 원인을 담아 알린다`() {
+        val source = File(dir, "src760").apply { mkdirs(); File(this, "a.txt").writeText("A") }
+        val dest = File(dir, "dest760").apply { mkdirs() }
+        val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(source))
+
+        val result = runBlocking { mutator.rename(source.path, dest.name, overwrite = true) }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.MergedSourceNotRemoved("src760", deletionRefusedAt(source))), result)
+        assertEquals("A", File(dest, "a.txt").readText())
+    }
 }

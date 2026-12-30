@@ -1,5 +1,8 @@
 package com.todokanai.composepracticenew.datasource
 
+import java.nio.file.AccessDeniedException
+import com.todokanai.composepracticenew.model.ListingRefusal
+import com.todokanai.composepracticenew.model.FailureReason
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
@@ -130,5 +133,15 @@ class ArchiveVolumeNamesTest {
         names.forEach { name ->
             assertTrue(name, extractors.count { it.nameRoleOf(name) != null } <= 1)
         }
+    }
+
+    @Test
+    fun `볼륨이 든 폴더를 나열하지 못하면 빠진 볼륨이 없다고 보지 않고 그 폴더의 실패로 알린다`() {
+        val first = volumes("a.7z.001")
+
+        val e = assertThrows(LocalFailureException::class.java) { numberedVolumesOf(first) { throw AccessDeniedException(it.path) } }
+
+        assertEquals(FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, dir.name), e.reason)
+        assertTrue(e.cause is AccessDeniedException)
     }
 }

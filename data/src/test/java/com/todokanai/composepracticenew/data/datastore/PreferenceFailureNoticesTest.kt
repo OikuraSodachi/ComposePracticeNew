@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.datastore
 
+import java.io.IOException
 import com.todokanai.composepracticenew.model.PreferenceFailure
 import com.todokanai.composepracticenew.usecase.PreferenceFailureUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -16,7 +17,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class PreferenceFailureNoticesTest {
 
-    private val notices = PreferenceFailureNotices()
+    private val notices = PreferenceFailureNotices { _, _ -> }
 
     @Test
     fun `여러 곳이 함께 받아도 각 실패는 한 곳에서만 알린다`() = runTest {
@@ -26,8 +27,8 @@ class PreferenceFailureNoticesTest {
         backgroundScope.launch { PreferenceFailureUseCase(notices).deliver { second += it } }
         runCurrent()
 
-        notices.report(PreferenceFailure.SAVE)
-        notices.report(PreferenceFailure.RESET)
+        notices.report(PreferenceFailure.SAVE, IOException())
+        notices.report(PreferenceFailure.RESET, IOException())
         runCurrent()
 
         assertEquals(listOf(PreferenceFailure.SAVE, PreferenceFailure.RESET), (first + second).sorted())
@@ -36,7 +37,7 @@ class PreferenceFailureNoticesTest {
 
     @Test
     fun `꺼낸 알림은 다시 꺼낼 수 없다`() {
-        notices.report(PreferenceFailure.SAVE)
+        notices.report(PreferenceFailure.SAVE, IOException())
         val id = notices.pending.value.single().id
 
         assertTrue(notices.claim(id))
@@ -45,8 +46,8 @@ class PreferenceFailureNoticesTest {
 
     @Test
     fun `읽기가 회복하면 알리지 않은 읽기 실패만 빠진다`() {
-        notices.report(PreferenceFailure.READ)
-        notices.report(PreferenceFailure.SAVE)
+        notices.report(PreferenceFailure.READ, IOException())
+        notices.report(PreferenceFailure.SAVE, IOException())
 
         notices.readRecovered()
 
@@ -55,8 +56,8 @@ class PreferenceFailureNoticesTest {
 
     @Test
     fun `보여 주는 도중 읽기가 회복한 읽기 실패는 취소돼도 돌려놓지 않는다`() = runTest {
-        notices.report(PreferenceFailure.READ)
-        notices.report(PreferenceFailure.SAVE)
+        notices.report(PreferenceFailure.READ, IOException())
+        notices.report(PreferenceFailure.SAVE, IOException())
         val receiving = backgroundScope.launch { PreferenceFailureUseCase(notices).deliver { Channel<Unit>().receive() } }
         runCurrent()
 
@@ -70,8 +71,8 @@ class PreferenceFailureNoticesTest {
     @Test
     fun `보여 주는 도중 읽기가 회복하면 그 읽기 실패의 표시를 거두고 다음 실패를 알린다`() = runTest {
         val shown = mutableListOf<PreferenceFailure>()
-        notices.report(PreferenceFailure.READ)
-        notices.report(PreferenceFailure.SAVE)
+        notices.report(PreferenceFailure.READ, IOException())
+        notices.report(PreferenceFailure.SAVE, IOException())
         backgroundScope.launch {
             PreferenceFailureUseCase(notices).deliver {
                 if (it == PreferenceFailure.READ) awaitCancellation()

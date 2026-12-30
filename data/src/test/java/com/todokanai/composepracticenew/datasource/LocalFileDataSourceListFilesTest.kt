@@ -1,12 +1,13 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ListingRefusal
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -45,25 +46,25 @@ class LocalFileDataSourceListFilesTest {
     }
 
     @Test
-    fun `없는 경로는 빈 목록 대신 실패다`() {
+    fun `없는 경로는 빈 목록 대신 없음을 알리는 실패다`() {
         val missing = temp.root.resolve("missing")
 
-        assertTrue(runBlocking { dataSource.listFiles(missing.absolutePath) } is IoResult.ItemFailed)
+        assertEquals(notListed(ListingRefusal.NOT_FOUND), runBlocking { dataSource.listFiles(missing.absolutePath) })
     }
 
     @Test
-    fun `디렉터리가 아닌 경로는 빈 목록 대신 실패다`() {
+    fun `디렉터리가 아닌 경로는 빈 목록 대신 폴더가 아님을 알리는 실패다`() {
         val file = temp.newFile("f.txt")
 
-        assertTrue(runBlocking { dataSource.listFiles(file.absolutePath) } is IoResult.ItemFailed)
+        assertEquals(notListed(ListingRefusal.NOT_FOLDER), runBlocking { dataSource.listFiles(file.absolutePath) })
     }
 
     @Test
-    fun `읽을 수 없는 디렉터리는 빈 목록 대신 실패다`() {
+    fun `읽을 수 없는 디렉터리는 빈 목록 대신 권한 없음을 알리는 실패다`() {
         val locked = temp.newFolder("locked").apply { resolve("a.txt").writeText("a") }
         assumeUnlistable(locked)
         try {
-            assertTrue(runBlocking { dataSource.listFiles(locked.absolutePath) } is IoResult.ItemFailed)
+            assertEquals(notListed(ListingRefusal.ACCESS_DENIED), runBlocking { dataSource.listFiles(locked.absolutePath) })
         } finally {
             restoreListable(locked)
         }
@@ -80,4 +81,6 @@ class LocalFileDataSourceListFilesTest {
         assertNull(entry.size)
         assertEquals(0L, entry.lastModifiedMillis)
     }
+
+    private fun notListed(kind: ListingRefusal) = IoResult.ItemFailed(FailureReason.FolderNotListed(kind))
 }

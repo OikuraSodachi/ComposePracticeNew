@@ -64,7 +64,7 @@ class TransferLimitStoreTest {
     }
 
     private fun TestScope.storeOf(fake: FakePreferencesDataStore = dataStore): TransferLimitStore {
-        val failures = PreferenceFailureNotices()
+        val failures = PreferenceFailureNotices { _, _ -> }
         return TransferLimitStore(PreferencesStore(fake, storeScopes.scopeFor(this), failures, CorruptionReset(failures)))
     }
 

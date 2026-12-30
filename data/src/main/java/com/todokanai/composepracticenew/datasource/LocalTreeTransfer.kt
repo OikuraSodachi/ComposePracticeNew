@@ -117,7 +117,7 @@ class LocalTreeTransfer internal constructor(
                     WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot, progress, failures)
                 }
                 if (deleteSource) syncToDisk(target.parentFile!!)
-                val complete = childrenOf(src).fold(true) { complete, child ->
+                val complete = childFilesOrFailure(src).fold(true) { complete, child ->
                     copyEntry(child, File(target, child.name), progress, resolveConflict, deleteSource, failures) && complete
                 }
                 if (complete && deleteSource) Files.delete(src.toPath())
@@ -177,7 +177,7 @@ class LocalTreeTransfer internal constructor(
                     WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot, progress, failures)
                 }
             }
-            val complete = childrenOf(src).fold(true) { complete, child ->
+            val complete = childFilesOrFailure(src).fold(true) { complete, child ->
                 renameEntry(child, File(target, child.name), progress, resolveConflict, failures) && complete
             }
             if (complete) Files.delete(src.toPath())
@@ -210,15 +210,13 @@ class LocalTreeTransfer internal constructor(
 
     private fun unsupportedLink(src: File) = EntryFailure(src, IoResult.ItemFailed(FailureReason.UnsupportedLink()))
 
-    private fun childrenOf(dir: File): List<File> = dir.listFiles()?.toList() ?: throw LocalFailureException(FailureReason.FolderUnreadable())
-
     private fun treeTotalsOf(roots: List<File>): TreeTotals {
         val byEntry = HashMap<File, TreeTotal>()
         for (root in roots) for (entry in root.localTreeTopDown()) {
             when (entry.kind) {
-                LocalTreeEntryKind.LINK -> Unit
-                LocalTreeEntryKind.DIRECTORY, LocalTreeEntryKind.UNLISTED_DIRECTORY -> byEntry[entry.file] = TreeTotal.NONE
-                LocalTreeEntryKind.FILE -> {
+                LocalTreeEntryKind.Link -> Unit
+                LocalTreeEntryKind.Directory, is LocalTreeEntryKind.UnlistedDirectory -> byEntry[entry.file] = TreeTotal.NONE
+                LocalTreeEntryKind.RegularFile -> {
                     val file = TreeTotal(1, entry.file.length())
                     byEntry[entry.file] = file
                     generateSequence(entry.file) { if (it == root) null else it.parentFile }.drop(1)

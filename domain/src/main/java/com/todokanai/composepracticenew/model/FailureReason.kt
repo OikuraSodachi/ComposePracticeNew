@@ -10,13 +10,8 @@ sealed interface FailureReason {
     /** @param target 시스템이 알린 거부 대상의 경로(두 경로가 걸리면 `a -> b`). 알리지 않았으면 null */
     data class FileSystemRefused(val target: String?, val kind: FileSystemRefusal) : FailureReason
 
-    data class FolderNotListed(val kind: ListingRefusal) : FailureReason
-
-    /**
-     * 폴더가 아니거나 읽을 권한이 없어 폴더 안을 읽지 못했다.
-     * @param location 읽지 못한 폴더의 자리. 실패 항목의 경로가 곧 자리이거나 읽으려던 폴더 자신이면 null
-     */
-    data class FolderUnreadable(val location: String? = null) : FailureReason
+    /** @param location 읽지 못한 폴더의 자리. 실패 항목의 경로가 곧 자리이거나 읽으려던 폴더 자신이면 null */
+    data class FolderNotListed(val kind: ListingRefusal, val location: String? = null) : FailureReason
 
     data class NotEnoughSpace(val neededBytes: Long, val freeBytes: Long) : FailureReason
 
@@ -91,7 +86,8 @@ sealed interface FailureReason {
 
     data class KindConflict(val location: String) : FailureReason
 
-    data class MergedSourceNotRemoved(val name: String) : FailureReason
+    /** @param removal 원래 폴더를 지우지 못한 원인 */
+    data class MergedSourceNotRemoved(val name: String, val removal: FailureReason?) : FailureReason
 
     /**
      * 실패한 쓰기가 남긴 파일을 지우지 못해 쓰다 만 파일이 남았다.
@@ -173,6 +169,9 @@ sealed interface FileSystemRefusal {
     data object NotEmpty : FileSystemRefusal
 
     data object NotFolder : FileSystemRefusal
+
+    /** @param detail 시스템이 알린 이유(번역하지 않는 값) */
+    data class Reported(val detail: String) : FileSystemRefusal
 
     data class Other(val exceptionName: String) : FileSystemRefusal
 }
