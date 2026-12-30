@@ -54,7 +54,7 @@ class RenameConfirmGateTest {
     }
 
     @Test
-    fun `화면에 보이는 확인 대기가 바뀌기 전에 다시 확인해도 한 번만 실행한다`() = runTest {
+    fun `화면에 보이는 확인 대기가 바뀌기 전에 다시 확인해도 한 번만 실행하고, 그때 온 새 요청은 받는다`() = runTest {
         val gate = RenameConfirmGate(backgroundScope)
         gate.request("b.txt", RenameConflict.FILE, RenameOverwrite.REPLACE_FILE) { calls += it }
         runCurrent()
@@ -62,7 +62,10 @@ class RenameConfirmGateTest {
         gate.confirm()
         assertEquals("b.txt", gate.pending.value?.newName)
         gate.confirm()
+        gate.request("c.txt", RenameConflict.FILE, RenameOverwrite.REPLACE_FILE) { calls += it }
+        runCurrent()
 
         assertEquals(listOf(true), calls)
+        assertEquals("c.txt", gate.pending.value?.newName)
     }
 }

@@ -138,9 +138,11 @@ class ConflictGateTest {
     }
 
     @Test
-    fun `화면에 보이는 충돌이 바뀌기 전에 같은 선택이 다시 와도 한 번만 실행한다`() = runTest {
+    fun `화면에 보이는 충돌이 바뀌기 전에 같은 선택이 다시 와도 줄의 다음 충돌에 적용하지 않는다`() = runTest {
         val gate = ConflictGate(backgroundScope)
+        val later = listOf(item("c.txt"))
         gate.request(targets, listOf(targets[0]), emptyList(), onCancel = { cancels++ }) { executions += it }
+        gate.request(later, later, emptyList(), onCancel = { cancels++ }) { executions += it }
         runCurrent()
         val shown = gate.pending.value!!.id
 
