@@ -389,8 +389,8 @@ class FailureTextTest {
             R.string.failure_with_cause,
             listOf(UiText.Resource(R.string.failure_merged_source_not_removed, listOf("sub")), UiText.Resource(R.string.failure_fs_access_denied))
         )
-        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, cause, listedPaths("a", "b")))
+        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(UiText.Resource(R.string.notice_failure_prefix_rename), 2, cause, listedPaths("a", "b")))
 
-        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), rename))
     }
 }

@@ -211,6 +211,36 @@ class SevenZipInputTest {
     }
 
     @Test
+    fun `스트림 앞을 가리키는 seek는 라이브러리의 예외로 알리고 읽기 실패로 보관하지 않는다`() {
+        SevenZipInput.Numbered(listOf(volumes("a.7z.001"))).use { input ->
+            val stream = input.stream()
+
+            assertThrows(SevenZipException::class.java) { stream.seek(-1, ISeekableStream.SEEK_SET) }
+
+            assertNull(input.readFailure)
+            assertEquals(0L, stream.seek(0, ISeekableStream.SEEK_CUR))
+        }
+    }
+
+    @Test
+    fun `비밀번호를 확인하다 스트림 앞을 가리키는 seek가 나면 틀렸거나 손상으로 본다`() {
+        SevenZipInput.Numbered(listOf(volumes("a.7z.001"))).use { input ->
+            val stream = input.stream()
+
+            val result = input.checkingPassword {
+                try {
+                    stream.seek(-1, ISeekableStream.SEEK_SET)
+                    PasswordCheck.ACCEPTED
+                } catch (e: SevenZipException) {
+                    PasswordCheck.WRONG_OR_DAMAGED
+                }
+            }
+
+            assertEquals(PasswordCheck.WRONG_OR_DAMAGED, result)
+        }
+    }
+
+    @Test
     fun `다시 열다 입력을 읽지 못하면 라이브러리의 예외가 아니라 읽기 실패로 알린다`() {
         val first = volumes("a.7z.001")
 

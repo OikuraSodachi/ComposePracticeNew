@@ -132,17 +132,18 @@ internal class ConcatenatedInStream(files: List<File>, private val failures: Str
 
     private var position = 0L
 
-    override fun seek(offset: Long, seekOrigin: Int): Long = failures.record {
-        val base = when (seekOrigin) {
-            ISeekableStream.SEEK_SET -> 0L
-            ISeekableStream.SEEK_CUR -> position
-            ISeekableStream.SEEK_END -> length
-            else -> throw IllegalArgumentException("알 수 없는 seek 기준: $seekOrigin")
-        }
-        val target = base + offset
-        require(target >= 0) { "스트림 앞을 가리키는 seek: $target" }
+    override fun seek(offset: Long, seekOrigin: Int): Long {
+        val target = failures.record { seekBaseOf(seekOrigin) } + offset
+        if (target < 0) throw SevenZipException("스트림 앞을 가리키는 seek: $target")
         position = target
-        position
+        return position
+    }
+
+    private fun seekBaseOf(seekOrigin: Int): Long = when (seekOrigin) {
+        ISeekableStream.SEEK_SET -> 0L
+        ISeekableStream.SEEK_CUR -> position
+        ISeekableStream.SEEK_END -> length
+        else -> throw IllegalArgumentException("알 수 없는 seek 기준: $seekOrigin")
     }
 
     override fun read(data: ByteArray): Int = failures.record {

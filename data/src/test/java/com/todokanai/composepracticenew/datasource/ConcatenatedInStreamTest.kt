@@ -67,9 +67,9 @@ class ConcatenatedInStreamTest {
     }
 
     @Test
-    fun `스트림 앞을 가리키는 이동은 구현 오류로 남긴다`() {
+    fun `알 수 없는 기준의 이동은 구현 오류로 남긴다`() {
         ConcatenatedInStream(files("abc"), failures).use { stream ->
-            assertThrows(SevenZipException::class.java) { stream.seek(-1, ISeekableStream.SEEK_SET) }
+            assertThrows(SevenZipException::class.java) { stream.seek(0, UNKNOWN_SEEK_ORIGIN) }
 
             assertTrue(failures.first is IllegalArgumentException)
         }
@@ -78,7 +78,7 @@ class ConcatenatedInStreamTest {
     @Test
     fun `비우면 이전 실패를 남기지 않는다`() {
         ConcatenatedInStream(files("abc"), failures).use { stream ->
-            assertThrows(SevenZipException::class.java) { stream.seek(-1, ISeekableStream.SEEK_SET) }
+            assertThrows(SevenZipException::class.java) { stream.seek(0, UNKNOWN_SEEK_ORIGIN) }
             failures.clear()
 
             assertEquals(null, failures.first)
@@ -101,5 +101,9 @@ class ConcatenatedInStreamTest {
     private fun readString(stream: ConcatenatedInStream, size: Int): String {
         val buffer = ByteArray(size)
         return String(buffer, 0, stream.read(buffer))
+    }
+
+    private companion object {
+        const val UNKNOWN_SEEK_ORIGIN = 99
     }
 }
