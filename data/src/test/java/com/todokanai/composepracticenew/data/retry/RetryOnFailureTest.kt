@@ -46,7 +46,7 @@ class RetryOnFailureTest {
         val emitted = mutableListOf<Int>()
         val source = sourceOf(first, second, 1)
         val job = launch {
-            source.retryOnFailure(successes, isRecoverable = { it is IOException }) { cause, isFirst -> failures += cause to isFirst }
+            source.retryOnFailure(successes, recoverableFailureOf = { it as? IOException }) { cause, isFirst -> failures += cause to isFirst }
                 .take(1).toList(emitted)
         }
 
@@ -67,7 +67,7 @@ class RetryOnFailureTest {
         val emitted = mutableListOf<Int>()
         val restartable = failsAfterEachValueExceptLast(IOException(), IOException(), 1, 2)
         val job = launch {
-            restartable.retryOnFailure(successes, isRecoverable = { it is IOException }) { _, isFirst -> failures += isFirst }.take(2).toList(emitted)
+            restartable.retryOnFailure(successes, recoverableFailureOf = { it as? IOException }) { _, isFirst -> failures += isFirst }.take(2).toList(emitted)
         }
 
         advanceTimeBy(1_000 + 2_000 + 1)
@@ -86,7 +86,7 @@ class RetryOnFailureTest {
         val emitted = mutableListOf<Int>()
         val source = sourceOf(IOException(), 1)
         val job = launch {
-            source.retryOnFailure(successes, isRecoverable = { it is IOException }) { _, _ -> }.take(1).toList(emitted)
+            source.retryOnFailure(successes, recoverableFailureOf = { it as? IOException }) { _, _ -> }.take(1).toList(emitted)
         }
 
         advanceTimeBy(500)
@@ -99,11 +99,11 @@ class RetryOnFailureTest {
     }
 
     @Test
-    fun `isRecoverable이 아닌 실패는 다시 수집하지 않고 전파한다`() = runTest {
+    fun `recoverableFailureOf가 null을 돌려준 실패는 다시 수집하지 않고 전파한다`() = runTest {
         val failures = mutableListOf<Throwable>()
         val source = sourceOf(IllegalStateException(), 1)
 
-        val error = runCatching { source.retryOnFailure(successes, isRecoverable = { it is IOException }) { cause, _ -> failures += cause }.toList() }.exceptionOrNull()
+        val error = runCatching { source.retryOnFailure(successes, recoverableFailureOf = { it as? IOException }) { cause, _ -> failures += cause }.toList() }.exceptionOrNull()
 
         assertTrue(error is IllegalStateException)
         assertEquals(emptyList<Throwable>(), failures)

@@ -72,8 +72,11 @@ class OpenSettingsTest {
     }
 
     @Test
-    fun `원격 알림을 눌러도 설정 화면에서는 원격 화면으로 가지 않는다`() {
-        assertFalse(canNavigateToRemoteFrom(NavDestinations.SETTINGS))
+    fun `원격 알림을 누르면 저장소 화면과 로컬 목록에서만 원격 화면으로 간다`() {
+        assertTrue(canNavigateToRemoteFrom(NavDestinations.STORAGE))
         assertTrue(canNavigateToRemoteFrom(NavDestinations.FILE_LIST))
+        assertFalse(canNavigateToRemoteFrom(NavDestinations.REMOTE_FILE_LIST))
+        assertFalse(canNavigateToRemoteFrom(NavDestinations.ARCHIVE_VIEW))
+        assertFalse(canNavigateToRemoteFrom(NavDestinations.SETTINGS))
     }
 }

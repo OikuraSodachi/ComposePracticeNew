@@ -106,7 +106,7 @@ class FileListFlowProducer @Inject constructor(
         val stale = when (previous) {
             is FetchState.Fetched -> previous
             is FetchState.Fetching -> previous.stale
-            else -> null
+            FetchState.NoPath, is FetchState.FetchFailed -> null
         }
         return next.copy(stale = stale?.takeIf { it.request.path == next.request.path })
     }

@@ -14,10 +14,10 @@ private const val INITIAL_RETRY_DELAY_MS = 1_000L
 private const val MAX_RETRY_DELAY_MS = 30_000L
 private const val MAX_BACKOFF_SHIFT = 5
 
-internal fun <T> Flow<T>.retryOnFailure(
+internal fun <T, E : Any> Flow<T>.retryOnFailure(
     successes: StateFlow<Long>,
-    isRecoverable: (Throwable) -> Boolean,
-    onFailure: suspend FlowCollector<T>.(cause: Throwable, isFirstSinceValue: Boolean) -> Unit
+    recoverableFailureOf: (Throwable) -> E?,
+    onFailure: suspend FlowCollector<T>.(failure: E, isFirstSinceValue: Boolean) -> Unit
 ): Flow<T> = flow {
     var failuresSinceSuccess = 0L
     var lastSeenSuccesses = successes.value
@@ -26,8 +26,8 @@ internal fun <T> Flow<T>.retryOnFailure(
             failuresSinceSuccess = 0L
             lastSeenSuccesses = successes.value
         }.retryWhen { cause, _ ->
-            if (!isRecoverable(cause)) return@retryWhen false
-            onFailure(cause, failuresSinceSuccess == 0L)
+            val failure = recoverableFailureOf(cause) ?: return@retryWhen false
+            onFailure(failure, failuresSinceSuccess == 0L)
             awaitRetry(successes, retryDelayMillis(failuresSinceSuccess++), lastSeenSuccesses)
             lastSeenSuccesses = successes.value
             true

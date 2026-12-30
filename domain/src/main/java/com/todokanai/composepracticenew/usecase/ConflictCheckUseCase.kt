@@ -1,6 +1,6 @@
 package com.todokanai.composepracticenew.usecase
 
-import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.DestinationConflicts
 import com.todokanai.composepracticenew.model.DirectoryListing
@@ -55,18 +55,16 @@ class ConflictCheckUseCase(
     }
 
     /** 내용 보기가 읽은 목록([folder])으로 판정한다. 압축 파일 안의 이름은 대소문자를 구별해 그대로 비교한다. */
-    fun findArchiveRenameConflict(folder: ArchiveFolder, key: ArchiveEntryKey, newName: String): RenameConflict {
-        val target = requireNotNull(folder.entries.firstOrNull { it.key == key }) { "폴더에 없는 키로 이름 충돌을 판정할 수 없다" }
-        return ConflictRules.renameConflict(
+    fun findArchiveRenameConflict(folder: ArchiveFolder, target: ArchiveEntry, newName: String): RenameConflict =
+        ConflictRules.renameConflict(
             targetIsDirectory = target.isDirectory,
             newName = newName,
             siblings = folder.entries,
             matchKeyOf = { it },
-            isTarget = { it.key == key },
+            isTarget = { it.key == target.key },
             nameOf = { it.name },
             isDirectoryOf = { it.isDirectory },
         )
-    }
 
     /**
      * [folder]의 현재 폴더에 새로 만들 항목의 기본 이름을 제안한다. 같은 이름이 있으면 `이름 (n)` 형태로 겹치지 않는 이름을 고른다.

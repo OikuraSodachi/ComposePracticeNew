@@ -1,6 +1,6 @@
 package com.todokanai.composepracticenew.viewmodel
 
-import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.RenameConflict
@@ -20,15 +20,15 @@ class ArchiveEntryNamingStateHolder(
 
     val pendingRename: StateFlow<PendingRename?> = renameGate.pending
 
-    fun validate(folder: ArchiveFolder, key: ArchiveEntryKey, name: String): Set<FileNameError> {
+    fun validate(folder: ArchiveFolder, target: ArchiveEntry, name: String): Set<FileNameError> {
         val errors = editUseCase.validateEntryName(name)
-        val conflict = conflictCheckUseCase.findArchiveRenameConflict(folder, key, name)
+        val conflict = conflictCheckUseCase.findArchiveRenameConflict(folder, target, name)
         return if (conflict == RenameConflict.TYPE_MISMATCH) errors + FileNameError.EXISTS_AS_OTHER_TYPE else errors
     }
 
-    fun request(folder: ArchiveFolder, key: ArchiveEntryKey, isDirectory: Boolean, name: String, execute: (overwrite: Boolean) -> Unit) {
-        val conflict = conflictCheckUseCase.findArchiveRenameConflict(folder, key, name)
-        renameGate.request(name, conflict, editUseCase.renameOverwriteOf(isDirectory), execute)
+    fun request(folder: ArchiveFolder, target: ArchiveEntry, name: String, execute: (overwrite: Boolean) -> Unit) {
+        val conflict = conflictCheckUseCase.findArchiveRenameConflict(folder, target, name)
+        renameGate.request(name, conflict, editUseCase.renameOverwriteOf(target.isDirectory), execute)
     }
 
     fun confirm() = renameGate.confirm()

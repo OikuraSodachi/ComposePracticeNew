@@ -92,8 +92,8 @@ class FileSearchViewModel @Inject constructor(
         }
     }
 
-    fun onOpenLocation(item: FileHolderItem, navigating: ExhaustLauncher) {
-        navigateAndClose(navigating) { fileSearchUseCase.openLocation(item.toDomain()) }
+    fun onOpenLocation(location: String, navigating: ExhaustLauncher) {
+        navigateAndClose(navigating) { fileSearchUseCase.openLocation(location) }
     }
 
     private suspend fun search(searchQuery: SearchQuery) {

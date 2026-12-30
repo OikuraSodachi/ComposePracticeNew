@@ -33,7 +33,7 @@ data class FileHolderItem(
     val thumbnail: Thumbnail? = if (!isLocal) null else when (fileType) {
         FileType.Image -> Thumbnail.Image(path)
         FileType.Video -> Thumbnail.Video(path, lastModifiedMillis)
-        else -> null
+        FileType.Folder, FileType.Audio, FileType.Document, FileType.Pdf, FileType.Archive, FileType.Apk, FileType.Other -> null
     }
 
     companion object {

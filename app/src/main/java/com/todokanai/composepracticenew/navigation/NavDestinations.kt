@@ -13,3 +13,15 @@ object NavDestinations {
 
     fun archiveView(archivePath: String): String = "archiveView/${Uri.encode(archivePath)}"
 }
+
+enum class NavScreen(val route: String) {
+    STORAGE(NavDestinations.STORAGE),
+    FILE_LIST(NavDestinations.FILE_LIST),
+    REMOTE_FILE_LIST(NavDestinations.REMOTE_FILE_LIST),
+    ARCHIVE_VIEW(NavDestinations.ARCHIVE_VIEW),
+    SETTINGS(NavDestinations.SETTINGS);
+
+    companion object {
+        fun of(route: String?): NavScreen? = entries.firstOrNull { it.route == route }
+    }
+}

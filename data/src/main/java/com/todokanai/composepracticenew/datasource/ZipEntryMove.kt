@@ -16,21 +16,22 @@ internal fun zipMovePlanOf(
 ): IoResult<ZipEditPlan> {
     val depth = folderNames.size
     val infos = entries.map { it.info }
-    val segments = infos.map { extractionSegmentsOf(it.path) }
+    val placed = placedZipEntriesOf(infos)
     val selected = selectedEntryPathsOf(infos, folderNames, keys).keys
     require(selected.isNotEmpty()) { "목록에 없는 키로 항목을 옮길 수 없다" }
     require(destination != folderNames) { "고른 항목이 있는 폴더로 옮길 수 없다" }
     require(keys.none { it is ArchiveEntryKey.Folder && destination.startsWith(folderNames + it.name) }) { "고른 폴더 안으로 옮길 수 없다" }
 
+    val moving = placed.filter { it.index in selected }
     val relocation = ZipRelocation(
         selected = selected,
-        newSegments = selected.associateWith { destination + segments[it]!!.drop(depth) },
-        newPaths = selected.associateWith { movedPathOf(infos[it].path, depth, destination) },
+        newSegments = moving.associate { it.index to destination + it.segments.drop(depth) },
+        newPaths = moving.associate { it.index to movedPathOf(it, depth, destination) },
         targetFolderDepth = destination.size,
         addedText = destination.joinToString("/"),
     )
     zipRelocationFailureOf(relocation, entries, archiveName)?.let { return it }
-    return zipRelocationPlanOf(relocation, segments, infos, AskingResolver(archiveName, ask))
+    return zipRelocationPlanOf(relocation, placed, infos, AskingResolver(archiveName, ask))
 }
 
 private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {
@@ -44,9 +45,8 @@ private class AskingResolver(private val archiveName: String, private val ask: (
     }
 }
 
-private fun movedPathOf(raw: String, depth: Int, destination: List<String>): String {
-    val tokens = raw.split('/')
-    val kept = requireNotNull(segmentTokenIndicesOf(tokens)) { "풀 수 없는 경로는 옮기지 않는다: $raw" }
-    require(kept.size > depth) { "옮길 앞부분보다 세그먼트가 많아야 한다: $raw" }
-    return destination.joinToString("") { "$it/" } + tokens.subList(kept[depth], tokens.size).joinToString("/")
+private fun movedPathOf(entry: PlacedZipEntry, depth: Int, destination: List<String>): String {
+    val kept = entry.segmentTokenIndices
+    require(kept.size > depth) { "옮길 앞부분보다 세그먼트가 많아야 한다: ${entry.info.path}" }
+    return destination.joinToString("") { "$it/" } + entry.tokens.subList(kept[depth], entry.tokens.size).joinToString("/")
 }
