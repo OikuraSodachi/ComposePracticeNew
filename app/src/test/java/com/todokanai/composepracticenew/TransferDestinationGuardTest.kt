@@ -5,7 +5,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FolderEntryNames
-import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.RemoteConnectionState
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
@@ -103,7 +102,7 @@ class TransferDestinationGuardTest {
 
     @Test
     fun `업로드 대상 목록 조회에 실패했으면 업로드하지 않고 알리며 대기 목록을 유지한다`() {
-        remoteNav.directoryListing.value = DirectoryListing.Failed(remoteRequest, ListingFailureReason.UNREADABLE, IoResult.ItemFailed(FailureReason.IoFailed("550")))
+        remoteNav.directoryListing.value = DirectoryListing.Failed(remoteRequest, IoResult.ItemFailed(FailureReason.IoFailed("550")))
         enterUpload()
 
         viewModel.confirmUpload()

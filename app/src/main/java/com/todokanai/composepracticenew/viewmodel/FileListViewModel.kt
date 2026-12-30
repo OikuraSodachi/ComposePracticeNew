@@ -58,6 +58,7 @@ class FileListViewModel @Inject constructor(
     val dirTreeStateHolder = DirTreeStateHolder(fileNavigatorUseCase, viewModelScope, navigating)
 
     val entryNaming = EntryNamingStateHolder(
+        scope = viewModelScope,
         validateEntryName = localFileOperationUseCase::validateEntryName,
         renameOverwriteOf = localFileOperationUseCase::renameOverwriteOf,
         conflictCheckUseCase = conflictCheckUseCase,
@@ -98,7 +99,7 @@ class FileListViewModel @Inject constructor(
     }
 
     fun requestConfirm(selection: SubmittedSelection, mode: SelectMode.LocalOperation) {
-        val destPath = fileNavigatorUseCase.currentPath.value ?: return
+        val destPath = fileNavigatorUseCase.currentPath ?: return
         val targets = selection.items.mapTo(LinkedHashSet()) { it.path }
         val onRefresh: suspend () -> Unit = { fileNavigatorUseCase.refresh() }
         when (mode) {

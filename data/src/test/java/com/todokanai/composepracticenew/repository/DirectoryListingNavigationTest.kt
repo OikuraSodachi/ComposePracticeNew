@@ -98,7 +98,7 @@ class DirectoryListingNavigationTest {
         )
 
         assertEquals(listOf("/start"), listed)
-        assertEquals("/start", navigation.currentPath.value)
+        assertEquals("/start", navigation.listingRequest.value?.path)
         assertEquals(DirectoryListing.Loaded(navigation.listingRequest.value!!, emptyList(), unreadable = emptyList()), navigation.directoryListing.value)
     }
 

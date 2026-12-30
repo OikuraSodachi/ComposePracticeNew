@@ -79,6 +79,7 @@ class RemoteFileListViewModel @Inject constructor(
     }
 
     val entryNaming = EntryNamingStateHolder(
+        scope = viewModelScope,
         validateEntryName = remoteFileOperationUseCase::validateEntryName,
         renameOverwriteOf = remoteFileOperationUseCase::renameOverwriteOf,
         conflictCheckUseCase = conflictCheckUseCase,

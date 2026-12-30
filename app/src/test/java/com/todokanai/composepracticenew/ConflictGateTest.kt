@@ -5,6 +5,8 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
 import com.todokanai.composepracticenew.ui.model.PendingConflict
 import com.todokanai.composepracticenew.viewmodel.ConflictGate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -14,7 +16,7 @@ import org.junit.Test
 
 class ConflictGateTest {
 
-    private val gate = ConflictGate()
+    private val gate = ConflictGate(CoroutineScope(Dispatchers.Unconfined))
     private val executions = mutableListOf<List<FileHolderItem>>()
     private var cancels = 0
     private val targets = listOf(item("a.txt"), item("b.txt"))

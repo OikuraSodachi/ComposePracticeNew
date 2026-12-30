@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.DirectoryListing
-import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
@@ -107,7 +106,7 @@ class SelectionFollowsListingTest {
     fun `다시 조회에 실패하면 다중 선택을 끝낸다`() {
         viewModel.startLocalMultiSelect(item("/local/a.txt"))
 
-        localNav.directoryListing.value = DirectoryListing.Failed(request, ListingFailureReason.entries.first(), failure = null)
+        localNav.directoryListing.value = DirectoryListing.Failed(request, failure = null)
 
         assertEquals(SelectionState.Default, viewModel.localSelection.value)
     }
@@ -130,7 +129,7 @@ class SelectionFollowsListingTest {
         viewModel.enterDownloadMode()
 
         localNav.directoryListing.value = loaded(domainItem("/local/c.txt"))
-        localNav.directoryListing.value = DirectoryListing.Failed(request, ListingFailureReason.entries.first(), failure = null)
+        localNav.directoryListing.value = DirectoryListing.Failed(request, failure = null)
 
         assertEquals(SelectionState.Receiving(SelectMode.Download(listOf(x))), viewModel.localSelection.value)
     }
@@ -141,7 +140,7 @@ class SelectionFollowsListingTest {
         viewModel.startRemoteMultiSelect(item("ftp://h/r/x.txt"))
         viewModel.startLocalMultiSelect(a)
 
-        remoteNav.directoryListing.value = DirectoryListing.Failed(ListingRequest("ftp://h/r", 1L), ListingFailureReason.entries.first(), failure = null)
+        remoteNav.directoryListing.value = DirectoryListing.Failed(ListingRequest("ftp://h/r", 1L), failure = null)
 
         assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
         assertEquals(SelectionState.MultiSelect(listOf(a)), viewModel.localSelection.value)
@@ -154,7 +153,7 @@ class SelectionFollowsListingTest {
         viewModel.enterLocalOperation(SelectMode.LocalOperation.Copy)
 
         localNav.directoryListing.value = loaded(domainItem("/local/other/x.txt"))
-        localNav.directoryListing.value = DirectoryListing.Failed(request, ListingFailureReason.entries.first(), failure = null)
+        localNav.directoryListing.value = DirectoryListing.Failed(request, failure = null)
 
         assertEquals(SelectionState.Operation(SelectMode.LocalOperation.Copy, listOf(a)), viewModel.localSelection.value)
     }

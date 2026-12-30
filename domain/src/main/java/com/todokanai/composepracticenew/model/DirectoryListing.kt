@@ -17,7 +17,13 @@ sealed interface DirectoryListing {
     }
 
     /** @param failure 저장소가 돌려준 실패. 조회가 결과 대신 예외로 끝났으면 null */
-    data class Failed(val request: ListingRequest, val reason: ListingFailureReason, val failure: IoResult.Failure?) : DirectoryListing
+    data class Failed(val request: ListingRequest, val failure: IoResult.Failure?) : DirectoryListing {
+        val reason: ListingFailureReason get() = when (failure) {
+            is IoResult.ConnectionLost -> ListingFailureReason.CONNECTION_LOST
+            is IoResult.ItemFailed, is IoResult.PartiallyFailed -> ListingFailureReason.UNREADABLE
+            null -> ListingFailureReason.UNEXPECTED
+        }
+    }
 }
 
 enum class ListingFailureReason {

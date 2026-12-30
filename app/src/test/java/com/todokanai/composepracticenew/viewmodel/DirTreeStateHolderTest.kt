@@ -26,7 +26,7 @@ class DirTreeStateHolderTest {
         val holder = DirTreeStateHolder(FileNavigatorUseCase(nav, nav), backgroundScope, ExhaustLauncher(backgroundScope))
         backgroundScope.launch { holder.dirTree.collect {} }
 
-        nav.currentPath.value = "/a/b"
+        nav.listingRequest.value = ListingRequest("/a/b", 1L)
 
         assertEquals(listOf(DirectoryItem("a", "/a"), DirectoryItem("b", "/a/b")), holder.dirTree.value)
     }
@@ -42,7 +42,7 @@ class DirTreeStateHolderTest {
 
     @Test
     fun `구독 전에는 현재 경로와 무관하게 빈 목록을 내보낸다`() = runTest(UnconfinedTestDispatcher()) {
-        nav.currentPath.value = "/a/b"
+        nav.listingRequest.value = ListingRequest("/a/b", 1L)
 
         val holder = DirTreeStateHolder(FileNavigatorUseCase(nav, nav), backgroundScope, ExhaustLauncher(backgroundScope))
 
@@ -50,7 +50,6 @@ class DirTreeStateHolderTest {
     }
 
     private class RecordingNavigator : FileNavigatorRepository, StoragePathRules {
-        override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)
         override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
         val navigated = mutableListOf<String>()

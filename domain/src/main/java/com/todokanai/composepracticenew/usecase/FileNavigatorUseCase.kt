@@ -7,14 +7,16 @@ import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 class FileNavigatorUseCase(
     private val nav: FileNavigatorRepository,
     private val paths: StoragePathRules
 ) {
     val listing: StateFlow<DirectoryListing> = nav.directoryListing
-    val dirTree: Flow<List<PathSegment>> = nav.currentPath.map { path -> path?.let(::ancestorsOf).orEmpty() }
-    val currentPath: StateFlow<String?> = nav.currentPath
+    val currentPath: String? get() = nav.listingRequest.value?.path
+    val currentPathFlow: Flow<String?> = nav.listingRequest.map { it?.path }.distinctUntilChanged()
+    val dirTree: Flow<List<PathSegment>> = currentPathFlow.map { path -> path?.let(::ancestorsOf).orEmpty() }
 
     suspend fun setPath(path: String): NavigateResult = nav.navigate(path)
     fun refresh() = nav.refresh()
@@ -26,7 +28,7 @@ class FileNavigatorUseCase(
 
     /** @param toRoot 상위 경로가 없을 때만 부른다. [currentPath]가 null이면 부르지 않는다 */
     suspend fun navigateBack(toRoot: () -> Unit) {
-        val path = nav.currentPath.value ?: return
+        val path = currentPath ?: return
         val parent = paths.getParentPath(path)
         if (parent == null) toRoot() else nav.navigate(parent)
     }

@@ -59,6 +59,7 @@ class ArchiveViewViewModel @Inject constructor(
     private val reader = ArchiveViewReader(listing, folderNames, selection.state)
 
     val edit = ArchiveEditStateHolder(
+        scope = viewModelScope,
         archivePath = archivePath,
         archiveAddUseCase = archiveAddUseCase,
         archiveEditUseCase = archiveEditUseCase,

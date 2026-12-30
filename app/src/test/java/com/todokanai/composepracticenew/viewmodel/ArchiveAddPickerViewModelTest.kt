@@ -103,7 +103,7 @@ class ArchiveAddPickerViewModelTest {
         gate.complete(Unit)
 
         assertEquals(listOf("/s/dir", "/s/dir/sub"), nav.navigations)
-        assertEquals("/s/dir/sub", nav.currentPath.value)
+        assertEquals("/s/dir/sub", nav.listingRequest.value?.path)
     }
 
     @Test
@@ -118,7 +118,7 @@ class ArchiveAddPickerViewModelTest {
         viewModel.select(file("/s/dir/x.txt"))
         gate.complete(Unit)
 
-        assertEquals("/s/dir/sub", nav.currentPath.value)
+        assertEquals("/s/dir/sub", nav.listingRequest.value?.path)
         assertEquals(SelectionState.Default, viewModel.selectionState.value)
         assertTrue(viewModel.tryStartMultiSelect(file("/s/dir/sub/x.txt")))
     }
@@ -132,7 +132,7 @@ class ArchiveAddPickerViewModelTest {
         viewModel.openFolder(folder("/s/dir/sub"))
         viewModel.onBackPressed()
 
-        assertEquals("/s", nav.currentPath.value)
+        assertEquals("/s", nav.listingRequest.value?.path)
     }
 
     @Test
@@ -239,7 +239,6 @@ class ArchiveAddPickerViewModelTest {
 }
 
 private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
-    override val currentPath = MutableStateFlow<String?>(null)
     override val listingRequest = MutableStateFlow<ListingRequest?>(null)
     override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
 
@@ -262,7 +261,6 @@ private class PickerNavigator : FileNavigatorRepository, StoragePathRules {
     }
 
     fun relist(path: String, listed: List<DomainItem>) {
-        currentPath.value = path
         val request = ListingRequest(path, ++generation)
         listingRequest.value = request
         directoryListing.value = DirectoryListing.Loaded(request, listed, unreadable = emptyList())

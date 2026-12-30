@@ -50,7 +50,7 @@ class RemoteRootNavigationWiringTest {
     private fun assertNavigatesToRoot(item: RemoteStorageItem, expectedRoot: String) {
         runBlocking { rootNavigator.navigateToRoot(item) }
 
-        assertEquals(expectedRoot, nav.currentPath.value)
+        assertEquals(expectedRoot, nav.listingRequest.value?.path)
     }
 
     private fun serverAt(address: String) = RemoteStorageItem(name = "nas", address = address, port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))

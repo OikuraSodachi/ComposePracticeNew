@@ -8,6 +8,8 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.viewmodel.EntryNamingStateHolder
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -18,6 +20,7 @@ class EntryNamingRenameTest {
     private val nav = FakeNavigator()
 
     private val holder = EntryNamingStateHolder(
+        scope = CoroutineScope(Dispatchers.Unconfined),
         validateEntryName = { _, _ -> emptySet() },
         renameOverwriteOf = { RenameOverwrite.STORAGE_DEFINED },
         conflictCheckUseCase = ConflictCheckUseCase(RecordingOperationNotices(), ExactNameMatching),

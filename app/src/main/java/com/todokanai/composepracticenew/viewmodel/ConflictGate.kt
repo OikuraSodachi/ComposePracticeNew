@@ -4,16 +4,21 @@ import com.todokanai.composepracticenew.ui.model.ConflictResolution
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
 import com.todokanai.composepracticenew.ui.model.PendingConflict
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 
-class ConflictGate {
+class ConflictGate(scope: CoroutineScope) {
 
-    private val _pending = MutableStateFlow<PendingConflict?>(null)
-    val pending: StateFlow<PendingConflict?> = _pending.asStateFlow()
+    private val queue = MutableStateFlow<List<Waiting>>(emptyList())
 
-    private val queue = ArrayDeque<Waiting>()
+    val pending: StateFlow<PendingConflict?> = queue
+        .map { it.firstOrNull()?.conflict }
+        .stateIn(scope, SharingStarted.Eagerly, null)
 
     private var nextId = 0L
 
@@ -28,15 +33,14 @@ class ConflictGate {
             execute(emptyList())
             return true
         }
-        queue.addLast(Waiting(PendingConflict(nextId++, targets, conflicts, collisions), onCancel, execute))
-        showFront()
+        val waiting = Waiting(PendingConflict(nextId++, targets, conflicts, collisions), onCancel, execute)
+        queue.update { it + waiting }
         return false
     }
 
     fun resolve(conflictId: Long, resolution: ConflictResolution): Boolean {
-        if (queue.firstOrNull()?.conflict?.id != conflictId) return false
-        val front = queue.removeFirst()
-        showFront()
+        val front = queue.value.firstOrNull()?.takeIf { it.conflict.id == conflictId } ?: return false
+        queue.update { it - front }
         return when (resolution) {
             ConflictResolution.OVERWRITE -> { front.execute(emptyList()); true }
             ConflictResolution.SKIP -> { front.execute(front.conflict.conflicts); true }
@@ -44,14 +48,7 @@ class ConflictGate {
         }
     }
 
-    fun discardAll() {
-        queue.clear()
-        showFront()
-    }
-
-    private fun showFront() {
-        _pending.value = queue.firstOrNull()?.conflict
-    }
+    fun discardAll() { queue.value = emptyList() }
 
     private class Waiting(
         val conflict: PendingConflict,

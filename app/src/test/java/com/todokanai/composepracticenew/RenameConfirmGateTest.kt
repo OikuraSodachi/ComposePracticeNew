@@ -3,13 +3,15 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.viewmodel.RenameConfirmGate
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class RenameConfirmGateTest {
 
-    private val gate = RenameConfirmGate()
+    private val gate = RenameConfirmGate(CoroutineScope(Dispatchers.Unconfined))
     private val calls = mutableListOf<Boolean>()
 
     @Test

@@ -28,7 +28,7 @@ class DirTreeTest {
 
     @Test
     fun `루트부터 현재 디렉터리까지 마지막 구간을 이름으로 담는다`() {
-        nav.currentPath.value = "/storage/emulated/0"
+        nav.moveTo("/storage/emulated/0")
 
         assertEquals(
             listOf(
@@ -43,7 +43,7 @@ class DirTreeTest {
     @Test
     fun `부모 경로는 저장소가 정한다`() {
         nav.parents = mapOf("ftp://host/dir" to "ftp://host")
-        nav.currentPath.value = "ftp://host/dir"
+        nav.moveTo("ftp://host/dir")
 
         assertEquals(listOf(PathSegment("host", "ftp://host"), PathSegment("dir", "ftp://host/dir")), currentDirTree())
     }
@@ -53,9 +53,9 @@ class DirTreeTest {
         val emitted = mutableListOf<List<PathSegment>>()
         val collector = launch(Dispatchers.Unconfined) { useCase.dirTree.toList(emitted) }
 
-        nav.currentPath.value = "/a"
-        nav.currentPath.value = "/a/b"
-        nav.currentPath.value = null
+        nav.moveTo("/a")
+        nav.moveTo("/a/b")
+        nav.listingRequest.value = null
         collector.cancel()
 
         assertEquals(
@@ -70,10 +70,22 @@ class DirTreeTest {
     }
 
     @Test
+    fun `같은 경로를 다시 조회하는 요청으로 바뀌면 경로 표시줄을 다시 내보내지 않는다`() = runBlocking {
+        val emitted = mutableListOf<List<PathSegment>>()
+        val collector = launch(Dispatchers.Unconfined) { useCase.dirTree.toList(emitted) }
+
+        nav.moveTo("/a")
+        nav.moveTo("/a")
+        collector.cancel()
+
+        assertEquals(listOf(emptyList(), listOf(PathSegment("a", "/a"))), emitted)
+    }
+
+    @Test
     fun `이름은 저장소가 정한다`() {
         nav.parents = mapOf("doc:2" to "doc:1")
         nav.names = mapOf("doc:1" to "사진", "doc:2" to "여행")
-        nav.currentPath.value = "doc:2"
+        nav.moveTo("doc:2")
 
         assertEquals(listOf(PathSegment("사진", "doc:1"), PathSegment("여행", "doc:2")), currentDirTree())
     }
@@ -91,9 +103,10 @@ class DirTreeTest {
 
     private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
         var parents: Map<String, String>? = null
-        override val currentPath = MutableStateFlow<String?>(null)
         override val listingRequest = MutableStateFlow<ListingRequest?>(null)
         override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
+        private var generation = 0L
+        fun moveTo(path: String) { listingRequest.value = ListingRequest(path, ++generation) }
         override suspend fun navigate(path: String) = NavigateResult.Navigated
         override fun refresh() {}
         override fun getParentPath(path: String): String? =
