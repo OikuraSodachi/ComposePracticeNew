@@ -242,16 +242,21 @@ class FolderScrollStateTest {
     @Test
     fun `확정하지 않은 폴더 이동은 보이던 폴더와 들어갔던 위치를 바꾸지 않는다`() {
         val states = FolderScrollStates<String>()
-        val rows = FolderRows<String, String>(ROWS, listKeyOf = { it }, folderListKeyOf = { it.substringAfterLast('/') }, identityOf = { it })
-        val parentOf = { path: String -> path.substringBeforeLast('/').ifEmpty { null } }
-        val shownTransition = states.transitionTo("/a", rows, 800, parentOf)
+        fun transitionTo(path: String) = states.transitionTo(path, folderRowsOf(ROWS), 800, ::parentOf)
+        val parent = transitionTo("/a")
         assertNull(states.shownState())
-        shownTransition.commit()
+        parent.commit()
+        composeRule.setContent { RowList(parent.state, ROWS) }
+        composeRule.runOnIdle { runBlocking { parent.state.scrollToItem(30, 12) } }
+        val enteredTop = composeRule.runOnIdle { parent.state.layoutInfo.visibleItemsInfo.single { it.key == "row33" }.offset }
+        val child = transitionTo("/a/row33")
+        child.commit()
 
-        states.transitionTo("/a/row3", rows, 800, parentOf)
+        transitionTo("/b")
 
-        assertSame(shownTransition.state, states.shownState())
-        assertSame(shownTransition.state, states.transitionTo("/a", rows, 800, parentOf).state)
+        assertSame(child.state, states.shownState())
+        val returned = transitionTo("/a").state
+        assertEquals(33 to -enteredTop, returned.firstVisibleItemIndex to returned.firstVisibleItemScrollOffset)
     }
 
     @Composable
@@ -260,15 +265,25 @@ class FolderScrollStateTest {
         val rows = folder?.rows.orEmpty()
         listState = rememberFolderScrollState(
             shownFolder = folder?.path,
-            rows = FolderRows<String, String>(rows, listKeyOf = { it }, folderListKeyOf = { it.substringAfterLast('/') }, identityOf = { it }),
-            parentOf = { path -> path.substringBeforeLast('/').ifEmpty { null } },
+            rows = folderRowsOf(rows),
+            parentOf = ::parentOf,
             screenHeight = screenHeight
         )
         if (rows.isEmpty() || !isListDrawn) return
-        LazyColumn(state = listState, modifier = Modifier.height(400.dp)) {
+        RowList(listState, rows)
+    }
+
+    @Composable
+    private fun RowList(state: LazyListState, rows: List<String>) {
+        LazyColumn(state = state, modifier = Modifier.height(400.dp)) {
             items(rows, key = { it }) { Box(Modifier.fillMaxWidth().height(50.dp)) }
         }
     }
+
+    private fun folderRowsOf(rows: List<String>) =
+        FolderRows<String, String>(rows, listKeyOf = { it }, folderListKeyOf = { it.substringAfterLast('/') }, identityOf = { it })
+
+    private fun parentOf(path: String): String? = path.substringBeforeLast('/').ifEmpty { null }
 
     private fun open(path: String, rows: List<String> = ROWS) {
         show(null)

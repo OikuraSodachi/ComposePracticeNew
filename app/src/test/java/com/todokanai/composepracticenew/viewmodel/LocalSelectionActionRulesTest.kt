@@ -54,6 +54,7 @@ class LocalSelectionActionRulesTest {
 
         assertEquals(LocalSelectionActions.None, rules.actionsFor(SelectionState.Default))
         assertEquals(LocalSelectionActions.None, rules.actionsFor(SelectionState.Operation(SelectMode.LocalOperation.Copy, zip)))
+        assertEquals(LocalSelectionActions.None, rules.actionsFor(SelectionState.Receiving(SelectMode.Download(zip))))
     }
 
     private fun multiSelect(vararg items: FileHolderItem) = rules.actionsFor(SelectionState.MultiSelect(items.toList()))
