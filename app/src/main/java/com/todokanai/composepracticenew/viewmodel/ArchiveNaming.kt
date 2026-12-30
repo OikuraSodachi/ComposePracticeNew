@@ -15,9 +15,6 @@ class ArchiveNaming(
 
     val format = ArchiveFormat.ZIP
 
-    fun folderOf(selectedList: List<FileHolderItem>): String? =
-        selectedList.firstOrNull()?.path?.let(folder::parentOf)
-
     fun validateName(targetFolder: String, name: String): Set<FileNameError> =
         validateArchiveName(name, targetFolder, format)
 

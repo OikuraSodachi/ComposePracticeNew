@@ -31,31 +31,36 @@ internal class FolderRows<F, T>(
     private fun indexOrNull(matches: (T) -> Boolean): Int? = items.indexOfFirst(matches).takeIf { it >= 0 }
 }
 
+internal class FolderTransition(val state: LazyListState, val commit: () -> Unit)
+
 internal class FolderScrollStates<F : Any> private constructor(
     private var restored: LeftFolder<F>?,
-    private val enteredRows: MutableMap<F, EnteredRow<F>>
+    private var enteredRows: Map<F, EnteredRow<F>>
 ) {
-    constructor() : this(restored = null, enteredRows = mutableMapOf())
+    constructor() : this(restored = null, enteredRows = emptyMap())
 
     private var shown: ShownFolder<F>? = null
 
     fun shownState(): LazyListState? = shown?.state
 
-    fun show(folder: F, rows: FolderRows<F, *>, screenHeight: Int, parentOf: (F) -> F?): LazyListState {
-        shown?.takeIf { it.folder == folder }?.let { return it.state }
-        shown?.let { rememberEnteredRow(it, folder, parentOf) }
+    fun transitionTo(folder: F, rows: FolderRows<F, *>, screenHeight: Int, parentOf: (F) -> F?): FolderTransition {
+        val current = shown
+        if (current?.folder == folder) return FolderTransition(current.state, commit = {})
 
-        val left = shown?.folder ?: restored?.folder
+        val left = current?.folder ?: restored?.folder
         val state = when {
             left == null -> LazyListState()
             left == folder -> stateAtTopRow(restored?.topRow, rows)
             else -> childToward(left, folder, parentOf)?.let { stateAtEnteredFolder(folder, it, rows, screenHeight) } ?: LazyListState()
         }
-
-        enteredRows.keys.retainAll(generateSequence(parentOf(folder), parentOf).toSet())
-        restored = null
-        shown = ShownFolder(folder, state, startRowOf(state, rows), rows, screenHeight)
-        return state
+        val ancestors = generateSequence(parentOf(folder), parentOf).toSet()
+        val keptRows = (enteredRows + enteredRowOf(current, folder, parentOf)).filterKeys { it in ancestors }
+        val next = ShownFolder(folder, state, startRowOf(state, rows), rows, screenHeight)
+        return FolderTransition(state) {
+            enteredRows = keptRows
+            restored = null
+            shown = next
+        }
     }
 
     fun updateShown(rows: FolderRows<F, *>, screenHeight: Int) {
@@ -66,10 +71,10 @@ internal class FolderScrollStates<F : Any> private constructor(
     private fun childToward(descendant: F, ancestor: F, parentOf: (F) -> F?): F? =
         generateSequence(descendant, parentOf).firstOrNull { parentOf(it) == ancestor }
 
-    private fun rememberEnteredRow(left: ShownFolder<F>, target: F, parentOf: (F) -> F?) {
-        val entered = childToward(target, left.folder, parentOf) ?: return
-        val row = left.visibleRow { left.rows.isRowOf(entered, it.key) } ?: return
-        enteredRows[left.folder] = EnteredRow(entered, row.offset, left.screenHeight)
+    private fun enteredRowOf(left: ShownFolder<F>?, target: F, parentOf: (F) -> F?): Map<F, EnteredRow<F>> {
+        val entered = left?.let { childToward(target, it.folder, parentOf) } ?: return emptyMap()
+        val row = left.visibleRow { left.rows.isRowOf(entered, it.key) } ?: return emptyMap()
+        return mapOf(left.folder to EnteredRow(entered, row.offset, left.screenHeight))
     }
 
     private fun stateAtEnteredFolder(folder: F, entered: F, rows: FolderRows<F, *>, screenHeight: Int): LazyListState? {
@@ -140,8 +145,8 @@ internal class FolderScrollStates<F : Any> private constructor(
         }
 
         @Suppress("UNCHECKED_CAST")
-        private fun <F : Any> restoredEnteredRows(saved: List<Any>): MutableMap<F, EnteredRow<F>> =
-            saved.chunked(ENTERED_ROW_FIELDS).associateTo(mutableMapOf()) { (parent, folder, top, screenHeight) ->
+        private fun <F : Any> restoredEnteredRows(saved: List<Any>): Map<F, EnteredRow<F>> =
+            saved.chunked(ENTERED_ROW_FIELDS).associate { (parent, folder, top, screenHeight) ->
                 parent as F to EnteredRow(folder as F, top as Int, screenHeight as Int)
             }
     }
@@ -155,9 +160,11 @@ internal fun <F : Any> rememberFolderScrollState(
     screenHeight: Int = LocalConfiguration.current.screenHeightDp
 ): LazyListState {
     val states = rememberSaveable(saver = FolderScrollStates.saver<F>()) { FolderScrollStates() }
-    val state = remember(states, shownFolder) {
-        if (shownFolder == null) states.shownState() ?: LazyListState() else states.show(shownFolder, rows, screenHeight, parentOf)
+    if (shownFolder == null) return remember(states) { states.shownState() ?: LazyListState() }
+    val transition = remember(states, shownFolder) { states.transitionTo(shownFolder, rows, screenHeight, parentOf) }
+    SideEffect {
+        transition.commit()
+        states.updateShown(rows, screenHeight)
     }
-    if (shownFolder != null) SideEffect { states.updateShown(rows, screenHeight) }
-    return state
+    return transition.state
 }

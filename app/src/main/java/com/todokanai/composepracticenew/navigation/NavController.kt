@@ -194,6 +194,7 @@ private fun FileListDestination(
 
     val localSelection = coordinator.localSelection.collectAsStateWithLifecycle()
     val localSelectMode by remember(localSelection) { derivedStateOf { localSelection.value.localMode() } }
+    val localSelectionActions = coordinator.localSelectionActions.collectAsStateWithLifecycle()
     val selectionSummary = infoViewModel.summary.collectAsStateWithLifecycle()
     val remoteSwitchVisible by coordinator.remoteSwitchVisible.collectAsStateWithLifecycle()
 
@@ -231,6 +232,7 @@ private fun FileListDestination(
         modifier = Modifier,
         selectMode = localSelectMode,
         selectedList = { localSelection.value.selected },
+        selectionActions = { localSelectionActions.value },
         info = infoActions,
         transfer = transferActions,
         onStartMultiSelect = coordinator::startLocalMultiSelect,

@@ -29,6 +29,7 @@ import com.todokanai.composepracticenew.compose.listview.FileListView
 import com.todokanai.composepracticenew.compose.listview.ListWithBottomButtons
 import com.todokanai.composepracticenew.compose.listview.SelectAllBar
 import com.todokanai.composepracticenew.compose.listview.fileListKeyOf
+import com.todokanai.composepracticenew.compose.listview.rememberListingDialogState
 import com.todokanai.composepracticenew.compose.listview.rememberListingScrollState
 import com.todokanai.composepracticenew.compose.listview.selectAllTargetsOf
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
@@ -51,6 +52,7 @@ fun ArchiveAddPickerFrag(
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
     val selectMode by remember(selection) { derivedStateOf { selection.value.pickerMode() } }
     val selectedList: () -> List<FileHolderItem> = { selection.value.selected }
+    val listingDialogState = rememberListingDialogState()
     val listState = rememberListingScrollState(listing, viewModel.dirTreeStateHolder::parentOf)
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -91,7 +93,8 @@ fun ArchiveAddPickerFrag(
             DirectoryListingContent(
                 modifier = Modifier.fillMaxSize(),
                 listing = listing,
-                onRetry = viewModel::retryListing
+                onRetry = viewModel::retryListing,
+                dialogState = listingDialogState
             ) { loaded ->
                 FileListView(
                     modifier = Modifier.fillMaxSize(),

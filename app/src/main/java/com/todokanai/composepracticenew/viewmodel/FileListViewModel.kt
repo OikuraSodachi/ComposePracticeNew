@@ -65,8 +65,6 @@ class FileListViewModel @Inject constructor(
         folderNames = folderNames,
     )
 
-    fun canUnzip(items: List<FileHolderItem>): Boolean = localFileOperationUseCase.unzipTargetOf(items.map { it.toDomain() }) != null
-
     val archiveNaming = ArchiveNaming(
         validateArchiveName = localFileOperationUseCase::validateArchiveName,
         conflictCheckUseCase = conflictCheckUseCase,

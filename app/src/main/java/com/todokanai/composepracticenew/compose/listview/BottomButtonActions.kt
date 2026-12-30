@@ -11,7 +11,6 @@ class LocalTransferActions(
 )
 
 class CompressActions(
-    val folderOf: (List<FileHolderItem>) -> String?,
     val onCompress: (SubmittedSelection, folder: String, baseName: String, password: String?) -> Unit,
     val suggestBaseName: (List<FileHolderItem>) -> String,
     val validateName: (folder: String, baseName: String) -> Set<FileNameError>,

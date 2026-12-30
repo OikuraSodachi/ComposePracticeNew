@@ -18,7 +18,9 @@ import com.todokanai.composepracticenew.compose.listview.ListWithBottomButtons
 import com.todokanai.composepracticenew.compose.listview.RemoteBottomButtonListView
 import com.todokanai.composepracticenew.compose.listview.RenameActions
 import com.todokanai.composepracticenew.compose.listview.SelectAllBar
+import com.todokanai.composepracticenew.compose.listview.rememberListingDialogState
 import com.todokanai.composepracticenew.compose.listview.rememberListingScrollState
+import com.todokanai.composepracticenew.compose.listview.rememberRemoteBottomButtonDialogState
 import com.todokanai.composepracticenew.compose.listview.selectAllTargetsOf
 import com.todokanai.composepracticenew.ui.model.RemoteSelectMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
@@ -68,6 +70,9 @@ fun RemoteFileListFrag(
     val dirTree by viewModel.dirTreeStateHolder.dirTree.collectAsStateWithLifecycle()
     val newFolderTarget by viewModel.entryNaming.newFolderTarget.collectAsStateWithLifecycle()
     val pendingRename by viewModel.entryNaming.pendingRename.collectAsStateWithLifecycle()
+    val optionDialogState = rememberOptionDialogState()
+    val buttonDialogState = rememberRemoteBottomButtonDialogState()
+    val listingDialogState = rememberListingDialogState()
     val listState = rememberListingScrollState(uiState.value.listing, viewModel.dirTreeStateHolder::parentOf)
     val renameActions = remember(viewModel, onSubmitItem) {
         RenameActions(
@@ -89,6 +94,7 @@ fun RemoteFileListFrag(
     Column(modifier = modifier.fillMaxSize()) {
         OptionFrag(
             modifier = Modifier,
+            dialogState = optionDialogState,
             navigateToStorage = navigateToStorage,
             dirTree = dirTree,
             onDirClick = { entry -> if (selectMode.allowsPathBarNavigation) viewModel.dirTreeStateHolder.onDirClick(entry) },
@@ -117,6 +123,7 @@ fun RemoteFileListFrag(
             buttons = {
                 RemoteBottomButtonListView(
                     modifier = Modifier,
+                    dialogState = buttonDialogState,
                     selectMode = selectMode,
                     onResetSelection = onResetSelection,
                     onSubmitSelection = onSubmitSelection,
@@ -132,7 +139,8 @@ fun RemoteFileListFrag(
             DirectoryListingContent(
                 modifier = Modifier.fillMaxSize(),
                 listing = uiState.value.listing,
-                onRetry = viewModel::retryListing
+                onRetry = viewModel::retryListing,
+                dialogState = listingDialogState
             ) { loaded ->
                 FileListView(
                     modifier = Modifier.fillMaxSize(),

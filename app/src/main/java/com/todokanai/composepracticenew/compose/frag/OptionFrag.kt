@@ -18,9 +18,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -40,6 +42,7 @@ private val TopBarHeight = 48.dp
 @Composable
 fun OptionFrag(
     modifier: Modifier,
+    dialogState: OptionDialogState,
     navigateToStorage: () -> Unit,
     dirTree: List<DirectoryItem>,
     onDirClick: (DirectoryItem) -> Unit,
@@ -54,7 +57,6 @@ fun OptionFrag(
     selectionBar: (@Composable () -> Unit)?,
     onSearchClick: (() -> Unit)? = null,
 ) {
-    val dialogState = rememberOptionDialogState()
     val onNewFolderClick = remember(newFolderTarget, dialogState) {
         newFolderTarget?.let { target -> { dialogState.openNewFolder(target) } }
     }
@@ -129,12 +131,12 @@ internal fun OptionTopBar(
             }
         }
 
-        val moreButtonExpanded = remember { mutableStateOf(false) }
+        var moreButtonExpanded by remember { mutableStateOf(false) }
         TextButton(
             modifier = Modifier
                 .weight(1f)
                 .wrapContentSize(),
-            onClick = { moreButtonExpanded.value = !moreButtonExpanded.value }
+            onClick = { moreButtonExpanded = !moreButtonExpanded }
         ) {
             Text(stringResource(R.string.btn_more))
 
@@ -152,7 +154,8 @@ internal fun OptionTopBar(
             }
             MyDropdownMenu(
                 contents = menuItems,
-                expanded = moreButtonExpanded
+                expanded = moreButtonExpanded,
+                onDismissRequest = { moreButtonExpanded = false }
             )
         }
     }

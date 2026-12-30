@@ -11,6 +11,7 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.LocalSelectMode
 import com.todokanai.composepracticenew.ui.model.LocalTransferMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 
 private fun operationAction(
     operation: SelectMode.LocalOperation,
@@ -28,18 +29,17 @@ private fun multiSelectPrimaryActions(
 
 internal fun multiSelectMoreActions(
     selectedList: List<FileHolderItem>,
-    canUnzip: (List<FileHolderItem>) -> Boolean,
-    archiveFolderOf: (List<FileHolderItem>) -> String?,
+    selectionActions: LocalSelectionActions,
     dialogState: BottomButtonDialogState,
     onSelectOperation: (SelectMode.LocalOperation) -> Unit,
     onShowInfo: () -> Unit,
     onUpload: () -> Unit,
 ): List<BottomButtonAction> = buildList {
-    archiveFolderOf(selectedList)?.let { folder -> add(BottomButtonAction(R.string.btn_zip) { dialogState.openCompress(folder) }) }
+    selectionActions.compressFolder?.let { folder -> add(BottomButtonAction(R.string.btn_zip) { dialogState.openCompress(folder) }) }
     add(BottomButtonAction(R.string.btn_info, onShowInfo))
     add(BottomButtonAction(R.string.btn_upload, onUpload))
     if (selectedList.size == 1) add(BottomButtonAction(R.string.btn_rename, dialogState.entryActions::openRename))
-    if (canUnzip(selectedList)) {
+    if (selectionActions.canUnzip) {
         add(operationAction(SelectMode.LocalOperation.Unzip, onSelectOperation))
         add(operationAction(SelectMode.LocalOperation.UnzipHere, onSelectOperation))
     }
@@ -50,8 +50,7 @@ fun ModeAwareButtons(
     modifier: Modifier,
     selectMode: LocalSelectMode,
     selectedList: List<FileHolderItem>,
-    canUnzip: (List<FileHolderItem>) -> Boolean,
-    archiveFolderOf: (List<FileHolderItem>) -> String?,
+    selectionActions: LocalSelectionActions,
     dialogState: BottomButtonDialogState,
     onConfirmOperation: (SelectMode.LocalOperation) -> Unit,
     onSelectOperation: (SelectMode.LocalOperation) -> Unit,
@@ -65,8 +64,8 @@ fun ModeAwareButtons(
             val primaryActions = remember(dialogState, onSelectOperation) {
                 multiSelectPrimaryActions(dialogState, onSelectOperation)
             }
-            val moreActions = remember(selectedList, canUnzip, archiveFolderOf, dialogState, onSelectOperation, onShowInfo, transfer) {
-                multiSelectMoreActions(selectedList, canUnzip, archiveFolderOf, dialogState, onSelectOperation, onShowInfo, transfer.onEnterUploadMode)
+            val moreActions = remember(selectedList, selectionActions, dialogState, onSelectOperation, onShowInfo, transfer) {
+                multiSelectMoreActions(selectedList, selectionActions, dialogState, onSelectOperation, onShowInfo, transfer.onEnterUploadMode)
             }
             BottomButtons(
                 modifier = modifier,

@@ -50,6 +50,7 @@ import com.todokanai.composepracticenew.compose.listview.dragSelectGesture
 import com.todokanai.composepracticenew.compose.listview.rememberFolderScrollState
 import com.todokanai.composepracticenew.compose.listview.rememberTypeIcons
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode
@@ -98,6 +99,15 @@ fun ArchiveViewFrag(
     val infoSummary by viewModel.info.summary.collectAsStateWithLifecycle()
     val dialogState = rememberArchiveViewDialogState()
     val listState = rememberArchiveScrollState(uiState)
+    val renameActions = remember(viewModel) {
+        RenameActions(
+            onSubmitItem = viewModel.edit::submitRename,
+            onRename = viewModel.edit::rename,
+            validate = viewModel.edit::validateRename,
+            onConfirmOverwrite = viewModel.edit::confirmRename,
+            onCancelOverwrite = viewModel.edit::cancelRename,
+        )
+    }
     val selectedRows: () -> List<ArchiveEntryRow> = { selectedRowsOf(uiState.selection) }
     val rows = (uiState.content as? ArchiveViewContent.Loaded)?.rows.orEmpty()
     val isMultiSelect = uiState.selection is ArchiveViewSelection.MultiSelect
@@ -157,27 +167,28 @@ fun ArchiveViewFrag(
             )
         }
     }
-    ArchiveEntryDialogs(viewModel = viewModel, dialogState = dialogState, selectedList = selectedRowsOf(uiState.selection), pendingRename = pendingRename, infoSummary = infoSummary)
+    ArchiveEntryDialogs(
+        dialogState = dialogState,
+        selectedList = selectedRowsOf(uiState.selection),
+        infoSummary = infoSummary,
+        onDismissInfo = viewModel.info::dismiss,
+        rename = renameActions,
+        pendingRename = pendingRename,
+        onDelete = { viewModel.edit.submitDelete()?.let(viewModel.edit::delete) },
+    )
 }
 
 @Composable
 private fun ArchiveEntryDialogs(
-    viewModel: ArchiveViewViewModel,
     dialogState: ArchiveViewDialogState,
     selectedList: List<ArchiveEntryRow>,
-    pendingRename: PendingRename?,
     infoSummary: SelectionSummary?,
+    onDismissInfo: () -> Unit,
+    rename: RenameActions<ArchiveEntryRow, ArchiveEntryTarget>,
+    pendingRename: PendingRename?,
+    onDelete: () -> Unit,
 ) {
-    infoSummary?.let { InfoDialog(summary = it, onDismiss = viewModel.info::dismiss) }
-    val rename = remember(viewModel) {
-        RenameActions(
-            onSubmitItem = viewModel.edit::submitRename,
-            onRename = viewModel.edit::rename,
-            validate = viewModel.edit::validateRename,
-            onConfirmOverwrite = viewModel.edit::confirmRename,
-            onCancelOverwrite = viewModel.edit::cancelRename,
-        )
-    }
+    infoSummary?.let { InfoDialog(summary = it, onDismiss = onDismissInfo) }
     SelectionRenameDialogs(
         openId = dialogState.openId,
         selectedList = selectedList,
@@ -190,7 +201,7 @@ private fun ArchiveEntryDialogs(
     )
     if (dialogState.entryActions.deleteDialog) {
         DeleteDialog(
-            onConfirm = { viewModel.edit.submitDelete()?.let(viewModel.edit::delete) },
+            onConfirm = onDelete,
             onDismiss = dialogState.entryActions::dismissDelete
         )
     }
