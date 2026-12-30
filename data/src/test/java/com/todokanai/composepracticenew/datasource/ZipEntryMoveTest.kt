@@ -193,7 +193,7 @@ class ZipEntryMoveTest {
         val longFolder = "n".repeat(ZIP_ENTRY_PATH_LIMIT_BYTES)
         val entries = List(33) { file(if (it == 17 || it == 32) "dir/$it.txt" else "$it.txt") }
 
-        val result = zipMovePlanOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("dir")), listOf(longFolder), ARCHIVE) { throw AssertionError("물을 것이 없다: $it") }
+        val result = planOf(entries, emptyList(), setOf(ArchiveEntryKey.Folder("dir")), listOf(longFolder))
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong("$longFolder/dir/17.txt", ZIP_ENTRY_PATH_LIMIT_BYTES)), result)
     }
