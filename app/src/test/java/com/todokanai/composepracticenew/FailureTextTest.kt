@@ -353,4 +353,30 @@ class FailureTextTest {
 
     private fun withReceivedLine(textRes: Int, line: String) =
         UiText.Resource(R.string.failure_with_received_line, listOf(UiText.Resource(textRes), line))
+
+    @Test
+    fun `경로만 다른 파일 시스템 거부는 한 원인으로 묶어 경로 없이 보인다`() {
+        val failures = listOf("a", "b").map { FailedItem(it, FailureReason.FileSystemRefused("/dir/$it", FileSystemRefusal.AccessDenied)) }
+        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, UiText.Resource(R.string.failure_fs_access_denied), listedPaths("a", "b")))
+
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
+    }
+
+    @Test
+    fun `시스템이 알린 이유가 있는 거부는 항목과 그 이유를 보인다`() {
+        val reason = FailureReason.FileSystemRefused("/a", FileSystemRefusal.Reported("Read-only file system"))
+
+        assertEquals(UiText.Resource(R.string.failure_at, listOf("/a", UiText.Raw("Read-only file system"))), failureTextOf(IoResult.ItemFailed(reason), null))
+    }
+
+    @Test
+    fun `합친 뒤 지우지 못한 원래 폴더는 지우지 못한 원인을 붙인다`() {
+        val reason = FailureReason.MergedSourceNotRemoved("src", FailureReason.FileSystemRefused(null, FileSystemRefusal.AccessDenied))
+        val expected = UiText.Resource(
+            R.string.failure_with_cause,
+            listOf(UiText.Resource(R.string.failure_merged_source_not_removed, listOf("src")), UiText.Resource(R.string.failure_fs_access_denied))
+        )
+
+        assertEquals(expected, failureTextOf(IoResult.ItemFailed(reason), null))
+    }
 }

@@ -19,10 +19,10 @@ internal fun collectArchiveSources(targetFiles: Collection<String>): CollectedAr
     val skipped = mutableListOf<FailedItem>()
     targetFiles.map(::File).forEach { root ->
         root.localTreeTopDown().forEach { entry ->
-            when (entry.kind) {
-                LocalTreeEntryKind.LINK -> skipped += unsupportedLinkUnder(root, entry.file)
-                LocalTreeEntryKind.UNLISTED_DIRECTORY -> skipped += unlistedFolderUnder(root, entry.file)
-                LocalTreeEntryKind.DIRECTORY, LocalTreeEntryKind.FILE -> entries += sourceOf(root, entry)
+            when (val kind = entry.kind) {
+                LocalTreeEntryKind.Link -> skipped += unsupportedLinkUnder(root, entry.file)
+                is LocalTreeEntryKind.UnlistedDirectory -> skipped += unlistedFolderUnder(root, entry.file, kind)
+                LocalTreeEntryKind.Directory, LocalTreeEntryKind.RegularFile -> entries += sourceOf(root, entry)
             }
         }
     }
@@ -32,7 +32,7 @@ internal fun collectArchiveSources(targetFiles: Collection<String>): CollectedAr
 private fun sourceOf(root: File, entry: LocalTreeEntry): ArchiveSource {
     val file = entry.file
     val name = entryNameOf(root, file)
-    return if (entry.kind == LocalTreeEntryKind.DIRECTORY) ArchiveSource.Folder(name) else ArchiveSource.Regular(name, file, file.length())
+    return if (entry.kind == LocalTreeEntryKind.Directory) ArchiveSource.Folder(name) else ArchiveSource.Regular(name, file, file.length())
 }
 
 private fun entryNameOf(root: File, file: File): String {

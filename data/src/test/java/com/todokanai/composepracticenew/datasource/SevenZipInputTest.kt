@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.FailureReason
 import net.sf.sevenzipjbinding.ISeekableStream
 import net.sf.sevenzipjbinding.SevenZipException
 import org.junit.After
@@ -176,4 +177,52 @@ class SevenZipInputTest {
         .setPrincipal(view.owner)
         .setPermissions(AclEntryPermission.READ_DATA)
         .build()
+
+    @Test
+    fun `비밀번호를 확인하다 입력을 읽지 못하면 틀린 비밀번호로 보지 않고 읽기 실패로 알린다`() {
+        val first = volumes("a.7z.001")
+
+        SevenZipInput.Numbered(listOf(first)).use { input ->
+            val stream = input.stream()
+            truncate(first)
+
+            val e = assertThrows(LocalFailureException::class.java) {
+                input.checkingPassword {
+                    try {
+                        stream.read(ByteArray(1))
+                        PasswordCheck.ACCEPTED
+                    } catch (e: SevenZipException) {
+                        PasswordCheck.WRONG_OR_DAMAGED
+                    }
+                }
+            }
+
+            assertEquals(FailureReason.ArchiveChangedWhileReading("a.7z.001"), e.reason)
+        }
+    }
+
+    @Test
+    fun `입력을 읽는 데 문제가 없었으면 비밀번호 확인 결과를 그대로 돌려준다`() {
+        SevenZipInput.Numbered(listOf(volumes("a.7z.001"))).use { input ->
+            input.stream()
+
+            assertEquals(PasswordCheck.WRONG_OR_DAMAGED, input.checkingPassword { PasswordCheck.WRONG_OR_DAMAGED })
+        }
+    }
+
+    @Test
+    fun `다시 열다 입력을 읽지 못하면 라이브러리의 예외가 아니라 읽기 실패로 알린다`() {
+        val first = volumes("a.7z.001")
+
+        SevenZipInput.Numbered(listOf(first)).use { input ->
+            val stream = input.stream()
+            truncate(first)
+
+            val e = assertThrows(LocalFailureException::class.java) { input.reportingReadFailure { stream.read(ByteArray(1)) } }
+
+            assertEquals(FailureReason.ArchiveChangedWhileReading("a.7z.001"), e.reason)
+        }
+    }
+
+    private fun truncate(file: File) = RandomAccessFile(file, "rw").use { it.setLength(0) }
 }

@@ -79,7 +79,7 @@ private fun roleOf(set: VolumeSet, isEntry: Boolean): ArchiveNameRole =
 
 private fun folderNameOf(base: String, fileName: String): String = base.ifEmpty { fileName }
 
-internal fun numberedVolumesOf(first: File): List<File> {
+internal fun numberedVolumesOf(first: File, listChildren: (File) -> List<File> = ::childFilesOf): List<File> {
     val prefix = first.name.dropLast(NUMBER_SUFFIX_LENGTH - 1)
     val volumes = generateSequence(1) { it + 1 }
         .map { File(first.parentFile, prefix + it.toString().padStart(NUMBER_SUFFIX_LENGTH - 1, '0')) }
@@ -87,9 +87,10 @@ internal fun numberedVolumesOf(first: File): List<File> {
         .toList()
     if (volumes.isEmpty()) throw NoSuchFileException(first.path)
     val lastNumber = volumes.size
-    val later = first.parentFile?.list()?.mapNotNull { name ->
+    val folder = first.absoluteFile.parentFile!!
+    val later = childFilesOrFailure(folder, folder.name, listChildren).map { it.name }.mapNotNull { name ->
         if (name.startsWith(prefix) && name.length == first.name.length) numberedVolumeNumberOf(name) else null
-    }.orEmpty().filter { it > lastNumber }
+    }.filter { it > lastNumber }
     if (later.isNotEmpty()) {
         val missing = prefix + (lastNumber + 1).toString().padStart(NUMBER_SUFFIX_LENGTH - 1, '0')
         throw MissingArchiveVolumeException(first.name, missing)

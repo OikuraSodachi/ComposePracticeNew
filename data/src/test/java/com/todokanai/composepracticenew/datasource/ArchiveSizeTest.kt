@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import org.junit.Assert.assertTrue
 import com.todokanai.composepracticenew.model.FailureReason
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -16,6 +17,8 @@ class ArchiveSizeTest {
     @Test
     fun `항목 크기의 합이 Long을 넘으면 읽지 못하는 아카이브로 알린다`() {
         val failure = assertThrows(LocalFailureException::class.java) { knownBytesSumOf(listOf(Long.MAX_VALUE, 1L), "a.zip") }
+
+        assertTrue(failure.cause is ArithmeticException)
 
         assertEquals(FailureReason.UnreadableArchive("a.zip"), failure.reason)
     }

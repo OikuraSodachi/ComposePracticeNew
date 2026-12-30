@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.datasource.assumeUnlistable
 import com.todokanai.composepracticenew.datasource.localTreeBottomUp
 import com.todokanai.composepracticenew.datasource.restoreListable
@@ -49,7 +50,7 @@ class FtpUploaderUnlistedFolderTest {
 
         val result = runBlocking { uploader.upload(listOf(UploadSource(source.path, FtpUri("ftp://host/r")))) {} }
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("${source.name}/locked", FailureReason.FolderUnreadable()))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("${source.name}/locked", FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED)))), result)
         assertEquals(listOf("/r/a.txt"), client.storeRequests)
         assertFalse("/r/locked" in client.makeDirectoryRequests)
     }

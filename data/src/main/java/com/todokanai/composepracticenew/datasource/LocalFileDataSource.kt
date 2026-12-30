@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.di.IoDispatcher
-import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.data.FileEntry
 import kotlinx.coroutines.CoroutineDispatcher
@@ -20,8 +19,7 @@ class LocalFileDataSource @Inject constructor(
 ) {
 
     suspend fun listFiles(path: String): IoResult<List<FileEntry>> = withContext(ioDispatcher) {
-        val files = File(path).listFiles()
-        if (files == null) IoResult.ItemFailed(FailureReason.FolderUnreadable()) else IoResult.Success(files.map { entryOf(it) })
+        localIo { IoResult.Success(childFilesOrFailure(File(path)).map { entryOf(it) }) }
     }
 
     suspend fun canOpenDirectory(path: String): Boolean = withContext(ioDispatcher) {

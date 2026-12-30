@@ -29,7 +29,7 @@ class SevenZipArchiveExtractor(
     override fun nameRoleOf(fileName: String): ArchiveNameRole? = names(fileName)
 
     override fun measure(path: String, passwords: ArchivePasswordSession, scope: ExtractionScope): ArchiveSize =
-        withArchive(path, passwords) { archive ->
+        withArchive(path, passwords) { archive, _ ->
             val files = (0 until archive.numberOfItems).filter { i ->
                 val kind = entryKindOf(archive, i)
                 !kind.archiveKind.isFolder && scope.pathOf(i, kind.path) != null
@@ -39,11 +39,11 @@ class SevenZipArchiveExtractor(
         }
 
     override fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo> =
-        withArchive(path, passwords) { archive -> (0 until archive.numberOfItems).map { entryInfoOf(archive, it) } }
+        withArchive(path, passwords) { archive, _ -> (0 until archive.numberOfItems).map { entryInfoOf(archive, it) } }
 
     override fun extract(path: String, writer: ArchiveEntryWriter, passwords: ArchivePasswordSession, tracker: ByteProgressTracker, scope: ExtractionScope) {
-        withArchive(path, passwords) { archive ->
-            passwordCheckIndexOf(archive, scope)?.let { index -> passwords.verifiedPassword { candidate -> checkPassword(archive, index, candidate, passwords.reportChecking) } }
+        withArchive(path, passwords) { archive, input ->
+            passwordCheckIndexOf(archive, scope)?.let { index -> passwords.verifiedPassword { candidate -> input.checkingPassword { checkPassword(archive, index, candidate, passwords.reportChecking) } } }
             SevenZipExtractCallback({ scopedEntryOf(archive, it, scope) }, { entryKindOf(archive, it).path }, { knownBytesOf(archive, it) }, { passwords.verified }, writer, tracker).use { callback ->
                 runCollectingFailure(callback) { archive.extract(indicesOf(scope), false, callback) }
             }
@@ -60,14 +60,14 @@ class SevenZipArchiveExtractor(
         return kind.at(checkNotNull(scope.pathOf(index, kind.path)) { "범위 밖의 항목($index)을 풀겠다고 알렸다" })
     }
 
-    private fun <T> withArchive(path: String, passwords: ArchivePasswordSession, block: (IInArchive) -> T): T {
+    private fun <T> withArchive(path: String, passwords: ArchivePasswordSession, block: (IInArchive, SevenZipInput) -> T): T {
         loadSevenZip()
         val file = File(path)
         return inputOf(file).use { input ->
             openArchive(input, passwords, file.name).use { archive ->
                 checkListingComplete(archive, input, file.name)
                 try {
-                    block(archive)
+                    block(archive, input)
                 } catch (e: IOException) {
                     throw input.readFailure ?: e
                 }
@@ -107,14 +107,16 @@ class SevenZipArchiveExtractor(
             if (!first.passwordRequested) return null
         }
         val password = passwords.verifiedPassword { candidate ->
-            try {
-                SevenZip.openInArchive(format, input.stream(), SevenZipOpenCallback(candidate, input)).close()
-                PasswordCheck.ACCEPTED
-            } catch (e: SevenZipException) {
-                PasswordCheck.WRONG_OR_DAMAGED
+            input.checkingPassword {
+                try {
+                    SevenZip.openInArchive(format, input.stream(), SevenZipOpenCallback(candidate, input)).close()
+                    PasswordCheck.ACCEPTED
+                } catch (e: SevenZipException) {
+                    PasswordCheck.WRONG_OR_DAMAGED
+                }
             }
         }
-        return SevenZip.openInArchive(format, input.stream(), SevenZipOpenCallback(password, input))
+        return input.reportingReadFailure { SevenZip.openInArchive(format, input.stream(), SevenZipOpenCallback(password, input)) }
     }
 
     private fun passwordCheckIndexOf(archive: IInArchive, scope: ExtractionScope): Int? =

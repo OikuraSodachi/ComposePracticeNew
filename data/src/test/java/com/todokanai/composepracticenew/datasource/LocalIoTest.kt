@@ -47,8 +47,8 @@ class LocalIoTest {
     }
 
     @Test
-    fun `이유가 있는 nio 예외는 메시지를 그대로 쓴다`() {
-        assertEquals(FailureReason.IoFailed("/a: No space left on device"), ioFailureReasonOf(FileSystemException("/a", null, "No space left on device")))
+    fun `이유가 있는 nio 예외는 경로와 이유를 나눠 담는다`() {
+        assertEquals(FailureReason.FileSystemRefused("/a", FileSystemRefusal.Reported("No space left on device")), ioFailureReasonOf(FileSystemException("/a", null, "No space left on device")))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.datastore
 
+import android.util.Log
 import com.todokanai.composepracticenew.model.PendingNotice
 import com.todokanai.composepracticenew.model.PreferenceFailure
 import com.todokanai.composepracticenew.repository.NoticeBox
@@ -10,7 +11,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class PreferenceFailureNotices @Inject constructor() : PreferenceFailureRepository {
+class PreferenceFailureNotices internal constructor(
+    private val recordCause: (PreferenceFailure, Throwable) -> Unit
+) : PreferenceFailureRepository {
+
+    private companion object {
+        const val TAG = "PreferenceFailure"
+    }
+
+    @Inject constructor() : this({ failure, cause -> Log.e(TAG, "설정 저장소 실패: $failure", cause) })
 
     private val box = NoticeBox<PreferenceFailure>()
 
@@ -18,7 +27,10 @@ class PreferenceFailureNotices @Inject constructor() : PreferenceFailureReposito
 
     override val claimedIds: Flow<Set<Long>> get() = box.claimedIds
 
-    fun report(failure: PreferenceFailure) = box.report(failure)
+    fun report(failure: PreferenceFailure, cause: Throwable) {
+        recordCause(failure, cause)
+        box.report(failure)
+    }
 
     fun readRecovered() = box.discard { it == PreferenceFailure.READ }
 

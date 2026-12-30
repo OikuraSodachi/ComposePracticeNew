@@ -94,6 +94,19 @@ internal sealed class SevenZipInput : SevenZipVolumeSource, Closeable {
     }
 }
 
+internal inline fun <T> SevenZipInput.reportingReadFailure(block: () -> T): T =
+    try {
+        block()
+    } catch (e: SevenZipException) {
+        throw readFailure ?: e
+    }
+
+internal inline fun SevenZipInput.checkingPassword(check: () -> PasswordCheck): PasswordCheck {
+    val result = reportingReadFailure(check)
+    readFailure?.let { throw it }
+    return result
+}
+
 internal class ConcatenatedInStream(files: List<File>, private val failures: StreamFailureLog) : IInStream {
 
     private val names: List<String> = files.map { it.name }

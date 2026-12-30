@@ -89,7 +89,7 @@ class NotificationSettingsStoreTest {
         (settings.first() as StoredNotificationSettings.Loaded).settings
 
     private fun TestScope.storeOf(fake: FakePreferencesDataStore = dataStore): NotificationSettingsStore {
-        val failures = PreferenceFailureNotices()
+        val failures = PreferenceFailureNotices { _, _ -> }
         return NotificationSettingsStore(PreferencesStore(fake, storeScopes.scopeFor(this), failures, CorruptionReset(failures)))
     }
 }

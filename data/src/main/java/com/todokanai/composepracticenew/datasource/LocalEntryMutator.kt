@@ -17,10 +17,10 @@ import javax.inject.Inject
 
 class LocalEntryMutator internal constructor(
     private val ioDispatcher: CoroutineDispatcher,
-    private val removeEntry: (File) -> Boolean
+    private val removeEntry: (File) -> Unit
 ) {
 
-    @Inject constructor(@IoDispatcher ioDispatcher: CoroutineDispatcher) : this(ioDispatcher, File::delete)
+    @Inject constructor(@IoDispatcher ioDispatcher: CoroutineDispatcher) : this(ioDispatcher, { Files.deleteIfExists(it.toPath()) })
 
     suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         val source = File(targetFile)
@@ -62,8 +62,9 @@ class LocalEntryMutator internal constructor(
             val counterpartKind = counterpart.toFile().entryKind.takeIf { Files.exists(counterpart, LinkOption.NOFOLLOW_LINKS) }
             val location = mergeLocationOf(source, dest, entry.file)
             val blocked = mergeActionInMergedFolderOf(entry.kind.entryKind.mergeKind, counterpartKind?.mergeKind) as? MergeAction.Blocked
+            val kind = entry.kind
             when {
-                entry.kind == LocalTreeEntryKind.UNLISTED_DIRECTORY && counterpartKind == LocalEntryKind.DIRECTORY -> FailureReason.FolderUnreadable(location)
+                kind is LocalTreeEntryKind.UnlistedDirectory && counterpartKind == LocalEntryKind.DIRECTORY -> kind.reason(location)
                 else -> blocked?.reasonAt(location)
             }
         }
@@ -72,12 +73,13 @@ class LocalEntryMutator internal constructor(
         source.slashRelativePathOf(file).let { relative -> if (relative.isEmpty()) dest.name else "${dest.name}/$relative" }
 
     private suspend fun mergeInto(source: File, dest: File): IoResult<Unit> {
-        val children = source.listFiles() ?: return IoResult.ItemFailed(FailureReason.FolderUnreadable())
-        forEachCollectingFailures(children.toList(), nameOf = { it.name }) { child ->
+        forEachCollectingFailures(childFilesOrFailure(source), nameOf = { it.name }) { child ->
             localIo { mergeEntry(child, File(dest, child.name)) }
         }.valueOr { return it }
-        return if (source.delete()) IoResult.Done
-               else IoResult.ItemFailed(FailureReason.MergedSourceNotRemoved(source.name))
+        return localIo(describe = { FailureReason.MergedSourceNotRemoved(source.name, ioFailureReasonOf(it)) }) {
+            removeEntry(source)
+            IoResult.Done
+        }
     }
 
     private suspend fun mergeEntry(child: File, target: File): IoResult<Unit> = when {
@@ -109,12 +111,11 @@ class LocalEntryMutator internal constructor(
             isBlockedBy = { file, failed -> file.isAncestorOf(failed) },
             onBlocked = { progress.passOver(it.name) }
         ) { file ->
-            val deleted = deleteEntry(file)
-            progress.afterDeleting(file.name)
-            if (deleted) IoResult.Done else IoResult.ItemFailed(null)
+            localIo {
+                removeEntry(file)
+                IoResult.Done
+            }.also { progress.afterDeleting(file.name) }
         }
-
-    private fun deleteEntry(file: File): Boolean = removeEntry(file) || Files.notExists(file.toPath(), LinkOption.NOFOLLOW_LINKS)
 
     private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
 

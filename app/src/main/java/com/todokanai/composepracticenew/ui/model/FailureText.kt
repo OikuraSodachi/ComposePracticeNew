@@ -54,8 +54,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.ProtectionRefused -> UiText.Resource(R.string.error_protection_refused)
     is FailureReason.IoFailed -> UiText.Raw(reason.detail)
     is FailureReason.FileSystemRefused -> fileSystemRefusedTextOf(reason)
-    is FailureReason.FolderNotListed -> UiText.Resource(listingRefusalRes(reason.kind))
-    is FailureReason.FolderUnreadable -> withLocation(UiText.Resource(R.string.failure_folder_unreadable), reason.location)
+    is FailureReason.FolderNotListed -> withLocation(UiText.Resource(listingRefusalRes(reason.kind)), reason.location)
     is FailureReason.NotEnoughSpace ->
         UiText.Resource(R.string.failure_not_enough_space, listOf(reason.neededBytes / BYTES_PER_KB, reason.freeBytes / BYTES_PER_KB))
     FailureReason.NoFreeSpace -> UiText.Resource(R.string.failure_no_free_space)
@@ -82,7 +81,8 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     FailureReason.FileNameEndsWithBackslash -> UiText.Resource(R.string.failure_file_name_ends_with_backslash)
     is FailureReason.NameTaken -> UiText.Resource(R.string.failure_name_taken, listOf(reason.name))
     is FailureReason.KindConflict -> UiText.Resource(R.string.failure_kind_conflict, listOf(reason.location))
-    is FailureReason.MergedSourceNotRemoved -> UiText.Resource(R.string.failure_merged_source_not_removed, listOf(reason.name))
+    is FailureReason.MergedSourceNotRemoved ->
+        withCause(UiText.Resource(R.string.failure_merged_source_not_removed, listOf(reason.name)), headingStep = null, reason.removal)
     is FailureReason.LeftoverNotRemoved -> leftoverNotRemovedTextOf(reason, headingStep = null)
     is FailureReason.ServerRefused -> serverRefusedTextOf(reason)
     is FailureReason.RemoteStepFailed -> remoteStepTextOf(reason.step, reasonTextOf(reason.cause))
@@ -111,6 +111,7 @@ private fun fileSystemRefusedTextOf(reason: FailureReason.FileSystemRefused): Ui
         FileSystemRefusal.NotFound -> UiText.Resource(R.string.failure_fs_not_found)
         FileSystemRefusal.NotEmpty -> UiText.Resource(R.string.failure_fs_not_empty)
         FileSystemRefusal.NotFolder -> UiText.Resource(R.string.failure_fs_not_folder)
+        is FileSystemRefusal.Reported -> UiText.Raw(refusal.detail)
         is FileSystemRefusal.Other -> UiText.Resource(R.string.failure_fs_other, listOf(refusal.exceptionName))
     }
     return reason.target?.let { UiText.Resource(R.string.failure_at, listOf(it, kind)) } ?: kind
@@ -210,7 +211,14 @@ private sealed interface SummarizedReason {
 
 private fun summarizedReasonOf(reason: FailureReason?): SummarizedReason = when (reason) {
     is FailureReason.ListingEntryFailure -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
-    else -> SummarizedReason.Exact(reason)
+    else -> SummarizedReason.Exact(reason?.let(::withoutTarget))
+}
+
+private fun withoutTarget(reason: FailureReason): FailureReason = when (reason) {
+    is FailureReason.FileSystemRefused -> reason.copy(target = null)
+    is FailureReason.LeftoverNotRemoved ->
+        reason.copy(cause = reason.cause?.let(::withoutTarget), removal = reason.removal?.let(::withoutTarget))
+    else -> reason
 }
 
 private fun summarizedReasonTextOf(summarized: SummarizedReason, headingStep: RemoteStep?): UiText = when (summarized) {

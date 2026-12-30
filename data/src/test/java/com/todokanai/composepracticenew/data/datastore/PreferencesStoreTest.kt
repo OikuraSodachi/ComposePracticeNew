@@ -31,7 +31,9 @@ class PreferencesStoreTest {
     @get:Rule
     val storeScopes = StoreScopeRule()
 
-    private val failures = PreferenceFailureNotices()
+    private val recorded = mutableListOf<Pair<PreferenceFailure, Throwable>>()
+
+    private val failures = PreferenceFailureNotices { failure, cause -> recorded += failure to cause }
 
     private val corruptionReset = CorruptionReset(failures)
 
@@ -187,8 +189,9 @@ class PreferencesStoreTest {
     }
 
     @Test
-    fun `저장 IOException이면 기존 값이 유지되고 저장 실패를 알린다`() = runTest {
-        val fake = FakePreferencesDataStore(stored, writeError = IOException("write"))
+    fun `저장 IOException이면 기존 값이 유지되고 저장 실패를 알리며 원인을 기록한다`() = runTest {
+        val error = IOException("write")
+        val fake = FakePreferencesDataStore(stored, writeError = error)
         val store = storeOf(fake)
         val reported = collectFailures()
 
@@ -197,6 +200,7 @@ class PreferencesStoreTest {
 
         assertEquals(stored, fake.state.value)
         assertEquals(listOf(PreferenceFailure.SAVE), reported)
+        assertEquals(listOf(PreferenceFailure.SAVE to error), recorded)
     }
 
     @Test
@@ -295,4 +299,14 @@ class PreferencesStoreTest {
 
     private fun TestScope.collectFailures(): List<PreferenceFailure> =
         mutableListOf<PreferenceFailure>().also { reported -> storeScopes.scopeFor(this).launch { PreferenceFailureUseCase(failures).deliver { reported += it } } }
+
+    @Test
+    fun `읽기 실패가 이어지면 첫 실패의 원인만 기록한다`() = runTest {
+        val error = IOException("read")
+        storeOf(FakePreferencesDataStore(stored, failingReads = 3, readError = error))
+
+        advanceUntilIdle()
+
+        assertEquals(listOf(PreferenceFailure.READ to error), recorded)
+    }
 }

@@ -2,10 +2,8 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailedItem
-import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ItemAttributes
-import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.SizeMeasurement
 import com.todokanai.composepracticenew.model.failedItemsAt
 import kotlinx.coroutines.CoroutineDispatcher
@@ -14,13 +12,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.nio.file.AccessDeniedException
-import java.nio.file.DirectoryIteratorException
 import java.nio.file.DirectoryStream
 import java.nio.file.FileVisitResult
 import java.nio.file.Files
-import java.nio.file.NoSuchFileException
-import java.nio.file.NotDirectoryException
 import java.nio.file.Path
 import java.nio.file.Paths
 import java.nio.file.SimpleFileVisitor
@@ -48,22 +42,9 @@ class LocalFileInfoDataSource internal constructor(
     }
 
     suspend fun countChildren(path: String): IoResult<Int> = withContext(ioDispatcher) {
-        localIo(describe = ::listFailureReason) {
-            IoResult.Success(childCountOf(Paths.get(path)))
+        localIo(describe = { listingFailureReasonOf(it) }) {
+            IoResult.Success(readingDirectory({ openDirectory(Paths.get(path)) }) { entries -> entries.count() })
         }
-    }
-
-    private fun childCountOf(directory: Path): Int = try {
-        openDirectory(directory).use { entries -> entries.count() }
-    } catch (e: DirectoryIteratorException) {
-        throw e.cause ?: e
-    }
-
-    private fun listFailureReason(e: IOException): FailureReason? = when (e) {
-        is NotDirectoryException -> FailureReason.FolderNotListed(ListingRefusal.NOT_FOLDER)
-        is AccessDeniedException -> FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED)
-        is NoSuchFileException -> FailureReason.FolderNotListed(ListingRefusal.NOT_FOUND)
-        else -> ioFailureReasonOf(e)
     }
 
     private fun measureRoot(root: Path, visitor: SizeVisitor) {
