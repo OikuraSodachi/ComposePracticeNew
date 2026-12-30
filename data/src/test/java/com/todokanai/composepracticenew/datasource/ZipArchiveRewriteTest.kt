@@ -14,6 +14,8 @@ import org.junit.Test
 import java.io.File
 import java.nio.file.Files
 import java.nio.file.NoSuchFileException
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.random.Random
 
 class ZipArchiveRewriteTest {
@@ -59,6 +61,26 @@ class ZipArchiveRewriteTest {
         val thrown = assertThrows(LocalFailureException::class.java) { openLocked(zip) }
 
         assertEquals(FailureReason.UnreadableArchive("a.zip"), thrown.reason)
+    }
+
+    @Test
+    fun `추가 정보가 256개 이상인 항목이 있으면 고칠 수 없는 압축 파일로 거부한다`() {
+        rewriteOpens(zipWithExtraRecords(255))
+
+        listOf(256, 257).forEach { count ->
+            val thrown = assertThrows(LocalFailureException::class.java) { openLocked(zipWithExtraRecords(count)) }
+            assertEquals(FailureReason.ArchiveNotModifiable("a.zip"), thrown.reason)
+        }
+    }
+
+    private fun rewriteOpens(zip: File) = openLocked(zip).use { assertEquals("a.txt", it.fileHeaders.single().fileName) }
+
+    private fun zipWithExtraRecords(count: Int): File = File(dir, "a.zip").also { zip ->
+        val emptyRecord = byteArrayOf(0x77, 0x77, 0, 0)
+        ZipOutputStream(zip.outputStream()).use { zos ->
+            zos.putNextEntry(ZipEntry("a.txt").apply { extra = ByteArray(count * emptyRecord.size) { emptyRecord[it % emptyRecord.size] } })
+            zos.closeEntry()
+        }
     }
 
     private fun openLocked(archive: File) = runBlocking { rewrite.withLock(archive) { rewrite.openOriginal(it) } }

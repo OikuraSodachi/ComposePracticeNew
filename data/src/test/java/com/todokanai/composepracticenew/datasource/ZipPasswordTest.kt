@@ -168,6 +168,15 @@ class ZipPasswordTest {
     }
 
     @Test
+    fun `zip4j 2_11_6이 한글 비밀번호로 만든 AES ZIP을 푼다`() {
+        val zip = Zip4j2116AesZip.writeTo(File(dir, "in.zip"))
+
+        extract(zip, session(mutableListOf(), Zip4j2116AesZip.PASSWORD))
+
+        assertEquals(Zip4j2116AesZip.CONTENT, File(out, Zip4j2116AesZip.ENTRY_NAME).readText())
+    }
+
+    @Test
     fun `ASCII 밖의 이름은 UTF-8로 쓰고 UTF-8 표시를 붙인다`() {
         val file = File(dir, "src/한글.txt").apply { parentFile!!.mkdirs(); writeText(CONTENT) }
         val zip = File(dir, "test.zip")

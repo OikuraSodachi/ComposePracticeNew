@@ -1,6 +1,8 @@
 package com.todokanai.composepracticenew.datasource
 
 import java.io.File
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 
@@ -19,6 +21,25 @@ internal fun zipWithShortZip64Field(file: File): File = file.also {
     it.writeBytes(bytes)
 }
 
+internal fun zipWithZip64EndRecordSize(file: File, recordSize: Long): File = file.also {
+    ZipOutputStream(it.outputStream()).use { zos ->
+        zos.putNextEntry(ZipEntry("a.txt"))
+        zos.write("x".toByteArray())
+        zos.closeEntry()
+    }
+    val bytes = it.readBytes()
+    val endRecord = bytes.size - END_RECORD_BYTES
+    val zip64Records = ByteBuffer.allocate(ZIP64_END_RECORD_BYTES + ZIP64_LOCATOR_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+        .putInt(ZIP64_END_RECORD_SIGNATURE).putLong(recordSize)
+        .putShort(ZIP64_VERSION).putShort(ZIP64_VERSION)
+        .putInt(0).putInt(0)
+        .putLong(1).putLong(1)
+        .putLong((endRecord - centralHeaderOffsetOf(bytes)).toLong()).putLong(centralHeaderOffsetOf(bytes).toLong())
+        .putInt(ZIP64_LOCATOR_SIGNATURE).putInt(0).putLong(endRecord.toLong()).putInt(1)
+        .array()
+    it.writeBytes(bytes.copyOfRange(0, endRecord) + zip64Records + bytes.copyOfRange(endRecord, bytes.size))
+}
+
 private fun centralHeaderOffsetOf(bytes: ByteArray): Int =
     (0..bytes.size - CENTRAL_SIGNATURE.size).first { i -> CENTRAL_SIGNATURE.indices.all { bytes[i + it] == CENTRAL_SIGNATURE[it] } }
 
@@ -29,3 +50,9 @@ private const val CENTRAL_NAME_LENGTH = 28
 private const val CENTRAL_DISK_NUMBER_START = 34
 private const val CENTRAL_NAME = 46
 private const val ZIP64_TAG: Byte = 0x01
+private const val END_RECORD_BYTES = 22
+private const val ZIP64_END_RECORD_BYTES = 56
+private const val ZIP64_LOCATOR_BYTES = 20
+private const val ZIP64_END_RECORD_SIGNATURE = 0x06064B50
+private const val ZIP64_LOCATOR_SIGNATURE = 0x07064B50
+private const val ZIP64_VERSION: Short = 45

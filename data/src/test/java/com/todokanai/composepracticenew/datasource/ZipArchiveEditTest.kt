@@ -344,7 +344,7 @@ class ZipArchiveEditTest {
         repeat(4) { bytes[secondHeader + LOCAL_OFFSET_IN_CENTRAL_HEADER + it] = 0 }
         zip.writeBytes(bytes)
 
-        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(0)))
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(0)), UNREAD_LISTING)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result)
         assertArrayEquals(bytes, zip.readBytes())
@@ -353,9 +353,9 @@ class ZipArchiveEditTest {
     @Test
     fun `다른 항목의 데이터 안에서 시작하는 항목이 있으면 어느 항목을 고치든 바꾸지 않고 실패한다`() {
         val edits = listOf<(File) -> IoResult<Unit>>(
-            { delete(it, emptyList(), setOf(ArchiveEntryKey.Item(1))) },
-            { rename(it, emptyList(), ArchiveEntryKey.Item(1), "longer-name.txt") },
-            { delete(it, emptyList(), setOf(ArchiveEntryKey.Item(0))) },
+            { delete(it, emptyList(), setOf(ArchiveEntryKey.Item(1)), UNREAD_LISTING) },
+            { rename(it, emptyList(), ArchiveEntryKey.Item(1), "longer-name.txt", listing = UNREAD_LISTING) },
+            { delete(it, emptyList(), setOf(ArchiveEntryKey.Item(0)), UNREAD_LISTING) },
         )
 
         edits.forEach { editZip ->
@@ -514,14 +514,14 @@ class ZipArchiveEditTest {
         resolveConflict: WriteConflictResolver = WriteConflictResolver { throw AssertionError("묻지 않아야 함: $it") },
     ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys.toNonEmptySetOrNull()!!), destination, resolveConflict) {} }
 
-    private fun delete(zip: File, folderNames: List<String>, keys: Set<ArchiveEntryKey>): IoResult<Unit> =
-        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys.toNonEmptySetOrNull()!!)) {} }
+    private fun delete(zip: File, folderNames: List<String>, keys: Set<ArchiveEntryKey>, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> =
+        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listing, folderNames, keys.toNonEmptySetOrNull()!!)) {} }
 
     private fun listingOf(zip: File): ArchiveListingId =
         ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
 
-    private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false): IoResult<Unit> {
-        return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listingOf(zip), folderNames, key), newName, overwrite) {} }
+    private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> {
+        return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listing, folderNames, key), newName, overwrite) {} }
     }
 
     private fun zipOf(vararg entries: Pair<String, String>): File =
@@ -540,6 +540,7 @@ class ZipArchiveEditTest {
         }
 
     private companion object {
+        val UNREAD_LISTING = listingIdOf(emptyList())
         const val PASSWORD = "pw"
         const val ZIP64_ENTRY_COUNT = 66_000
         const val ZIP64_SIZE_LIMIT = 0xFFFF_FFFFL

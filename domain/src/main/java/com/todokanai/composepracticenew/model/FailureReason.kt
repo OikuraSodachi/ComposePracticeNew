@@ -47,7 +47,7 @@ sealed interface FailureReason {
     /** 내용 보기에서 항목을 고른 뒤 압축 파일의 항목 목록이 바뀌어, 아무것도 풀거나 바꾸지 않았다. */
     data class ArchiveChangedSinceViewed(val name: String) : FailureReason
 
-    /** 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나 분할 압축). 압축 파일을 바꾸지 않았다. */
+    /** 항목을 추가하거나 고칠 수 없는 압축 파일이다(ZIP이 아니거나, 분할 압축이거나, 추가 정보가 너무 많은 항목이 있음). 압축 파일을 바꾸지 않았다. */
     data class ArchiveNotModifiable(val name: String) : FailureReason
 
     /**
