@@ -11,8 +11,10 @@ class ZipArchiveCompressor @Inject constructor() : ArchiveCompressor {
 
     override fun refusalOf(source: ArchiveSource): FailureReason? = zipRefusalOf(source)
 
-    override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) =
+    override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
         writeZip(entries, output.outputStream(), password, tracker)
+        requireReopenable(output, FailureReason.CreatedArchiveNotReopenable(output.name))
+    }
 }
 
 internal fun writeZip(entries: List<ArchiveSource>, output: OutputStream, password: String?, tracker: ByteProgressTracker) {

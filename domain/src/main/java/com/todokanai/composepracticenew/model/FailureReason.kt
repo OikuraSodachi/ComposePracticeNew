@@ -42,6 +42,9 @@ sealed interface FailureReason {
     /** 지원하지 않는 압축 방식을 쓴 항목이 있어 압축 파일을 열지 못했다. */
     data class UnsupportedArchiveCompression(val name: String) : FailureReason
 
+    /** 새로 만든 압축 파일을 앱이 다시 열 수 없어(항목이 너무 많은 경우 등) 압축하지 못했다. */
+    data class CreatedArchiveNotReopenable(val name: String) : FailureReason
+
     /** 이 기기에서 압축 해제 라이브러리를 불러오지 못해 이 형식의 압축 파일을 열 수 없다. */
     data object ArchiveLibraryUnavailable : FailureReason
 

@@ -24,6 +24,14 @@ internal fun openZipFile(file: File): ZipFile {
     return zf
 }
 
+internal fun requireReopenable(written: File, refusal: FailureReason) {
+    try {
+        openZipFile(written).close()
+    } catch (e: LocalFailureException) {
+        throw LocalFailureException(refusal, e)
+    }
+}
+
 private fun readHeaders(zf: ZipFile, name: String) {
     try {
         zf.isSplitArchive

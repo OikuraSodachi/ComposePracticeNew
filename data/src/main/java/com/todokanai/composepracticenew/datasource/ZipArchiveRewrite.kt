@@ -58,7 +58,7 @@ class ZipArchiveRewrite internal constructor(
         val copy = File.createTempFile(".${archive.name}.", ".tmp", dir)
         return leftovers.deletingUnlessCompleted(copy) {
             writeCopy(copy)
-            requireReopenable(copy, archive.name)
+            requireReopenable(copy, FailureReason.ArchiveNotModifiable(archive.name))
             syncToDisk(copy)
             tracker.reportReadyToCommit()
             replaceFileAtomically(copy, archive)
@@ -76,14 +76,6 @@ private fun hasUnreadExtraData(header: FileHeader): Boolean =
         header.extraDataRecords.orEmpty().sumOf { EXTRA_RECORD_HEADER_BYTES + it.sizeOfData } != header.extraFieldLength
 
 private const val EXTRA_RECORD_HEADER_BYTES = 4
-
-private fun requireReopenable(copy: File, archiveName: String) {
-    try {
-        openZipFile(copy).close()
-    } catch (e: LocalFailureException) {
-        throw LocalFailureException(FailureReason.ArchiveNotModifiable(archiveName), e)
-    }
-}
 
 internal inline fun <T> unwrappingZipTask(block: () -> T): T =
     try {

@@ -1,7 +1,9 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.FailureReason
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -39,6 +41,18 @@ class ZipArchiveCompressorTest {
         assertThrows(IOException::class.java) { writeRandomFile(output) }
 
         assertTrue(output.closed)
+    }
+
+    @Test
+    fun `만든 압축 파일을 앱이 다시 열 수 없으면 실패한다`() {
+        val output = File(dir, "out.zip")
+        val unreopenable = listOf(ArchiveSource.Folder("n".repeat(ZIP_ENTRY_PATH_LIMIT_BYTES)))
+
+        val thrown = assertThrows(LocalFailureException::class.java) {
+            ZipArchiveCompressor().write(unreopenable, output, password = null, ByteProgressTracker(0, 0, onProgress = {}))
+        }
+
+        assertEquals(FailureReason.CreatedArchiveNotReopenable("out.zip"), thrown.reason)
     }
 
     private fun writeRandomFile(output: OutputStream) {
