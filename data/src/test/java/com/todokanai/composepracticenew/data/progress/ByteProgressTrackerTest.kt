@@ -284,6 +284,31 @@ class ByteProgressTrackerTest {
         assertEquals(2, last.fileIndex)
     }
 
+    @Test
+    fun `크기를 모르는 파일이 섞이면 건너뛴 파일은 크기를 아는 부분의 끝난 몫으로 센다`() {
+        val tracker = unknownTotalTracker(totalFileCount = 3, knownBytes = 8, unknownFileCount = 1)
+
+        tracker.passOverFile("skipped", 4)
+        tracker.startFile()
+        tracker.onFileCompleted("received", 4)
+
+        assertEquals(KnownSizeProgress(8, 4, 4, 1, 0), reports[0].asPartlyUnknown().knownSize)
+        assertEquals(4L, reports[0].asBytes().passedOverBytes)
+        assertEquals(KnownSizeProgress(8, 8, 8, 1, 0), reports[1].asPartlyUnknown().knownSize)
+    }
+
+    @Test
+    fun `크기를 모르는 파일이 섞이면 파일을 건너뛸 때 앞에서 실패한 파일의 몫을 버린다`() {
+        val tracker = unknownTotalTracker(totalFileCount = 3, knownBytes = 8, unknownFileCount = 1)
+
+        tracker.startFile()
+        tracker.addBytes(2, "failed", 4)
+        now += INTERVAL
+        tracker.passOverFile("skipped", 4)
+
+        assertEquals(KnownSizeProgress(8, 4, 4, 1, 0), reports.last().asPartlyUnknown().knownSize)
+    }
+
     private fun unknownTotalTracker(totalFileCount: Int, knownBytes: Long = 0, unknownFileCount: Int = totalFileCount) = ByteProgressTracker(
         total = TransferTotal.Partial(knownBytes, unknownFileCount),
         totalFileCount = totalFileCount,

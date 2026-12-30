@@ -12,6 +12,8 @@ internal interface ProgressCounting {
 
     fun currentReading(writtenBytes: Long): ByteAmount?
 
+    fun onFilePassedOver(fileBytes: Long, writtenBytes: Long): ByteAmount?
+
     fun onFileCompleted(fileBytes: Long?): ByteAmount?
 
     fun completedBytes(writtenBytes: Long): Long
