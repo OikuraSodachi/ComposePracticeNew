@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.datasource.LocalEntryKind
 import com.todokanai.composepracticenew.datasource.LocalTreeEntry
+import com.todokanai.composepracticenew.datasource.LocalTreeEntryKind
 import com.todokanai.composepracticenew.datasource.entryKind
 import com.todokanai.composepracticenew.datasource.isAncestorOf
 import com.todokanai.composepracticenew.datasource.localIo
@@ -97,7 +98,7 @@ class FtpUploader internal constructor(
         return forEachCollectingFailures(
             plan.entries,
             nameOf = { localDir.slashRelativePathOf(it.file) },
-            isBlockedBy = { entry, failed -> failed.file.isAncestorOf(entry.file) },
+            isBlockedBy = { entry, failed -> failed.kind == LocalTreeEntryKind.Directory && failed.file.isAncestorOf(entry.file) },
             onBlocked = { if (it.isCountedFile) progress.passOverFile(it.file.name, it.file.length()) }
         ) { treeEntry ->
             val entry = treeEntry.file

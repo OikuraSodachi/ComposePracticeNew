@@ -84,10 +84,14 @@ class FtpDownloader internal constructor(
         val remotePath = plan.remotePath
         val localRoot = plan.localRoot
         localRoot.parentFile?.mkdirs()
-        when (val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { failure -> return failure.also { plan.items.forEach { progress.passOverItem(it) } } }) {
+        val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { failure ->
+            progress.passOverItems(plan.items)
+            return failure
+        }
+        when (slot) {
             is WriteSlot.Ready -> Unit
             WriteSlot.Skipped, WriteSlot.Link -> {
-                plan.items.forEach { progress.passOverItem(it) }
+                progress.passOverItems(plan.items)
                 return if (slot == WriteSlot.Link) IoResult.ItemFailed(FailureReason.UnsupportedLink()) else IoResult.Done
             }
         }
@@ -133,6 +137,8 @@ class FtpDownloader internal constructor(
             }
         }
     }
+
+    private fun ByteProgressTracker.passOverItems(items: List<ListedItem>) = items.forEach { passOverItem(it) }
 
     private fun ByteProgressTracker.passOverItem(item: ListedItem) {
         if (item is ListedItem.Entry && !item.isDirectoryEntry) passOverFile(item.entry.name, item.entry.size)
