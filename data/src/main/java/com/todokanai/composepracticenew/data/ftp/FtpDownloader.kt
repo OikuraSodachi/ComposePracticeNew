@@ -65,8 +65,8 @@ class FtpDownloader internal constructor(
         localFile.parentFile?.mkdirs()
         val claimed = when (val slot = claimLocalFile(localFile, resolveConflict).valueOr { return it }) {
             is WriteSlot.Ready -> slot.value
-            WriteSlot.Skipped -> return IoResult.Done.also { progress.passOver(localFile.name, plan.size) }
-            WriteSlot.Link -> return IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { progress.passOver(localFile.name, plan.size) }
+            WriteSlot.Skipped -> return IoResult.Done.also { progress.passOverFile(localFile.name, plan.size) }
+            WriteSlot.Link -> return IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { progress.passOverFile(localFile.name, plan.size) }
         }
         progress.startFile()
         return receivingInto(claimed) { openOutput ->
@@ -84,15 +84,20 @@ class FtpDownloader internal constructor(
         val remotePath = plan.remotePath
         val localRoot = plan.localRoot
         localRoot.parentFile?.mkdirs()
-        when (val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { return it }) {
+        when (val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { failure -> return failure.also { plan.items.forEach { progress.passOverItem(it) } } }) {
             is WriteSlot.Ready -> Unit
             WriteSlot.Skipped, WriteSlot.Link -> {
-                plan.fileEntries.forEach { progress.passOver(it.name, it.size) }
+                plan.items.forEach { progress.passOverItem(it) }
                 return if (slot == WriteSlot.Link) IoResult.ItemFailed(FailureReason.UnsupportedLink()) else IoResult.Done
             }
         }
         val skippedDirs = mutableListOf<File>()
-        return forEachCollectingFailures(plan.items, nameOf = { it.failurePath(remotePath) }) { item ->
+        return forEachCollectingFailures(
+            plan.items,
+            nameOf = { it.failurePath(remotePath) },
+            isBlockedBy = { item, failed -> failed.isDirectoryEntry && failed.occupiedPath.isAncestorOf(item.occupiedPath) },
+            onBlocked = { progress.passOverItem(it) }
+        ) { item ->
             val localTarget = File(localRoot, item.locationPath.relativeTo(remotePath))
             val entry = when (item) {
                 is ListedItem.Entry -> item.entry
@@ -100,18 +105,18 @@ class FtpDownloader internal constructor(
                     else IoResult.ItemFailed(item.failureReason)
             }
             when {
-                skippedDirs.any { localTarget.startsWith(it) } -> IoResult.Done.also { if (!entry.isDirectory) progress.passOver(entry.name, entry.size) }
+                skippedDirs.any { localTarget.startsWith(it) } -> IoResult.Done.also { progress.passOverItem(item) }
                 entry.isDirectory -> when (claimLocalDirectory(localTarget, resolveConflict).valueOr { return@forEachCollectingFailures it }) {
                     is WriteSlot.Ready -> IoResult.Done
                     WriteSlot.Skipped -> IoResult.Done.also { skippedDirs += localTarget }
-                    WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { skippedDirs += localTarget }
+                    WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
                 }
                 else -> {
                     localTarget.parentFile?.mkdirs()
                     val claimed = when (val slot = claimLocalFile(localTarget, resolveConflict).valueOr { return@forEachCollectingFailures it }) {
                         is WriteSlot.Ready -> slot.value
-                        WriteSlot.Skipped -> return@forEachCollectingFailures IoResult.Done.also { progress.passOver(entry.name, entry.size) }
-                        WriteSlot.Link -> return@forEachCollectingFailures IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { progress.passOver(entry.name, entry.size) }
+                        WriteSlot.Skipped -> return@forEachCollectingFailures IoResult.Done.also { progress.passOverFile(entry.name, entry.size) }
+                        WriteSlot.Link -> return@forEachCollectingFailures IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { progress.passOverFile(entry.name, entry.size) }
                     }
                     progress.startFile()
                     val entryFtpPath = item.locationPath.serverPath
@@ -129,9 +134,8 @@ class FtpDownloader internal constructor(
         }
     }
 
-    private fun ByteProgressTracker.passOver(name: String, size: Long?) {
-        skipFiles(1)
-        size?.let { passOverBytes(it, name) }
+    private fun ByteProgressTracker.passOverItem(item: ListedItem) {
+        if (item is ListedItem.Entry && !item.isDirectoryEntry) passOverFile(item.entry.name, item.entry.size)
     }
 
     private suspend fun claimLocalDirectory(dir: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<Unit>> =

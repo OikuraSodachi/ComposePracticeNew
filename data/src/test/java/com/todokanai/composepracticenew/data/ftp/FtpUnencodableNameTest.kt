@@ -75,7 +75,7 @@ class FtpUnencodableNameTest {
     }
 
     @Test
-    fun `폴더를 올리면 적을 수 없는 이름의 하위 폴더와 그 안의 파일만 실패하고 나머지는 같은 세션으로 올린다`() {
+    fun `폴더를 올리면 적을 수 없는 이름의 하위 폴더만 실패로 알리고 그 안을 뺀 나머지는 같은 세션으로 올린다`() {
         connect("ISO-8859-1")
         folder.newFolder("d", "가")
         folder.newFile("d/가/a.txt")
@@ -85,7 +85,7 @@ class FtpUnencodableNameTest {
         val result = uploadExisting("d", "c.txt")
 
         assertEquals(
-            setOf("d/가", "d/가/a.txt").associateWith { FailureReason.UnencodableText("ISO-8859-1") },
+            mapOf("d/가" to FailureReason.UnencodableText("ISO-8859-1")),
             (result as IoResult.PartiallyFailed).failures.associate { it.path to it.reason }
         )
         assertEquals(1, server.received.count { it == "MKD" })

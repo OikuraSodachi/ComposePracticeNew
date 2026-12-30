@@ -122,8 +122,6 @@ class LocalEntryMutator internal constructor(
     private fun deletionFailureReasonOf(kind: LocalTreeEntryKind, e: IOException): FailureReason? =
         if (kind is LocalTreeEntryKind.UnlistedDirectory && e is DirectoryNotEmptyException) kind.reason() else ioFailureReasonOf(e)
 
-    private fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
-
     suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         localIo {
             Files.createDirectory(File(parentPath, name).toPath())

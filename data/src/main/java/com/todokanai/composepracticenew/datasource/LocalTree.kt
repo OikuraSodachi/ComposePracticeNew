@@ -20,6 +20,8 @@ internal val File.entryKind: LocalEntryKind
         else -> LocalEntryKind.FILE
     }
 
+internal fun File.isAncestorOf(entry: File): Boolean = entry.toPath() != toPath() && entry.toPath().startsWith(toPath())
+
 internal sealed interface LocalTreeEntryKind {
 
     data object Directory : LocalTreeEntryKind
