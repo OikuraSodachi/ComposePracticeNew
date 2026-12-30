@@ -39,6 +39,7 @@ internal class FakeFtpClient : SessionFtpClient() {
     var onMlst: (String) -> List<String> = { listOf("500 MLST not understood") }
     var onChangeWorkingDirectory: (String) -> Boolean = { true }
     var onDeleteFile: (String) -> Boolean = { true }
+    var onMakeDirectory: (String) -> Boolean = { true }
     var completePendingCalls = 0
     var listingCompletionCalls = 0
     var disconnectCalls = 0
@@ -165,7 +166,10 @@ internal class FakeFtpClient : SessionFtpClient() {
 
     override fun makeDirectory(pathname: String): Boolean {
         makeDirectoryRequests += pathname
-        return respond("MKD", refused = { false }) { completed(257, "257 Created") }
+        return respond("MKD", refused = { false }) {
+            if (onMakeDirectory(pathname)) completed(257, "257 Created")
+            else false.also { reply(550, "550 Permission denied") }
+        }
     }
 
     override fun rename(from: String, to: String): Boolean {

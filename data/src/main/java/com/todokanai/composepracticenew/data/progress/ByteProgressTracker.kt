@@ -52,6 +52,14 @@ class ByteProgressTracker internal constructor(
         countBytes(bytes, fileName, fileBytes)?.let(onProgress::afterItem)
     }
 
+    fun passOverFile(fileName: String, fileBytes: Long?) {
+        skipFiles(1)
+        if (fileBytes == null) return
+        writtenBytes += fileBytes
+        passedOverBytes += fileBytes
+        counting.onFilePassedOver(fileBytes, writtenBytes)?.let { onProgress.afterItem(stateOf(it, fileName, fileBytes = null)) }
+    }
+
     fun addBytes(bytes: Long, fileName: String, fileBytes: Long?) {
         countBytes(bytes, fileName, fileBytes)?.let(onProgress::invoke)
     }

@@ -32,11 +32,19 @@ internal class KnownSizeCounting(
         return reading()
     }
 
+    override fun onFilePassedOver(fileBytes: Long, writtenBytes: Long): ByteAmount? {
+        settleFile(fileBytes)
+        return currentReading(writtenBytes)
+    }
+
     override fun onFileCompleted(fileBytes: Long?): ByteAmount? {
+        settleFile(fileBytes ?: 0)
+        return if (fileBytes == null) null else reading()
+    }
+
+    private fun settleFile(knownBytes: Long) {
         currentFileKnownBytes = 0
-        if (fileBytes == null) return null
-        completedKnownBytes += fileBytes
-        return reading()
+        completedKnownBytes += knownBytes
     }
 
     override fun completedBytes(writtenBytes: Long): Long = writtenBytes

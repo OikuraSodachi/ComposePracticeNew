@@ -36,13 +36,13 @@ class ArchiveEntryWriter(
 
     fun openFile(entryName: String, fileBytes: Long?): OutputStream? {
         ensureActive()
-        return openOrSkip(entryName) ?: null.also { passOver(entryName, fileBytes) }
+        return openOrSkip(entryName) ?: null.also { tracker.passOverFile(entryName, fileBytes) }
     }
 
     fun skipLink(entryName: String, fileBytes: Long?) {
         ensureActive()
         failureList += FailedItem(entryName, FailureReason.UnsupportedLink())
-        passOver(entryName, fileBytes)
+        tracker.passOverFile(entryName, fileBytes)
     }
 
     private fun openOrSkip(entryName: String): OutputStream? {
@@ -83,11 +83,6 @@ class ArchiveEntryWriter(
 
     private fun targetOrSkip(entryName: String): File? =
         root.targetOf(entryName) ?: null.also { failureList += FailedItem(entryName, FailureReason.UnsafeArchiveEntryPath) }
-
-    private fun passOver(entryName: String, fileBytes: Long?) {
-        tracker.skipFiles(1)
-        fileBytes?.let { tracker.passOverBytes(it, entryName) }
-    }
 }
 
 internal fun createDirectories(dir: File) {

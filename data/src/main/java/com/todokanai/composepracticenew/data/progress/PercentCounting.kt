@@ -22,6 +22,8 @@ internal class PercentCounting(
         return ByteAmount.Known(progress, totalBytes)
     }
 
+    override fun onFilePassedOver(fileBytes: Long, writtenBytes: Long): ByteAmount? = currentReading(writtenBytes)
+
     override fun onFileCompleted(fileBytes: Long?): ByteAmount? = null
 
     override fun completedBytes(writtenBytes: Long): Long = totalBytes

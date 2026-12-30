@@ -82,5 +82,24 @@ class FtpDownloaderSymlinkDownloadTest {
         assertEquals(listOf("keep.txt"), outside.list()!!.toList())
     }
 
+    @Test
+    fun `하위 폴더 자리가 링크면 링크만 실패로 알리고 그 안을 받지 않는다`() {
+        client.features = setOf("MLST")
+        client.mlsdListings = mapOf(
+            "/r" to listOf("type=dir; sub", "type=file;size=1; b.txt"),
+            "/r/sub" to listOf("type=file;size=1; a.txt", "type=dir; inner"),
+            "/r/sub/inner" to listOf("type=file;size=1; c.txt")
+        )
+        val outside = File(dir, "outside").apply { mkdirs(); File(this, "keep.txt").writeText("K") }
+        val localRoot = File(dir, "r").apply { mkdirs() }
+        assumeSymlink(File(localRoot, "sub"), outside.absoluteFile)
+
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), localRoot.path, true)), resolveConflict = ProceedingConflictResolver) {} }
+
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("r/sub", FailureReason.UnsupportedLink()))), result)
+        assertEquals(listOf("/r/b.txt"), client.retrieveRequests)
+        assertEquals(listOf("keep.txt"), outside.list()!!.toList())
+    }
+
     private val ProceedingConflictResolver = WriteConflictResolver { ConflictChoice.PROCEED }
 }

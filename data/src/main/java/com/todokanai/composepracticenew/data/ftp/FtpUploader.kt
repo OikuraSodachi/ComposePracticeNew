@@ -3,7 +3,9 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.datasource.LocalEntryKind
 import com.todokanai.composepracticenew.datasource.LocalTreeEntry
+import com.todokanai.composepracticenew.datasource.LocalTreeEntryKind
 import com.todokanai.composepracticenew.datasource.entryKind
+import com.todokanai.composepracticenew.datasource.isAncestorOf
 import com.todokanai.composepracticenew.datasource.localIo
 import com.todokanai.composepracticenew.datasource.finishingOnIo
 import com.todokanai.composepracticenew.datasource.localTreeTopDown
@@ -68,7 +70,7 @@ class FtpUploader internal constructor(
         }
 
         class Tree(override val localFile: File, val ftpPath: String, val entries: List<LocalTreeEntry>) : UploadPlan {
-            override val files: List<File> get() = entries.filter { uploadActionOf(it.kind) == UploadAction.UploadFile && it.file.isFile }.map { it.file }
+            override val files: List<File> get() = entries.filter { it.isCountedFile }.map { it.file }
         }
     }
 
@@ -93,7 +95,12 @@ class FtpUploader internal constructor(
     private suspend fun uploadDirectory(plan: UploadPlan.Tree, progress: ByteProgressTracker): IoResult<Unit> {
         val localDir = plan.localFile
         val ftpPath = plan.ftpPath
-        return forEachCollectingFailures(plan.entries, nameOf = { localDir.slashRelativePathOf(it.file) }) { treeEntry ->
+        return forEachCollectingFailures(
+            plan.entries,
+            nameOf = { localDir.slashRelativePathOf(it.file) },
+            isBlockedBy = { entry, failed -> failed.kind == LocalTreeEntryKind.Directory && failed.file.isAncestorOf(entry.file) },
+            onBlocked = { if (it.isCountedFile) progress.passOverFile(it.file.name, it.file.length()) }
+        ) { treeEntry ->
             val entry = treeEntry.file
             val relativePath = localDir.slashRelativePathOf(entry)
             val entryFtpPath = if (relativePath.isEmpty()) ftpPath else "$ftpPath/$relativePath"
@@ -151,5 +158,7 @@ class FtpUploader internal constructor(
         notices.report(NoticeMessage.Leftover(ftpPath, cause))
     }
 }
+
+private val LocalTreeEntry.isCountedFile: Boolean get() = uploadActionOf(kind) == UploadAction.UploadFile && file.isFile
 
 internal class UploadSource(val localPath: String, val remotePath: FtpUri)
