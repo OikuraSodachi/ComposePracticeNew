@@ -4,8 +4,13 @@ import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.valueOr
+import net.lingala.zip4j.util.InternalZipConstants
 
-internal const val ZIP_ENTRY_PATH_LIMIT_BYTES = 0xFFFF
+internal const val ZIP_ENTRY_PATH_LIMIT_BYTES = InternalZipConstants.MAX_FILE_NAME_LENGTH
+
+internal fun zipPathTooLongFailureOf(paths: Collection<String>): IoResult.Failure? =
+    paths.firstOrNull { it.toByteArray(Charsets.UTF_8).size > ZIP_ENTRY_PATH_LIMIT_BYTES }
+        ?.let { IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong(it, ZIP_ENTRY_PATH_LIMIT_BYTES)) }
 
 internal class PlacedZipEntry(val index: Int, val info: ArchiveEntryInfo, val tokens: List<String>, val segmentTokenIndices: List<Int>) {
     val segments: List<String> = segmentTokenIndices.map(tokens::get)
@@ -38,9 +43,7 @@ internal enum class KindMismatchChoice {
 }
 
 internal fun zipRelocationFailureOf(relocation: ZipRelocation, entries: List<ZipRenameEntry>, archiveName: String): IoResult.Failure? {
-    relocation.newPaths.values.firstOrNull { it.toByteArray(Charsets.UTF_8).size > ZIP_ENTRY_PATH_LIMIT_BYTES }?.let {
-        return IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong(it, ZIP_ENTRY_PATH_LIMIT_BYTES))
-    }
+    zipPathTooLongFailureOf(relocation.newPaths.values)?.let { return it }
     if (!relocation.addedText.isAscii() && relocation.selected.any { !entries[it].isUtf8Name }) {
         return IoResult.ItemFailed(FailureReason.ArchiveEntryNameEncodingUnsupported(archiveName))
     }

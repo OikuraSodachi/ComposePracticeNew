@@ -9,8 +9,10 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
+import net.lingala.zip4j.model.FileHeader
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -41,7 +43,7 @@ class ZipArchiveRewrite internal constructor(
     fun openOriginal(locked: LockedZipArchive): ZipFile {
         val archive = locked.file
         val zf = openZipFile(archive)
-        if (zf.isSplitArchive) {
+        if (zf.isSplitArchive || hasUnreadExtraData(archive)) {
             zf.close()
             throw LocalFailureException(FailureReason.ArchiveNotModifiable(archive.name))
         }
@@ -56,6 +58,7 @@ class ZipArchiveRewrite internal constructor(
         val copy = File.createTempFile(".${archive.name}.", ".tmp", dir)
         return leftovers.deletingUnlessCompleted(copy) {
             writeCopy(copy)
+            requireReopenable(copy, FailureReason.ArchiveNotModifiable(archive.name))
             syncToDisk(copy)
             tracker.reportReadyToCommit()
             replaceFileAtomically(copy, archive)
@@ -64,6 +67,15 @@ class ZipArchiveRewrite internal constructor(
 
     private class Held(override val file: File) : LockedZipArchive
 }
+
+private fun hasUnreadExtraData(archive: File): Boolean =
+    RandomAccessFile(archive, "r").use { readZipModel(it).centralDirectory.fileHeaders.any(::hasUnreadExtraData) }
+
+private fun hasUnreadExtraData(header: FileHeader): Boolean =
+    header.extraFieldLength >= EXTRA_RECORD_HEADER_BYTES &&
+        header.extraDataRecords.orEmpty().sumOf { EXTRA_RECORD_HEADER_BYTES + it.sizeOfData } != header.extraFieldLength
+
+private const val EXTRA_RECORD_HEADER_BYTES = 4
 
 internal inline fun <T> unwrappingZipTask(block: () -> T): T =
     try {

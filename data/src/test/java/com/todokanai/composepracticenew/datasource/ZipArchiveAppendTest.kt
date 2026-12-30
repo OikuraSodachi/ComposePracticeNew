@@ -341,6 +341,22 @@ class ZipArchiveAppendTest {
     }
 
     @Test
+    fun `경로가 다시 열 수 있는 한도를 넘는 항목은 추가하지 않고 실패하고, 한도까지는 추가한다`() {
+        val zip = zipOf("a.zip", "a.txt")
+        val before = zip.readBytes()
+        val source = localFile("new.txt", "new").path
+        val longestFolder = "n".repeat(ZIP_ENTRY_PATH_LIMIT_BYTES - "/new.txt".length)
+
+        val tooLong = add(setOf(source), zip, folderNames = listOf(longestFolder + "n"))
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong("${longestFolder}n/new.txt", ZIP_ENTRY_PATH_LIMIT_BYTES)), tooLong)
+        assertArrayEquals(before, zip.readBytes())
+
+        assertEquals(IoResult.Done, add(setOf(source), zip, folderNames = listOf(longestFolder)))
+        assertEquals(mapOf("a.txt" to "a.txt", "$longestFolder/new.txt" to "new"), contentsOf(zip))
+    }
+
+    @Test
     fun `빈 ZIP에도 추가한다`() {
         val zip = zipOf("a.zip")
 
