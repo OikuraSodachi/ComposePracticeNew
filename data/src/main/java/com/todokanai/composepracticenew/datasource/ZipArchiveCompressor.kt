@@ -4,15 +4,21 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.FailureReason
 import net.lingala.zip4j.io.outputstream.ZipOutputStream
 import java.io.File
+import java.io.OutputStream
 import javax.inject.Inject
 
 class ZipArchiveCompressor @Inject constructor() : ArchiveCompressor {
 
     override fun refusalOf(source: ArchiveSource): FailureReason? = zipRefusalOf(source)
 
-    override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
-        ZipOutputStream(output.outputStream(), password?.toCharArray()).use { zos ->
-            entries.forEach { writeZipSource(zos, it.name, it, password != null, tracker) }
+    override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) =
+        writeZip(entries, output.outputStream(), password, tracker)
+}
+
+internal fun writeZip(entries: List<ArchiveSource>, output: OutputStream, password: String?, tracker: ByteProgressTracker) {
+    output.use {
+        ZipOutputStream(it, password?.toCharArray()).use { zos ->
+            entries.forEach { source -> writeZipSource(zos, source.name, source, password != null, tracker) }
         }
     }
 }
