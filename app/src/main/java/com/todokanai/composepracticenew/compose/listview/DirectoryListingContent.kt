@@ -36,7 +36,7 @@ fun DirectoryListingContent(
     modifier: Modifier,
     listing: ListingUiState,
     onRetry: () -> Unit,
-    dialogState: ListingDialogState = rememberListingDialogState(),
+    dialogState: ListingDialogState,
     content: @Composable (ListingUiState.Loaded) -> Unit
 ) {
     when (listing) {

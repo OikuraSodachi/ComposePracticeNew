@@ -18,6 +18,8 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -235,6 +237,21 @@ class FolderScrollStateTest {
         drawList(true)
 
         assertEquals("row33" to 0, topRow())
+    }
+
+    @Test
+    fun `확정하지 않은 폴더 이동은 보이던 폴더와 들어갔던 위치를 바꾸지 않는다`() {
+        val states = FolderScrollStates<String>()
+        val rows = FolderRows<String, String>(ROWS, listKeyOf = { it }, folderListKeyOf = { it.substringAfterLast('/') }, identityOf = { it })
+        val parentOf = { path: String -> path.substringBeforeLast('/').ifEmpty { null } }
+        val shownTransition = states.transitionTo("/a", rows, 800, parentOf)
+        assertNull(states.shownState())
+        shownTransition.commit()
+
+        states.transitionTo("/a/row3", rows, 800, parentOf)
+
+        assertSame(shownTransition.state, states.shownState())
+        assertSame(shownTransition.state, states.transitionTo("/a", rows, 800, parentOf).state)
     }
 
     @Composable

@@ -16,6 +16,8 @@ import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
 import com.todokanai.composepracticenew.usecase.UploadConflictCheckUseCase
 import com.todokanai.composepracticenew.viewmodel.FileTransferCoordinatorViewModel
+import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
+import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,6 +28,7 @@ import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -64,6 +67,21 @@ class SelectionFollowsListingTest {
         assertTrue(state is SelectionState.MultiSelect)
         assertEquals(listOf("/local/b.txt"), state.selected.map { it.path })
         assertEquals(7L, state.selected.single().sizeBytes)
+    }
+
+    @Test
+    fun `가능한 작업은 바뀐 선택을 따라간다`() {
+        viewModel.startLocalMultiSelect(item("/local/a.zip"))
+        assertTrue(viewModel.localSelectionActions.value.canUnzip)
+
+        viewModel.addToLocalList(item("/local/b.txt"))
+        assertFalse(viewModel.localSelectionActions.value.canUnzip)
+
+        viewModel.removeFromLocalList(item("/local/b.txt"))
+        assertTrue(viewModel.localSelectionActions.value.canUnzip)
+
+        viewModel.resetLocalSelection()
+        assertEquals(LocalSelectionActions.None, viewModel.localSelectionActions.value)
     }
 
     @Test
@@ -163,7 +181,8 @@ class SelectionFollowsListingTest {
             UploadConflictCheckUseCase(ConflictCheckUseCase(notices, ExactNameMatching), FakeFolderEntryNamesRepository(), ExactNameMatching),
             RemoteConnectionStateUseCase(connection),
             RemoteSessionCheckUseCase(connection, notices),
-            ArchiveCopyUseCase(orchestrator, RecordingArchiveCopyRepository())
+            ArchiveCopyUseCase(orchestrator, RecordingArchiveCopyRepository()),
+            zipOnlySelectionActionRules(orchestrator, notices, FileNavigatorUseCase(localNav, localNav))
         )
     }
 

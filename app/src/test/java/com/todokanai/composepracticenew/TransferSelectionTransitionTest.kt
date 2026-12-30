@@ -15,6 +15,7 @@ import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
 import com.todokanai.composepracticenew.usecase.UploadConflictCheckUseCase
 import com.todokanai.composepracticenew.viewmodel.FileTransferCoordinatorViewModel
+import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -336,7 +337,8 @@ class TransferSelectionTransitionTest {
             UploadConflictCheckUseCase(ConflictCheckUseCase(notices, ExactNameMatching), folderEntries, ExactNameMatching),
             RemoteConnectionStateUseCase(connection),
             RemoteSessionCheckUseCase(connection, notices),
-            ArchiveCopyUseCase(orchestrator, RecordingArchiveCopyRepository())
+            ArchiveCopyUseCase(orchestrator, RecordingArchiveCopyRepository()),
+            zipOnlySelectionActionRules(orchestrator, notices, FakeNavigator().let { FileNavigatorUseCase(it, it) })
         )
     }
 

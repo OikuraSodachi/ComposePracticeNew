@@ -23,6 +23,7 @@ import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 @Composable
 fun RemoteBottomButtonListView(
     modifier: Modifier,
+    dialogState: RemoteBottomButtonDialogState,
     selectMode: RemoteSelectMode,
     onResetSelection: () -> Unit,
     onSubmitSelection: () -> SubmittedSelection?,
@@ -34,7 +35,6 @@ fun RemoteBottomButtonListView(
     onConfirmUpload: () -> Unit,
 ) {
     val currentSelectedList = selectedList()
-    val dialogState = rememberRemoteBottomButtonDialogState()
 
     val strRemoteDownload = stringResource(R.string.btn_remote_download)
     val strRemoteDelete   = stringResource(R.string.btn_remote_delete)

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.lifecycle.ViewModelStore
 import androidx.lifecycle.ViewModelStoreOwner
 import androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner
+import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.RecordingFileLauncher
 import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.ViewableArchives
@@ -34,6 +35,7 @@ import com.todokanai.composepracticenew.viewmodel.ChildCountSource
 import com.todokanai.composepracticenew.viewmodel.FileSearchViewModel
 import com.todokanai.composepracticenew.viewmodel.GatedLocalNavigator
 import com.todokanai.composepracticenew.viewmodel.LocalItemOpener
+import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import com.todokanai.composepracticenew.viewmodel.fileListViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +47,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import java.util.concurrent.TimeUnit
@@ -107,6 +110,24 @@ class FileListFragNavigationInputTest {
         assertEquals(listOf("/s/dir/slow"), nav.requested)
     }
 
+    @Test
+    fun `검색을 열면 열려 있던 정렬 다이얼로그가 닫히고 검색을 닫아도 다시 뜨지 않는다`() {
+        val sortOption = text(R.string.sort_by_size_descending)
+        showList()
+        composeRule.onNodeWithText(text(R.string.btn_more)).performClick()
+        composeRule.onNodeWithText(text(R.string.btn_sort)).performClick()
+        composeRule.onNodeWithText(sortOption).assertExists()
+
+        composeRule.runOnIdle { searchViewModel.open() }
+        composeRule.onNodeWithText(sortOption).assertDoesNotExist()
+        composeRule.runOnIdle { searchViewModel.close() }
+
+        composeRule.onNodeWithText("slow").assertExists()
+        composeRule.onNodeWithText(sortOption).assertDoesNotExist()
+    }
+
+    private fun text(id: Int): String = RuntimeEnvironment.getApplication().getString(id)
+
     private fun longPressAndDrag(name: String) {
         composeRule.onNodeWithText(name).performTouchInput {
             down(center)
@@ -127,6 +148,7 @@ class FileListFragNavigationInputTest {
                     modifier = Modifier,
                     selectMode = SelectMode.Default,
                     selectedList = { emptyList() },
+                    selectionActions = { LocalSelectionActions.None },
                     info = SelectionInfoActions(summary = { null }, onShow = {}, onDismiss = {}),
                     transfer = LocalTransferActions(onConfirmTransfer = {}, onEnterUploadMode = {}),
                     onStartMultiSelect = { started += it.path },

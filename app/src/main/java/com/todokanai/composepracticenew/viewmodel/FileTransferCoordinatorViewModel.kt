@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
@@ -36,12 +37,17 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     connectionStateUseCase: RemoteConnectionStateUseCase,
     private val remoteSessionCheckUseCase: RemoteSessionCheckUseCase,
     archiveCopyUseCase: ArchiveCopyUseCase,
+    localSelectionActionRules: LocalSelectionActionRules,
 ) : ViewModel() {
 
     private val local = SelectionStateHolder<SelectMode.LocalOperation, LocalTransferMode>()
     private val remote = SelectionStateHolder<Nothing, SelectMode.Upload>()
 
     val localSelection: StateFlow<SelectionState<SelectMode.LocalOperation, LocalTransferMode>> = local.state
+
+    val localSelectionActions: StateFlow<LocalSelectionActions> = local.state
+        .map(localSelectionActionRules::actionsFor)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, LocalSelectionActions.None)
 
     val remoteSelection: StateFlow<SelectionState<Nothing, SelectMode.Upload>> = remote.state
 

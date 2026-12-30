@@ -1,12 +1,10 @@
 package com.todokanai.composepracticenew.compose.presets.dropdownmenu
 
 import android.app.Application
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -21,17 +19,21 @@ class MyDropdownMenuTest {
     val composeRule = createComposeRule()
 
     @Test
-    fun `항목을 눌러도 메뉴는 열린 채 그 항목의 동작만 실행한다`() {
-        val expanded = mutableStateOf(true)
+    fun `항목을 눌러도 메뉴는 닫기를 요청하지 않고 그 항목의 동작만 실행한다`() {
+        var dismissRequests = 0
         val clicked = mutableListOf<String>()
         composeRule.setContent {
-            MyDropdownMenu(contents = listOf(DropdownItem("a") { clicked += "a" }, DropdownItem("b") { clicked += "b" }), expanded = expanded)
+            MyDropdownMenu(
+                contents = listOf(DropdownItem("a") { clicked += "a" }, DropdownItem("b") { clicked += "b" }),
+                expanded = true,
+                onDismissRequest = { dismissRequests++ }
+            )
         }
 
         composeRule.onNodeWithText("a").performClick()
         composeRule.waitForIdle()
 
         assertEquals(listOf("a"), clicked)
-        assertTrue(expanded.value)
+        assertEquals(0, dismissRequests)
     }
 }

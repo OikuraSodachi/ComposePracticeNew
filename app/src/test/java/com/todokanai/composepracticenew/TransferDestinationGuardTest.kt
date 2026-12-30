@@ -24,6 +24,7 @@ import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
 import com.todokanai.composepracticenew.usecase.UploadConflictCheckUseCase
 import com.todokanai.composepracticenew.viewmodel.FileTransferCoordinatorViewModel
+import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import com.todokanai.composepracticenew.viewmodel.UploadConfirmation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -87,7 +88,8 @@ class TransferDestinationGuardTest {
             UploadConflictCheckUseCase(ConflictCheckUseCase(notices, ExactNameMatching), folderEntries, ExactNameMatching),
             RemoteConnectionStateUseCase(connection),
             RemoteSessionCheckUseCase(connection, notices),
-            ArchiveCopyUseCase(orchestrator, archiveCopyRepo)
+            ArchiveCopyUseCase(orchestrator, archiveCopyRepo),
+            zipOnlySelectionActionRules(orchestrator, notices, FileNavigatorUseCase(localNav, localNav))
         )
         localRequest = localNav.moveTo("/local")
         remoteRequest = remoteNav.moveTo("ftp://h/r")

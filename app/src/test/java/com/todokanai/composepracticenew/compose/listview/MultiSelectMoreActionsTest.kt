@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.compose.listview
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -18,8 +19,7 @@ class MultiSelectMoreActionsTest {
     private fun actions(selectedList: List<FileHolderItem>, canUnzip: Boolean = false, archiveFolder: String? = "/") =
         multiSelectMoreActions(
             selectedList = selectedList,
-            canUnzip = { canUnzip },
-            archiveFolderOf = { archiveFolder },
+            selectionActions = LocalSelectionActions(compressFolder = archiveFolder, canUnzip = canUnzip),
             dialogState = dialogState,
             onSelectOperation = { selectedOperations += it },
             onShowInfo = {},
@@ -40,16 +40,6 @@ class MultiSelectMoreActionsTest {
             listOf(R.string.btn_zip, R.string.btn_info, R.string.btn_upload, R.string.btn_unzip, R.string.btn_unzip_here),
             actions(listOf(item("/a.part1.rar"), item("/a.part2.rar")), canUnzip = true).map { it.labelRes },
         )
-    }
-
-    @Test
-    fun `압축 해제 판별은 선택 목록 전체로 한다`() {
-        val judged = mutableListOf<List<FileHolderItem>>()
-        val selection = listOf(item("/a.part1.rar"), item("/a.part2.rar"))
-
-        multiSelectMoreActions(selection, { judged += it; false }, { null }, dialogState, {}, {}, {})
-
-        assertEquals(listOf(selection), judged)
     }
 
     @Test

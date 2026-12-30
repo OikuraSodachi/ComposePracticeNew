@@ -8,7 +8,6 @@ import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.viewmodel.ArchiveNaming
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ArchiveNamingTest {
@@ -28,17 +27,6 @@ class ArchiveNamingTest {
         conflictCheckUseCase = ConflictCheckUseCase(RecordingOperationNotices(), ExactNameMatching),
         folder = FileNavigatorUseCase(nav, paths),
     )
-
-    @Test
-    fun `압축 파일은 첫 항목의 부모 폴더에 만든다`() {
-        assertEquals("/storage/0/music", naming.folderOf(listOf(file("/storage/0/music/a.mp3"), file("/storage/0/b.mp3"))))
-    }
-
-    @Test
-    fun `항목이 없거나 첫 항목의 부모를 정할 수 없으면 만들 폴더가 없다`() {
-        assertNull(naming.folderOf(emptyList()))
-        assertNull(naming.folderOf(listOf(folder("/"))))
-    }
 
     @Test
     fun `항목이 하나면 그 이름을 제안하고 파일은 확장자를 뗀다`() {

@@ -21,6 +21,8 @@ import com.todokanai.composepracticenew.compose.listview.RenameActions
 import com.todokanai.composepracticenew.compose.listview.SelectAllBar
 import com.todokanai.composepracticenew.compose.listview.SelectionInfoActions
 import com.todokanai.composepracticenew.compose.listview.CompressActions
+import com.todokanai.composepracticenew.compose.listview.rememberBottomButtonDialogState
+import com.todokanai.composepracticenew.compose.listview.rememberListingDialogState
 import com.todokanai.composepracticenew.compose.listview.rememberListingScrollState
 import com.todokanai.composepracticenew.compose.listview.selectAllTargetsOf
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
@@ -32,6 +34,7 @@ import com.todokanai.composepracticenew.ui.model.ListingKey
 import com.todokanai.composepracticenew.viewmodel.ChildCountSource
 import com.todokanai.composepracticenew.viewmodel.FileListViewModel
 import com.todokanai.composepracticenew.viewmodel.FileSearchViewModel
+import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
@@ -40,6 +43,7 @@ fun FileListFrag(
     modifier: Modifier,
     selectMode: LocalSelectMode,
     selectedList: () -> List<FileHolderItem>,
+    selectionActions: () -> LocalSelectionActions,
     info: SelectionInfoActions,
     transfer: LocalTransferActions,
     onStartMultiSelect: (FileHolderItem) -> Unit,
@@ -69,7 +73,6 @@ fun FileListFrag(
     val listState = rememberListingScrollState(uiState.value.listing, viewModel.dirTreeStateHolder::parentOf)
     val compressActions = remember(viewModel) {
         CompressActions(
-            folderOf = viewModel.archiveNaming::folderOf,
             onCompress = viewModel::compress,
             suggestBaseName = viewModel.archiveNaming::suggestName,
             validateName = viewModel.archiveNaming::validateName,
@@ -92,12 +95,17 @@ fun FileListFrag(
         return
     }
 
+    val optionDialogState = rememberOptionDialogState()
+    val buttonDialogState = rememberBottomButtonDialogState()
+    val listingDialogState = rememberListingDialogState()
+
     Column(
         modifier = modifier
             .fillMaxSize()
     ) {
         OptionFrag(
             modifier = Modifier,
+            dialogState = optionDialogState,
             navigateToStorage = navigateToStorage,
             dirTree = dirTree,
             onDirClick = { entry -> if (selectMode.allowsPathBarNavigation) viewModel.dirTreeStateHolder.onDirClick(entry) },
@@ -127,6 +135,7 @@ fun FileListFrag(
             buttons = {
                 BottomButtonListView(
                     modifier = Modifier,
+                    dialogState = buttonDialogState,
                     selectMode = selectMode,
                     onSelectOperation = onSelectOperation,
                     onResetSelection = onResetSelection,
@@ -136,7 +145,7 @@ fun FileListFrag(
                     transfer = transfer,
                     onRequestConfirm = viewModel::requestConfirm,
                     compress = compressActions,
-                    canUnzip = viewModel::canUnzip,
+                    selectionActions = selectionActions(),
                     rename = renameActions,
                     pendingRename = pendingRename,
                     onDelete = viewModel::delete
@@ -146,7 +155,8 @@ fun FileListFrag(
             DirectoryListingContent(
                 modifier = Modifier.fillMaxSize(),
                 listing = uiState.value.listing,
-                onRetry = viewModel::retryListing
+                onRetry = viewModel::retryListing,
+                dialogState = listingDialogState
             ) { loaded ->
                 FileListView(
                     modifier = Modifier.fillMaxSize(),

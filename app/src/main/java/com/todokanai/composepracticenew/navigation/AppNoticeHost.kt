@@ -7,7 +7,9 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,13 +22,13 @@ import com.todokanai.composepracticenew.ui.model.appNoticeTextOf
 
 @Composable
 fun AppNoticeHost(showNotices: suspend (suspend (AppNotice) -> Unit) -> Nothing) {
-    val context = LocalContext.current
+    val currentContext by rememberUpdatedState(LocalContext.current)
     val hostState = remember { SnackbarHostState() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    LaunchedEffect(lifecycleOwner) {
+    LaunchedEffect(lifecycleOwner, showNotices) {
         lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             showNotices { notice ->
-                hostState.showSnackbar(appNoticeTextOf(notice).resolve(context), duration = snackbarDurationOf(notice))
+                hostState.showSnackbar(appNoticeTextOf(notice).resolve(currentContext), duration = snackbarDurationOf(notice))
             }
         }
     }

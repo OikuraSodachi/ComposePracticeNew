@@ -9,12 +9,14 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.LocalSelectMode
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import com.todokanai.composepracticenew.viewmodel.SubmittedItem
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 @Composable
 fun BottomButtonListView(
     modifier: Modifier,
+    dialogState: BottomButtonDialogState,
     selectMode: LocalSelectMode,
     onSelectOperation: (SelectMode.LocalOperation) -> Unit,
     onResetSelection: () -> Unit,
@@ -24,12 +26,11 @@ fun BottomButtonListView(
     transfer: LocalTransferActions,
     onRequestConfirm: (SubmittedSelection, SelectMode.LocalOperation) -> Unit,
     compress: CompressActions,
-    canUnzip: (List<FileHolderItem>) -> Boolean,
+    selectionActions: LocalSelectionActions,
     rename: RenameActions<FileHolderItem, SubmittedItem>,
     pendingRename: PendingRename?,
     onDelete: (SubmittedSelection) -> Unit,
 ) {
-    val dialogState = rememberBottomButtonDialogState()
     val currentSelectedList = selectedList()
 
     val latestSelectedList by rememberUpdatedState(currentSelectedList)
@@ -43,8 +44,7 @@ fun BottomButtonListView(
         modifier = modifier,
         selectMode = selectMode,
         selectedList = currentSelectedList,
-        canUnzip = canUnzip,
-        archiveFolderOf = compress.folderOf,
+        selectionActions = selectionActions,
         dialogState = dialogState,
         onConfirmOperation = onConfirmOperation,
         onSelectOperation = onSelectOperation,
