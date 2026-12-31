@@ -13,7 +13,7 @@ internal suspend fun transferResult(
     onAcked: suspend () -> Unit
 ): IoResult<Unit> = when (outcome) {
     is DataCommandOutcome.Refused -> FtpReplyRules.dataCommandRefusal(outcome.step, client.getReplyString())
-    is DataCommandOutcome.DataFailed -> IoResult.ItemFailed(FailureReason.TransferFailed(outcome.cause.message))
+    is DataCommandOutcome.DataFailed -> IoResult.ItemFailed(FailureReason.TransferFailed(outcome.cause.message, outcome.refusal))
     is DataCommandOutcome.NotConnected -> IoResult.ItemFailed(dataConnectionFailure(outcome.cause))
     is DataCommandOutcome.Finished ->
         if (!outcome.acknowledged) FtpReplyRules.unacknowledgedTransfer(client.getReplyString())

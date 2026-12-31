@@ -159,7 +159,7 @@ class LateCancelLocalResultTest {
                 throw IOException("쓰기 실패")
             }
         }
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(sources, out.path, "archive", ArchiveFormat.ZIP, password = null, checking(job))
     }
 
     private fun rewrite() = ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO)
@@ -179,7 +179,7 @@ class LateCancelLocalResultTest {
     private fun unzipCancellingOn(name: String): IoResult<Unit>? {
         val zip = zipOf(a, b)
         return resultOrNullIfCancelled {
-            LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+            LocalArchiveExtraction(setOf(ZipArchiveExtractor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
                 .unzip(zip.path, out.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOn(name))
         }
     }

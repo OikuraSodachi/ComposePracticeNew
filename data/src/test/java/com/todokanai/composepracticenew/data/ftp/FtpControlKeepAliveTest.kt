@@ -62,7 +62,7 @@ class FtpControlKeepAliveTest {
     fun `keepalive를 걸지 못하면 연결 실패로 알리고 연결을 남기지 않는다`() {
         fixture.enableKeepAlive = { throw IOException("setsockopt failed") }
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), fixture.connect(fixture.server()))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ConnectionFailed), fixture.connect(fixture.server()))
 
         assertNull(fixture.manager.current())
         assertFalse(fixture.clients.single().isConnected)

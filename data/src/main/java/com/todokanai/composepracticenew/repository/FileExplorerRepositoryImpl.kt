@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.NoticeMessage
+import com.todokanai.composepracticenew.model.valueOr
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -31,9 +32,8 @@ class FileExplorerRepositoryImpl(
     override fun refresh() = navigation.refresh()
 
     override suspend fun navigate(path: String): NavigateResult {
-        val resolved = router.resolve(path).resolveNavigationPath(path)
-        if (resolved == null) {
-            notices.report(NoticeMessage.FolderUnreadable(pathRules.displayNameOf(path)))
+        val resolved = router.resolve(path).resolveNavigationPath(path).valueOr { failure ->
+            notices.report(NoticeMessage.FolderUnreadable(pathRules.displayNameOf(path), failure))
             return NavigateResult.Rejected
         }
         navigation.navigateToResolved(resolved)

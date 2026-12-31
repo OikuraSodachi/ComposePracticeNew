@@ -145,10 +145,10 @@ class FtpDownloader internal constructor(
     }
 
     private suspend fun claimLocalDirectory(dir: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<Unit>> =
-        localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) }) }
+        localIo { IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) }) }
 
     private suspend fun claimLocalFile(file: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<ClaimedFile>> =
-        localIo(describe = { FailureReason.TransferFailed(it.message) }) {
+        localIo {
             IoResult.Success(
                 reserveFileResolving(file) { resolveConflict.resolve(it) }.map { ClaimedFile(file, createdHere = it == FileReservation.CREATED) }
             )

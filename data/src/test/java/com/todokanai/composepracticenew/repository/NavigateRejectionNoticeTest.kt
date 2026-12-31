@@ -1,5 +1,8 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.model.ListingRefusal
+import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
@@ -38,14 +41,14 @@ class NavigateRejectionNoticeTest {
     )
 
     @Test
-    fun `읽을 수 없는 폴더로의 이동을 거부하고 그 폴더 이름으로 알린다`() {
+    fun `읽을 수 없는 폴더로의 이동을 거부하고 그 폴더 이름과 이유로 알린다`() {
         val missing = File(temp.root, "missing_279").invariantSeparatorsPath
 
         val result = runBlocking { nav.navigate(missing) }
 
         assertEquals(NavigateResult.Rejected, result)
         assertEquals(null, nav.listingRequest.value?.path)
-        assertEquals(listOf(OperationNotice(NoticeMessage.FolderUnreadable("missing_279"))), noticesReported())
+        assertEquals(listOf(OperationNotice(NoticeMessage.FolderUnreadable("missing_279", IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.NOT_FOUND))))), noticesReported())
     }
 
     @Test

@@ -89,7 +89,7 @@
     <string name="dialog_unreadable_server_title">서버 목록을 읽을 수 없음</string>
     <string name="dialog_unreadable_server_message">이 서버는 파일 목록 형식을 알려주지 않거나, 앱이 해석할 수 없는 형식을 사용합니다. 폴더 내용을 볼 수 없어 연결을 종료했습니다.</string>
     <string name="dialog_binary_type_refused_title">서버가 바이너리 전송을 지원하지 않음</string>
-    <string name="dialog_binary_type_refused_message">이 서버가 바이너리 전송 방식(TYPE I)을 거부했습니다. 파일을 손상 없이 주고받을 수 없어 연결을 종료했습니다.</string>
+    <string name="dialog_binary_type_refused_message">이 서버가 바이너리 전송 방식(TYPE I)을 거부했습니다. 파일을 손상 없이 주고받을 수 없어 연결을 종료했습니다. 서버 응답: %1$s</string>
     <string name="dialog_invalid_port_title">서버 포트가 잘못됨</string>
     <string name="dialog_invalid_port_message">저장된 서버 설정의 포트가 1~65535 범위를 벗어나 연결할 수 없습니다. 서버 설정을 편집해 포트를 고쳐 주세요.</string>
     <string name="dialog_unencodable_credentials_title">로그인 정보를 보낼 수 없음</string>
@@ -317,6 +317,7 @@
     <string name="failure_hidden_entries_note">%1$s (폴더가 비어 있지 않아 거부됐다면 목록에 보이지 않는 항목(숨김 파일 등)이 남아 있을 수 있습니다)</string>
     <string name="failure_transfer_unconfirmed">전송 미완료: %1$s</string>
     <string name="failure_transfer_failed">전송 실패</string>
+    <string name="failure_with_server_reply">%1$s (서버 응답: %2$s)</string>
     <string name="failure_data_connection">데이터 연결을 열지 못했습니다 (%1$s)</string>
     <string name="failure_not_connected">FTP 서버에 연결되어 있지 않습니다</string>
     <string name="failure_connection_closed">FTP 서버와의 연결이 끊겼습니다</string>
@@ -352,7 +353,7 @@
     <string name="notice_open_refused">열기 실패: 이 파일을 여는 앱이 열기를 허용하지 않습니다 (%1$s)</string>
     <string name="notice_notification_settings_unavailable">시스템의 알림 설정 화면을 열 수 없습니다.</string>
     <string name="notice_all_files_access_settings_unavailable">모든 파일 접근 권한을 허용하는 설정 화면을 열 수 없습니다. 권한이 없으면 저장소의 파일을 볼 수 없습니다.</string>
-    <string name="notice_folder_unreadable">폴더를 열 수 없습니다 (%1$s)</string>
+    <string name="notice_folder_unreadable">폴더를 열 수 없습니다 (%1$s): %2$s</string>
     <string name="notice_leftover_local">쓰다 만 파일을 지우지 못해 남았습니다 (%1$s) — %2$s</string>
     <string name="notice_leftover_upload">업로드 취소: 서버에 받다 만 파일이 남았을 수 있습니다 (%1$s) — %2$s</string>
     <string name="notice_leftover_refused">DELE 실패: %1$s</string>
@@ -363,7 +364,8 @@
     <string name="toast_connection_timed_out">서버가 제한 시간 안에 응답하지 않아 연결하지 못했습니다</string>
     <string name="toast_connection_host_not_found">서버 주소를 찾지 못했습니다. 주소와 네트워크를 확인하세요</string>
     <string name="toast_connection_unreachable">서버에 접속할 수 없습니다. 포트와 네트워크를 확인하세요</string>
-    <string name="toast_connection_login_refused">서버가 로그인을 거부했습니다. 아이디와 비밀번호를 확인하세요</string>
+    <string name="toast_connection_login_refused">서버가 로그인을 거부했습니다. 서버 응답: %1$s</string>
+    <string name="toast_connection_service_unavailable">원격 스토리지 연결에 실패했습니다. 서버 응답: %1$s</string>
     <string name="notice_connection_lost">서버 연결이 끊어졌습니다</string>
     <string name="toast_preference_read_failed">설정을 읽지 못했습니다. 정렬은 기본값으로 하고, 알림은 소리 없이 잠금화면에 숨기며, 전송 속도 제한은 적용되지 않을 수 있습니다</string>
     <string name="toast_preference_save_failed">설정을 저장하지 못했습니다</string>

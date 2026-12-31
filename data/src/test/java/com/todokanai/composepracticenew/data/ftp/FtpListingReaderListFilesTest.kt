@@ -88,7 +88,7 @@ class FtpListingReaderListFilesTest {
 
         val result = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
 
-        assertEquals(IoResult.ItemFailed(FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, FailureReason.IoFailed("Read timed out"))), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, FailureReason.TransferFailed("Read timed out"))), result)
         assertEquals(1, client.listingCompletionCalls)
         assertTrue(runBlocking { session.isReady() })
     }

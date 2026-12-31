@@ -45,7 +45,7 @@ class FtpListingStalledDataTest {
         val stalled = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
         val next = runBlocking { commands.listing.listFiles(FtpUri("ftp://host/r")) }
 
-        assertEquals(IoResult.ItemFailed(FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, FailureReason.IoFailed("Read timed out"))), stalled)
+        assertEquals(IoResult.ItemFailed(FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, FailureReason.TransferFailed("Read timed out", "426 Transfer aborted"))), stalled)
         assertEquals(DataEnd.RESET, serverEnd.get())
         assertTrue(runBlocking { session.isReady() })
         assertEquals(listOf("ftp://host/r/a.txt"), (next as IoResult.Success).value.map { (it as ListedItem.Entry).entry.path })

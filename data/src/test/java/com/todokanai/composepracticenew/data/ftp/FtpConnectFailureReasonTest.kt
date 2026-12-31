@@ -23,7 +23,7 @@ class FtpConnectFailureReasonTest {
     fun `서버가 접속 인사를 보내지 않으면 시간 초과로 알린다`() {
         val server = fixture.server(greeting = { null })
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.TIMED_OUT), fixture.connect(server))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.TimedOut), fixture.connect(server))
     }
 
     @Test
@@ -31,22 +31,22 @@ class FtpConnectFailureReasonTest {
         val server = fixture.server()
         val closedPort = ServerSocket(0).use { it.localPort }
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.UNREACHABLE), connect(fixture.itemOf(server).copy(port = closedPort)))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.Unreachable), connect(fixture.itemOf(server).copy(port = closedPort)))
     }
 
     @Test
     fun `호스트를 찾지 못하면 호스트 없음으로 알린다`() {
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.HOST_NOT_FOUND), connectFailingWith(UnknownHostException("nowhere")))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.HostNotFound), connectFailingWith(UnknownHostException("nowhere")))
     }
 
     @Test
     fun `호스트로 가는 경로가 없으면 접속할 수 없음으로 알린다`() {
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.UNREACHABLE), connectFailingWith(NoRouteToHostException("Host unreachable")))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.Unreachable), connectFailingWith(NoRouteToHostException("Host unreachable")))
     }
 
     @Test
     fun `나눌 수 없는 입출력 실패는 연결 실패로 알린다`() {
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), connectFailingWith(IOException("broken")))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ConnectionFailed), connectFailingWith(IOException("broken")))
     }
 
     private fun connectFailingWith(cause: IOException): ConnectResult {

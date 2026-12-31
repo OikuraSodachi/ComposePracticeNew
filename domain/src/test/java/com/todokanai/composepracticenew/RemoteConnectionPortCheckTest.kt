@@ -19,7 +19,7 @@ class RemoteConnectionPortCheckTest {
         listOf(0, 65536, -1).forEach { port ->
             val result = runBlocking { useCase.connectAndNavigate(itemWithPort(port)) }
 
-            assertEquals("port=$port", ConnectResult.Failed(ConnectFailureReason.INVALID_PORT), result)
+            assertEquals("port=$port", ConnectResult.Failed(ConnectFailureReason.InvalidPort), result)
         }
         assertEquals(emptyList<Int>(), connectedPorts())
     }

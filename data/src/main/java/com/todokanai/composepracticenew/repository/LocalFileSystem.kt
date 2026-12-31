@@ -19,8 +19,7 @@ class LocalFileSystem @Inject constructor(
     override fun displayName(path: String): String = defaultDisplayName(path)
     override fun nameViolationsOf(fullName: String, location: NameLocation): Set<FileNameError> = nameByteLimitViolations(fullName)
     override fun nameMatchKeyOf(name: String, location: String): String = caseAndNormalizationInsensitiveKey(name)
-    override suspend fun resolveNavigationPath(path: String): String? =
-        if (localFiles.canOpenDirectory(path)) path else null
+    override suspend fun resolveNavigationPath(path: String): IoResult<String> = localFiles.checkListable(path).map { path }
 
     private fun isVolumeRoot(path: String): Boolean = volumes.storageList.value.any { it.path == path }
 

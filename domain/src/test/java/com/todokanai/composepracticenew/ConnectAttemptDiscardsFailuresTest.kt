@@ -22,7 +22,7 @@ class ConnectAttemptDiscardsFailuresTest {
 
     @Test
     fun `실패한 연결 시도도 시작할 때 이전 실패를 빼게 한다`() {
-        runBlocking { useCaseAnswering(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED)).connectAndNavigate(itemWithPort(21)) }
+        runBlocking { useCaseAnswering(ConnectResult.Failed(ConnectFailureReason.ConnectionFailed)).connectAndNavigate(itemWithPort(21)) }
 
         assertEquals(1, attemptListener.startedCount)
     }

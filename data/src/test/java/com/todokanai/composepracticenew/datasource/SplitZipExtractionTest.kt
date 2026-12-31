@@ -23,7 +23,7 @@ class SplitZipExtractionTest {
     private val dir: File = Files.createTempDirectory("split-zip-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
     private val content: ByteArray = Random(1).nextBytes(SPLIT_SIZE * 3 + 1000)
-    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {

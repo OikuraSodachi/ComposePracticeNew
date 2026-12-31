@@ -31,7 +31,7 @@ class LocalTreeTransfer internal constructor(
 ) {
 
     @Inject constructor(leftovers: LeftoverDiscarder, @IoDispatcher ioDispatcher: CoroutineDispatcher) :
-        this(LocalFileChecks::isSamePartition, File::getFreeSpace, ::forceToDisk, leftovers, ioDispatcher)
+        this(LocalFileChecks::isSamePartition, LocalFileChecks::freeSpaceOf, ::forceToDisk, leftovers, ioDispatcher)
 
     suspend fun copy(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit> = localOperation(ioDispatcher) copy@{
         val roots = targetFiles.map(::File)

@@ -42,6 +42,16 @@ class FtpTransferLocalFileFailureTest {
     }
 
     @Test
+    fun `로컬에 파일 자리를 만들지 못하면 경로와 함께 파일 시스템이 알린 이유를 담는다`() {
+        val target = File(File(dir, "file").apply { writeText("x") }, "a.txt")
+
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), target.path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
+
+        val reason = (result as IoResult.ItemFailed).reason
+        assertEquals(target.path, (reason as FailureReason.FileSystemRefused).target)
+    }
+
+    @Test
     fun `열 수 없는 로컬 파일을 올리면 STOR를 보내지 않고 이 항목만 실패한다`() {
         val result = runBlocking { uploader.upload(listOf(UploadSource(File(dir, "missing.txt").path, FtpUri("ftp://host/r/a.txt")))) {}.singleItemResult() }
 

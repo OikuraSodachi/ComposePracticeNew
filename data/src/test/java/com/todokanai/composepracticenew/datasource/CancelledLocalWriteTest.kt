@@ -46,7 +46,7 @@ class CancelledLocalWriteTest {
 
     @Test
     fun `압축을 취소하면 만들던 압축 파일을 지운다`() {
-        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         assertThrows(CancellationException::class.java) {
             runBlocking { compression.compress(linkedSetOf(a.path, b.path), out.path, "archive", ArchiveFormat.ZIP, null, cancelOnB) }
@@ -57,7 +57,7 @@ class CancelledLocalWriteTest {
 
     @Test
     fun `압축을 다 쓴 직후의 완료 보고에서 취소돼도 압축 파일을 지운다`() {
-        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+        val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
         assertThrows(CancellationException::class.java) {
             runBlocking {

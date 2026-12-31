@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
+import java.nio.file.NoSuchFileException
+import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchiveFormat
@@ -25,11 +27,22 @@ import java.util.zip.ZipFile
 class LocalArchiveCompressionTest {
 
     private val dir: File = Files.createTempDirectory("zip-test").toFile()
-    private val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+    private val compression = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun `여유 공간을 조회하지 못하면 공간 부족이 아니라 조회 실패의 원인을 알리고 압축 파일을 만들지 않는다`() = runBlocking {
+        val src = folderWith("a.txt", "hello")
+        val failing = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), { throw NoSuchFileException(it.path) }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
+
+        val result = failing.compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+
+        assertEquals(IoResult.ItemFailed(FailureReason.FileSystemRefused(dir.path, FileSystemRefusal.NotFound)), result)
+        assertTrue(!File(dir, "out.zip").exists())
     }
 
     @Test
@@ -122,7 +135,7 @@ class LocalArchiveCompressionTest {
     fun `형식을 쓰는 구현이 없으면 아무것도 만들지 않고 실패한다`() = runBlocking {
         val src = folderWith("a.txt", "hello")
 
-        val result = LocalArchiveCompression(emptyMap(), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+        val result = LocalArchiveCompression(emptyMap(), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
         assertTrue(result.toString(), result is IoResult.ItemFailed)
         assertTrue(!File(dir, "out.zip").exists())
@@ -131,7 +144,7 @@ class LocalArchiveCompressionTest {
     @Test
     fun `지원 형식은 구현을 등록한 형식이다`() {
         assertEquals(setOf(ArchiveFormat.ZIP), compression.supportedFormats())
-        assertEquals(emptySet<ArchiveFormat>(), LocalArchiveCompression(emptyMap(), UnexpectedLeftoverDiscarder, Dispatchers.IO).supportedFormats())
+        assertEquals(emptySet<ArchiveFormat>(), LocalArchiveCompression(emptyMap(), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).supportedFormats())
     }
 
     @Test
@@ -139,7 +152,7 @@ class LocalArchiveCompressionTest {
         val src = folderWith("a.txt", "hello")
         val recorder = RecordingCompressor()
 
-        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
+        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
 
         assertEquals(listOf(ArchiveSource.Folder("src"), ArchiveSource.Regular("src/a.txt", File(src, "a.txt"), 5L)), recorder.entries)
         assertEquals(File(dir, "out.zip"), recorder.output)
@@ -153,7 +166,7 @@ class LocalArchiveCompressionTest {
         File(src, "sub/deeper/d.txt").writeText("d")
         val recorder = RecordingCompressor()
 
-        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
+        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
 
         val names = recorder.entries.map { it.name }
         assertEquals(setOf("src", "src/a.txt", "src/sub", "src/sub/c.txt", "src/sub/deeper", "src/sub/deeper/d.txt"), names.toSet())
@@ -170,7 +183,7 @@ class LocalArchiveCompressionTest {
         var reportedBeforeWrite = -1
         val recorder = RecordingCompressor { reportedBeforeWrite = progress.size }
 
-        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) { progress += it })
+        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) { progress += it })
 
         assertEquals(1, reportedBeforeWrite)
         assertEquals(2, progress.size)
@@ -187,7 +200,7 @@ class LocalArchiveCompressionTest {
         File(src, "b.txt").writeText("world")
         val recorder = RecordingCompressor(refusalOf = { source -> FailureReason.FileNameEndsWithBackslash.takeIf { source.name == "src/b.txt" } })
 
-        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("src/b.txt", FailureReason.FileNameEndsWithBackslash))), result)
         assertEquals(listOf("src", "src/a.txt"), recorder.entries.map { it.name })
@@ -209,7 +222,7 @@ class LocalArchiveCompressionTest {
         val src = folderWith("a.txt", "hello")
         val failing = RecordingCompressor { throw IOException("쓰기 실패") }
 
-        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
         assertEquals(IoResult.ItemFailed(FailureReason.IoFailed("쓰기 실패")), result)
     }
@@ -227,7 +240,7 @@ class LocalArchiveCompressionTest {
             }
         }
 
-        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to vanishing), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+        val result = LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to vanishing), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
         assertTrue("$result", result is IoResult.ItemFailed)
         assertFalse(File(dir, "out.zip").exists())
@@ -239,7 +252,7 @@ class LocalArchiveCompressionTest {
         val src = folderWith("a.txt", "hello")
         val failing = RecordingCompressor { throw IOException("쓰기 실패") }
 
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to failing), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {}
 
         assertEquals(File(dir, "out (1).zip"), failing.output)
         assertFalse(File(dir, "out (1).zip").exists())
@@ -254,7 +267,7 @@ class LocalArchiveCompressionTest {
         lateinit var recorder: RecordingCompressor
         recorder = RecordingCompressor { outputLength = recorder.output!!.takeIf { it.exists() }?.length() }
 
-        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
+        assertEquals(IoResult.Done, LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to recorder), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO).compress(setOf(src.path), dir.path, "out", ArchiveFormat.ZIP, password = null) {})
 
         assertEquals(File(dir, "out (1).zip"), recorder.output)
         assertEquals(0L, outputLength)

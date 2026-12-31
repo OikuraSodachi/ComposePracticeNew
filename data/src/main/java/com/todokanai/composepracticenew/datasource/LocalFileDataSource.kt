@@ -22,12 +22,10 @@ class LocalFileDataSource @Inject constructor(
         localIo { IoResult.Success(childFilesOrFailure(File(path)).map { entryOf(it) }) }
     }
 
-    suspend fun canOpenDirectory(path: String): Boolean = withContext(ioDispatcher) {
-        try {
+    suspend fun checkListable(path: String): IoResult<Unit> = withContext(ioDispatcher) {
+        localIo(describe = { listingFailureReasonOf(it) }) {
             Files.newDirectoryStream(Paths.get(path)).close()
-            true
-        } catch (e: IOException) {
-            false
+            IoResult.Done
         }
     }
 

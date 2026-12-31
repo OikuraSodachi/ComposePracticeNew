@@ -28,7 +28,7 @@ class ZipArchiveRewrite internal constructor(
     private val ioDispatcher: CoroutineDispatcher,
 ) {
 
-    @Inject constructor(leftovers: LeftoverDiscarder, @IoDispatcher ioDispatcher: CoroutineDispatcher) : this(File::getFreeSpace, ::forceToDisk, leftovers, ioDispatcher)
+    @Inject constructor(leftovers: LeftoverDiscarder, @IoDispatcher ioDispatcher: CoroutineDispatcher) : this(LocalFileChecks::freeSpaceOf, ::forceToDisk, leftovers, ioDispatcher)
 
     private val archiveLocks = KeyedMutex()
 

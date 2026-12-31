@@ -14,7 +14,7 @@ internal sealed interface DataCommandOutcome {
 
     data class Finished(val acknowledged: Boolean) : DataCommandOutcome
 
-    data class DataFailed(val cause: IOException) : DataCommandOutcome
+    data class DataFailed(val cause: IOException, val refusal: String?) : DataCommandOutcome
 
     data class NotConnected(val cause: IOException) : DataCommandOutcome
 }
@@ -73,7 +73,7 @@ internal class DataCommandRunner(private val session: FtpDataCommandSession) {
             dataFailure?.let(controlFailure::addSuppressed)
             throw controlFailure
         }
-        return if (dataFailure != null) DataCommandOutcome.DataFailed(dataFailure) else DataCommandOutcome.Finished(acknowledged)
+        return if (dataFailure != null) DataCommandOutcome.DataFailed(dataFailure, refusal = if (acknowledged) null else client.getReplyString().trim()) else DataCommandOutcome.Finished(acknowledged)
     }
 
     private fun refusedCommand(client: FtpCommandClient): String =

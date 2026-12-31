@@ -28,7 +28,7 @@ class LocalArchiveExtractionEntriesTest {
 
     private val dir: File = Files.createTempDirectory("archive-entries-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {
@@ -94,7 +94,7 @@ class LocalArchiveExtractionEntriesTest {
     fun `내용을 볼 수 없는 압축 파일이면 아무것도 풀지 않고 지원하지 않는 형식으로 실패한다`() {
         val allFormats = LocalArchiveExtraction(
             setOf(ZipArchiveExtractor(), SevenZipArchiveExtractor.rar(), SevenZipArchiveExtractor.sevenZip(), SevenZipArchiveExtractor.iso()),
-            UnexpectedLeftoverDiscarder,
+            { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder,
             Dispatchers.IO,
         )
         val selection = ArchiveEntrySelection(File(dir, "a.part2.rar").path, ArchiveListingId("x"), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)

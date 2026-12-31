@@ -59,7 +59,7 @@ class FtpSessionManagerCloseTest {
         val result = connectToListServer { exchange -> sendListing(exchange, "a.txt") }
         closer.get()?.join(ScriptedFtpServer.TIMEOUT_MILLIS.toLong())
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ConnectionFailed), result)
         assertNull(manager.current())
         assertEquals(RemoteConnectionState.Disconnected, manager.connectionState.value)
         assertFalse(client.isConnected)
@@ -76,7 +76,7 @@ class FtpSessionManagerCloseTest {
         val result = connectToListServer { exchange -> sendListing(exchange, "a.txt") }
         closer.get()?.join(ScriptedFtpServer.TIMEOUT_MILLIS.toLong())
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ConnectionFailed), result)
         assertNull(manager.current())
         assertFalse(client.isConnected)
     }

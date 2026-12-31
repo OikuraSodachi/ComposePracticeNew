@@ -17,6 +17,13 @@ class DataCommandRunnerTest {
     private val client = FakeFtpClient()
 
     @Test
+    fun `데이터 실패 뒤 서버가 완료로 응답하면 서버의 거부 응답은 없다`() = runBlocking {
+        val outcome = DataCommandRunner(OpenedSession(ByteArrayInputStream(ByteArray(0)))).run(client, DataStreamRequest.Retrieve("/a.bin")) { throw IOException("data") }
+
+        assertEquals(null, (outcome as DataCommandOutcome.DataFailed).refusal)
+    }
+
+    @Test
     fun `정상으로 닫다 실패하면 이 명령만의 데이터 연결 실패다`() = runBlocking {
         val stream = object : OutputStream() {
             override fun write(b: Int) {}

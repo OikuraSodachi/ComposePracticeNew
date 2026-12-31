@@ -25,7 +25,7 @@ class FtpSessionListingFormatTest {
     fun `MLSD를 지원하지 않는 서버가 SYST를 거부하면 목록 형식을 알 수 없어 연결을 종료한다`() {
         val result = connectTo(mapOf("SYST" to { it.send("502 Command not implemented") }))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.LISTING_FORMAT_UNKNOWN), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ListingFormatUnknown), result)
         assertConnectionClosed()
     }
 
@@ -33,7 +33,7 @@ class FtpSessionListingFormatTest {
     fun `MLSD를 지원하지 않는 서버가 해석기가 없는 시스템 종류를 알려주면 목록 형식을 알 수 없어 연결을 종료한다`() {
         val result = connectTo(mapOf("SYST" to { it.send("215 PLAN9") }))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.LISTING_FORMAT_UNKNOWN), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ListingFormatUnknown), result)
         assertConnectionClosed()
     }
 
@@ -80,7 +80,7 @@ class FtpSessionListingFormatTest {
     fun `로그인이 거부되면 목록 형식을 확인하지 않고 로그인 거부로 알리며 연결을 남기지 않는다`() {
         val result = connectTo(mapOf("PASS" to { it.send("530 Login incorrect") }))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.LOGIN_REFUSED), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.LoginRefused("530 Login incorrect")), result)
         assertFalse(server.received.toString(), "SYST" in server.received)
         assertConnectionClosed()
     }
@@ -89,18 +89,18 @@ class FtpSessionListingFormatTest {
     fun `서버가 바이너리 전송 방식을 거부하면 목록 형식을 확인하지 않고 연결을 종료한다`() {
         val result = connectTo(mapOf("TYPE" to { it.send("504 Command not implemented for that parameter") }))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.BINARY_TYPE_REFUSED), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.BinaryTypeRefused("504 Command not implemented for that parameter")), result)
         assertFalse(server.received.toString(), "SYST" in server.received)
         assertConnectionClosed()
     }
 
     @Test
-    fun `서버가 접속 인사로 421을 보내면 연결 실패로 알린다`() {
+    fun `서버가 접속 인사로 421을 보내면 그 응답을 담아 서비스 불가로 알린다`() {
         server = fixture.server(greeting = { "421 Too many connections" })
 
         val result = fixture.connect(server)
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ServiceUnavailable("421 Too many connections")), result)
         assertNull(fixture.manager.current())
         assertFalse(fixture.clients.single().isConnected)
     }
@@ -121,7 +121,7 @@ class FtpSessionListingFormatTest {
     fun `SYST 응답을 읽지 못하면 연결 실패로 알리고 연결을 남기지 않는다`() {
         val result = connectTo(mapOf("SYST" to { it.hangUp() }))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED), result)
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.ConnectionFailed), result)
         assertNull(fixture.manager.current())
         assertFalse(fixture.clients.single().isConnected)
     }
