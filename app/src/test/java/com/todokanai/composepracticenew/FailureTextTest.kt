@@ -511,4 +511,28 @@ class FailureTextTest {
 
         assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
     }
+
+    @Test
+    fun `감싼 원인 안에 자리가 있으면 문구에서 빼고 목록에 보인다`() {
+        val link = { location: String -> FailureReason.UnsupportedLink(location) }
+        val linkText = UiText.Resource(R.string.failure_unsupported_link)
+        val unknown = UiText.Resource(R.string.failure_reason_unknown)
+        val textsByReason = listOf<Pair<(String) -> FailureReason, UiText>>(
+            { location: String -> FailureReason.LeftoverNotRemoved(link(location), null) } to
+                UiText.Resource(R.string.failure_leftover_not_removed, listOf(linkText, unknown)),
+            { location: String -> FailureReason.LeftoverNotRemoved(null, link(location)) } to
+                UiText.Resource(R.string.failure_leftover_not_removed, listOf(unknown, linkText)),
+            { location: String -> FailureReason.MergedSourceNotRemoved("src", link(location)) } to
+                UiText.Resource(R.string.failure_with_cause, listOf(UiText.Resource(R.string.failure_merged_source_not_removed_without_name), linkText)),
+            { location: String -> FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, link(location)) } to
+                UiText.Resource(R.string.failure_remote_step, listOf(UiText.Resource(R.string.remote_step_list_folder), linkText))
+        )
+
+        textsByReason.forEach { (reasonAt, text) ->
+            val failures = listOf("a", "b").map { FailedItem(it, reasonAt("$it/sub")) }
+            val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, text, listedPaths("a/sub", "b/sub")))
+
+            assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
+        }
+    }
 }
