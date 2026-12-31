@@ -522,6 +522,8 @@ class FailureTextTest {
                 UiText.Resource(R.string.failure_leftover_not_removed, listOf(linkText, unknown)),
             { location: String -> FailureReason.LeftoverNotRemoved(null, link(location)) } to
                 UiText.Resource(R.string.failure_leftover_not_removed, listOf(unknown, linkText)),
+            { location: String -> FailureReason.LeftoverNotRemoved(link(location), link("leftover")) } to
+                UiText.Resource(R.string.failure_leftover_not_removed, listOf(linkText, linkText)),
             { location: String -> FailureReason.MergedSourceNotRemoved("src", link(location)) } to
                 UiText.Resource(R.string.failure_with_cause, listOf(UiText.Resource(R.string.failure_merged_source_not_removed_without_name), linkText)),
             { location: String -> FailureReason.RemoteStepFailed(RemoteStep.LIST_FOLDER, link(location)) } to
