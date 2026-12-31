@@ -67,12 +67,10 @@ class StorageViewModelTest {
 
         storages.listing.emit(RemoteStorageListing.Loaded(listOf(item.toDomain())))
         storages.listing.emit(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, cause))
-        assertEquals(diskIoFailed, viewModel.uiState.value.remoteStorageList)
-        assertEquals(listOf(item), viewModel.uiState.value.lastLoadedRemoteStorageList)
+        assertEquals(diskIoFailedAfter(listOf(item)), viewModel.uiState.value.remoteStorageList)
 
         storages.listing.emit(RemoteStorageListing.Loaded(emptyList()))
-        assertEquals(StorageViewModel.RemoteStorageListDisplay.Loaded(emptyList()), viewModel.uiState.value.remoteStorageList)
-        assertEquals(emptyList<RemoteStorageItem>(), viewModel.uiState.value.lastLoadedRemoteStorageList)
+        assertEquals(StorageViewModel.RemoteStorageListState.Loaded(emptyList()), viewModel.uiState.value.remoteStorageList)
     }
 
     @Test
@@ -81,10 +79,7 @@ class StorageViewModelTest {
         val seen = mutableListOf<StorageViewModel.UiState>()
         backgroundScope.launch { viewModel.uiState.collect { seen += it } }
 
-        val loaded = StorageViewModel.UiState(
-            remoteStorageList = StorageViewModel.RemoteStorageListDisplay.Loaded(listOf(item)),
-            lastLoadedRemoteStorageList = listOf(item)
-        )
+        val loaded = StorageViewModel.UiState(remoteStorageList = StorageViewModel.RemoteStorageListState.Loaded(listOf(item)))
         assertEquals(listOf(loaded), seen)
     }
 
@@ -95,8 +90,7 @@ class StorageViewModelTest {
 
         storages.listing.emit(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, cause))
 
-        assertEquals(diskIoFailed, viewModel.uiState.value.remoteStorageList)
-        assertEquals(listOf(item), viewModel.uiState.value.lastLoadedRemoteStorageList)
+        assertEquals(diskIoFailedAfter(listOf(item)), viewModel.uiState.value.remoteStorageList)
     }
 
     @Test
@@ -109,7 +103,8 @@ class StorageViewModelTest {
         assertEquals(emptyList<Long>(), storages.deleted)
     }
 
-    private val diskIoFailed = StorageViewModel.RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(RemoteStorageStoreFailure.DISK_IO))
+    private fun diskIoFailedAfter(lastLoaded: List<RemoteStorageItem>) =
+        StorageViewModel.RemoteStorageListState.Failed(remoteStorageListFailureTextOf(RemoteStorageStoreFailure.DISK_IO), lastLoaded)
 
     private suspend fun TestScope.leftAfterLoadingAndStoreNotYetRelisted(items: List<RemoteStorageItem>): StorageViewModel {
         val viewModel = viewModel()
