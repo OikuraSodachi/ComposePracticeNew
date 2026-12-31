@@ -333,7 +333,7 @@
     <string name="failure_too_many_entries">폴더 안의 항목이 너무 많아 처리하지 않았습니다: %1$s</string>
     <string name="failure_too_many_entries_without_path">폴더 안의 항목이 너무 많아 처리하지 않았습니다</string>
     <string name="failure_folder_cycle">폴더 순환 감지: %1$s 은(는) 상위 폴더와 같은 폴더입니다</string>
-    <string name="failure_folder_cycle_without_path">폴더 순환 감지: 상위 폴더와 같은 폴더가 들어 있습니다</string>
+    <string name="failure_folder_cycle_without_path">폴더 순환 감지: 상위 폴더와 같은 폴더입니다</string>
     <string name="failure_path_too_long">경로가 너무 깁니다(%1$d바이트 이상): %2$s</string>
     <string name="failure_path_too_long_without_path">경로가 너무 깁니다(%1$d바이트 이상)</string>
     <string name="failure_cycle_undecidable">%1$s — 이 서버의 목록으로는 폴더가 순환하는지 판별할 수 없습니다</string>

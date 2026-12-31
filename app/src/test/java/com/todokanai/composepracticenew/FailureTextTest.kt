@@ -461,6 +461,44 @@ class FailureTextTest {
     }
 
     @Test
+    fun `읽지 못한 폴더와 링크가 여럿이면 자리가 달라도 한 원인으로 묶고 자리를 목록에 보인다`() {
+        val textsByReason = listOf<Pair<(String?) -> FailureReason, UiText>>(
+            { location: String? -> FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, location) } to
+                UiText.Resource(R.string.failure_listing_access_denied),
+            { location: String? -> FailureReason.UnsupportedLink(location) } to
+                UiText.Resource(R.string.failure_unsupported_link)
+        )
+
+        textsByReason.forEach { (reasonAt, text) ->
+            val failures = listOf(FailedItem("a", reasonAt("a/sub")), FailedItem("b", reasonAt(null)))
+            val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, text, listedPaths("a/sub", "b")))
+
+            assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
+        }
+    }
+
+    @Test
+    fun `여럿이 같은 원격 단계에서 실패하면 머리말과 겹치는 단계 이름만 뺀다`() {
+        val cause = FailureReason.ConnectionClosed
+        val causeText = UiText.Resource(R.string.failure_connection_closed)
+        val textsByStep = listOf(
+            RemoteStep.DOWNLOAD to causeText,
+            RemoteStep.LIST_FOLDER to
+                UiText.Resource(R.string.failure_remote_step, listOf(UiText.Resource(R.string.remote_step_list_folder), causeText))
+        )
+
+        textsByStep.forEach { (step, text) ->
+            val failures = listOf("a", "b").map { FailedItem(it, FailureReason.RemoteStepFailed(step, cause)) }
+            val expected = UiText.Resource(
+                R.string.failure_partial_multiple,
+                listOf(UiText.Resource(R.string.failure_partial_heading_download), 2, text, listedPaths("a", "b"))
+            )
+
+            assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DOWNLOAD)))
+        }
+    }
+
+    @Test
     fun `감싼 원인의 경로만 다른 실패도 한 원인으로 묶는다`() {
         val failures = listOf("a", "b").map {
             FailedItem(it, FailureReason.LeftoverNotRemoved(FailureReason.ConnectionClosed, FailureReason.FileSystemRefused("/$it", FileSystemRefusal.AccessDenied)))
