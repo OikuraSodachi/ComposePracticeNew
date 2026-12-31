@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.data.progress.TransferTotal
 import com.todokanai.composepracticenew.datasource.FileReservation
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.WriteSlot
+import com.todokanai.composepracticenew.datasource.createDirectories
 import com.todokanai.composepracticenew.datasource.createDirectoryResolving
 import com.todokanai.composepracticenew.datasource.finishingOnIo
 import com.todokanai.composepracticenew.datasource.localIo
@@ -62,7 +63,6 @@ class FtpDownloader internal constructor(
 
     private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val localFile = plan.localFile
-        localFile.parentFile?.mkdirs()
         val claimed = when (val slot = claimLocalFile(localFile, resolveConflict).valueOr { return it }) {
             is WriteSlot.Ready -> slot.value
             WriteSlot.Skipped -> return IoResult.Done.also { progress.passOverFile(localFile.name, plan.size) }
@@ -83,7 +83,6 @@ class FtpDownloader internal constructor(
     private suspend fun downloadDirectory(plan: DownloadPlan.Tree, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val remotePath = plan.remotePath
         val localRoot = plan.localRoot
-        localRoot.parentFile?.mkdirs()
         val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { failure ->
             progress.passOverItems(plan.items)
             return failure
@@ -116,7 +115,6 @@ class FtpDownloader internal constructor(
                     WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
                 }
                 else -> {
-                    localTarget.parentFile?.mkdirs()
                     val claimed = when (val slot = claimLocalFile(localTarget, resolveConflict).valueOr { return@forEachCollectingFailures it }) {
                         is WriteSlot.Ready -> slot.value
                         WriteSlot.Skipped -> return@forEachCollectingFailures IoResult.Done.also { progress.passOverFile(entry.name, entry.size) }
@@ -145,21 +143,29 @@ class FtpDownloader internal constructor(
     }
 
     private suspend fun claimLocalDirectory(dir: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<Unit>> =
-        localIo { IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) }) }
+        localIo {
+            createParentOf(dir)
+            IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) })
+        }
 
     private suspend fun claimLocalFile(file: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<ClaimedFile>> =
         localIo {
+            createParentOf(file)
             IoResult.Success(
                 reserveFileResolving(file) { resolveConflict.resolve(it) }.map { ClaimedFile(file, createdHere = it == FileReservation.CREATED) }
             )
         }
+
+    private fun createParentOf(file: File) {
+        file.parentFile?.takeUnless { it.isDirectory }?.let(::createDirectories)
+    }
 
     private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> OutputStream) -> IoResult<Unit>): IoResult<Unit> {
         var opened = false
         val result = try {
             receive {
                 opened = true
-                claimed.file.outputStream()
+                atLocalEnd { LocalEndOutputStream(claimed.file.outputStream()) }
             }
         } catch (e: Throwable) {
             if (claimed.createdHere && !opened) leftovers.discardReporting(claimed.file)

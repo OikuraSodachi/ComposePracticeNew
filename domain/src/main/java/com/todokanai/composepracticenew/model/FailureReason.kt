@@ -118,7 +118,7 @@ sealed interface FailureReason {
 
     /**
      * @param detail 시스템이 알린 메시지(없으면 null)
-     * @param reply 서버가 전송 실패로 보낸 응답(앞뒤 공백을 뺀 문자열). 받지 않았거나 서버는 완료로 응답했으면 null
+     * @param reply 서버가 전송 실패로 보낸 응답(앞뒤 공백을 뺀 문자열). 로컬 파일 쪽 실패로 앱이 전송을 끊었거나 서버가 완료로 응답했으면 null
      */
     data class TransferFailed(val detail: String?, val reply: String? = null) : FailureReason
 

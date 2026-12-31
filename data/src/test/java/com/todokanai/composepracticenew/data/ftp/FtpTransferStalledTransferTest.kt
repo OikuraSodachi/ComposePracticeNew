@@ -89,10 +89,10 @@ class FtpTransferStalledTransferTest {
         })
 
         val result = runBlocking {
-            FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw IOException(LOCAL_FAILURE) }.singleItemResult()
+            FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw LocalEndException(IOException(LOCAL_FAILURE)) }.singleItemResult()
         }
 
-        assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed(LOCAL_FAILURE, "426 Transfer aborted")), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed(LOCAL_FAILURE)), result)
         assertEquals(DataEnd.RESET, serverEnd.get())
         assertTrue(runBlocking { session.isReady() })
     }

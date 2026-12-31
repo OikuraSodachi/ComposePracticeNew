@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.datasource.UnexpectedLeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.FailureReason
+import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.repository.OperationNotices
 import com.todokanai.composepracticenew.model.IoResult
@@ -42,13 +43,40 @@ class FtpTransferLocalFileFailureTest {
     }
 
     @Test
-    fun `로컬에 파일 자리를 만들지 못하면 경로와 함께 파일 시스템이 알린 이유를 담는다`() {
-        val target = File(File(dir, "file").apply { writeText("x") }, "a.txt")
+    fun `받을 파일의 상위 폴더를 만들지 못하면 그 폴더와 만들지 못한 이유를 알린다`() {
+        val occupied = File(dir, "file").apply { writeText("x") }
+        val target = File(occupied, "a.txt")
 
         val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), target.path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
-        val reason = (result as IoResult.ItemFailed).reason
-        assertEquals(target.path, (reason as FailureReason.FileSystemRefused).target)
+        assertEquals(IoResult.ItemFailed(FailureReason.FileSystemRefused(occupied.path, FileSystemRefusal.AlreadyExists)), result)
+    }
+
+    @Test
+    fun `받을 폴더의 상위 폴더를 만들지 못하면 그 폴더와 만들지 못한 이유를 알린다`() {
+        val occupied = File(dir, "file").apply { writeText("x") }
+
+        val result = runBlocking { downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(occupied, "r").path, true)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.FileSystemRefused(occupied.path, FileSystemRefusal.AlreadyExists)), result)
+    }
+
+    @Test
+    fun `받는 중 로컬 파일을 열지 못하면 앱이 끊은 전송의 서버 응답은 알리지 않는다`() {
+        val target = File(dir, "sub/a.txt")
+        val removingFolder = object : FtpCommandSession {
+            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T> {
+                target.parentFile!!.deleteRecursively()
+                return session.withConnectedClient(block)
+            }
+        }
+        client.onCompletePending = { false }
+        val interrupted = FtpOperationParts(session, Dispatchers.IO).let { parts -> FtpDownloader(removingFolder, parts.trees, DataCommandRunner(session), UnexpectedLeftoverDiscarder, unlimitedThrottle(), Dispatchers.IO) }
+
+        val result = runBlocking { interrupted.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), target.path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
+
+        assertEquals(null, ((result as IoResult.ItemFailed).reason as FailureReason.TransferFailed).reply)
+        assertTrue(runBlocking { session.isReady() })
     }
 
     @Test

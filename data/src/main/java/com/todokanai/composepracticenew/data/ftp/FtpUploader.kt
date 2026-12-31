@@ -125,7 +125,7 @@ class FtpUploader internal constructor(
         }
 
     private suspend fun uploadingFrom(localFile: File, upload: suspend (InputStream) -> IoResult<Unit>): IoResult<Unit> {
-        val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(localFile.inputStream()) }.valueOr { return it }
+        val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(LocalEndInputStream(localFile.inputStream())) }.valueOr { return it }
         return try {
             upload(input)
         } finally {
