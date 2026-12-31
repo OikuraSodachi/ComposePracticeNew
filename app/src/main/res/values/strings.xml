@@ -312,6 +312,7 @@
     <string name="failure_name_taken">같은 이름의 항목이 이미 있습니다 (%1$s)</string>
     <string name="failure_kind_conflict">종류가 다른 항목이 같은 이름으로 있습니다 (%1$s)</string>
     <string name="failure_merged_source_not_removed">합친 뒤 원래 폴더를 지우지 못했습니다 (%1$s)</string>
+    <string name="failure_merged_source_not_removed_without_name">합친 뒤 원래 폴더를 지우지 못했습니다</string>
     <string name="failure_leftover_not_removed">%1$s — 쓰다 만 파일을 지우지 못했습니다 (%2$s)</string>
     <string name="failure_remote_step">%1$s 실패: %2$s</string>
     <string name="failure_hidden_entries_note">%1$s (폴더가 비어 있지 않아 거부됐다면 목록에 보이지 않는 항목(숨김 파일 등)이 남아 있을 수 있습니다)</string>
@@ -330,8 +331,11 @@
     <string name="failure_with_received_line">%1$s (서버가 보낸 줄: %2$s)</string>
     <string name="failure_unencodable_text">서버에 설정한 인코딩(%1$s)으로 적을 수 없는 글자가 있어 보내지 않았습니다. 이름이나 서버의 인코딩 설정을 바꾸세요</string>
     <string name="failure_too_many_entries">폴더 안의 항목이 너무 많아 처리하지 않았습니다: %1$s</string>
+    <string name="failure_too_many_entries_without_path">폴더 안의 항목이 너무 많아 처리하지 않았습니다</string>
     <string name="failure_folder_cycle">폴더 순환 감지: %1$s 은(는) 상위 폴더와 같은 폴더입니다</string>
+    <string name="failure_folder_cycle_without_path">폴더 순환 감지: 상위 폴더와 같은 폴더가 들어 있습니다</string>
     <string name="failure_path_too_long">경로가 너무 깁니다(%1$d바이트 이상): %2$s</string>
+    <string name="failure_path_too_long_without_path">경로가 너무 깁니다(%1$d바이트 이상)</string>
     <string name="failure_cycle_undecidable">%1$s — 이 서버의 목록으로는 폴더가 순환하는지 판별할 수 없습니다</string>
     <string name="failure_unexpected">예상하지 못한 오류가 발생했습니다</string>
     <string name="remote_step_open_folder">폴더 열기</string>

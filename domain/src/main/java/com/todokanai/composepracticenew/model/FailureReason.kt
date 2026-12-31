@@ -158,11 +158,16 @@ sealed interface FailureReason {
     /** 원격 연결에 설정한 문자 인코딩([encoding])으로 적을 수 없는 글자가 있어, 서버에 명령을 보내지 않았다. */
     data class UnencodableText(val encoding: String) : FailureReason
 
-    data class TooManyEntries(val path: String, val cycleUndecidable: Boolean) : FailureReason
+    /** 원격 폴더의 하위 항목을 모으다 멈췄다. [path]는 멈춘 폴더의 서버 경로로, 작업 대상으로 고른 폴더의 하위 폴더일 수 있다. */
+    sealed interface FolderTreeRefused : FailureReason {
+        val path: String
+    }
 
-    data class FolderCycle(val path: String) : FailureReason
+    data class TooManyEntries(override val path: String, val cycleUndecidable: Boolean) : FolderTreeRefused
 
-    data class PathTooLong(val path: String, val limitBytes: Int, val cycleUndecidable: Boolean) : FailureReason
+    data class FolderCycle(override val path: String) : FolderTreeRefused
+
+    data class PathTooLong(override val path: String, val limitBytes: Int, val cycleUndecidable: Boolean) : FolderTreeRefused
 
     /** 예상하지 못한 오류(구현 오류)로 작업이 끝났다. */
     data object Unexpected : FailureReason

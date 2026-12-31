@@ -402,16 +402,75 @@ class FailureTextTest {
     }
 
     @Test
-    fun `합친 뒤 지우지 못한 같은 이름의 폴더는 경로만 다르면 한 원인으로 묶는다`() {
+    fun `합친 뒤 지우지 못한 폴더가 여럿이면 이름과 경로가 달라도 한 원인으로 묶어 이름 없이 보인다`() {
         val failures = listOf("a", "b").map {
-            FailedItem(it, FailureReason.MergedSourceNotRemoved("sub", FailureReason.FileSystemRefused("/$it/sub", FileSystemRefusal.AccessDenied)))
+            FailedItem(it, FailureReason.MergedSourceNotRemoved(it, FailureReason.FileSystemRefused("/src/$it", FileSystemRefusal.AccessDenied)))
         }
         val cause = UiText.Resource(
             R.string.failure_with_cause,
-            listOf(UiText.Resource(R.string.failure_merged_source_not_removed, listOf("sub")), UiText.Resource(R.string.failure_fs_access_denied))
+            listOf(UiText.Resource(R.string.failure_merged_source_not_removed_without_name), UiText.Resource(R.string.failure_fs_access_denied))
         )
         val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(UiText.Resource(R.string.notice_failure_prefix_rename), 2, cause, listedPaths("a", "b")))
 
         assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), rename))
+    }
+
+    @Test
+    fun `하위 항목을 모으다 멈춘 폴더가 여럿이면 원인마다 묶어 경로 없이 보이고 멈춘 폴더의 경로를 목록에 보인다`() {
+        val textsByReason = listOf<Pair<(String) -> FailureReason, UiText>>(
+            { path: String -> FailureReason.TooManyEntries(path, cycleUndecidable = false) } to
+                UiText.Resource(R.string.failure_too_many_entries_without_path),
+            { path: String -> FailureReason.FolderCycle(path) } to
+                UiText.Resource(R.string.failure_folder_cycle_without_path),
+            { path: String -> FailureReason.PathTooLong(path, 4096, cycleUndecidable = false) } to
+                UiText.Resource(R.string.failure_path_too_long_without_path, listOf(4096))
+        )
+
+        textsByReason.forEach { (reasonAt, text) ->
+            val failures = listOf("a", "b").map { FailedItem(it, reasonAt("/home/$it/sub")) }
+            val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, text, listedPaths("/home/a/sub", "/home/b/sub")))
+
+            assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.REMOTE_DELETE)))
+        }
+    }
+
+    @Test
+    fun `순환을 판별할 수 있는지가 다르면 같은 항목 초과라도 다른 원인으로 센다`() {
+        val failures = listOf(true, true, false).mapIndexed { index, undecidable ->
+            FailedItem("f$index", FailureReason.TooManyEntries("/f$index", undecidable))
+        }
+        val top = UiText.Resource(R.string.failure_cycle_undecidable, listOf(UiText.Resource(R.string.failure_too_many_entries_without_path)))
+        val summary = UiText.Resource(R.string.failure_reason_summary_mixed, listOf(top, 2, 1, 1))
+        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 3, summary, listedPaths("/f0", "/f1", "/f2")))
+
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.REMOTE_DELETE)))
+    }
+
+    @Test
+    fun `하위 항목을 모으다 멈춘 폴더가 하나면 고른 폴더와 멈춘 폴더의 경로를 함께 보인다`() {
+        val failure = FailedItem("a", FailureReason.FolderCycle("/home/a/sub"))
+        val expected = UiText.Resource(
+            R.string.failure_with_cause,
+            listOf(
+                UiText.Resource(R.string.failure_at, listOf(deleteHeading, "a")),
+                UiText.Resource(R.string.failure_folder_cycle, listOf("/home/a/sub"))
+            )
+        )
+
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(listOf(failure)), OperationKind.Tracked(FileOperationType.REMOTE_DELETE)))
+    }
+
+    @Test
+    fun `감싼 원인의 경로만 다른 실패도 한 원인으로 묶는다`() {
+        val failures = listOf("a", "b").map {
+            FailedItem(it, FailureReason.LeftoverNotRemoved(FailureReason.ConnectionClosed, FailureReason.FileSystemRefused("/$it", FileSystemRefusal.AccessDenied)))
+        }
+        val cause = UiText.Resource(
+            R.string.failure_leftover_not_removed,
+            listOf(UiText.Resource(R.string.failure_connection_closed), UiText.Resource(R.string.failure_fs_access_denied))
+        )
+        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, cause, listedPaths("a", "b")))
+
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), OperationKind.Tracked(FileOperationType.DELETE)))
     }
 }
