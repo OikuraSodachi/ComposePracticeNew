@@ -40,7 +40,7 @@ Android는 소켓 연결 실패를 errno와 관계없이 대부분 `ConnectExcep
 
 서버가 응답하지 않아도 명령이 잠금을 쥔 채 끝없이 기다리지 않도록, 모든 소켓 읽기·쓰기 한 번에 `ioTimeoutMillis`의 상한을 건다.
 
-`withConnectedClient` 블록이 던진 IOException은, 명령을 보내기 전에 막은 `UnencodableCommandException`을 빼고, 응답을 읽다 실패한 것으로 본다 — 늦게 온 응답이 다음 명령의 응답으로 읽혀 순서가 어긋날 수 있고 commons-net에는 다시 맞출 방법이 없어 세션을 끝낸다. 구현 오류도 명령이 어디까지 진행됐는지 알 수 없어 세션을 끝내고 전파한다. IOException의 출처는 구분할 수 없으므로, 세션 경계 안의 로컬 파일 I/O는 블록 밖에서 하거나 `DataCommandRunner.run`의 exchange에서만 한다(그래서 전송 클래스가 로컬 파일 개폐를 맡는다).
+`withConnectedClient` 블록이 던진 IOException은, 명령을 보내기 전에 막은 `UnencodableCommandException`을 빼고, 응답을 읽다 실패한 것으로 본다 — 늦게 온 응답이 다음 명령의 응답으로 읽혀 순서가 어긋날 수 있고 commons-net에는 다시 맞출 방법이 없어 세션을 끝낸다. 구현 오류도 명령이 어디까지 진행됐는지 알 수 없어 세션을 끝내고 전파한다. `withConnectedClient`는 IOException의 출처를 구분하지 않으므로, 세션 경계 안의 로컬 파일 I/O는 블록 밖에서 하거나 `DataCommandRunner.run`의 exchange에서만 한다(그래서 전송 클래스가 로컬 파일 개폐를 맡는다).
 
 로그인 직후의 현재 디렉터리를 홈으로 기록한다 — 연결 확인은 디렉터리를 옮기지 않으므로 그때의 현재 디렉터리가 홈이다.
 

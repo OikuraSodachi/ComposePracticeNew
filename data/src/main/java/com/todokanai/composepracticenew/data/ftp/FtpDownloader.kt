@@ -7,7 +7,6 @@ import com.todokanai.composepracticenew.data.progress.TransferTotal
 import com.todokanai.composepracticenew.datasource.FileReservation
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.WriteSlot
-import com.todokanai.composepracticenew.datasource.createDirectories
 import com.todokanai.composepracticenew.datasource.createDirectoryResolving
 import com.todokanai.composepracticenew.datasource.finishingOnIo
 import com.todokanai.composepracticenew.datasource.localIo
@@ -23,7 +22,7 @@ import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
-import java.io.OutputStream
+import java.nio.file.Files
 
 class FtpDownloader internal constructor(
     private val session: FtpCommandSession,
@@ -157,10 +156,10 @@ class FtpDownloader internal constructor(
         }
 
     private fun createParentOf(file: File) {
-        file.parentFile?.takeUnless { it.isDirectory }?.let(::createDirectories)
+        file.parentFile?.takeUnless { it.isDirectory }?.let { Files.createDirectories(it.toPath()) }
     }
 
-    private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> OutputStream) -> IoResult<Unit>): IoResult<Unit> {
+    private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> LocalEndOutputStream) -> IoResult<Unit>): IoResult<Unit> {
         var opened = false
         val result = try {
             receive {
@@ -198,7 +197,7 @@ class FtpDownloader internal constructor(
         client: FtpCommandClient,
         ftpPath: String,
         localFile: File,
-        openOutput: () -> OutputStream,
+        openOutput: () -> LocalEndOutputStream,
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {

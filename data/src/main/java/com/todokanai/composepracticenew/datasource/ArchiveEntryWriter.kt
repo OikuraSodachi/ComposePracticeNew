@@ -7,7 +7,6 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.WriteConflict
 import java.io.File
 import java.io.OutputStream
-import java.nio.file.Files
 
 class ArchiveEntryWriter(
     private val root: ExtractionRoot,
@@ -83,8 +82,4 @@ class ArchiveEntryWriter(
 
     private fun targetOrSkip(entryName: String): File? =
         root.targetOf(entryName) ?: null.also { failureList += FailedItem(entryName, FailureReason.UnsafeArchiveEntryPath) }
-}
-
-internal fun createDirectories(dir: File) {
-    Files.createDirectories(dir.toPath())
 }
