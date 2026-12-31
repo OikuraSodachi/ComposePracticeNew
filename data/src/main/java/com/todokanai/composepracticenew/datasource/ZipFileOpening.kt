@@ -16,7 +16,7 @@ internal fun openZipFile(file: File): ZipFile {
     if (!file.canRead()) throw AccessDeniedException(file.path)
     val zf = ZipFile(file).apply { charset = Charsets.UTF_8 }
     try {
-        readHeaders(zf, file.name)
+        readHeaders(zf, file)
     } catch (e: IOException) {
         zf.close()
         throw e
@@ -32,15 +32,16 @@ internal fun requireReopenable(written: File, refusal: FailureReason) {
     }
 }
 
-private fun readHeaders(zf: ZipFile, name: String) {
+private fun readHeaders(zf: ZipFile, file: File) {
     try {
         zf.isSplitArchive
+        openZipForHeaderReading(file).use(::readZipModel)
     } catch (e: ZipException) {
-        throw rejectionReasonOf(e, name)?.let { LocalFailureException(it, e) } ?: e
+        throw rejectionReasonOf(e, file.name)?.let { LocalFailureException(it, e) } ?: e
     } catch (e: CancellationException) {
         throw e
     } catch (e: RuntimeException) {
-        throw LocalFailureException(FailureReason.UnreadableArchive(name), e)
+        throw LocalFailureException(FailureReason.UnreadableArchive(file.name), e)
     }
 }
 

@@ -76,6 +76,44 @@ class ZipFileOpeningTest {
         assertEquals(IOException::class.java, thrown.cause?.javaClass)
     }
 
+    @Test
+    fun `ZIP64 없이 항목이 65536개 이상이면 일부만 읽지 않고 읽지 못하는 압축 파일로 실패한다`() {
+        listOf(65536, 65537).forEach { count -> assertUnreadable(zipWithWrappedEntryCount(File(dir, "a.zip"), count)) }
+    }
+
+    @Test
+    fun `끝 레코드가 적은 항목 수보다 목록이 길면 읽지 못하는 압축 파일로 실패한다`() {
+        val names = listOf("a.txt", "b.txt", "c.txt")
+        openZipFile(zipWithEndRecordCount(File(dir, "ok.zip"), names, count = 3)).use { zf -> assertEquals(names, zf.fileHeaders.map { it.fileName }) }
+
+        listOf(0, 1, 2).forEach { count -> assertUnreadable(zipWithEndRecordCount(File(dir, "a.zip"), names, count)) }
+    }
+
+    @Test
+    fun `이어 붙인 분할 압축도 목록을 다 읽지 못하면 실패한다`() {
+        val names = List(20) { "$it.txt" }
+        val whole = { count: Int -> zipWithEndRecordCount(File(dir, "whole.tmp"), names, count).readBytes() }
+        openZipFile(numberedZipOf("ok", whole(20))).use { assertEquals(20, it.fileHeaders.size) }
+
+        assertUnreadable(numberedZipOf("a", whole(19)))
+    }
+
+    @Test
+    fun `목록 뒤에 디지털 서명이 있는 ZIP은 열리고 다른 것이 있으면 실패한다`() {
+        val signature = byteArrayOf(0x50, 0x4B, 0x05, 0x05, 0x03, 0x00, 1, 2, 3)
+        openZipFile(zipWithBytesAfterListing(File(dir, "ok.zip"), signature)).use { assertEquals("a.txt", it.fileHeaders.single().fileName) }
+
+        assertUnreadable(zipWithBytesAfterListing(File(dir, "a.zip"), signature + 0))
+        assertUnreadable(zipWithBytesAfterListing(File(dir, "a.zip"), ByteArray(9)))
+    }
+
+    private fun numberedZipOf(name: String, bytes: ByteArray): File {
+        val partSize = bytes.size / 2 + 1
+        File(dir, "$name.zip.001").writeBytes(bytes.copyOfRange(0, partSize))
+        File(dir, "$name.zip.002").writeBytes(bytes.copyOfRange(partSize, bytes.size))
+        return File(dir, "$name.zip.001")
+    }
+
     private fun assertUnreadable(zip: File) {
         val thrown = assertThrows(LocalFailureException::class.java) { openZipFile(zip) }
         assertEquals(FailureReason.UnreadableArchive(zip.name), thrown.reason)
