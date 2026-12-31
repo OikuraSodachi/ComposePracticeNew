@@ -8,6 +8,7 @@ import net.lingala.zip4j.io.outputstream.SplitOutputStream
 import net.lingala.zip4j.model.FileHeader
 import net.lingala.zip4j.model.ZipModel
 import net.lingala.zip4j.util.InternalZipConstants
+import java.io.EOFException
 import java.io.File
 import java.io.RandomAccessFile
 
@@ -24,7 +25,7 @@ internal fun writeEditedZip(
         val headers = model.centralDirectory.fileHeaders
         if (listingIdOf(headers.map(::zipEntryInfoOf)) != listing) throw LocalFailureException(changedReason)
         SplitOutputStream(copy).use { output ->
-            EditedZipWriter(original.name, original.length(), input, output, tracker).write(model, headers, plan)
+            EditedZipWriter(original.name, original.length(), input, output, changedReason, tracker).write(model, headers, plan)
         }
     }
 }
@@ -47,6 +48,7 @@ private class EditedZipWriter(
     private val archiveBytes: Long,
     private val input: RandomAccessFile,
     private val output: SplitOutputStream,
+    private val changedReason: FailureReason,
     private val tracker: ByteProgressTracker,
 ) {
     private val buffer = ByteArray(COPY_BUFFER_BYTES)
@@ -95,7 +97,7 @@ private class EditedZipWriter(
     private fun readLocalHeader(range: EntryRange): ByteArray {
         val bytes = ByteArray(LOCAL_HEADER_BYTES)
         input.seek(range.start)
-        input.readFully(bytes)
+        readOriginal(bytes, bytes.size)
         if (!LOCAL_HEADER_SIGNATURE.indices.all { bytes[it] == LOCAL_HEADER_SIGNATURE[it] }) throw unreadable()
         return bytes
     }
@@ -110,12 +112,19 @@ private class EditedZipWriter(
         var remaining = end - start
         while (remaining > 0) {
             val count = minOf(remaining, buffer.size.toLong()).toInt()
-            input.readFully(buffer, 0, count)
+            readOriginal(buffer, count)
             output.write(buffer, 0, count)
             tracker.addBytes(count.toLong(), archiveName, archiveBytes)
             remaining -= count
         }
     }
+
+    private fun readOriginal(into: ByteArray, count: Int) =
+        try {
+            input.readFully(into, 0, count)
+        } catch (e: EOFException) {
+            throw LocalFailureException(changedReason, e)
+        }
 
     private fun withNameLength(localHeader: ByteArray, length: Int): ByteArray = localHeader.copyOf().also {
         it[NAME_LENGTH_OFFSET] = length.toByte()

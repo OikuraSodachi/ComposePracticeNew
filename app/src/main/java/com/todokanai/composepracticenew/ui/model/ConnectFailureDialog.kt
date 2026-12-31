@@ -1,11 +1,11 @@
 package com.todokanai.composepracticenew.ui.model
 
-enum class ConnectFailureDialog {
-    UNREADABLE_SERVER,
+sealed interface ConnectFailureDialog {
+    data object UnreadableServer : ConnectFailureDialog
 
-    BINARY_TYPE_REFUSED,
+    data class BinaryTypeRefused(val reply: String) : ConnectFailureDialog
 
-    INVALID_PORT,
+    data object InvalidPort : ConnectFailureDialog
 
-    CREDENTIALS_UNENCODABLE,
+    data object CredentialsUnencodable : ConnectFailureDialog
 }

@@ -19,7 +19,6 @@ import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import java.io.File
-import java.io.InputStream
 import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
@@ -124,8 +123,8 @@ class FtpUploader internal constructor(
             }
         }
 
-    private suspend fun uploadingFrom(localFile: File, upload: suspend (InputStream) -> IoResult<Unit>): IoResult<Unit> {
-        val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(localFile.inputStream()) }.valueOr { return it }
+    private suspend fun uploadingFrom(localFile: File, upload: suspend (LocalEndInputStream) -> IoResult<Unit>): IoResult<Unit> {
+        val input = localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(LocalEndInputStream(localFile.inputStream())) }.valueOr { return it }
         return try {
             upload(input)
         } finally {
@@ -136,7 +135,7 @@ class FtpUploader internal constructor(
     private suspend fun uploadOne(
         client: FtpCommandClient,
         ftpPath: String,
-        input: InputStream,
+        input: LocalEndInputStream,
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {

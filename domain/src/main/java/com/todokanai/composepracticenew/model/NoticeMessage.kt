@@ -37,7 +37,7 @@ sealed interface NoticeMessage {
     /** 시스템의 알림 설정 화면을 열지 못했다. 알림 설정은 바뀌지 않았다. */
     data object NotificationSettingsUnavailable : NoticeMessage
 
-    data class FolderUnreadable(val name: String) : NoticeMessage
+    data class FolderUnreadable(val name: String, val failure: IoResult.Failure) : NoticeMessage
 
     /**
      * 결과로 돌려줄 수 없게 멈춘(취소 등) 쓰기의 쓰다 만 파일을 지우지 못해 남았을 수 있다.

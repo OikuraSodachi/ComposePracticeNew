@@ -17,6 +17,38 @@ class DataCommandRunnerTest {
     private val client = FakeFtpClient()
 
     @Test
+    fun `데이터 실패 뒤 서버가 완료로 응답하면 서버의 거부 응답은 없다`() = runBlocking {
+        val outcome = DataCommandRunner(OpenedSession(ByteArrayInputStream(ByteArray(0)))).run(client, DataStreamRequest.Retrieve("/a.bin")) { throw IOException("data") }
+
+        assertEquals(null, (outcome as DataCommandOutcome.DataFailed).refusal)
+    }
+
+    @Test
+    fun `데이터 연결이 끊긴 뒤 서버가 거부로 응답하면 그 응답을 담고, 로컬 쪽 실패면 담지 않는다`() = runBlocking {
+        client.onCompletePending = { false }
+        suspend fun refusalAfter(failure: IOException): String? {
+            val outcome = DataCommandRunner(OpenedSession(ByteArrayInputStream(ByteArray(0)))).run(client, DataStreamRequest.Retrieve("/a.bin")) { throw failure }
+            return (outcome as DataCommandOutcome.DataFailed).refusal
+        }
+
+        assertEquals(client.getReplyString().trim(), refusalAfter(IOException("Broken pipe")))
+        assertEquals(null, refusalAfter(LocalEndException(IOException("No space left on device"))))
+    }
+
+    @Test
+    fun `전송의 로컬 쪽 읽기와 쓰기 실패는 원래 메시지를 가진 로컬 쪽 실패가 된다`() {
+        val brokenInput = object : InputStream() {
+            override fun read(): Int = throw IOException("read")
+        }
+        val brokenOutput = object : OutputStream() {
+            override fun write(b: Int) = throw IOException("write")
+        }
+
+        assertEquals("read", assertThrows(LocalEndException::class.java) { LocalEndInputStream(brokenInput).read(ByteArray(1), 0, 1) }.message)
+        assertEquals("write", assertThrows(LocalEndException::class.java) { LocalEndOutputStream(brokenOutput).write(ByteArray(1), 0, 1) }.message)
+    }
+
+    @Test
     fun `정상으로 닫다 실패하면 이 명령만의 데이터 연결 실패다`() = runBlocking {
         val stream = object : OutputStream() {
             override fun write(b: Int) {}

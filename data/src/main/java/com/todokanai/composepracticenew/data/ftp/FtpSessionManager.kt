@@ -119,21 +119,22 @@ internal class FtpSessionManager(
     }
 
     private fun connectFailureReasonOf(opening: SessionOpening): ConnectFailureReason = when (opening) {
-        SessionOpening.ListingFormatUnknown -> ConnectFailureReason.LISTING_FORMAT_UNKNOWN
-        is SessionOpening.BinaryTypeRefused -> ConnectFailureReason.BINARY_TYPE_REFUSED
-        is SessionOpening.LoginRefused -> ConnectFailureReason.LOGIN_REFUSED
-        is SessionOpening.CredentialsUnencodable -> ConnectFailureReason.CREDENTIALS_UNENCODABLE
+        SessionOpening.ListingFormatUnknown -> ConnectFailureReason.ListingFormatUnknown
+        is SessionOpening.BinaryTypeRefused -> ConnectFailureReason.BinaryTypeRefused(opening.reply)
+        is SessionOpening.LoginRefused -> ConnectFailureReason.LoginRefused(opening.reply)
+        is SessionOpening.ServiceUnavailable -> ConnectFailureReason.ServiceUnavailable(opening.reply)
+        is SessionOpening.CredentialsUnencodable -> ConnectFailureReason.CredentialsUnencodable
         is SessionOpening.IoFailed -> unreachableReasonOf(opening.cause)
-        SessionOpening.Opened, is SessionOpening.ServiceUnavailable, SessionOpening.ClosedWhileOpening -> ConnectFailureReason.CONNECTION_FAILED
+        SessionOpening.Opened, SessionOpening.ClosedWhileOpening -> ConnectFailureReason.ConnectionFailed
     }
 
     private fun unreachableReasonOf(cause: IOException): ConnectFailureReason =
-        generateSequence<Throwable>(cause) { it.cause }.firstNotNullOfOrNull(::knownConnectFailureOf) ?: ConnectFailureReason.CONNECTION_FAILED
+        generateSequence<Throwable>(cause) { it.cause }.firstNotNullOfOrNull(::knownConnectFailureOf) ?: ConnectFailureReason.ConnectionFailed
 
     private fun knownConnectFailureOf(error: Throwable): ConnectFailureReason? = when (error) {
-        is SocketTimeoutException -> ConnectFailureReason.TIMED_OUT
-        is UnknownHostException -> ConnectFailureReason.HOST_NOT_FOUND
-        is ConnectException, is NoRouteToHostException -> ConnectFailureReason.UNREACHABLE
+        is SocketTimeoutException -> ConnectFailureReason.TimedOut
+        is UnknownHostException -> ConnectFailureReason.HostNotFound
+        is ConnectException, is NoRouteToHostException -> ConnectFailureReason.Unreachable
         else -> null
     }
 

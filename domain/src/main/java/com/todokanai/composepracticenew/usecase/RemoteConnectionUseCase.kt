@@ -14,7 +14,7 @@ class RemoteConnectionUseCase(
 ) {
     suspend fun connectAndNavigate(item: RemoteStorageItem): ConnectResult {
         attemptListener.connectionStarted()
-        if (item.port !in RemoteStorageItem.PORT_RANGE) return ConnectResult.Failed(ConnectFailureReason.INVALID_PORT)
+        if (item.port !in RemoteStorageItem.PORT_RANGE) return ConnectResult.Failed(ConnectFailureReason.InvalidPort)
         val result = controller.connect(item)
         if (result == ConnectResult.Connected) rootNavigator.navigateToRoot(item)
         return result

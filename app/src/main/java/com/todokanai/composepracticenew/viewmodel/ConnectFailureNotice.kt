@@ -15,15 +15,16 @@ class ConnectFailureNotice(private val reportUseCase: ConnectFailureReportUseCas
 
     fun report(reason: ConnectFailureReason) {
         when (reason) {
-            ConnectFailureReason.CONNECTION_FAILED -> notifyRetryable(ConnectFailureAlert.CONNECTION_FAILED)
-            ConnectFailureReason.TIMED_OUT -> notifyRetryable(ConnectFailureAlert.TIMED_OUT)
-            ConnectFailureReason.HOST_NOT_FOUND -> notifyRetryable(ConnectFailureAlert.HOST_NOT_FOUND)
-            ConnectFailureReason.UNREACHABLE -> notifyRetryable(ConnectFailureAlert.UNREACHABLE)
-            ConnectFailureReason.LOGIN_REFUSED -> notifyRetryable(ConnectFailureAlert.LOGIN_REFUSED)
-            ConnectFailureReason.LISTING_FORMAT_UNKNOWN -> _dialog.value = ConnectFailureDialog.UNREADABLE_SERVER
-            ConnectFailureReason.BINARY_TYPE_REFUSED -> _dialog.value = ConnectFailureDialog.BINARY_TYPE_REFUSED
-            ConnectFailureReason.INVALID_PORT -> _dialog.value = ConnectFailureDialog.INVALID_PORT
-            ConnectFailureReason.CREDENTIALS_UNENCODABLE -> _dialog.value = ConnectFailureDialog.CREDENTIALS_UNENCODABLE
+            ConnectFailureReason.ConnectionFailed -> notifyRetryable(ConnectFailureAlert.ConnectionFailed)
+            ConnectFailureReason.TimedOut -> notifyRetryable(ConnectFailureAlert.TimedOut)
+            ConnectFailureReason.HostNotFound -> notifyRetryable(ConnectFailureAlert.HostNotFound)
+            ConnectFailureReason.Unreachable -> notifyRetryable(ConnectFailureAlert.Unreachable)
+            is ConnectFailureReason.ServiceUnavailable -> notifyRetryable(ConnectFailureAlert.ServiceUnavailable(reason.reply))
+            is ConnectFailureReason.LoginRefused -> notifyRetryable(ConnectFailureAlert.LoginRefused(reason.reply))
+            ConnectFailureReason.ListingFormatUnknown -> _dialog.value = ConnectFailureDialog.UnreadableServer
+            is ConnectFailureReason.BinaryTypeRefused -> _dialog.value = ConnectFailureDialog.BinaryTypeRefused(reason.reply)
+            ConnectFailureReason.InvalidPort -> _dialog.value = ConnectFailureDialog.InvalidPort
+            ConnectFailureReason.CredentialsUnencodable -> _dialog.value = ConnectFailureDialog.CredentialsUnencodable
         }
     }
 

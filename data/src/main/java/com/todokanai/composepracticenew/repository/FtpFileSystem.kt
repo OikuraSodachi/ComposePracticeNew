@@ -36,5 +36,5 @@ class FtpFileSystem @Inject internal constructor(
     }
 
     override fun nameMatchKeyOf(name: String, location: String): String = caseAndNormalizationInsensitiveKey(name)
-    override suspend fun resolveNavigationPath(path: String): String = FtpUri.of(path).value
+    override suspend fun resolveNavigationPath(path: String): IoResult<String> = IoResult.Success(FtpUri.of(path).value)
 }

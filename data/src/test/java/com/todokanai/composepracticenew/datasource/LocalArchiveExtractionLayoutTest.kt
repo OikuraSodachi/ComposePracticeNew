@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
+import java.nio.file.NoSuchFileException
+import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailedItem
@@ -23,11 +25,24 @@ class LocalArchiveExtractionLayoutTest {
 
     private val dir: File = Files.createTempDirectory("archive-layout-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun `여유 공간을 조회하지 못하면 공간 부족이 아니라 조회 실패의 원인을 알리고 아무것도 풀지 않는다`() {
+        val zip = zipOf("a.zip", "a.txt")
+        val failing = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), { throw NoSuchFileException(it.path) }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
+
+        val result = runBlocking {
+            failing.unzip(zip.path, dest.path, ExtractLayout.IntoDestination, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+        }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.FileSystemRefused(dest.path, FileSystemRefusal.NotFound)), result)
+        assertEquals(0, dest.list()!!.size)
     }
 
     @Test

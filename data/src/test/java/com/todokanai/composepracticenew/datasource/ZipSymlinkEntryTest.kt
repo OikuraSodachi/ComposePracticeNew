@@ -22,7 +22,7 @@ class ZipSymlinkEntryTest {
 
     private val dir: File = Files.createTempDirectory("zip-symlink-test").toFile()
     private val dest: File = File(dir, "dest").apply { mkdirs() }
-    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
+    private val extraction = LocalArchiveExtraction(setOf(ZipArchiveExtractor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO)
 
     @After
     fun tearDown() {

@@ -23,8 +23,8 @@ class FileActionRepositoryPathTest {
     private val dir: File = Files.createTempDirectory("file-action-path-test").toFile()
     private val repo = FileActionRepositoryImpl(
         LocalTreeTransfer(UnexpectedLeftoverDiscarder, Dispatchers.IO),
-        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO),
-        LocalArchiveExtraction(emptySet(), UnexpectedLeftoverDiscarder, Dispatchers.IO),
+        LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO),
+        LocalArchiveExtraction(emptySet(), { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder, Dispatchers.IO),
         LocalEntryMutator(Dispatchers.IO)
     )
 

@@ -26,7 +26,7 @@ class RemoteRootNavigationTest {
     @Test
     fun `연결에 실패하면 이동하지 않는다`() {
         val rootNavigator = FakeRootNavigator()
-        val failed = ConnectResult.Failed(ConnectFailureReason.CONNECTION_FAILED)
+        val failed = ConnectResult.Failed(ConnectFailureReason.ConnectionFailed)
 
         runBlocking { RemoteConnectionUseCase(FakeRemoteConnection(failed), rootNavigator, RecordingConnectAttemptListener()).connectAndNavigate(nas) }
 

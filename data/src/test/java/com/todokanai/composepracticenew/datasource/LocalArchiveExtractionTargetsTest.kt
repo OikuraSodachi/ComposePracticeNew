@@ -13,7 +13,7 @@ class LocalArchiveExtractionTargetsTest {
 
     private val extraction = LocalArchiveExtraction(
         setOf(ZipArchiveExtractor(), SevenZipArchiveExtractor.rar(), SevenZipArchiveExtractor.sevenZip(), SevenZipArchiveExtractor.iso()),
-        UnexpectedLeftoverDiscarder,
+        { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder,
         Dispatchers.IO,
     )
 

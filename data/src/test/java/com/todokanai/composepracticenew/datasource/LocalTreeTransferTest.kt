@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
+import java.nio.file.NoSuchFileException
+import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
@@ -27,6 +29,19 @@ class LocalTreeTransferTest {
     @After
     fun tearDown() {
         dir.deleteRecursively()
+    }
+
+    @Test
+    fun `여유 공간을 조회하지 못하면 복사와 이동 모두 공간 부족이 아니라 조회 실패의 원인을 알리고 원본을 그대로 둔다`() {
+        val transfer = LocalTreeTransfer(isSamePartition = { _, _ -> false }, freeSpaceOf = { throw NoSuchFileException(it.path) }, syncToDisk = {}, leftovers = UnexpectedLeftoverDiscarder, ioDispatcher = Dispatchers.IO)
+
+        val copied = runBlocking { transfer.copy(setOf(source.path), target.path, UnexpectedConflictResolver) {} }
+        val moved = runBlocking { transfer.move(setOf(source.path), target.path, UnexpectedConflictResolver) {} }
+
+        val gone = IoResult.ItemFailed(FailureReason.FileSystemRefused(target.path, FileSystemRefusal.NotFound))
+        assertEquals(gone, copied)
+        assertEquals(gone, moved)
+        assertTrue(File(source, "a.txt").exists())
     }
 
     @Test

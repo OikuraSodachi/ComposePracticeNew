@@ -11,7 +11,7 @@ interface PathHandlingFileSystem {
 interface NavigableFileSystem : PathHandlingFileSystem {
     suspend fun listFiles(path: String): IoResult<ListedDirectory>
 
-    suspend fun resolveNavigationPath(path: String): String?
+    suspend fun resolveNavigationPath(path: String): IoResult<String>
 }
 
 interface PathRuleFileSystem : PathHandlingFileSystem {

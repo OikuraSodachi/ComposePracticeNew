@@ -22,7 +22,7 @@ import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
-import java.io.OutputStream
+import java.nio.file.Files
 
 class FtpDownloader internal constructor(
     private val session: FtpCommandSession,
@@ -62,7 +62,6 @@ class FtpDownloader internal constructor(
 
     private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val localFile = plan.localFile
-        localFile.parentFile?.mkdirs()
         val claimed = when (val slot = claimLocalFile(localFile, resolveConflict).valueOr { return it }) {
             is WriteSlot.Ready -> slot.value
             WriteSlot.Skipped -> return IoResult.Done.also { progress.passOverFile(localFile.name, plan.size) }
@@ -83,7 +82,6 @@ class FtpDownloader internal constructor(
     private suspend fun downloadDirectory(plan: DownloadPlan.Tree, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val remotePath = plan.remotePath
         val localRoot = plan.localRoot
-        localRoot.parentFile?.mkdirs()
         val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { failure ->
             progress.passOverItems(plan.items)
             return failure
@@ -116,7 +114,6 @@ class FtpDownloader internal constructor(
                     WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
                 }
                 else -> {
-                    localTarget.parentFile?.mkdirs()
                     val claimed = when (val slot = claimLocalFile(localTarget, resolveConflict).valueOr { return@forEachCollectingFailures it }) {
                         is WriteSlot.Ready -> slot.value
                         WriteSlot.Skipped -> return@forEachCollectingFailures IoResult.Done.also { progress.passOverFile(entry.name, entry.size) }
@@ -145,21 +142,29 @@ class FtpDownloader internal constructor(
     }
 
     private suspend fun claimLocalDirectory(dir: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<Unit>> =
-        localIo(describe = { FailureReason.TransferFailed(it.message) }) { IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) }) }
+        localIo {
+            createParentOf(dir)
+            IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) })
+        }
 
     private suspend fun claimLocalFile(file: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<ClaimedFile>> =
-        localIo(describe = { FailureReason.TransferFailed(it.message) }) {
+        localIo {
+            createParentOf(file)
             IoResult.Success(
                 reserveFileResolving(file) { resolveConflict.resolve(it) }.map { ClaimedFile(file, createdHere = it == FileReservation.CREATED) }
             )
         }
 
-    private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> OutputStream) -> IoResult<Unit>): IoResult<Unit> {
+    private fun createParentOf(file: File) {
+        file.parentFile?.takeUnless { it.isDirectory }?.let { Files.createDirectories(it.toPath()) }
+    }
+
+    private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> LocalEndOutputStream) -> IoResult<Unit>): IoResult<Unit> {
         var opened = false
         val result = try {
             receive {
                 opened = true
-                claimed.file.outputStream()
+                atLocalEnd { LocalEndOutputStream(claimed.file.outputStream()) }
             }
         } catch (e: Throwable) {
             if (claimed.createdHere && !opened) leftovers.discardReporting(claimed.file)
@@ -192,7 +197,7 @@ class FtpDownloader internal constructor(
         client: FtpCommandClient,
         ftpPath: String,
         localFile: File,
-        openOutput: () -> OutputStream,
+        openOutput: () -> LocalEndOutputStream,
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
     ): IoResult<Unit> {

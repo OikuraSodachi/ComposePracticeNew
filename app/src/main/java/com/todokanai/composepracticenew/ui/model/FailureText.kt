@@ -89,7 +89,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     is FailureReason.ServerRefused -> serverRefusedTextOf(reason)
     is FailureReason.RemoteStepFailed -> remoteStepTextOf(reason.step, reasonTextOf(reason.cause))
     is FailureReason.TransferUnconfirmed -> UiText.Resource(R.string.failure_transfer_unconfirmed, listOf(reason.reply))
-    is FailureReason.TransferFailed -> reason.detail?.let { UiText.Raw(it) } ?: UiText.Resource(R.string.failure_transfer_failed)
+    is FailureReason.TransferFailed -> transferFailedTextOf(reason)
     is FailureReason.DataConnectionFailed -> UiText.Resource(R.string.failure_data_connection, listOf(reason.detail))
     FailureReason.NotConnected -> UiText.Resource(R.string.failure_not_connected)
     FailureReason.ConnectionClosed -> UiText.Resource(R.string.failure_connection_closed)
@@ -124,6 +124,11 @@ private fun listingRefusalRes(kind: ListingRefusal): Int = when (kind) {
     ListingRefusal.NOT_FOLDER -> R.string.failure_listing_not_folder
     ListingRefusal.ACCESS_DENIED -> R.string.failure_listing_access_denied
     ListingRefusal.NOT_FOUND -> R.string.failure_listing_not_found
+}
+
+private fun transferFailedTextOf(reason: FailureReason.TransferFailed): UiText {
+    val cause = reason.detail?.let { UiText.Raw(it) } ?: UiText.Resource(R.string.failure_transfer_failed)
+    return reason.reply?.let { UiText.Resource(R.string.failure_with_server_reply, listOf(cause, it)) } ?: cause
 }
 
 private fun serverRefusedTextOf(reason: FailureReason.ServerRefused): UiText = remoteStepTextOf(reason.step, serverReplyTextOf(reason))

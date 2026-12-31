@@ -25,11 +25,18 @@ import kotlinx.coroutines.runBlocking
 import java.io.File
 import javax.inject.Inject
 
-class LocalArchiveExtraction @Inject constructor(
+class LocalArchiveExtraction internal constructor(
     private val extractors: Set<@JvmSuppressWildcards ArchiveExtractor>,
+    private val freeSpaceOf: (File) -> Long,
     private val leftovers: LeftoverDiscarder,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher
 ) {
+
+    @Inject constructor(
+        extractors: Set<@JvmSuppressWildcards ArchiveExtractor>,
+        leftovers: LeftoverDiscarder,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ) : this(extractors, LocalFileChecks::freeSpaceOf, leftovers, ioDispatcher)
 
     suspend fun unzip(
         openPath: String,
@@ -45,7 +52,7 @@ class LocalArchiveExtraction @Inject constructor(
             ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(File(openPath).name))
         val passwords = passwordSessionOf(File(archive.openPath).name, askPassword, job, IndeterminateProgressReporter(onProgress))
         val size = archive.extractor.measure(archive.openPath, passwords, ExtractionScope.Whole)
-        checkDiskSpace(size.knownBytes, File(destPath).freeSpace)?.let { return@localOperation IoResult.ItemFailed(it) }
+        checkDiskSpace(size.knownBytes, freeSpaceOf(File(destPath)))?.let { return@localOperation IoResult.ItemFailed(it) }
         val tracker = startedTrackerOf(size, onProgress)
 
         val placement = placementOf(File(destPath), archive.folderName, layout)
@@ -77,7 +84,7 @@ class LocalArchiveExtraction @Inject constructor(
         val scope = ExtractionScope.Selected(selectedEntryPathsOf(entries, selection.folderNames, selection.keys))
         val dest = File(destPath)
         val size = extractor.measure(selection.archivePath, passwords, scope)
-        checkDiskSpace(size.knownBytes, dest.freeSpace)?.let { return@localOperation IoResult.ItemFailed(it) }
+        checkDiskSpace(size.knownBytes, freeSpaceOf(dest))?.let { return@localOperation IoResult.ItemFailed(it) }
         val tracker = startedTrackerOf(size, onProgress)
         val failures = extractInto(dest, selection.archivePath, extractor, passwords, tracker, scope, ask, job::ensureActive)
         if (failures.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(failures)

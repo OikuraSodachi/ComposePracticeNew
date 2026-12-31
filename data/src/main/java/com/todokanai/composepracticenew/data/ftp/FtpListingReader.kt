@@ -117,7 +117,7 @@ class FtpListingReader internal constructor(
             is DataCommandOutcome.Refused -> FtpReplyRules.dataCommandRefusal(outcome.step, client.getReplyString())
             is DataCommandOutcome.DataFailed ->
                 if (limit != null && outcome.cause is ListingTooLargeException) limit.exceeded
-                else IoResult.ItemFailed(FailureReason.RemoteStepFailed(request.command.step, FailureReason.IoFailed(outcome.cause.message ?: outcome.cause.javaClass.simpleName)))
+                else IoResult.ItemFailed(FailureReason.RemoteStepFailed(request.command.step, FailureReason.TransferFailed(outcome.cause.message ?: outcome.cause.javaClass.simpleName, outcome.refusal)))
             is DataCommandOutcome.NotConnected -> IoResult.ItemFailed(FailureReason.RemoteStepFailed(request.command.step, dataConnectionFailure(outcome.cause)))
             is DataCommandOutcome.Finished ->
                 if (FtpReplyRules.isListingCompleted(client.getReplyCode())) IoResult.Success(identifiedListing(lines, parser, received, path))

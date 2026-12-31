@@ -14,20 +14,20 @@ class ConnectFailureAlertsTest {
 
     @Test
     fun `꺼낼 화면이 없을 때 맡긴 실패는 나중에 꺼내기 시작하면 맡긴 수만큼 넘긴다`() = runTest {
-        alerts.report(ConnectFailureAlert.CONNECTION_FAILED)
-        alerts.report(ConnectFailureAlert.CONNECTION_FAILED)
+        alerts.report(ConnectFailureAlert.ConnectionFailed)
+        alerts.report(ConnectFailureAlert.ConnectionFailed)
         val shown = mutableListOf<ConnectFailureAlert>()
 
         backgroundScope.launch { ConnectFailureAlertUseCase(alerts).deliver { shown += it } }
         runCurrent()
 
-        assertEquals(listOf(ConnectFailureAlert.CONNECTION_FAILED, ConnectFailureAlert.CONNECTION_FAILED), shown)
+        assertEquals(listOf(ConnectFailureAlert.ConnectionFailed, ConnectFailureAlert.ConnectionFailed), shown)
         assertEquals(0, alerts.pending.value.size)
     }
 
     @Test
     fun `새 연결 시도를 시작하면 아직 알리지 않은 이전 실패를 뺀다`() {
-        alerts.report(ConnectFailureAlert.CONNECTION_FAILED)
+        alerts.report(ConnectFailureAlert.ConnectionFailed)
 
         alerts.connectionStarted()
 

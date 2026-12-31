@@ -13,11 +13,18 @@ import kotlinx.coroutines.CoroutineDispatcher
 import java.io.File
 import javax.inject.Inject
 
-class LocalArchiveCompression @Inject constructor(
+class LocalArchiveCompression internal constructor(
     private val compressors: Map<ArchiveFormat, @JvmSuppressWildcards ArchiveCompressor>,
+    private val freeSpaceOf: (File) -> Long,
     private val leftovers: LeftoverDiscarder,
-    @IoDispatcher private val ioDispatcher: CoroutineDispatcher
+    private val ioDispatcher: CoroutineDispatcher
 ) {
+
+    @Inject constructor(
+        compressors: Map<ArchiveFormat, @JvmSuppressWildcards ArchiveCompressor>,
+        leftovers: LeftoverDiscarder,
+        @IoDispatcher ioDispatcher: CoroutineDispatcher
+    ) : this(compressors, LocalFileChecks::freeSpaceOf, leftovers, ioDispatcher)
 
     fun supportedFormats(): Set<ArchiveFormat> = compressors.keys
 
@@ -43,7 +50,7 @@ class LocalArchiveCompression @Inject constructor(
         }
         val files = entries.filterIsInstance<ArchiveSource.Regular>()
         val totalBytes = files.sumOf { it.bytes }
-        checkDiskSpace(totalBytes, (desired.parentFile ?: desired).freeSpace)
+        checkDiskSpace(totalBytes, freeSpaceOf(desired.parentFile ?: desired))
             ?.let { return IoResult.ItemFailed(it) }
         val tracker = ByteProgressTracker(totalBytes, files.size, onProgress)
         tracker.reportStart()

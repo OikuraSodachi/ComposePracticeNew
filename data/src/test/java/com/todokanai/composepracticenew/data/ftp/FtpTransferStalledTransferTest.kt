@@ -50,7 +50,7 @@ class FtpTransferStalledTransferTest {
 
         val result = runBlocking { FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle()).download(sources = listOf(DownloadSource(FtpUri("ftp://host/a.bin"), File(dir, "a.bin").path, false)), resolveConflict = UnexpectedConflictResolver) {}.singleItemResult() }
 
-        assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed("Read timed out")), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed("Read timed out", "426 Transfer aborted")), result)
         assertEquals(DataEnd.RESET, serverEnd.get())
         assertTrue(runBlocking { session.isReady() })
     }
@@ -71,7 +71,7 @@ class FtpTransferStalledTransferTest {
 
         val result = runBlocking { FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) {}.singleItemResult() }
 
-        assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed("Write timed out")), result)
+        assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed("Write timed out", "426 Transfer aborted")), result)
         assertEquals(DataEnd.RESET, serverEnd.get())
         assertTrue(runBlocking { session.isReady() })
     }
@@ -89,7 +89,7 @@ class FtpTransferStalledTransferTest {
         })
 
         val result = runBlocking {
-            FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw IOException(LOCAL_FAILURE) }.singleItemResult()
+            FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw LocalEndException(IOException(LOCAL_FAILURE)) }.singleItemResult()
         }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed(LOCAL_FAILURE)), result)

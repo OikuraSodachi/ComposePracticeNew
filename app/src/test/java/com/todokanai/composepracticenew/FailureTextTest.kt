@@ -1,5 +1,8 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.ui.model.noticeTextOf
+import com.todokanai.composepracticenew.model.ListingRefusal
+import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileOperationType
@@ -24,6 +27,24 @@ class FailureTextTest {
     private val makeFolder = OperationKind.Instant(InstantOperation.MAKE_FOLDER, "new")
 
     private val deleteHeading = UiText.Resource(R.string.failure_partial_heading_delete)
+
+    @Test
+    fun `서버 응답이 있는 전송 실패는 원인과 응답을 함께 보인다`() {
+        assertEquals(
+            UiText.Resource(R.string.failure_with_server_reply, listOf(UiText.Raw("Broken pipe"), "552 Quota exceeded")),
+            failureTextOf(IoResult.ItemFailed(FailureReason.TransferFailed("Broken pipe", "552 Quota exceeded")), null)
+        )
+    }
+
+    @Test
+    fun `열지 못한 폴더는 이름과 이유를 함께 보인다`() {
+        val denied = IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED))
+
+        assertEquals(
+            UiText.Resource(R.string.notice_folder_unreadable, listOf("music", UiText.Resource(R.string.failure_listing_access_denied))),
+            noticeTextOf(NoticeMessage.FolderUnreadable("music", denied))
+        )
+    }
 
     @Test
     fun `원인을 모르는 항목 실패는 문구가 없다`() {
