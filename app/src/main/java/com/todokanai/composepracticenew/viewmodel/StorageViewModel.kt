@@ -39,14 +39,17 @@ class StorageViewModel @Inject constructor(
 
     data class UiState(
         val storageList: List<StorageHolderItem> = emptyList(),
-        val remoteStorageList: RemoteStorageListDisplay = RemoteStorageListDisplay.Loaded(emptyList()),
-        val lastLoadedRemoteStorageList: List<RemoteStorageItem> = emptyList()
+        val remoteStorageList: RemoteStorageListState = RemoteStorageListState.Loaded(emptyList())
     )
 
-    sealed interface RemoteStorageListDisplay {
-        data class Loaded(val items: List<RemoteStorageItem>) : RemoteStorageListDisplay
+    sealed interface RemoteStorageListState {
+        val lastLoaded: List<RemoteStorageItem>
 
-        data class Failed(val text: UiText) : RemoteStorageListDisplay
+        data class Loaded(val items: List<RemoteStorageItem>) : RemoteStorageListState {
+            override val lastLoaded: List<RemoteStorageItem> get() = items
+        }
+
+        data class Failed(val text: UiText, override val lastLoaded: List<RemoteStorageItem>) : RemoteStorageListState
     }
 
     val opening = StorageOpeningStateHolder(
@@ -64,7 +67,7 @@ class StorageViewModel @Inject constructor(
         isOpeningTaskRunning = opening.isOpeningTaskRunning::value,
     )
 
-    private var heldRemoteList = RemoteList(RemoteStorageListDisplay.Loaded(emptyList()), emptyList())
+    private var heldRemoteList: RemoteStorageListState = RemoteStorageListState.Loaded(emptyList())
 
     private val remoteList = flow {
         emitAll(
@@ -75,27 +78,22 @@ class StorageViewModel @Inject constructor(
         )
     }
 
-    private fun nextRemoteList(previous: RemoteList, listing: RemoteStorageListing): RemoteList = when (listing) {
-        is RemoteStorageListing.Loaded -> listing.items.map { RemoteStorageItem.from(it) }.let { items ->
-            RemoteList(display = RemoteStorageListDisplay.Loaded(items), lastLoaded = items)
-        }
-        is RemoteStorageListing.Failed -> previous.copy(display = RemoteStorageListDisplay.Failed(remoteStorageListFailureTextOf(listing.reason)))
+    private fun nextRemoteList(previous: RemoteStorageListState, listing: RemoteStorageListing): RemoteStorageListState = when (listing) {
+        is RemoteStorageListing.Loaded -> RemoteStorageListState.Loaded(listing.items.map { RemoteStorageItem.from(it) })
+        is RemoteStorageListing.Failed -> RemoteStorageListState.Failed(remoteStorageListFailureTextOf(listing.reason), previous.lastLoaded)
     }
 
     val uiState: StateFlow<UiState> = combine(
         storageVolumeUseCase.storageList,
         remoteList
-    ) { storageList, remote ->
+    ) { storageList, remoteStorageList ->
         UiState(
             storageList = storageList.map { StorageHolderItem.from(it) },
-            remoteStorageList = remote.display,
-            lastLoadedRemoteStorageList = remote.lastLoaded
+            remoteStorageList = remoteStorageList
         )
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000),
         initialValue = UiState()
     )
-
-    private data class RemoteList(val display: RemoteStorageListDisplay, val lastLoaded: List<RemoteStorageItem>)
 }
