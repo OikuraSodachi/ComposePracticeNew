@@ -144,10 +144,10 @@ private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText 
 }
 
 private fun leftoverNotRemovedTextOf(reason: FailureReason.LeftoverNotRemoved, headingStep: RemoteStep?): UiText =
-    UiText.Resource(
-        R.string.failure_leftover_not_removed,
-        listOf(reasonOrUnknownTextOf(reason.cause, headingStep), reasonOrUnknownTextOf(reason.removal, headingStep = null))
-    )
+    leftoverTextOf(reasonOrUnknownTextOf(reason.cause, headingStep), reasonOrUnknownTextOf(reason.removal, headingStep = null))
+
+private fun leftoverTextOf(cause: UiText, removal: UiText): UiText =
+    UiText.Resource(R.string.failure_leftover_not_removed, listOf(cause, removal))
 
 internal fun failureReasonTextOf(reason: FailureReason?): UiText = reasonOrUnknownTextOf(reason, headingStep = null)
 
@@ -195,57 +195,106 @@ private fun partialFailureTextOf(heading: UiText, headingStep: RemoteStep?, part
         val located = if (failure.path.isEmpty()) heading else UiText.Resource(R.string.failure_at, listOf(heading, failure.path))
         return withCause(located, headingStep, failure.reason)
     }
+    val causes = failures.map { locatedCauseOf(it.reason, it.path, headingStep) }
+    val places = failures.zip(causes) { failure, cause -> cause.location ?: UiText.Raw(failure.path) }
     return UiText.Resource(
         R.string.failure_partial_multiple,
-        listOf(heading, failures.size, reasonSummaryOf(failures, headingStep), listedPathsOf(failures))
+        listOf(heading, failures.size, causeSummaryOf(causes.map(LocatedCause::text)), listedPlacesOf(places))
     )
 }
 
-private fun reasonSummaryOf(failures: List<FailedItem>, headingStep: RemoteStep?): UiText {
-    val countsByReason = failures.groupingBy { summarizedReasonOf(it.reason) }.eachCount()
-    if (countsByReason.size == 1) return summarizedReasonTextOf(countsByReason.keys.single(), headingStep)
-    val (topReason, topCount) = countsByReason.entries.maxBy { it.value }
+private fun causeSummaryOf(causes: List<UiText>): UiText {
+    val countsByCause = causes.groupingBy { it }.eachCount()
+    val (topCause, topCount) = countsByCause.entries.maxBy { it.value }
+    if (countsByCause.size == 1) return topCause
     return UiText.Resource(
         R.string.failure_reason_summary_mixed,
-        listOf(summarizedReasonTextOf(topReason, headingStep), topCount, countsByReason.size - 1, failures.size - topCount)
+        listOf(topCause, topCount, countsByCause.size - 1, causes.size - topCount)
     )
 }
 
-private sealed interface SummarizedReason {
-    data class Exact(val reason: FailureReason?) : SummarizedReason
-    data class WithoutLine(@StringRes val textRes: Int) : SummarizedReason
+private class LocatedCause(val text: UiText, val location: UiText?)
+
+private fun locatedCauseOf(reason: FailureReason?, failurePath: String, headingStep: RemoteStep?): LocatedCause = when (reason) {
+    is FailureReason.FileSystemRefused -> LocatedCause(reasonTextOf(reason.copy(target = null)), location = null)
+    is FailureReason.FolderNotListed -> LocatedCause(reasonTextOf(reason.copy(location = null)), reason.location?.let(UiText::Raw))
+    is FailureReason.UnsupportedLink -> LocatedCause(reasonTextOf(reason.copy(location = null)), reason.location?.let(UiText::Raw))
+    is FailureReason.ListingEntryFailure -> LocatedCause(
+        UiText.Resource(lineFreeTextResOf(reason)),
+        UiText.Resource(R.string.failure_with_received_line, listOf(failurePath, reason.line))
+    )
+    is FailureReason.FolderTreeRefused -> LocatedCause(pathFreeTextOf(reason), UiText.Raw(reason.path))
+    is FailureReason.MergedSourceNotRemoved -> {
+        val text = UiText.Resource(R.string.failure_merged_source_not_removed_without_name)
+        val removal = reason.removal?.let { locatedCauseOf(it, failurePath, headingStep = null) }
+        LocatedCause(
+            removal?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, it.text)) } ?: text,
+            removal?.location
+        )
+    }
+    is FailureReason.LeftoverNotRemoved -> {
+        val cause = locatedCauseOf(reason.cause, failurePath, headingStep)
+        val removal = locatedCauseOf(reason.removal, failurePath, headingStep = null)
+        LocatedCause(leftoverTextOf(cause.text, removal.text), cause.location ?: removal.location)
+    }
+    is FailureReason.RemoteStepFailed -> {
+        val cause = locatedCauseOf(reason.cause, failurePath, headingStep = null)
+        LocatedCause(if (reason.step == headingStep) cause.text else remoteStepTextOf(reason.step, cause.text), cause.location)
+    }
+    FailureReason.ProtectionRefused,
+    is FailureReason.IoFailed,
+    is FailureReason.NotEnoughSpace,
+    FailureReason.NoFreeSpace,
+    FailureReason.UnsafeArchiveEntryPath,
+    FailureReason.ArchiveFolderEntryHasContent,
+    is FailureReason.UnsupportedArchiveFormat,
+    is FailureReason.MissingArchiveVolume,
+    is FailureReason.UnreadableArchive,
+    is FailureReason.UnsupportedArchiveCompression,
+    is FailureReason.CreatedArchiveNotReopenable,
+    FailureReason.ArchiveLibraryUnavailable,
+    is FailureReason.ArchiveChangedWhileReading,
+    is FailureReason.ArchiveChangedSinceViewed,
+    is FailureReason.ArchiveNotModifiable,
+    is FailureReason.ArchiveEntryPathTooLong,
+    is FailureReason.ArchiveEntryNameEncodingUnsupported,
+    is FailureReason.ArchiveAddedIntoItself,
+    FailureReason.ArchiveEntryNameUnreadable,
+    is FailureReason.ArchiveEntryPasswordMismatch,
+    FailureReason.ArchivePasswordUnverifiable,
+    is FailureReason.UnreadableArchiveEntry,
+    FailureReason.NothingToCompress,
+    FailureReason.FileNameEndsWithBackslash,
+    is FailureReason.NameTaken,
+    is FailureReason.KindConflict,
+    is FailureReason.ServerRefused,
+    is FailureReason.TransferUnconfirmed,
+    is FailureReason.TransferFailed,
+    is FailureReason.DataConnectionFailed,
+    FailureReason.NotConnected,
+    FailureReason.ConnectionClosed,
+    is FailureReason.NoResponse,
+    FailureReason.ListingFormatUnknown,
+    is FailureReason.UnencodableText,
+    FailureReason.Unexpected,
+    null -> LocatedCause(reasonOrUnknownTextOf(reason, headingStep), location = null)
 }
 
-private fun summarizedReasonOf(reason: FailureReason?): SummarizedReason = when (reason) {
-    is FailureReason.ListingEntryFailure -> SummarizedReason.WithoutLine(lineFreeTextResOf(reason))
-    else -> SummarizedReason.Exact(reason?.let(::withoutTarget))
-}
-
-private fun withoutTarget(reason: FailureReason): FailureReason = when (reason) {
-    is FailureReason.FileSystemRefused -> reason.copy(target = null)
-    is FailureReason.LeftoverNotRemoved ->
-        reason.copy(cause = reason.cause?.let(::withoutTarget), removal = reason.removal?.let(::withoutTarget))
-    is FailureReason.MergedSourceNotRemoved -> reason.copy(removal = reason.removal?.let(::withoutTarget))
-    else -> reason
-}
-
-private fun summarizedReasonTextOf(summarized: SummarizedReason, headingStep: RemoteStep?): UiText = when (summarized) {
-    is SummarizedReason.Exact -> reasonOrUnknownTextOf(summarized.reason, headingStep)
-    is SummarizedReason.WithoutLine -> UiText.Resource(summarized.textRes)
+private fun pathFreeTextOf(reason: FailureReason.FolderTreeRefused): UiText = when (reason) {
+    is FailureReason.TooManyEntries ->
+        withCycleNote(UiText.Resource(R.string.failure_too_many_entries_without_path), reason.cycleUndecidable)
+    is FailureReason.FolderCycle -> UiText.Resource(R.string.failure_folder_cycle_without_path)
+    is FailureReason.PathTooLong ->
+        withCycleNote(UiText.Resource(R.string.failure_path_too_long_without_path, listOf(reason.limitBytes)), reason.cycleUndecidable)
 }
 
 private fun reasonOrUnknownTextOf(reason: FailureReason?, headingStep: RemoteStep?): UiText =
     reason?.let { causeTextOf(it, headingStep) } ?: UiText.Resource(R.string.failure_reason_unknown)
 
-private fun listedPathsOf(failures: List<FailedItem>): UiText {
-    val listed = UiText.Listed(failures.take(MAX_LISTED_FAILURES).map(::listedPathOf))
-    val omitted = failures.size - MAX_LISTED_FAILURES
+private fun listedPlacesOf(places: List<UiText>): UiText {
+    val listed = UiText.Listed(places.take(MAX_LISTED_FAILURES))
+    val omitted = places.size - MAX_LISTED_FAILURES
     return if (omitted > 0) UiText.Resource(R.string.failure_listed_paths_omitted, listOf(listed, omitted)) else listed
-}
-
-private fun listedPathOf(failure: FailedItem): UiText = when (val reason = failure.reason) {
-    is FailureReason.ListingEntryFailure -> UiText.Resource(R.string.failure_with_received_line, listOf(failure.path, reason.line))
-    else -> UiText.Raw(failure.path)
 }
 
 @StringRes
