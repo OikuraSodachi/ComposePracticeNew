@@ -116,7 +116,6 @@ class ZipArchiveRewriteTest {
 
     private companion object {
         const val SPLIT_LENGTH = 65_536L
-        const val END_RECORD_BYTES = 22
         const val LISTING_SIZE_IN_END_RECORD = 12
         const val LISTING_OFFSET_IN_END_RECORD = 16
         const val EXTRA_LENGTH_IN_LISTING = 30

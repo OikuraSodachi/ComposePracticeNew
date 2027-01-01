@@ -498,6 +498,5 @@ class ZipArchiveAppendTest {
     }
 }
 
-private const val END_RECORD_BYTES = 22
 private const val LISTING_ENTRY_BYTES = 46
 private const val ZIP64_INFO_BYTES = 28

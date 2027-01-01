@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
+import net.lingala.zip4j.exception.ZipException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -8,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
-import java.io.IOException
+import java.io.FileNotFoundException
 import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 
@@ -45,8 +46,45 @@ class ZipFileOpeningTest {
         assertUnreadable(File(dir, "text.zip").apply { writeText("not a zip archive, just text") })
 
         val outside = zipWithZip64EndRecordSize(File(dir, "a.zip"), recordSize = 44)
-        outside.writeBytes(outside.readBytes().also { it[it.size - ZIP64_CENTRAL_OFFSET_FROM_END] = 0x7F })
+        outside.writeBytes(outside.readBytes().also { it[it.size - LISTING_OFFSET_HIGH_BYTE_FROM_END] = 0x7F })
         assertUnreadable(outside)
+    }
+
+    @Test
+    fun `목록 자리가 음수가 되는 ZIP은 입출력 실패가 아니라 읽지 못하는 압축 파일로 실패한다`() {
+        assertUnreadable(zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1))
+
+        val negative = zipWithZip64EndRecordSize(File(dir, "b.zip"), recordSize = 44)
+        negative.writeBytes(negative.readBytes().also { it[it.size - LISTING_OFFSET_HIGH_BYTE_FROM_END] = 0x80.toByte() })
+        assertUnreadable(negative)
+    }
+
+    @Test
+    fun `목록 자리가 전체 조각 밖인 분할 압축은 입출력 실패가 아니라 읽지 못하는 압축 파일로 실패한다`() {
+        val names = List(20) { "$it.txt" }
+
+        listOf(0, 20).forEach { count ->
+            val whole = zipWithEndRecordCount(File(dir, "whole.tmp"), names, count).readBytes()
+            assertUnreadable(numberedZipOf("a", withListingOffset(whole, offset = 0x7F000000)))
+        }
+    }
+
+    @Test
+    fun `ZIP64 끝 레코드의 자리가 파일 끝을 넘으면 그 자리로 옮기기 전에 실패한다`() {
+        val outside = zipWithZip64EndRecordSize(File(dir, "a.zip"), recordSize = 44)
+        outside.writeBytes(outside.readBytes().also { it[it.size - LOCATOR_OFFSET_HIGH_BYTE_FROM_END] = 0x7F })
+
+        val thrown = assertThrows(LocalFailureException::class.java) { openZipFile(outside) }
+
+        assertEquals(FailureReason.UnreadableArchive("a.zip"), thrown.reason)
+        assertEquals(ZipException::class.java, thrown.cause?.javaClass)
+    }
+
+    @Test
+    fun `마지막 조각에서 끝 레코드 앞에 20바이트가 없는 분할 압축은 읽지 못하는 압축 파일로 실패한다`() {
+        openZipFile(zipSplitInTwo("ok", lastPartBytes = END_RECORD_BYTES + 20)).use { assertEquals("a.txt", it.fileHeaders.single().fileName) }
+
+        listOf(END_RECORD_BYTES + 19, END_RECORD_BYTES, END_RECORD_BYTES - 1).forEach { assertUnreadable(zipSplitInTwo("a", lastPartBytes = it)) }
     }
 
     @Test
@@ -68,11 +106,10 @@ class ZipFileOpeningTest {
 
     @Test
     fun `파일 끝을 넘은 것이 아닌 입출력 실패는 손상으로 바꾸지 않고 그대로 던진다`() {
-        val zip = zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1)
+        val first = File(dir, "a.zip.001").apply { writeText("first part") }
+        File(dir, "a.zip.002").mkdir()
 
-        val thrown = assertThrows(IOException::class.java) { openZipFile(zip) }
-
-        assertEquals(IOException::class.java, thrown.javaClass)
+        assertThrows(FileNotFoundException::class.java) { openZipFile(first) }
     }
 
     @Test
@@ -119,6 +156,12 @@ class ZipFileOpeningTest {
         assertUnreadable(zipWithBytesAfterListing(File(dir, "a.zip"), ByteArray(9)))
     }
 
+    private fun zipSplitInTwo(name: String, lastPartBytes: Int): File {
+        val whole = zipWithEndRecordCount(File(dir, "whole.tmp"), listOf("a.txt"), count = 1).readBytes()
+        File(dir, "$name.zip.002").writeBytes(whole.copyOfRange(whole.size - lastPartBytes, whole.size))
+        return File(dir, "$name.zip.001").apply { writeBytes(whole.copyOfRange(0, whole.size - lastPartBytes)) }
+    }
+
     private fun numberedZipOf(name: String, bytes: ByteArray): File {
         bytes.toList().chunked(bytes.size / 3 + 1).forEachIndexed { i, part -> File(dir, "$name.zip.00${i + 1}").writeBytes(part.toByteArray()) }
         return File(dir, "$name.zip.001")
@@ -131,6 +174,7 @@ class ZipFileOpeningTest {
 
     private companion object {
         const val DEFLATE64: Byte = 9
-        const val ZIP64_CENTRAL_OFFSET_FROM_END = 22 + 20 + 7
+        const val LISTING_OFFSET_HIGH_BYTE_FROM_END = END_RECORD_BYTES + ZIP64_LOCATOR_BYTES + 1
+        const val LOCATOR_OFFSET_HIGH_BYTE_FROM_END = END_RECORD_BYTES + 5
     }
 }

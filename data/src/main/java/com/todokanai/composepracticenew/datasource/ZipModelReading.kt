@@ -23,10 +23,39 @@ internal fun readZipModel(file: File): ZipModel = openZipForHeaderReading(file).
 
 private fun openZipForHeaderReading(file: File): RandomAccessFile =
     if (FileUtils.isNumberedSplitFile(file)) {
-        NumberedSplitRandomAccessFile(file, RandomAccessFileMode.READ.value).apply { openLastSplitFileForReading() }
+        NumberedSplitZipInput(file, FileUtils.getAllSortedNumberedSplitFiles(file)).apply { openLastSplitFileForReading() }
     } else {
-        RandomAccessFile(file, RandomAccessFileMode.READ.value)
+        SingleZipInput(file)
     }
+
+private class SingleZipInput(file: File) : RandomAccessFile(file, RandomAccessFileMode.READ.value) {
+
+    private val archiveBytes = length()
+
+    override fun seek(pos: Long) {
+        requirePositionInArchive(pos in 0..archiveBytes, pos)
+        super.seek(pos)
+    }
+}
+
+private class NumberedSplitZipInput(first: File, parts: Array<File>) : NumberedSplitRandomAccessFile(first, RandomAccessFileMode.READ.value, parts) {
+
+    private val seekableBytes = first.length() * parts.size
+
+    override fun seek(pos: Long) {
+        requirePositionInArchive(pos in 0 until seekableBytes, pos)
+        super.seek(pos)
+    }
+
+    override fun seekInCurrentPart(pos: Long) {
+        requirePositionInArchive(pos >= 0, pos)
+        super.seekInCurrentPart(pos)
+    }
+}
+
+private fun requirePositionInArchive(isInArchive: Boolean, pos: Long) {
+    if (!isInArchive) throw ZipException("Position outside the archive: $pos")
+}
 
 internal fun centralDirectoryStartOf(model: ZipModel): Long =
     if (model.isZip64Format) model.zip64EndOfCentralDirectoryRecord.offsetStartCentralDirectoryWRTStartDiskNumber
