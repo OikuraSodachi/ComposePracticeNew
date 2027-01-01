@@ -253,7 +253,7 @@ Android 11 이상의 공유 저장소는 경로에 `\`가 든 파일을 만들�
 
 ## 압축 파일 라이브러리의 실패 (`openZipFile`, `loadSevenZip`)
 
-지원: zip4j가 ZIP의 헤더(중앙 디렉터리)를 읽다 내용을 거부하거나(원인 예외가 없는 `ZipException`. 지원하지 않는 압축 방식은 `UnsupportedArchiveCompression`으로 나눠 알린다), zip4j가 읽은 목록이 끝 레코드가 적은 목록 크기와 다르거나(`readZipModel`, #792), 파일 끝을 넘거나(`EOFException`), IOException이 아닌 예외를 던지는 경우, 7-Zip 네이티브 라이브러리를 불러오지 못한 기기. 앞의 것은 읽지 못하는 압축 파일(`UnreadableArchive`), 뒤의 것은 `ArchiveLibraryUnavailable`로 알린다(#600). 그 밖은 범위 밖이다 — 예: 항목 내용을 풀다 라이브러리가 던진 IOException이 아닌 예외. 작업 실행 경계가 예상하지 못한 실패로 알린다.
+지원: zip4j가 ZIP의 헤더(중앙 디렉터리)를 읽다 내용을 거부하거나(원인 예외가 없는 `ZipException`. 지원하지 않는 압축 방식은 `UnsupportedArchiveCompression`으로 나눠 알린다), 파일 끝을 넘거나(`EOFException`), IOException이 아닌 예외를 던지는 경우, 7-Zip 네이티브 라이브러리를 불러오지 못한 기기. 앞의 것은 읽지 못하는 압축 파일(`UnreadableArchive`), 뒤의 것은 `ArchiveLibraryUnavailable`로 알린다(#600). zip4j가 읽은 목록의 크기가 끝 레코드에 적힌 목록 크기와 다를 때도 `UnreadableArchive`로 알린다(`readZipModel`, #792). 그 밖은 범위 밖이다 — 예: 항목 내용을 풀다 라이브러리가 던진 IOException이 아닌 예외. 작업 실행 경계가 예상하지 못한 실패로 알린다.
 
 zip4j는 메모리를 지키려고 정상이어도 큰 ZIP을 거부하며, 이때도 `UnreadableArchive`로 알린다 — 예: 항목들의 추가 정보 합계가 8MiB를 넘는 ZIP, 이름이 4096바이트를 넘는 항목이 있는 ZIP. 이런 ZIP은 지원 범위 밖이다. ZIP64 없이 항목이 65,536개 이상인 ZIP은 지원 범위 밖이고 같은 실패로 알린다. 폴더가 아닌 항목이 목록에 똑같이 두 번 이상 적힌 ZIP도 마찬가지다.
 
