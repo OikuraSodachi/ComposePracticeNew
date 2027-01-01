@@ -36,6 +36,7 @@ import java.io.IOException
 import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
+import java.nio.charset.Charset
 import java.nio.file.Files
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -73,6 +74,32 @@ class ZipArchiveAppendTest {
 
         assertEquals(IoResult.Done, result)
         assertEquals(mapOf("d/old.txt" to "d/old.txt", "d/new.txt" to "new", "d/sub/" to "", "d/sub/inner.txt" to "inner"), contentsOf(zip))
+        assertEquals(listOf("a.zip"), archives.list()!!.toList())
+    }
+
+    @Test
+    fun `U+FFFD가 든 이름의 항목이 있는 ZIP에 추가해도 기존 이름을 그대로 둔다`() {
+        val zip = zipOf("a.zip", "a\uFFFD.txt")
+
+        val result = add(setOf(localFile("b\uFFFD.txt", "new").path), zip)
+
+        assertEquals(IoResult.Done, result)
+        assertEquals(mapOf("a\uFFFD.txt" to "a\uFFFD.txt", "b\uFFFD.txt" to "new"), contentsOf(zip))
+    }
+
+    @Test
+    fun `이름을 해석하지 못한 항목이 있는 ZIP에는 추가하지 않고 원본을 그대로 둔다`() {
+        val zip = File(archives, "a.zip")
+        ZipOutputStream(zip.outputStream(), Charset.forName("MS949")).use { zos ->
+            zos.putNextEntry(ZipEntry("한글.txt"))
+            zos.closeEntry()
+        }
+        val before = zip.readBytes()
+
+        val result = add(setOf(localFile("b.txt", "new").path), zip)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryNameUnreadable), result)
+        assertArrayEquals(before, zip.readBytes())
         assertEquals(listOf("a.zip"), archives.list()!!.toList())
     }
 

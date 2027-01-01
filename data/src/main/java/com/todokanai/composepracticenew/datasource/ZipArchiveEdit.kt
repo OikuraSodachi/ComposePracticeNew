@@ -69,7 +69,7 @@ class ZipArchiveEdit @Inject constructor(
     ): IoResult<Unit> {
         val archive = locked.file
         val entries = rewrite.openOriginal(locked).use { zf ->
-            zipHeadersOf(zf).map { ZipRenameEntry(zipEntryInfoOf(it), it.isFileNameUTF8Encoded) }
+            zf.fileHeaders.map { ZipRenameEntry(zipEntryInfoOf(it), it.isFileNameUTF8Encoded) }
         }
         val changedReason = FailureReason.ArchiveChangedSinceViewed(archive.name)
         if (listingIdOf(entries.map { it.info }) != listing) return IoResult.ItemFailed(changedReason)

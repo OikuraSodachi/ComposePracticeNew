@@ -29,7 +29,7 @@ class ZipEntryOrderTest {
     fun `항목을 압축 파일에 담긴 순서대로 읽는다`() {
         val zip = zipOf("b.txt", "a.txt")
 
-        assertEquals(listOf("b.txt", "a.txt"), ZipFile(zip).use { zf -> zipHeadersOf(zf).map { it.fileName } })
+        assertEquals(listOf("b.txt", "a.txt"), ZipFile(zip).use { zf -> zf.fileHeaders.map { it.fileName } })
     }
 
     private fun zipOf(vararg names: String): File =

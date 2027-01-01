@@ -54,6 +54,16 @@ class ZipArchiveEditTest {
     }
 
     @Test
+    fun `U+FFFD가 든 이름의 항목이 있어도 고치고 그 이름과 내용을 그대로 둔다`() {
+        val zip = javaZipOf("a\uFFFD.txt" to "A", "b.txt" to "B", "c.txt" to "C")
+
+        assertEquals(IoResult.Done, rename(zip, emptyList(), ArchiveEntryKey.Item(1), "new\uFFFD.txt"))
+        assertEquals(IoResult.Done, delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(2))))
+
+        assertEquals(mapOf("a\uFFFD.txt" to "A", "new\uFFFD.txt" to "B"), contentsOf(zip))
+    }
+
+    @Test
     fun `폴더 이름을 바꾸면 아래 항목이 모두 옮겨진다`() {
         val zip = zipOf("dir/x.txt" to "X", "dir/sub/y.txt" to "Y", "other.txt" to "O")
 
@@ -530,7 +540,7 @@ class ZipArchiveEditTest {
         runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listing, folderNames, keys.toNonEmptySetOrNull()!!)) {} }
 
     private fun listingOf(zip: File): ArchiveListingId =
-        ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
+        ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zf.fileHeaders.map(::zipEntryInfoOf)) }
 
     private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> {
         return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listing, folderNames, key), newName, overwrite) {} }

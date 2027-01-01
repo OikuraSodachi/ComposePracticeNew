@@ -1,9 +1,11 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.FailureReason
 import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.headers.HeaderReader
 import net.lingala.zip4j.headers.HeaderSignature
 import net.lingala.zip4j.io.inputstream.NumberedSplitRandomAccessFile
+import net.lingala.zip4j.model.FileHeader
 import net.lingala.zip4j.model.Zip4jConfig
 import net.lingala.zip4j.model.ZipModel
 import net.lingala.zip4j.model.enums.RandomAccessFileMode
@@ -17,7 +19,10 @@ import java.io.RandomAccessFile
 internal val UTF8_ZIP_CONFIG = Zip4jConfig(Charsets.UTF_8, InternalZipConstants.BUFF_SIZE, InternalZipConstants.USE_UTF8_FOR_PASSWORD_ENCODING_DECODING)
 
 internal fun readZipModel(input: RandomAccessFile): ZipModel =
-    HeaderReader().readAllHeaders(input, UTF8_ZIP_CONFIG).also { requireWholeListing(it, input) }
+    HeaderReader().readAllHeaders(input, UTF8_ZIP_CONFIG).also {
+        requireWholeListing(it, input)
+        requireDecodedNames(it, input)
+    }
 
 internal fun readZipModel(file: File): ZipModel = openZipForHeaderReading(file).use { readZipModel(it) }
 
@@ -66,10 +71,30 @@ private fun centralDirectorySizeOf(model: ZipModel): Long =
     else Integer.toUnsignedLong(model.endOfCentralDirectoryRecord.sizeOfCentralDirectory)
 
 private fun requireWholeListing(model: ZipModel, input: RandomAccessFile) {
-    val readBytes = model.centralDirectory.fileHeaders.sumOf { CENTRAL_HEADER_BYTES + it.fileNameLength + it.extraFieldLength + it.fileCommentLength }
+    val readBytes = model.centralDirectory.fileHeaders.sumOf(::centralHeaderBytesOf)
     val unreadBytes = centralDirectorySizeOf(model) - readBytes
     if (unreadBytes == 0L || isDigitalSignature(input, centralDirectoryStartOf(model) + readBytes, unreadBytes)) return
     throw ZipException("Central directory size differs from the entries read by $unreadBytes bytes")
+}
+
+private fun centralHeaderBytesOf(header: FileHeader): Long =
+    CENTRAL_HEADER_BYTES + header.fileNameLength + header.extraFieldLength + header.fileCommentLength
+
+private fun requireDecodedNames(model: ZipModel, input: RandomAccessFile) {
+    var headerStart = centralDirectoryStartOf(model)
+    model.centralDirectory.fileHeaders.forEach { header ->
+        if (UNDECODABLE_MARK in header.fileName && !isNameStoredAt(headerStart + CENTRAL_HEADER_BYTES, header, input)) {
+            throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
+        }
+        headerStart += centralHeaderBytesOf(header)
+    }
+}
+
+private fun isNameStoredAt(position: Long, header: FileHeader, input: RandomAccessFile): Boolean {
+    val stored = ByteArray(header.fileNameLength)
+    input.seek(position)
+    input.readFully(stored)
+    return stored.contentEquals(header.fileName.toByteArray(Charsets.UTF_8))
 }
 
 private fun isDigitalSignature(input: RandomAccessFile, start: Long, length: Long): Boolean {
@@ -86,3 +111,4 @@ private fun isDigitalSignature(input: RandomAccessFile, start: Long, length: Lon
 
 private const val CENTRAL_HEADER_BYTES = 46L
 private const val DIGITAL_SIGNATURE_HEADER_BYTES = 6L
+private const val UNDECODABLE_MARK = '\uFFFD'

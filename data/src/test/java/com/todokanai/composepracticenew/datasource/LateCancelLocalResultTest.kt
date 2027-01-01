@@ -123,7 +123,7 @@ class LateCancelLocalResultTest {
     @Test
     fun `압축 안의 이름을 바꾼 사본으로 교체하는 중 취소하면 결과를 돌려준다`() {
         val zip = zipOf(a, b)
-        val target = ArchiveEntryTarget(zip.path, listingIdOf(ZipFile(zip).use { zf -> zipHeadersOf(zf).map(::zipEntryInfoOf) }), emptyList(), ArchiveEntryKey.Item(0))
+        val target = ArchiveEntryTarget(zip.path, listingIdOf(ZipFile(zip).use { zf -> zf.fileHeaders.map(::zipEntryInfoOf) }), emptyList(), ArchiveEntryKey.Item(0))
 
         val result = resultOrNullIfCancelled { ZipArchiveEdit(rewrite(), Dispatchers.IO).rename(target, "c.txt", overwrite = false, cancellingOnCommit()) }
 

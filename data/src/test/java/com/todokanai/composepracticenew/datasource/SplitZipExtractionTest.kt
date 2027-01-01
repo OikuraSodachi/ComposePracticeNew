@@ -66,6 +66,18 @@ class SplitZipExtractionTest {
     }
 
     @Test
+    fun `PKWARE 분할 ZIP에 해석하지 못한 이름이 있으면 볼륨이 빠졌어도 이름 실패를 알린다`() {
+        val zip = pkwareSplitZip()
+        File(dir, "a.z02").delete()
+        makeListedNameUndecodable(zip)
+
+        val result = unzip(zip)
+
+        assertEquals(IoResult.ItemFailed(FailureReason.ArchiveEntryNameUnreadable), result)
+        assertFalse(File(dest, "a").exists())
+    }
+
+    @Test
     fun `번호 분할 ZIP은 001 볼륨으로 열어 볼륨 번호와 확장자를 뺀 이름의 폴더에 푼다`() {
         val first = numberedSplitZip()
 
@@ -96,6 +108,13 @@ class SplitZipExtractionTest {
         ZipFile(zip).use { it.createSplitZipFile(listOf(source), storeParameters(), true, SPLIT_SIZE.toLong()) }
         source.delete()
         return zip
+    }
+
+    private fun makeListedNameUndecodable(zip: File) {
+        val bytes = zip.readBytes()
+        val nameStart = String(bytes, Charsets.ISO_8859_1).lastIndexOf("big.bin")
+        bytes[nameStart] = 0xFF.toByte()
+        zip.writeBytes(bytes)
     }
 
     private fun numberedSplitZip(): File {
