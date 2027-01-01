@@ -11,8 +11,6 @@ internal class PercentCounting(
 
     override fun startReading(): ByteAmount = ByteAmount.Known(0, totalBytes)
 
-    override fun onFileStarted() {}
-
     override fun onBytes(bytes: Long, writtenBytes: Long, fileBytes: Long?): ByteAmount? = currentReading(writtenBytes)
 
     override fun currentReading(writtenBytes: Long): ByteAmount? {

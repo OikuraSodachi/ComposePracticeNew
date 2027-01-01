@@ -34,12 +34,12 @@ class FtpUploader internal constructor(
     internal suspend fun upload(sources: List<UploadSource>, onProgress: ProgressListener): IoResult<Unit> =
         finishingOnIo(ioDispatcher) {
             val plans = sources.map { uploadPlanOf(it) }
-            val files = plans.flatMap { it.files }
-            val progress = ByteProgressTracker(files.sumOf { it.length() }, files.size, onProgress)
+            val sizes = plans.flatMap { it.fileSizes }
+            val progress = ByteProgressTracker(sizes.sum(), sizes.size, onProgress)
             forEachCollectingFailures(plans, nameOf = { it.localFile.name }) { plan ->
                 when (plan) {
                     is UploadPlan.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
-                    is UploadPlan.SingleFile -> uploadFile(plan.localFile, plan.ftpPath, progress)
+                    is UploadPlan.SingleFile -> uploadFile(plan.localFile, plan.ftpPath, plan.size, progress)
                     is UploadPlan.Tree -> uploadDirectory(plan, progress)
                 }
             }.onSuccess { progress.reportComplete() }
@@ -50,37 +50,45 @@ class FtpUploader internal constructor(
         val ftpPath = source.remotePath.serverPath
         return when (localFile.entryKind) {
             LocalEntryKind.LINK -> UploadPlan.Link(localFile)
-            LocalEntryKind.DIRECTORY -> UploadPlan.Tree(localFile, ftpPath, localFile.localTreeTopDown().toList())
-            LocalEntryKind.FILE -> UploadPlan.SingleFile(localFile, ftpPath)
+            LocalEntryKind.DIRECTORY -> UploadPlan.Tree(localFile, ftpPath, localFile.localTreeTopDown().map { plannedEntryOf(it) }.toList())
+            LocalEntryKind.FILE -> UploadPlan.SingleFile(localFile, ftpPath, localFile.length())
         }
     }
+
+    private fun plannedEntryOf(entry: LocalTreeEntry): PlannedEntry {
+        val isCounted = uploadActionOf(entry.kind) == UploadAction.UploadFile && entry.file.isFile
+        return PlannedEntry(entry.file, entry.kind, countedSize = if (isCounted) entry.file.length() else null)
+    }
+
+    private class PlannedEntry(val file: File, val kind: LocalTreeEntryKind, val countedSize: Long?)
 
     private sealed interface UploadPlan {
         val localFile: File
 
-        val files: List<File>
+        val fileSizes: List<Long>
 
         class Link(override val localFile: File) : UploadPlan {
-            override val files: List<File> get() = emptyList()
+            override val fileSizes: List<Long> get() = emptyList()
         }
 
-        class SingleFile(override val localFile: File, val ftpPath: String) : UploadPlan {
-            override val files: List<File> get() = listOf(localFile)
+        class SingleFile(override val localFile: File, val ftpPath: String, val size: Long) : UploadPlan {
+            override val fileSizes: List<Long> get() = listOf(size)
         }
 
-        class Tree(override val localFile: File, val ftpPath: String, val entries: List<LocalTreeEntry>) : UploadPlan {
-            override val files: List<File> get() = entries.filter { it.isCountedFile }.map { it.file }
+        class Tree(override val localFile: File, val ftpPath: String, val entries: List<PlannedEntry>) : UploadPlan {
+            override val fileSizes: List<Long> get() = entries.mapNotNull { it.countedSize }
         }
     }
 
     private suspend fun uploadFile(
         localFile: File,
         ftpPath: String,
+        plannedSize: Long?,
         progress: ByteProgressTracker
-    ): IoResult<Unit> {
+    ): IoResult<Unit> = progress.passingOverRestOnFailure(localFile.name, plannedSize) {
         progress.startFile()
         val fileBytes = localFile.length()
-        return uploadingFrom(localFile) { input ->
+        uploadingFrom(localFile) { input ->
             session.withConnectedClient { client ->
                 uploadOne(
                     client, ftpPath, input,
@@ -98,15 +106,15 @@ class FtpUploader internal constructor(
             plan.entries,
             nameOf = { localDir.slashRelativePathOf(it.file) },
             isBlockedBy = { entry, failed -> failed.kind == LocalTreeEntryKind.Directory && failed.file.isAncestorOf(entry.file) },
-            onBlocked = { if (it.isCountedFile) progress.passOverFile(it.file.name, it.file.length()) }
-        ) { treeEntry ->
-            val entry = treeEntry.file
+            onBlocked = { blocked -> blocked.countedSize?.let { progress.passOverFile(blocked.file.name, it) } }
+        ) { planned ->
+            val entry = planned.file
             val relativePath = localDir.slashRelativePathOf(entry)
             val entryFtpPath = if (relativePath.isEmpty()) ftpPath else "$ftpPath/$relativePath"
-            when (val action = uploadActionOf(treeEntry.kind)) {
+            when (val action = uploadActionOf(planned.kind)) {
                 is UploadAction.Skip -> IoResult.ItemFailed(action.reason)
                 UploadAction.CreateDirectory -> ensureDirectory(entryFtpPath)
-                UploadAction.UploadFile -> uploadFile(entry, entryFtpPath, progress)
+                UploadAction.UploadFile -> uploadFile(entry, entryFtpPath, planned.countedSize, progress)
             }
         }
     }
@@ -157,7 +165,5 @@ class FtpUploader internal constructor(
         notices.report(NoticeMessage.Leftover(ftpPath, cause))
     }
 }
-
-private val LocalTreeEntry.isCountedFile: Boolean get() = uploadActionOf(kind) == UploadAction.UploadFile && file.isFile
 
 internal class UploadSource(val localPath: String, val remotePath: FtpUri)

@@ -77,7 +77,47 @@ class FtpDownloaderDirectoryProgressTest {
         assertTrue(reports.none { it.asKnown().percent == 100 })
     }
 
+    @Test
+    fun `파일 자리를 만들지 못해도 그 몫을 넘겨 마지막 파일까지 센다`() {
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=4; $TOO_LONG_NAME", "type=file;size=4; b.txt", "type=file;size=4; c.txt"))
+
+        assertTrue(download() is IoResult.PartiallyFailed)
+
+        val last = reports.last().asBytes()
+        assertEquals(12L, last.writtenBytes)
+        assertEquals(4L, last.passedOverBytes)
+        assertEquals(3, last.fileIndex)
+    }
+
+    @Test
+    fun `받다가 실패한 파일은 이미 센 바이트를 다시 세지 않는다`() {
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=10; a.txt", "type=file;size=4; b.txt"))
+        client.onCompletePending = { client.completePendingCalls != 1 }
+
+        assertTrue(download() is IoResult.PartiallyFailed)
+
+        val last = reports.last().asBytes()
+        assertEquals(14L, last.writtenBytes)
+        assertEquals(6L, last.passedOverBytes)
+        assertEquals(2, last.fileIndex)
+    }
+
+    @Test
+    fun `크기를 모르는 파일이 섞이면 실패한 파일의 몫을 크기를 아는 부분의 끝난 몫으로 센다`() {
+        client.mlsdListings = mapOf("/r" to listOf("type=file;size=4; $TOO_LONG_NAME", "type=file;size=4; b.txt", "type=file; unknown.bin"))
+
+        assertTrue(download() is IoResult.PartiallyFailed)
+
+        val completedKnown = reports.map { it.asPartlyUnknown().knownSize.knownCompletedBytes }
+        assertEquals(8L, completedKnown.last())
+        assertEquals(0L, reports.first { it.asBytes().fileIndex == 2 }.asPartlyUnknown().knownSize.unknownWrittenBytes)
+    }
+
     private fun download(): IoResult<Unit> = runBlocking {
         downloader.download(sources = listOf(DownloadSource(FtpUri("ftp://host/r"), File(dir, "r").path, true)), resolveConflict = UnexpectedConflictResolver, onProgress = { if (it !is IndeterminatePhase) reports += it })
+    }
+
+    private companion object {
+        val TOO_LONG_NAME = "x".repeat(300)
     }
 }

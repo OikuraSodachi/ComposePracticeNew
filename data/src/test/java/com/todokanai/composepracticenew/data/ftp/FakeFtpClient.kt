@@ -29,6 +29,7 @@ internal class FakeFtpClient : SessionFtpClient() {
     var streamContent: ByteArray? = null
     var streamRefusal: ServerBehavior.Refuse = ServerBehavior.Refuse(550, "550 Permission denied")
     var streamReadFailure: Exception? = null
+    var storeStreamOf: () -> OutputStream = { ByteArrayOutputStream() }
     var listingReadFailure: Exception? = null
     var listingLineEnd: String = "\r\n"
     var lastListingStream: InputStream? = null
@@ -147,7 +148,7 @@ internal class FakeFtpClient : SessionFtpClient() {
             storeRequests += remote
             if (streamContent == null) return@respond refuseStream()
             reply(150, "150 Opening data connection")
-            ByteArrayOutputStream()
+            storeStreamOf()
         }
 
     override fun deleteFile(pathname: String): Boolean {

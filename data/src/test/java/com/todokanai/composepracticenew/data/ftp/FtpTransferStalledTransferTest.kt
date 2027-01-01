@@ -3,7 +3,9 @@ package com.todokanai.composepracticenew.data.ftp
 import com.todokanai.composepracticenew.datasource.UnexpectedLeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.UnexpectedConflictResolver
 import com.todokanai.composepracticenew.model.FailureReason
+import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.OperationNotices
+import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.data.ftp.ScriptedFtpServer.Companion.TIMEOUT_MILLIS
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.CancellationException
@@ -89,7 +91,7 @@ class FtpTransferStalledTransferTest {
         })
 
         val result = runBlocking {
-            FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { throw LocalEndException(IOException(LOCAL_FAILURE)) }.singleItemResult()
+            FtpOperationParts(session, Dispatchers.IO).uploader(OperationNotices(), unlimitedThrottle()).upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin"))), FailingWhileSending).singleItemResult()
         }
 
         assertEquals(IoResult.ItemFailed(FailureReason.TransferFailed(LOCAL_FAILURE)), result)
@@ -175,6 +177,12 @@ class FtpTransferStalledTransferTest {
         client.soTimeout = TIMEOUT_MILLIS
         client.enterLocalPassiveMode()
         runBlocking { session.markLoggedIn(home = null) }
+    }
+
+    private object FailingWhileSending : ProgressListener {
+        override fun invoke(phase: ProgressPhase) = throw LocalEndException(IOException(LOCAL_FAILURE))
+
+        override fun afterItem(phase: ProgressPhase) = Unit
     }
 
     private companion object {
