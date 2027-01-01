@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -94,6 +95,17 @@ class ZipUndecodableEntryTest {
 
         assertEquals(FailureReason.ArchiveEntryNameUnreadable, thrown.reason)
         assertTrue(dest.list()!!.isEmpty())
+    }
+
+    @Test
+    fun `해석하지 못한 이름이 있는 ZIP에는 이어 쓰지 않고 파일을 그대로 둔다`() {
+        val zip = cp949Zip()
+        val before = zip.readBytes()
+
+        val thrown = assertThrows(LocalFailureException::class.java) { appendToZip(zip, password = null) { throw AssertionError("쓰지 않아야 함") } }
+
+        assertEquals(FailureReason.ArchiveEntryNameUnreadable, thrown.reason)
+        assertArrayEquals(before, zip.readBytes())
     }
 
     private fun entryNamesOf(zip: File): List<String> = ZipArchiveExtractor().entries(zip.path, unexpectedPasswordSession()).map { it.path }

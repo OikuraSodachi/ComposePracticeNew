@@ -19,10 +19,12 @@ import java.io.RandomAccessFile
 internal val UTF8_ZIP_CONFIG = Zip4jConfig(Charsets.UTF_8, InternalZipConstants.BUFF_SIZE, InternalZipConstants.USE_UTF8_FOR_PASSWORD_ENCODING_DECODING)
 
 internal fun readZipModel(input: RandomAccessFile): ZipModel =
-    HeaderReader().readAllHeaders(input, UTF8_ZIP_CONFIG).also { requireWholeListing(it, input) }
+    HeaderReader().readAllHeaders(input, UTF8_ZIP_CONFIG).also {
+        requireWholeListing(it, input)
+        requireDecodedNames(it, input)
+    }
 
-internal fun readZipModel(file: File): ZipModel =
-    openZipForHeaderReading(file).use { input -> readZipModel(input).also { requireDecodedNames(it, input) } }
+internal fun readZipModel(file: File): ZipModel = openZipForHeaderReading(file).use { readZipModel(it) }
 
 private fun openZipForHeaderReading(file: File): RandomAccessFile =
     if (FileUtils.isNumberedSplitFile(file)) {
