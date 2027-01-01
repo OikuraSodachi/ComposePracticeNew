@@ -30,8 +30,10 @@ private fun openZipForHeaderReading(file: File): RandomAccessFile =
 
 private class SingleZipInput(file: File) : RandomAccessFile(file, RandomAccessFileMode.READ.value) {
 
+    private val archiveBytes = length()
+
     override fun seek(pos: Long) {
-        requirePositionInArchive(pos >= 0, pos)
+        requirePositionInArchive(pos in 0..archiveBytes, pos)
         super.seek(pos)
     }
 }

@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
+import net.lingala.zip4j.exception.ZipException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -69,12 +70,21 @@ class ZipFileOpeningTest {
     }
 
     @Test
-    fun `마지막 조각에 끝 레코드만 있는 분할 압축은 입출력 실패가 아니라 읽지 못하는 압축 파일로 실패한다`() {
-        val whole = zipWithEndRecordCount(File(dir, "whole.tmp"), listOf("a.txt"), count = 1).readBytes()
-        File(dir, "a.zip.001").writeBytes(whole.copyOfRange(0, whole.size - END_RECORD_BYTES))
-        File(dir, "a.zip.002").writeBytes(whole.copyOfRange(whole.size - END_RECORD_BYTES, whole.size))
+    fun `ZIP64 끝 레코드의 자리가 파일 끝을 넘으면 그 자리로 옮기기 전에 실패한다`() {
+        val outside = zipWithZip64EndRecordSize(File(dir, "a.zip"), recordSize = 44)
+        outside.writeBytes(outside.readBytes().also { it[it.size - LOCATOR_OFFSET_HIGH_BYTE_FROM_END] = 0x7F })
 
-        assertUnreadable(File(dir, "a.zip.001"))
+        val thrown = assertThrows(LocalFailureException::class.java) { openZipFile(outside) }
+
+        assertEquals(FailureReason.UnreadableArchive("a.zip"), thrown.reason)
+        assertEquals(ZipException::class.java, thrown.cause?.javaClass)
+    }
+
+    @Test
+    fun `마지막 조각에서 끝 레코드 앞에 20바이트가 없는 분할 압축은 읽지 못하는 압축 파일로 실패한다`() {
+        openZipFile(zipSplitInTwo("ok", lastPartBytes = END_RECORD_BYTES + 20)).use { assertEquals("a.txt", it.fileHeaders.single().fileName) }
+
+        listOf(END_RECORD_BYTES + 19, END_RECORD_BYTES, END_RECORD_BYTES - 1).forEach { assertUnreadable(zipSplitInTwo("a", lastPartBytes = it)) }
     }
 
     @Test
@@ -146,6 +156,12 @@ class ZipFileOpeningTest {
         assertUnreadable(zipWithBytesAfterListing(File(dir, "a.zip"), ByteArray(9)))
     }
 
+    private fun zipSplitInTwo(name: String, lastPartBytes: Int): File {
+        val whole = zipWithEndRecordCount(File(dir, "whole.tmp"), listOf("a.txt"), count = 1).readBytes()
+        File(dir, "$name.zip.002").writeBytes(whole.copyOfRange(whole.size - lastPartBytes, whole.size))
+        return File(dir, "$name.zip.001").apply { writeBytes(whole.copyOfRange(0, whole.size - lastPartBytes)) }
+    }
+
     private fun numberedZipOf(name: String, bytes: ByteArray): File {
         bytes.toList().chunked(bytes.size / 3 + 1).forEachIndexed { i, part -> File(dir, "$name.zip.00${i + 1}").writeBytes(part.toByteArray()) }
         return File(dir, "$name.zip.001")
@@ -158,7 +174,7 @@ class ZipFileOpeningTest {
 
     private companion object {
         const val DEFLATE64: Byte = 9
-        const val END_RECORD_BYTES = 22
-        const val ZIP64_CENTRAL_OFFSET_FROM_END = 22 + 20 + 7
+        const val ZIP64_CENTRAL_OFFSET_FROM_END = END_RECORD_BYTES + ZIP64_LOCATOR_BYTES + 7
+        const val LOCATOR_OFFSET_HIGH_BYTE_FROM_END = END_RECORD_BYTES + 5
     }
 }
