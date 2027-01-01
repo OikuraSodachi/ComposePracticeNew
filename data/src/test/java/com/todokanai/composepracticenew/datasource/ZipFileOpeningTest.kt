@@ -8,7 +8,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import java.io.File
-import java.io.IOException
+import java.io.FileNotFoundException
 import java.nio.file.AccessDeniedException
 import java.nio.file.Files
 
@@ -50,6 +50,34 @@ class ZipFileOpeningTest {
     }
 
     @Test
+    fun `목록 자리가 음수가 되는 ZIP은 입출력 실패가 아니라 읽지 못하는 압축 파일로 실패한다`() {
+        assertUnreadable(zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1))
+
+        val negative = zipWithZip64EndRecordSize(File(dir, "b.zip"), recordSize = 44)
+        negative.writeBytes(negative.readBytes().also { it[it.size - ZIP64_CENTRAL_OFFSET_FROM_END] = 0x80.toByte() })
+        assertUnreadable(negative)
+    }
+
+    @Test
+    fun `목록 자리가 전체 조각 밖인 분할 압축은 입출력 실패가 아니라 읽지 못하는 압축 파일로 실패한다`() {
+        val names = List(20) { "$it.txt" }
+
+        listOf(0, 20).forEach { count ->
+            val whole = zipWithEndRecordCount(File(dir, "whole.tmp"), names, count).readBytes()
+            assertUnreadable(numberedZipOf("a", withListingOffset(whole, offset = 0x7F000000)))
+        }
+    }
+
+    @Test
+    fun `마지막 조각에 끝 레코드만 있는 분할 압축은 입출력 실패가 아니라 읽지 못하는 압축 파일로 실패한다`() {
+        val whole = zipWithEndRecordCount(File(dir, "whole.tmp"), listOf("a.txt"), count = 1).readBytes()
+        File(dir, "a.zip.001").writeBytes(whole.copyOfRange(0, whole.size - END_RECORD_BYTES))
+        File(dir, "a.zip.002").writeBytes(whole.copyOfRange(whole.size - END_RECORD_BYTES, whole.size))
+
+        assertUnreadable(File(dir, "a.zip.001"))
+    }
+
+    @Test
     fun `읽을 권한이 없는 파일은 손상이 아니라 접근 거부로 실패한다`() {
         val zip = zipWithZip64EndRecordSize(File(dir, "a.zip"), recordSize = 44)
         assumeTrue(zip.setReadable(false) && !zip.canRead())
@@ -68,11 +96,10 @@ class ZipFileOpeningTest {
 
     @Test
     fun `파일 끝을 넘은 것이 아닌 입출력 실패는 손상으로 바꾸지 않고 그대로 던진다`() {
-        val zip = zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1)
+        val first = File(dir, "a.zip.001").apply { writeText("first part") }
+        File(dir, "a.zip.002").mkdir()
 
-        val thrown = assertThrows(IOException::class.java) { openZipFile(zip) }
-
-        assertEquals(IOException::class.java, thrown.javaClass)
+        assertThrows(FileNotFoundException::class.java) { openZipFile(first) }
     }
 
     @Test
@@ -131,6 +158,7 @@ class ZipFileOpeningTest {
 
     private companion object {
         const val DEFLATE64: Byte = 9
+        const val END_RECORD_BYTES = 22
         const val ZIP64_CENTRAL_OFFSET_FROM_END = 22 + 20 + 7
     }
 }

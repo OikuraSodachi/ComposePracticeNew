@@ -38,6 +38,10 @@ internal fun zipWithOnlyEndRecord(file: File, entryCount: Byte): File = file.als
     it.writeBytes(bytes)
 }
 
+internal fun withListingOffset(zip: ByteArray, offset: Int): ByteArray = zip.also {
+    ByteBuffer.wrap(it).order(ByteOrder.LITTLE_ENDIAN).putInt(it.size - END_RECORD_BYTES + END_RECORD_LISTING_OFFSET, offset)
+}
+
 internal fun zipWithZip64EndRecordSize(file: File, recordSize: Long): File = file.also {
     ZipOutputStream(it.outputStream()).use { zos ->
         zos.putNextEntry(ZipEntry("a.txt"))
@@ -125,6 +129,7 @@ private const val END_RECORD_BYTES = 22
 private const val END_RECORD_ENTRY_COUNT_ON_DISK = 8
 private const val END_RECORD_ENTRY_COUNT = 10
 private const val END_RECORD_LISTING_SIZE = 12
+private const val END_RECORD_LISTING_OFFSET = 16
 private const val END_RECORD_COMMENT_LENGTH = 20
 private const val ENTRY_COUNT_MODULUS = 65536
 private const val ZIP64_END_RECORD_BYTES = 56
