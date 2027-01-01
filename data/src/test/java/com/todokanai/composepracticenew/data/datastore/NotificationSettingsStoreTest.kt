@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.data.datastore
 
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.model.NotificationSettings
@@ -59,6 +61,32 @@ class NotificationSettingsStoreTest {
             val settings = store.loadedSettings()
             assertEquals(listOf(changed), NotificationKind.all.filterNot(settings::isShownOnLockScreen))
         }
+    }
+
+    @Test
+    fun `이전에 저장한 키로 소리와 잠금화면 표시를 읽는다`() = runTest {
+        val soundKeys = mapOf(
+            NotificationKind.Alerting.FINISHED to "notification_sound_finished",
+            NotificationKind.Alerting.NEEDS_ANSWER to "notification_sound_needs_answer",
+            NotificationKind.Alerting.CONNECTION_LOST to "notification_sound_connection_lost",
+        )
+        val lockScreenKeys = mapOf(
+            NotificationKind.Alerting.FINISHED to "notification_lock_screen_finished",
+            NotificationKind.Alerting.NEEDS_ANSWER to "notification_lock_screen_needs_answer",
+            NotificationKind.Alerting.CONNECTION_LOST to "notification_lock_screen_connection_lost",
+            NotificationKind.Quiet.PROGRESS to "notification_lock_screen_progress",
+            NotificationKind.Quiet.CONNECTION to "notification_lock_screen_connection",
+        )
+        dataStore.edit { stored ->
+            soundKeys.forEach { (kind, key) -> stored[booleanPreferencesKey(key)] = !kind.soundByDefault }
+            lockScreenKeys.values.forEach { stored[booleanPreferencesKey(it)] = false }
+        }
+
+        val expected = NotificationSettings(
+            chosenSound = NotificationKind.Alerting.entries.associateWith { !it.soundByDefault },
+            chosenLockScreen = NotificationKind.all.associateWith { false },
+        )
+        assertEquals(expected, storeOf().loadedSettings())
     }
 
     @Test

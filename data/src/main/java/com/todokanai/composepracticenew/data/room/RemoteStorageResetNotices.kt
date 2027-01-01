@@ -1,10 +1,10 @@
 package com.todokanai.composepracticenew.data.room
 
+import com.todokanai.composepracticenew.data.notice.NoticeBox
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.PendingNotice
 import com.todokanai.composepracticenew.model.RemoteStorageReset
-import com.todokanai.composepracticenew.repository.NoticeBox
 import com.todokanai.composepracticenew.repository.RemoteStorageResetRepository
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope

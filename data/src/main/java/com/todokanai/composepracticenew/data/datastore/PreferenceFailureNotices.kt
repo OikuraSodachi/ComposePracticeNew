@@ -1,9 +1,9 @@
 package com.todokanai.composepracticenew.data.datastore
 
 import android.util.Log
+import com.todokanai.composepracticenew.data.notice.NoticeBox
 import com.todokanai.composepracticenew.model.PendingNotice
 import com.todokanai.composepracticenew.model.PreferenceFailure
-import com.todokanai.composepracticenew.repository.NoticeBox
 import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.data.notice.NoticeBox
 import com.todokanai.composepracticenew.model.PendingNotice
 import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 import kotlinx.coroutines.flow.Flow

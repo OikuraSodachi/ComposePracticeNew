@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.data.datastore.DataStoreRepository
 import com.todokanai.composepracticenew.data.datastore.NotificationSettingsStore
 import com.todokanai.composepracticenew.data.datastore.PreferenceFailureNotices
 import com.todokanai.composepracticenew.data.datastore.TransferLimitStore
+import com.todokanai.composepracticenew.data.notice.ConnectionLossNoticeReporter
 import com.todokanai.composepracticenew.data.room.RemoteStorageResetNotices
 import com.todokanai.composepracticenew.datasource.ArchiveCompressor
 import com.todokanai.composepracticenew.datasource.ArchiveExtractor
@@ -49,7 +50,6 @@ import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertRepository
 import com.todokanai.composepracticenew.repository.ConnectFailureAlerts
-import com.todokanai.composepracticenew.repository.ConnectionLossNoticeReporter
 import com.todokanai.composepracticenew.repository.ConnectionLossNoticeRepository
 import com.todokanai.composepracticenew.repository.ConnectionLossNotices
 import com.todokanai.composepracticenew.repository.OperationNotices

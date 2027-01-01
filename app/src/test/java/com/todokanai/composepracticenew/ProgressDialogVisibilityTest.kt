@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.KnownSizeProgress
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.RemoteConnectionState
+import com.todokanai.composepracticenew.notification.intentId
 import com.todokanai.composepracticenew.repository.ProgressRepository
 import com.todokanai.composepracticenew.usecase.ProgressUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
@@ -90,7 +91,7 @@ class ProgressDialogVisibilityTest {
         viewModel.dismissProgressDialog(2)
         awaitShownId(null)
 
-        viewModel.requestShowProgressDialog(FileOperationType.UPLOAD.id, instanceId = 1)
+        viewModel.requestShowProgressDialog(FileOperationType.UPLOAD.intentId, instanceId = 1)
 
         awaitShownId(1)
         assertEquals(Unit, viewModel.remoteProgressNavigation.value)
@@ -105,7 +106,7 @@ class ProgressDialogVisibilityTest {
         awaitShownId(null)
         connection.connectionState.value = RemoteConnectionState.Lost
 
-        viewModel.requestShowProgressDialog(FileOperationType.UPLOAD.id, instanceId = 1)
+        viewModel.requestShowProgressDialog(FileOperationType.UPLOAD.intentId, instanceId = 1)
 
         awaitShownId(1)
         assertNull(viewModel.remoteProgressNavigation.value)
@@ -113,21 +114,21 @@ class ProgressDialogVisibilityTest {
 
     @Test
     fun `원격 삭제 알림 클릭은 원격 화면 이동을 요청한다`() = runTest {
-        viewModel.requestShowProgressDialog(FileOperationType.REMOTE_DELETE.id, instanceId = 1)
+        viewModel.requestShowProgressDialog(FileOperationType.REMOTE_DELETE.intentId, instanceId = 1)
 
         assertEquals(Unit, viewModel.remoteProgressNavigation.value)
     }
 
     @Test
     fun `로컬 삭제 알림 클릭은 화면 이동을 요청하지 않는다`() = runTest {
-        viewModel.requestShowProgressDialog(FileOperationType.DELETE.id, instanceId = 1)
+        viewModel.requestShowProgressDialog(FileOperationType.DELETE.intentId, instanceId = 1)
 
         assertNull(viewModel.remoteProgressNavigation.value)
     }
 
     @Test
     fun `로컬 작업 알림 클릭은 화면 이동을 요청하지 않는다`() = runTest {
-        viewModel.requestShowProgressDialog(FileOperationType.COPY.id, instanceId = 1)
+        viewModel.requestShowProgressDialog(FileOperationType.COPY.intentId, instanceId = 1)
 
         assertNull(viewModel.remoteProgressNavigation.value)
     }
@@ -181,7 +182,7 @@ class ProgressDialogVisibilityTest {
         viewModel = createViewModel()
         backgroundScope.launch { viewModel.shownProgress.collect {} }
 
-        viewModel.requestShowProgressDialog(FileOperationType.UPLOAD.id, instanceId = 1)
+        viewModel.requestShowProgressDialog(FileOperationType.UPLOAD.intentId, instanceId = 1)
 
         awaitShownId(1)
     }

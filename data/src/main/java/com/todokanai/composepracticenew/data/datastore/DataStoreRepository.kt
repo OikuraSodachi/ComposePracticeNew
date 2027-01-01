@@ -18,10 +18,25 @@ class DataStoreRepository @Inject constructor(
     }
 
     override fun saveSortBy(value: SortMode) = store.launchEdit {
-        it[DATASTORE_SORT_BY] = value.id
+        it[DATASTORE_SORT_BY] = value.storedId
     }
 
     override val sortBy: Flow<SortMode> = store.data.map {
-        SortMode.fromId(it[DATASTORE_SORT_BY])
+        sortModeOf(it[DATASTORE_SORT_BY])
     }.distinctUntilChanged()
 }
+
+internal val SortMode.storedId: String
+    get() = when (this) {
+        SortMode.BY_DEFAULT -> "BY_DEFAULT"
+        SortMode.BY_NAME_ASCENDING -> "BY_NAME_ASCENDING"
+        SortMode.BY_NAME_DESCENDING -> "BY_NAME_DESCENDING"
+        SortMode.BY_SIZE_ASCENDING -> "BY_SIZE_ASCENDING"
+        SortMode.BY_SIZE_DESCENDING -> "BY_SIZE_DESCENDING"
+        SortMode.BY_TYPE_ASCENDING -> "BY_TYPE_ASCENDING"
+        SortMode.BY_TYPE_DESCENDING -> "BY_TYPE_DESCENDING"
+        SortMode.BY_DATE_ASCENDING -> "BY_DATE_ASCENDING"
+        SortMode.BY_DATE_DESCENDING -> "BY_DATE_DESCENDING"
+    }
+
+internal fun sortModeOf(storedId: String?): SortMode = SortMode.entries.firstOrNull { it.storedId == storedId } ?: SortMode.BY_DEFAULT

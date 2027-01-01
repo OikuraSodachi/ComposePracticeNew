@@ -1,6 +1,5 @@
-package com.todokanai.composepracticenew
+package com.todokanai.composepracticenew.viewmodel
 
-import com.todokanai.composepracticenew.compose.frag.OptionDialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals

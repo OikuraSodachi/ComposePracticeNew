@@ -33,7 +33,16 @@ class NotificationSettingsStore @Inject constructor(
     private fun <K : NotificationKind> Preferences.chosenValues(kinds: List<K>, keyOf: (K) -> Preferences.Key<Boolean>): Map<K, Boolean> =
         kinds.mapNotNull { kind -> this[keyOf(kind)]?.let { kind to it } }.toMap()
 
-    private fun soundKeyOf(kind: NotificationKind.Alerting) = booleanPreferencesKey("notification_sound_${kind.id}")
+    private fun soundKeyOf(kind: NotificationKind.Alerting) = booleanPreferencesKey("notification_sound_${kind.storedId}")
 
-    private fun lockScreenKeyOf(kind: NotificationKind) = booleanPreferencesKey("notification_lock_screen_${kind.id}")
+    private fun lockScreenKeyOf(kind: NotificationKind) = booleanPreferencesKey("notification_lock_screen_${kind.storedId}")
 }
+
+private val NotificationKind.storedId: String
+    get() = when (this) {
+        NotificationKind.Alerting.FINISHED -> "finished"
+        NotificationKind.Alerting.NEEDS_ANSWER -> "needs_answer"
+        NotificationKind.Alerting.CONNECTION_LOST -> "connection_lost"
+        NotificationKind.Quiet.PROGRESS -> "progress"
+        NotificationKind.Quiet.CONNECTION -> "connection"
+    }
