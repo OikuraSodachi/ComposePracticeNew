@@ -34,9 +34,9 @@ internal fun requireReopenable(written: File, refusal: FailureReason) {
 
 private fun readHeaders(zf: ZipFile, file: File) {
     try {
+        readZipModel(file)
         zf.isSplitArchive
-        openZipForHeaderReading(file).use(::readZipModel)
-    } catch (e: ZipException) {
+    } catch (e: IOException) {
         throw rejectionReasonOf(e, file.name)?.let { LocalFailureException(it, e) } ?: e
     } catch (e: CancellationException) {
         throw e
@@ -45,7 +45,9 @@ private fun readHeaders(zf: ZipFile, file: File) {
     }
 }
 
-private fun rejectionReasonOf(e: ZipException, name: String): FailureReason? = when {
+private fun rejectionReasonOf(e: IOException, name: String): FailureReason? = when {
+    e is EOFException -> FailureReason.UnreadableArchive(name)
+    e !is ZipException -> null
     e.type == ZipException.Type.UNKNOWN_COMPRESSION_METHOD -> FailureReason.UnsupportedArchiveCompression(name)
     e.cause == null || e.cause is EOFException -> FailureReason.UnreadableArchive(name)
     else -> null

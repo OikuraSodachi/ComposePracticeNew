@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
-import net.lingala.zip4j.exception.ZipException
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
@@ -71,9 +70,9 @@ class ZipFileOpeningTest {
     fun `파일 끝을 넘은 것이 아닌 입출력 실패는 손상으로 바꾸지 않고 그대로 던진다`() {
         val zip = zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1)
 
-        val thrown = assertThrows(ZipException::class.java) { openZipFile(zip) }
+        val thrown = assertThrows(IOException::class.java) { openZipFile(zip) }
 
-        assertEquals(IOException::class.java, thrown.cause?.javaClass)
+        assertEquals(IOException::class.java, thrown.javaClass)
     }
 
     @Test
@@ -95,7 +94,20 @@ class ZipFileOpeningTest {
         val whole = { count: Int -> zipWithEndRecordCount(File(dir, "whole.tmp"), names, count).readBytes() }
         openZipFile(numberedZipOf("ok", whole(20))).use { assertEquals(20, it.fileHeaders.size) }
 
-        assertUnreadable(numberedZipOf("a", whole(19)))
+        listOf(0, 19).forEach { count -> assertUnreadable(numberedZipOf("a", whole(count))) }
+    }
+
+    @Test
+    fun `같은 기록이 목록에 두 번 든 ZIP은 열린다`() {
+        openZipFile(zipWithRepeatedLastRecord(File(dir, "a.zip"))).use { assertEquals("a.txt", it.fileHeaders.single().fileName) }
+    }
+
+    @Test
+    fun `ZIP64는 ZIP64 끝 레코드의 목록 크기로 다 읽었는지 판정한다`() {
+        val names = listOf("a.txt", "b.txt", "c.txt")
+        openZipFile(zipWithZip64EntryCount(File(dir, "ok.zip"), names, count = 3)).use { zf -> assertEquals(names, zf.fileHeaders.map { it.fileName }) }
+
+        listOf(0, 2).forEach { count -> assertUnreadable(zipWithZip64EntryCount(File(dir, "a.zip"), names, count)) }
     }
 
     @Test
@@ -108,9 +120,7 @@ class ZipFileOpeningTest {
     }
 
     private fun numberedZipOf(name: String, bytes: ByteArray): File {
-        val partSize = bytes.size / 2 + 1
-        File(dir, "$name.zip.001").writeBytes(bytes.copyOfRange(0, partSize))
-        File(dir, "$name.zip.002").writeBytes(bytes.copyOfRange(partSize, bytes.size))
+        bytes.toList().chunked(bytes.size / 3 + 1).forEachIndexed { i, part -> File(dir, "$name.zip.00${i + 1}").writeBytes(part.toByteArray()) }
         return File(dir, "$name.zip.001")
     }
 
