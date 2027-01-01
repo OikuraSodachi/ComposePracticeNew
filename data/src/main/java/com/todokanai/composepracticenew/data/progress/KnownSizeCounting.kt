@@ -14,10 +14,6 @@ internal class KnownSizeCounting(
 
     override fun startReading(): ByteAmount = reading()
 
-    override fun onFileStarted() {
-        currentFileKnownBytes = 0
-    }
-
     override fun onBytes(bytes: Long, writtenBytes: Long, fileBytes: Long?): ByteAmount? {
         if (fileBytes == null) {
             unknownWrittenBytes += bytes

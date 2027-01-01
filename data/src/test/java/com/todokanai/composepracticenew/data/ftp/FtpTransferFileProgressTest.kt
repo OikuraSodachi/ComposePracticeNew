@@ -15,7 +15,10 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
+import java.io.OutputStream
 import java.nio.file.Files
 
 class FtpTransferFileProgressTest {
@@ -102,6 +105,23 @@ class FtpTransferFileProgressTest {
     }
 
     @Test
+    fun `폴더를 올리다 파일 하나가 전송 도중 실패하면 남은 몫만 넘긴다`() {
+        val fileBytes = TRANSFER_BUFFER_SIZE * 2
+        val folder = File(dir, "folder").apply { mkdir() }
+        listOf("a.bin", "b.bin").forEach { File(folder, it).writeBytes(ByteArray(fileBytes)) }
+        val stores = ArrayDeque(listOf(FailingOnSecondWrite(), ByteArrayOutputStream()))
+        client.storeStreamOf = { stores.removeFirst() }
+
+        val result = runBlocking { uploader.upload(listOf(UploadSource(folder.path, FtpUri("ftp://host/r/folder"))), onProgress = { reports += it }) }
+
+        assertTrue(result.toString(), result is IoResult.PartiallyFailed)
+        val last = reports.last().asBytes()
+        assertEquals(fileBytes * 2L, last.writtenBytes)
+        assertEquals(TRANSFER_BUFFER_SIZE.toLong(), last.passedOverBytes)
+        assertEquals(2, last.fileIndex)
+    }
+
+    @Test
     fun `올리기를 시작한 뒤 사라진 파일도 시작할 때 센 크기로 넘긴다`() {
         val first = File(dir, "a.txt").apply { writeBytes(ByteArray(3)) }
         val vanished = File(dir, "b.txt").apply { writeBytes(ByteArray(4)) }
@@ -154,6 +174,16 @@ class FtpTransferFileProgressTest {
         assertEquals("진행률이 줄어들면 안 됨: $progresses", progresses.sorted(), progresses)
         assertEquals(listOf(100), progresses.filter { it == 100 })
         assertEquals(100, progresses.last())
+    }
+
+    private class FailingOnSecondWrite : OutputStream() {
+        private var writes = 0
+
+        override fun write(b: Int) = throw UnsupportedOperationException()
+
+        override fun write(b: ByteArray, off: Int, len: Int) {
+            if (++writes == 2) throw IOException("connection reset")
+        }
     }
 
     private fun mlstReply(size: Long) = listOf("250-Listing a.txt", " type=file;size=$size; a.txt", "250 End")

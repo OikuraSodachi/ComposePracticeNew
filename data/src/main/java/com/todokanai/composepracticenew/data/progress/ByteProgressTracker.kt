@@ -35,7 +35,6 @@ class ByteProgressTracker internal constructor(
 
     fun startFile() {
         fileIndex++
-        counting.onFileStarted()
     }
 
     fun skipFiles(count: Int) { fileIndex += count }
@@ -43,9 +42,13 @@ class ByteProgressTracker internal constructor(
     fun mark(): ProgressMark = ProgressMark(fileIndex, writtenBytes)
 
     fun catchUp(mark: ProgressMark, fileCount: Int, bytes: Long, fileName: String) {
-        skipFiles((fileCount - (fileIndex - mark.fileIndex)).coerceAtLeast(0))
-        passOverBytes((bytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0), fileName)
+        skipFiles(filesLeftSince(mark, fileCount))
+        passOverBytes(bytesLeftSince(mark, bytes), fileName)
     }
+
+    private fun filesLeftSince(mark: ProgressMark, fileCount: Int): Int = (fileCount - (fileIndex - mark.fileIndex)).coerceAtLeast(0)
+
+    private fun bytesLeftSince(mark: ProgressMark, bytes: Long): Long = (bytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0)
 
     fun passOverBytes(bytes: Long, fileName: String, fileBytes: Long? = null) {
         passedOverBytes += bytes
@@ -55,9 +58,9 @@ class ByteProgressTracker internal constructor(
     fun passOverFile(fileName: String, fileBytes: Long?) = passOverRestOfFile(mark(), fileName, fileBytes)
 
     fun passOverRestOfFile(mark: ProgressMark, fileName: String, fileBytes: Long?) {
-        skipFiles((1 - (fileIndex - mark.fileIndex)).coerceAtLeast(0))
+        skipFiles(filesLeftSince(mark, fileCount = 1))
         if (fileBytes == null) return
-        val restBytes = (fileBytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0)
+        val restBytes = bytesLeftSince(mark, fileBytes)
         writtenBytes += restBytes
         passedOverBytes += restBytes
         counting.onFilePassedOver(fileBytes, writtenBytes)?.let { onProgress.afterItem(stateOf(it, fileName, fileBytes = null)) }
