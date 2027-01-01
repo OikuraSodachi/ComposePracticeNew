@@ -46,7 +46,7 @@ class ZipFileOpeningTest {
         assertUnreadable(File(dir, "text.zip").apply { writeText("not a zip archive, just text") })
 
         val outside = zipWithZip64EndRecordSize(File(dir, "a.zip"), recordSize = 44)
-        outside.writeBytes(outside.readBytes().also { it[it.size - ZIP64_CENTRAL_OFFSET_FROM_END] = 0x7F })
+        outside.writeBytes(outside.readBytes().also { it[it.size - LISTING_OFFSET_HIGH_BYTE_FROM_END] = 0x7F })
         assertUnreadable(outside)
     }
 
@@ -55,7 +55,7 @@ class ZipFileOpeningTest {
         assertUnreadable(zipWithOnlyEndRecord(File(dir, "a.zip"), entryCount = 1))
 
         val negative = zipWithZip64EndRecordSize(File(dir, "b.zip"), recordSize = 44)
-        negative.writeBytes(negative.readBytes().also { it[it.size - ZIP64_CENTRAL_OFFSET_FROM_END] = 0x80.toByte() })
+        negative.writeBytes(negative.readBytes().also { it[it.size - LISTING_OFFSET_HIGH_BYTE_FROM_END] = 0x80.toByte() })
         assertUnreadable(negative)
     }
 
@@ -174,7 +174,7 @@ class ZipFileOpeningTest {
 
     private companion object {
         const val DEFLATE64: Byte = 9
-        const val ZIP64_CENTRAL_OFFSET_FROM_END = END_RECORD_BYTES + ZIP64_LOCATOR_BYTES + 7
+        const val LISTING_OFFSET_HIGH_BYTE_FROM_END = END_RECORD_BYTES + ZIP64_LOCATOR_BYTES + 1
         const val LOCATOR_OFFSET_HIGH_BYTE_FROM_END = END_RECORD_BYTES + 5
     }
 }
