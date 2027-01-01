@@ -28,7 +28,7 @@ class ZipEditedCopyTruncationTest {
                 out.write(Random(0).nextBytes(ENTRY_BYTES))
             }
         }
-        val infos = ZipFile(zip).use { zf -> zipHeadersOf(zf).map(::zipEntryInfoOf) }
+        val infos = ZipFile(zip).use { zf -> zf.fileHeaders.map(::zipEntryInfoOf) }
         val changed = FailureReason.ArchiveChangedWhileReading("a.zip")
         val tracker = ByteProgressTracker(zip.length(), totalFileCount = 1, onProgress = { phase -> if ((phase as ProgressPhase.Bytes).writtenBytes > 0) truncate(zip) })
 

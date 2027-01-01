@@ -530,7 +530,7 @@ class ZipArchiveEditTest {
         runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listing, folderNames, keys.toNonEmptySetOrNull()!!)) {} }
 
     private fun listingOf(zip: File): ArchiveListingId =
-        ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zipHeadersOf(zf).map(::zipEntryInfoOf)) }
+        ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zf.fileHeaders.map(::zipEntryInfoOf)) }
 
     private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> {
         return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listing, folderNames, key), newName, overwrite) {} }

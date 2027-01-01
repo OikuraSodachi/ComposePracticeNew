@@ -22,7 +22,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         }
 
     override fun entries(path: String, passwords: ArchivePasswordSession): List<ArchiveEntryInfo> =
-        openZip(path).use { zf -> zipHeadersOf(zf).map(::zipEntryInfoOf) }
+        openZip(path).use { zf -> zf.fileHeaders.map(::zipEntryInfoOf) }
 
     override fun extract(path: String, writer: ArchiveEntryWriter, passwords: ArchivePasswordSession, tracker: ByteProgressTracker, scope: ExtractionScope) {
         openZip(path).use { zf ->
@@ -57,7 +57,7 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
     }
 
     private fun scopedHeadersOf(zf: ZipFile, scope: ExtractionScope): List<ScopedHeader> =
-        zipHeadersOf(zf).mapIndexedNotNull { index, header -> scope.pathOf(index, header.fileName)?.let { ScopedHeader(header, it) } }
+        zf.fileHeaders.mapIndexedNotNull { index, header -> scope.pathOf(index, header.fileName)?.let { ScopedHeader(header, it) } }
 
     private data class ScopedHeader(val header: FileHeader, val entryPath: String)
 
@@ -98,11 +98,6 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
 
 }
 
-internal fun zipHeadersOf(zf: ZipFile): List<FileHeader> =
-    zf.fileHeaders.also { headers ->
-        if (headers.any { UNDECODABLE_MARK in it.fileName }) throw LocalFailureException(FailureReason.ArchiveEntryNameUnreadable)
-    }
-
 internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntryInfo(
     path = header.fileName,
     kind = zipEntryKindOf(header),
@@ -110,5 +105,3 @@ internal fun zipEntryInfoOf(header: FileHeader): ArchiveEntryInfo = ArchiveEntry
     lastModifiedMillis = header.lastModifiedTimeEpoch,
     isEncrypted = header.isEncrypted,
 )
-
-private const val UNDECODABLE_MARK = '�'
