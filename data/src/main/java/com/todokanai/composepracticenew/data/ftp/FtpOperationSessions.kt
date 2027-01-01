@@ -15,7 +15,7 @@ import javax.inject.Inject
 internal class FtpOperationSessions(
     private val sessionFactory: FtpSessionFactory,
     private val ioDispatcher: CoroutineDispatcher,
-    private val keepAliveIntervalMillis: Long = KEEPALIVE_INTERVAL_MS
+    private val keepAliveIntervalMillis: Long
 ) {
 
     @Inject constructor(sessionFactory: FtpSessionFactory, @IoDispatcher ioDispatcher: CoroutineDispatcher) :

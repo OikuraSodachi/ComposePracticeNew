@@ -30,7 +30,7 @@ internal class FtpSessionManager(
     private val scope: CoroutineScope,
     private val ioDispatcher: CoroutineDispatcher,
     private val sessionFactory: FtpSessionFactory,
-    private val keepAliveIntervalMillis: Long = KEEPALIVE_INTERVAL_MS
+    private val keepAliveIntervalMillis: Long
 ) {
 
     @Inject constructor(
