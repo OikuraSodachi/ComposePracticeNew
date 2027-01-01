@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteDiskIOException
@@ -51,6 +52,14 @@ class RemoteStorageRepositoryImplTest {
     }
 
     @Test
+    fun `DB 파일을 열지 못하면 저장 실패를 결과로 돌려준다`() = runTest {
+        val error = SQLiteCantOpenDatabaseException()
+        val repository = RemoteStorageRepositoryImpl(FakeDao(writeError = error))
+
+        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, error), repository.insert(item))
+    }
+
+    @Test
     fun `초기화한 뒤에도 남은 손상은 저장 장치의 실패로 돌려준다`() = runTest {
         val error = SQLiteDatabaseCorruptException()
         val repository = RemoteStorageRepositoryImpl(FakeDao(writeError = error))
@@ -84,6 +93,17 @@ class RemoteStorageRepositoryImplTest {
         runCurrent()
         assertEquals(RemoteStorageListing.Loaded(listOf(item)), emitted.last())
         job.join()
+    }
+
+    @Test
+    fun `DB 파일을 열지 못해 읽기에 실패하면 그 실패를 내보내고 다시 읽어 목록을 내보낸다`() = runTest {
+        val error = SQLiteCantOpenDatabaseException()
+        val repository = RemoteStorageRepositoryImpl(FakeDao(rows = listOf(item.toInfo()), readErrors = listOf(error)))
+
+        assertEquals(
+            listOf(RemoteStorageListing.Failed(RemoteStorageStoreFailure.DISK_IO, error), RemoteStorageListing.Loaded(listOf(item))),
+            repository.getAll().take(2).toList()
+        )
     }
 
     @Test

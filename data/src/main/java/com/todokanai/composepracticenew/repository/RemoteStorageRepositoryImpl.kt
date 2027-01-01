@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import android.database.sqlite.SQLiteCantOpenDatabaseException
 import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.database.sqlite.SQLiteDiskIOException
 import android.database.sqlite.SQLiteException
@@ -53,7 +54,9 @@ private fun listingFailureOrNull(cause: Throwable): RemoteStorageListing.Failed?
 
 private fun Throwable.storeFailureOrNull(): RemoteStorageStoreFailure? = when (this) {
     is SQLiteFullException -> RemoteStorageStoreFailure.STORAGE_FULL
-    is SQLiteDiskIOException, is SQLiteDatabaseCorruptException -> RemoteStorageStoreFailure.DISK_IO
+    is SQLiteDiskIOException,
+    is SQLiteCantOpenDatabaseException,
+    is SQLiteDatabaseCorruptException -> RemoteStorageStoreFailure.DISK_IO
     else -> null
 }
 

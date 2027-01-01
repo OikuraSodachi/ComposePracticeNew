@@ -4,7 +4,7 @@ domain 인터페이스의 구현이 코드만으로 드러나지 않는 지원 �
 
 ## 저장된 원격 서버 (Room, `RemoteStorageRepositoryImpl`)
 
-지원: 기기 저장 공간 부족(`SQLiteFullException`), 디스크 입출력 오류(`SQLiteDiskIOException`), DB 파일 손상(`SQLiteDatabaseCorruptException`), DB v1·v3에서 올리는 업데이트. 앞의 둘은 쓰기는 실패 결과로 돌려주고, 목록 읽기는 실패를 내보낸 뒤 다시 읽는다(#603). 그 밖은 범위 밖이며 예외로 전파되고 저장된 목록은 지우지 않는다 — 예: 제약 위반, 마이그레이션 누락(구현 오류).
+지원: 기기 저장 공간 부족(`SQLiteFullException`), 디스크 입출력 오류(`SQLiteDiskIOException`), DB 파일을 열거나 만들지 못함(`SQLiteCantOpenDatabaseException`), DB 파일 손상(`SQLiteDatabaseCorruptException`), DB v1·v3에서 올리는 업데이트. 앞의 셋은 쓰기는 실패 결과로 돌려주고, 목록 읽기는 실패를 내보낸 뒤 다시 읽는다(#603). 파일을 열거나 만들지 못한 것은 저장 공간이 부족해서여도 예외로 원인을 가릴 수 없어 `DISK_IO`로 알린다(#788). 그 밖은 범위 밖이며 예외로 전파되고 저장된 목록은 지우지 않는다 — 예: 제약 위반, 마이그레이션 누락(구현 오류).
 
 손상되면 DB 파일을 치우고 새로 만든 뒤 접근을 한 번 다시 하고, 새 DB에 처음 성공한 접근에서 `RemoteStorageReset`을 알린다 — 설정 파일(`CorruptionReset`)과 같은 정책이다. 손상된 파일을 치우지 못하면 초기화하지 않고 `DISK_IO`로 알린다. 새 DB에서도 손상이 나면 저장 장치의 실패로 보고 `DISK_IO`로 알리고, 되풀이는 `retryOnFailure`의 대기에 맡긴다.
 - Android가 손상을 감지한 자리(`onCorruption`)에서는 표시만 하고 지우지 않는다. 지우는 곳이 둘이면 새로 만든 파일을 다른 쪽이 지울 수 있다.
