@@ -175,7 +175,7 @@ ZIP 항목의 종류는 `zipEntryKindOf`로만 정하고 zip4j의 `header.isDire
 
 Android 11 이상의 공유 저장소는 경로에 `\`가 든 파일을 만들지 못하게 한다 — 그런 파일의 다운로드·압축 해제는 쓰는 단계의 실패로 끝난다. MediaProvider 소스로 확인했고 기기에서는 확인하지 않았다.
 
-## 심볼릭 링크 (`UnsupportedLink`)
+## 링크 (`UnsupportedLink`)
 
 압축 해제는 링크 항목을 만들지 않는다 — 링크 대상 경로를 내용으로 한 파일이나 빈 파일을 성공으로 남기지 않도록(#424).
 
