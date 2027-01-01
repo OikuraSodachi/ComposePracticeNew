@@ -12,22 +12,44 @@ internal fun zipPathTooLongFailureOf(paths: Collection<String>): IoResult.Failur
     paths.firstOrNull { it.toByteArray(Charsets.UTF_8).size > ZIP_ENTRY_PATH_LIMIT_BYTES }
         ?.let { IoResult.ItemFailed(FailureReason.ArchiveEntryPathTooLong(it, ZIP_ENTRY_PATH_LIMIT_BYTES)) }
 
-internal class PlacedZipEntry(val index: Int, val info: ArchiveEntryInfo, val tokens: List<String>, val segmentTokenIndices: List<Int>) {
+internal class PlacedZipEntry(val source: ZipRenameEntry, val tokens: List<String>, val segmentTokenIndices: List<Int>) {
+    val info: ArchiveEntryInfo get() = source.info
     val segments: List<String> = segmentTokenIndices.map(tokens::get)
 }
 
-internal fun placedZipEntriesOf(infos: List<ArchiveEntryInfo>): List<PlacedZipEntry> = infos.mapIndexedNotNull { index, info ->
-    val tokens = info.path.split('/')
-    segmentTokenIndicesOf(tokens)?.let { PlacedZipEntry(index, info, tokens, it) }
+internal class ZipEntryDestination(val segments: List<String>, val path: String)
+
+internal sealed interface ZipRelocationEntry {
+
+    data object Unplaced : ZipRelocationEntry
+
+    class Staying(val entry: PlacedZipEntry) : ZipRelocationEntry
+
+    class Moving(val entry: PlacedZipEntry, val destination: ZipEntryDestination) : ZipRelocationEntry
 }
 
-internal class ZipRelocation(
-    val selected: Set<Int>,
-    val newSegments: Map<Int, List<String>>,
-    val newPaths: Map<Int, String>,
-    val targetFolderDepth: Int,
-    val addedText: String,
-)
+internal class ZipRelocation(val entries: List<ZipRelocationEntry>, val targetFolderDepth: Int, val addedText: String) {
+    val staying: List<PlacedZipEntry> = entries.filterIsInstance<ZipRelocationEntry.Staying>().map { it.entry }
+    val moving: List<ZipRelocationEntry.Moving> = entries.filterIsInstance<ZipRelocationEntry.Moving>()
+}
+
+internal fun zipRelocationEntriesOf(
+    entries: List<ZipRenameEntry>,
+    selected: Set<Int>,
+    destinationOf: (PlacedZipEntry) -> ZipEntryDestination,
+): List<ZipRelocationEntry> = entries.mapIndexed { index, entry ->
+    val placed = placedZipEntryOf(entry)
+    when {
+        placed == null -> ZipRelocationEntry.Unplaced.also { require(index !in selected) { "자리를 정할 수 없는 항목은 옮길 수 없다: ${entry.info.path}" } }
+        index in selected -> ZipRelocationEntry.Moving(placed, destinationOf(placed))
+        else -> ZipRelocationEntry.Staying(placed)
+    }
+}
+
+private fun placedZipEntryOf(entry: ZipRenameEntry): PlacedZipEntry? {
+    val tokens = entry.info.path.split('/')
+    return segmentTokenIndicesOf(tokens)?.let { PlacedZipEntry(entry, tokens, it) }
+}
 
 internal interface ZipOverlapResolver {
 
@@ -42,56 +64,49 @@ internal enum class KindMismatchChoice {
     FAIL
 }
 
-internal fun zipRelocationFailureOf(relocation: ZipRelocation, entries: List<ZipRenameEntry>, archiveName: String): IoResult.Failure? {
-    zipPathTooLongFailureOf(relocation.newPaths.values)?.let { return it }
-    if (!relocation.addedText.isAscii() && relocation.selected.any { !entries[it].isUtf8Name }) {
+internal fun zipRelocationFailureOf(relocation: ZipRelocation, archiveName: String): IoResult.Failure? {
+    zipPathTooLongFailureOf(relocation.moving.map { it.destination.path })?.let { return it }
+    if (!relocation.addedText.isAscii() && relocation.moving.any { !it.entry.source.isUtf8Name }) {
         return IoResult.ItemFailed(FailureReason.ArchiveEntryNameEncodingUnsupported(archiveName))
     }
     return null
 }
 
-internal fun zipRelocationPlanOf(
-    relocation: ZipRelocation,
-    placed: List<PlacedZipEntry>,
-    infos: List<ArchiveEntryInfo>,
-    resolver: ZipOverlapResolver,
-): IoResult<ZipEditPlan> {
-    val resolved = resolvedOverlapsOf(relocation, placed, infos, resolver).valueOr { return it }
-    val moving = relocation.selected - resolved.remaining.skippedWithFoldersAbove
-    val mergedFolders = moving.filterTo(HashSet()) { infos[it].kind == ArchiveEntryKind.FOLDER && resolved.remaining.hasFolderEntryAt(relocation.newSegments.getValue(it)) }
-    val edits = infos.indices.map { i ->
-        when (i) {
-            in resolved.replacedFiles, in mergedFolders -> ZipEntryEdit.Remove
-            in moving -> ZipEntryEdit.Rename(relocation.newPaths.getValue(i))
-            else -> ZipEntryEdit.Keep
-        }
-    }
-    return IoResult.Success(ZipEditPlan(edits))
+internal fun zipRelocationPlanOf(relocation: ZipRelocation, resolver: ZipOverlapResolver): IoResult<ZipEditPlan> {
+    val resolved = resolvedOverlapsOf(relocation, resolver).valueOr { return it }
+    return IoResult.Success(ZipEditPlan(relocation.entries.map { zipEntryEditOf(it, resolved) }))
 }
 
-internal fun existingUnderTopsOf(relocation: ZipRelocation, placed: List<PlacedZipEntry>): List<PlacedZipEntry> =
-    underTopsOf(relocation, placed.filter { it.index !in relocation.selected })
+private fun zipEntryEditOf(entry: ZipRelocationEntry, resolved: ResolvedOverlaps): ZipEntryEdit = when (entry) {
+    ZipRelocationEntry.Unplaced -> ZipEntryEdit.Keep
+    is ZipRelocationEntry.Staying -> if (entry.entry in resolved.replacedFiles) ZipEntryEdit.Remove else ZipEntryEdit.Keep
+    is ZipRelocationEntry.Moving -> when {
+        entry.entry in resolved.replacedFiles -> ZipEntryEdit.Remove
+        entry.entry in resolved.remaining.skippedWithFoldersAbove -> ZipEntryEdit.Keep
+        isMergedFolder(entry, resolved.remaining) -> ZipEntryEdit.Remove
+        else -> ZipEntryEdit.Rename(entry.destination.path)
+    }
+}
+
+private fun isMergedFolder(moving: ZipRelocationEntry.Moving, remaining: RemainingEntries): Boolean =
+    moving.entry.info.kind == ArchiveEntryKind.FOLDER && remaining.hasFolderEntryAt(moving.destination.segments)
+
+internal fun existingUnderTopsOf(relocation: ZipRelocation): List<PlacedZipEntry> = underTopsOf(relocation, relocation.staying)
 
 private fun underTopsOf(relocation: ZipRelocation, items: List<PlacedZipEntry>): List<PlacedZipEntry> {
     val topSize = relocation.targetFolderDepth + 1
-    val tops = relocation.selected.mapTo(HashSet()) { relocation.newSegments.getValue(it).subList(0, topSize) }
+    val tops = relocation.moving.mapTo(HashSet()) { it.destination.segments.subList(0, topSize) }
     return items.filter { it.segments.size >= topSize && it.segments.subList(0, topSize) in tops }
 }
 
-private class ResolvedOverlaps(val remaining: RemainingEntries, val replacedFiles: Set<Int>)
+private class ResolvedOverlaps(val remaining: RemainingEntries, val replacedFiles: Set<PlacedZipEntry>)
 
-private fun resolvedOverlapsOf(
-    relocation: ZipRelocation,
-    placed: List<PlacedZipEntry>,
-    infos: List<ArchiveEntryInfo>,
-    resolver: ZipOverlapResolver,
-): IoResult<ResolvedOverlaps> {
-    val existing = existingUnderTopsOf(relocation, placed)
-    val movingEntries = placed.filter { it.index in relocation.selected }
-    val places = movingPlacesOf(relocation, infos)
+private fun resolvedOverlapsOf(relocation: ZipRelocation, resolver: ZipOverlapResolver): IoResult<ResolvedOverlaps> {
+    val existing = existingUnderTopsOf(relocation)
+    val places = movingPlacesOf(relocation)
     val answers = OverlapAnswers(resolver)
     while (true) {
-        val remaining = RemainingEntries(relocation, existing, movingEntries, skippedEntriesOf(relocation, movingEntries, answers))
+        val remaining = RemainingEntries(relocation, existing, skippedEntriesOf(relocation, answers))
         val skippedBefore = answers.skippedCount
         judgePlaces(places, remaining, answers, relocation.targetFolderDepth)?.let { failure -> return failure }
         if (answers.skippedCount == skippedBefore) return IoResult.Success(ResolvedOverlaps(remaining, remaining.entriesAt(answers::isReplaced)))
@@ -100,8 +115,8 @@ private fun resolvedOverlapsOf(
 
 private class MovingPlace(val place: List<String>, val kind: MergeEntryKind)
 
-private fun movingPlacesOf(relocation: ZipRelocation, infos: List<ArchiveEntryInfo>): List<MovingPlace> =
-    kindsAt(relocation.selected.map { relocation.newSegments.getValue(it) to infos[it].mergeKind }, relocation.targetFolderDepth)
+private fun movingPlacesOf(relocation: ZipRelocation): List<MovingPlace> =
+    kindsAt(relocation.moving.map { it.destination.segments to it.entry.info.mergeKind }, relocation.targetFolderDepth)
         .map { (place, kind) -> MovingPlace(place, kind) }
         .sortedBy { it.place.size }
 
@@ -144,7 +159,6 @@ private class OverlapAnswers(private val resolver: ZipOverlapResolver) {
 private class RemainingEntries(
     relocation: ZipRelocation,
     existing: List<PlacedZipEntry>,
-    moving: List<PlacedZipEntry>,
     skipped: List<PlacedZipEntry>,
 ) {
     private val topSize = relocation.targetFolderDepth + 1
@@ -152,9 +166,9 @@ private class RemainingEntries(
     private val tops = entries.mapTo(HashSet()) { it.segments.subList(0, topSize) }
     private val kinds = kindsAt(entries.map { it.segments to it.info.mergeKind }, relocation.targetFolderDepth)
 
-    private val skippedEntriesWithFoldersAbove by lazy { withFolderEntriesAbove(skipped, moving) }
+    private val skippedEntriesWithFoldersAbove by lazy { withFolderEntriesAbove(skipped, relocation.moving.map { it.entry }) }
 
-    val skippedWithFoldersAbove: Set<Int> by lazy { indicesOf(skippedEntriesWithFoldersAbove) }
+    val skippedWithFoldersAbove: Set<PlacedZipEntry> by lazy { skippedEntriesWithFoldersAbove.toHashSet() }
 
     private val folderEntryPlaces by lazy { (existing + skippedEntriesWithFoldersAbove).filter { it.info.isFolder }.mapTo(HashSet()) { it.segments } }
 
@@ -163,13 +177,11 @@ private class RemainingEntries(
 
     fun hasFolderEntryAt(place: List<String>): Boolean = place in folderEntryPlaces
 
-    fun entriesAt(matches: (List<String>) -> Boolean): Set<Int> = indicesOf(entries.filter { matches(it.segments) })
-
-    private fun indicesOf(entries: List<PlacedZipEntry>): Set<Int> = entries.mapTo(HashSet()) { it.index }
+    fun entriesAt(matches: (List<String>) -> Boolean): Set<PlacedZipEntry> = entries.filterTo(HashSet()) { matches(it.segments) }
 }
 
-private fun skippedEntriesOf(relocation: ZipRelocation, moving: List<PlacedZipEntry>, answers: OverlapAnswers): List<PlacedZipEntry> =
-    moving.filter { answers.isSkipped(relocation.newSegments.getValue(it.index)) }
+private fun skippedEntriesOf(relocation: ZipRelocation, answers: OverlapAnswers): List<PlacedZipEntry> =
+    relocation.moving.filter { answers.isSkipped(it.destination.segments) }.map { it.entry }
 
 private fun withFolderEntriesAbove(skipped: List<PlacedZipEntry>, moving: List<PlacedZipEntry>): List<PlacedZipEntry> {
     if (skipped.isEmpty()) return emptyList()

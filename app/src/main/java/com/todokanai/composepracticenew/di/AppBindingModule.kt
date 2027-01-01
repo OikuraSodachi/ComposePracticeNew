@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.service.FileOperationProtection
 import com.todokanai.composepracticenew.service.FileOperationServiceController
 import com.todokanai.composepracticenew.service.FileOperationServiceControllerImpl
 import com.todokanai.composepracticenew.tools.AndroidFileLauncher
+import com.todokanai.composepracticenew.tools.LeftoverProgressInterruption
 import com.todokanai.composepracticenew.tools.LeftoverProgressNotifications
 import com.todokanai.composepracticenew.tools.LogUnexpectedFailureRecorder
 import com.todokanai.composepracticenew.tools.MyNotification
@@ -39,7 +40,7 @@ abstract class AppBindingModule {
     abstract fun bindUnexpectedFailureRecorder(impl: LogUnexpectedFailureRecorder): UnexpectedFailureRecorder
 
     @Binds
-    abstract fun bindLeftoverProgressNotifications(impl: MyNotification): LeftoverProgressNotifications
+    abstract fun bindLeftoverProgressNotifications(impl: LeftoverProgressInterruption): LeftoverProgressNotifications
 
     @Binds
     abstract fun bindSystemNotificationStatus(impl: ChannelNotificationStatus): SystemNotificationStatus

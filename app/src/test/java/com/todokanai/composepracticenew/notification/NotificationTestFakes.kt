@@ -44,3 +44,6 @@ internal fun factoryOf(
     repo: NotificationSettingsRepository,
     scope: CoroutineScope = CoroutineScope(Dispatchers.Unconfined)
 ) = AppNotificationFactory(context, NotificationSettingsUseCase(repo, RecordingOperationNotices()), scope)
+
+internal fun operationFactoryOf(context: Context, notifications: AppNotificationFactory) =
+    OperationNotificationFactory(context, notifications, OperationNotificationIntents(context), ProgressNotificationTexts(context))

@@ -6,12 +6,14 @@ import android.app.Notification
 import android.app.NotificationManager
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.QuestionKind
+import com.todokanai.composepracticenew.notification.AppNotificationFactory
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.NotificationPoster
 import com.todokanai.composepracticenew.notification.OperationNotificationStatus
 import com.todokanai.composepracticenew.notification.channelIdOf
 import com.todokanai.composepracticenew.notification.factoryOf
 import com.todokanai.composepracticenew.notification.iconResOf
+import com.todokanai.composepracticenew.notification.operationFactoryOf
 import com.todokanai.composepracticenew.model.NotificationKind
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +48,7 @@ class InterruptedNotificationTest {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)
 
-        notifierOf(repo).interruptLeftoverProgress()
+        interruptionOf(repo).interruptLeftoverProgress()
 
         assertEquals(channelIdOf(NotificationKind.Alerting.NEEDS_ANSWER), shown().channelId)
 
@@ -61,7 +63,7 @@ class InterruptedNotificationTest {
     fun `중단 알림은 중단 아이콘을 쓴다`() {
         leaveOperationNotification()
 
-        notifierOf(InMemoryNotificationSettings()).interruptLeftoverProgress()
+        interruptionOf(InMemoryNotificationSettings()).interruptLeftoverProgress()
 
         assertEquals(iconResOf(OperationNotificationStatus.INTERRUPTED), shown().smallIcon.resId)
     }
@@ -70,7 +72,7 @@ class InterruptedNotificationTest {
     fun `설정을 읽지 못하면 남은 진행 알림을 소리 없이 숨긴 중단 알림으로 바로 바꾼다`() {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)
-        notifierOf(repo).interruptLeftoverProgress()
+        interruptionOf(repo).interruptLeftoverProgress()
 
         repo.failToRead()
 
@@ -83,7 +85,7 @@ class InterruptedNotificationTest {
     fun `설정을 읽기 전에 사용자가 지운 진행 알림은 중단 알림으로 바꾸지 않는다`() {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)
-        notifierOf(repo).interruptLeftoverProgress()
+        interruptionOf(repo).interruptLeftoverProgress()
         manager.cancelAll()
 
         repo.load()
@@ -95,9 +97,9 @@ class InterruptedNotificationTest {
     fun `설정을 읽기 전에 시작한 새 작업의 알림은 중단으로 바꾸지 않는다`() {
         leaveOperationNotification()
         val repo = InMemoryNotificationSettings(isLoaded = false)
-        val notifier = notifierOf(repo)
-        notifier.interruptLeftoverProgress()
-        notifier.awaitingAnswerNotification(FileOperationType.COPY, QuestionKind.CONFLICT, 1)
+        val notifications = factoryOf(application, repo)
+        interruptionOf(notifications).interruptLeftoverProgress()
+        notifierOf(notifications).awaitingAnswerNotification(FileOperationType.COPY, QuestionKind.CONFLICT, 1)
 
         repo.load()
 
@@ -109,10 +111,16 @@ class InterruptedNotificationTest {
     }
 
     private fun leaveOperationNotification() =
-        notifierOf(InMemoryNotificationSettings()).awaitingAnswerNotification(FileOperationType.COPY, QuestionKind.CONFLICT, 1)
+        notifierOf(factoryOf(application, InMemoryNotificationSettings())).awaitingAnswerNotification(FileOperationType.COPY, QuestionKind.CONFLICT, 1)
 
-    private fun notifierOf(repo: InMemoryNotificationSettings) =
-        MyNotification(application, factoryOf(application, repo), NotificationPoster(application), CoroutineScope(Dispatchers.Unconfined))
+    private fun notifierOf(notifications: AppNotificationFactory) =
+        MyNotification(application, operationFactoryOf(application, notifications), NotificationPoster(application))
+
+    private fun interruptionOf(repo: InMemoryNotificationSettings) = interruptionOf(factoryOf(application, repo))
+
+    private fun interruptionOf(notifications: AppNotificationFactory) = LeftoverProgressInterruption(
+        application, notifications, operationFactoryOf(application, notifications), NotificationPoster(application), CoroutineScope(Dispatchers.Unconfined)
+    )
 
     private fun shown(): Notification = manager.activeNotifications.single().notification
 }

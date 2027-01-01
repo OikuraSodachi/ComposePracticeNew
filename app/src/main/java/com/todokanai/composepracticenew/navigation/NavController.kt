@@ -202,6 +202,7 @@ private fun FileListDestination(
     val localSelectMode by remember(localSelection) { derivedStateOf { localSelection.value.localMode() } }
     val localSelectionActions = coordinator.localSelectionActions.collectAsStateWithLifecycle()
     val selectionSummary = infoViewModel.summary.collectAsStateWithLifecycle()
+    val localEditor = coordinator.localEditor
     val remoteSwitchVisible by coordinator.remoteSwitchVisible.collectAsStateWithLifecycle()
 
     val infoActions = remember(infoViewModel, selectionSummary) {
@@ -241,14 +242,14 @@ private fun FileListDestination(
         selectionActions = { localSelectionActions.value },
         info = infoActions,
         transfer = transferActions,
-        onStartMultiSelect = coordinator::startLocalMultiSelect,
+        onStartMultiSelect = localEditor::startMultiSelect,
         onSelectOperation = coordinator::enterLocalOperation,
-        onResetSelection = coordinator::resetLocalSelection,
-        onSubmitSelection = coordinator::submitLocalSelection,
-        onSubmitItem = coordinator::submitLocalItem,
-        addToList = coordinator::addToLocalList,
-        removeFromList = coordinator::removeFromLocalList,
-        onReplaceSelection = coordinator::setLocalSelectedList,
+        onResetSelection = localEditor::reset,
+        onSubmitSelection = localEditor::submit,
+        onSubmitItem = localEditor::submitSingle,
+        addToList = localEditor::add,
+        removeFromList = localEditor::remove,
+        onReplaceSelection = localEditor::replaceSelection,
         childCountsFor = childCountViewModel::countsFor,
         remoteSwitchVisible = remoteSwitchVisible,
         onSwitchToRemote = onSwitchToRemote@{
@@ -332,6 +333,7 @@ private fun RemoteFileListDestination(
     val coordinator = rememberGraphCoordinator(navController, entry)
     val remoteViewModel: RemoteFileListViewModel = hiltViewModel()
 
+    val remoteEditor = coordinator.remoteEditor
     val remoteSelection = coordinator.remoteSelection.collectAsStateWithLifecycle()
     val remoteSelectMode by remember(remoteSelection) { derivedStateOf { remoteSelection.value.remoteMode() } }
     val uploadConflict by coordinator.uploadConflict.collectAsStateWithLifecycle()
@@ -345,13 +347,13 @@ private fun RemoteFileListDestination(
         modifier = Modifier,
         selectMode = remoteSelectMode,
         selectedList = { remoteSelection.value.selected },
-        onStartMultiSelect = coordinator::startRemoteMultiSelect,
-        onResetSelection = coordinator::resetRemoteSelection,
-        onSubmitSelection = coordinator::submitRemoteSelection,
-        onSubmitItem = coordinator::submitRemoteItem,
-        addToList = coordinator::addToRemoteList,
-        removeFromList = coordinator::removeFromRemoteList,
-        onReplaceSelection = coordinator::setRemoteSelectedList,
+        onStartMultiSelect = remoteEditor::startMultiSelect,
+        onResetSelection = remoteEditor::reset,
+        onSubmitSelection = remoteEditor::submit,
+        onSubmitItem = remoteEditor::submitSingle,
+        addToList = remoteEditor::add,
+        removeFromList = remoteEditor::remove,
+        onReplaceSelection = remoteEditor::replaceSelection,
         onSwitchToLocal = onSwitchToLocal@{
             if (!entry.isLifecycleResumed) return@onSwitchToLocal
             navController.returnToLocalList()

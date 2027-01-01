@@ -39,7 +39,13 @@ fun BottomButtonListView(
     val onConfirmOperation: (SelectMode.LocalOperation) -> Unit = remember(onRequestConfirm, onSubmitSelection) {
         { mode -> onSubmitSelection()?.let { onRequestConfirm(it, mode) } }
     }
-    val onShowSelectedInfo: () -> Unit = remember(info) { { info.onShow(latestSelectedList) } }
+    val multiSelectActions = remember(onSelectOperation, info, transfer) {
+        MultiSelectActions(
+            onSelectOperation = onSelectOperation,
+            onShowInfo = { info.onShow(latestSelectedList) },
+            onUpload = transfer.onEnterUploadMode,
+        )
+    }
 
     ModeAwareButtons(
         modifier = modifier,
@@ -47,11 +53,10 @@ fun BottomButtonListView(
         selectedList = currentSelectedList,
         selectionActions = selectionActions,
         dialogState = dialogState,
+        multiSelectActions = multiSelectActions,
         onConfirmOperation = onConfirmOperation,
-        onSelectOperation = onSelectOperation,
+        onConfirmTransfer = transfer.onConfirmTransfer,
         onResetSelection = onResetSelection,
-        onShowInfo = onShowSelectedInfo,
-        transfer = transfer,
     )
     BottomButtonDialogHost(
         dialogState = dialogState,

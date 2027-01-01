@@ -2,9 +2,10 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.data.ftp.FakeFtpClient
+import com.todokanai.composepracticenew.data.ftp.FtpSessionFactory
 import com.todokanai.composepracticenew.data.ftp.FtpSessionManager
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
-import com.todokanai.composepracticenew.di.RepositoryModule
+import com.todokanai.composepracticenew.di.NavigatorModule
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteStorageItem
@@ -19,10 +20,10 @@ import org.junit.Test
 
 class RemoteRootNavigationWiringTest {
 
-    private val sessions = FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, { FakeFtpClient() })
+    private val sessions = FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, FtpSessionFactory(Dispatchers.IO, { FakeFtpClient() }))
     private val ftpFileSystem = FtpFileSystem(sessions)
     private val localFileSystem = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
-    private val nav = RepositoryModule.provideRemoteFileNavigatorRepository(
+    private val nav = NavigatorModule.provideRemoteFileNavigatorRepository(
         FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {
             override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
             override fun saveSortBy(value: SortMode) { sortBy.value = value }
@@ -32,7 +33,7 @@ class RemoteRootNavigationWiringTest {
         pathRules = FileSystemPathRules(setOf(ftpFileSystem, localFileSystem)),
         notices = OperationNotices()
     )
-    private val rootNavigator = RepositoryModule.provideRemoteRootNavigator(nav)
+    private val rootNavigator = NavigatorModule.provideRemoteRootNavigator(nav)
 
     @Test
     fun `스킴 없는 주소의 루트로 이동한다`() = assertNavigatesToRoot(serverAt("192.168.0.1"), "ftp://192.168.0.1")

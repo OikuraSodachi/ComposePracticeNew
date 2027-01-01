@@ -22,7 +22,7 @@ Room은 `StoredProtocol` 상수 이름을 TEXT로 저장하므로 상수 이름�
 
 지원: 한 번에 한 프로토콜(FTP). 그 밖은 범위 밖이다 — `RemoteConnectionRepository`와 `RemoteConnectionController`를 FTP 구현에 바로 바인딩하므로 여러 프로토콜을 함께 지원하지 않는다. 두 번째 프로토콜을 더할 때 저장 항목의 프로토콜(`RemoteStorageItem.settings`)로 구현을 고르는 라우터를 함께 더한다.
 
-## FTP 세션 관리 (`FtpSessionManager`)
+## FTP 세션 관리 (`FtpSessionManager`, `FtpOperationSessions`)
 
 지원: 탐색 세션 하나와 진행 중인 작업 수만큼의 동시 접속을 허용하는 서버. 그 밖은 범위 밖이다.
 
@@ -139,7 +139,7 @@ MLSD 사실 이름은 대소문자를 구분하지 않아(RFC 3659 §7.1) 소문
 
 역할(탐색·경로 규칙·이름 제약·이름 비교)마다 구현은 Hilt `@IntoSet`으로 등록되고 순서가 보장되지 않으므로, 같은 역할 집합 안의 `handles`는 서로 배타적이어야 한다. 그래서 각 구현은 다른 스토리지의 존재를 알지 않고 자기 경로 형식만으로 판정한다(예: `LocalFileSystem`).
 
-한 화면의 세 역할 집합(탐색 `NavigableFileSystem`·경로 규칙 `PathRuleFileSystem`·이름 제약 `NameRuleFileSystem`)은 같은 구현을 담도록 `RepositoryModule`이 화면별로 함께 정한다. 한 집합만 바꾸면 탐색이 연 경로를 다른 역할이 처리하지 못해 `FileSystemRouter`가 배선 오류로 실패한다. 이름 비교 규칙(`StorageNameMatching`)만은 화면별 집합이 아니라 등록된 모든 파일 시스템에서 고른다 — 충돌 판정은 두 방향의 목적지(다운로드는 로컬, 업로드는 원격)를 모두 다룬다.
+한 화면의 세 역할 집합(탐색 `NavigableFileSystem`·경로 규칙 `PathRuleFileSystem`·이름 제약 `NameRuleFileSystem`)은 같은 구현을 담도록 `FileSystemModule`이 화면별로 함께 정한다. 한 집합만 바꾸면 탐색이 연 경로를 다른 역할이 처리하지 못해 `FileSystemRouter`가 배선 오류로 실패한다. 이름 비교 규칙(`StorageNameMatching`)만은 화면별 집합이 아니라 등록된 모든 파일 시스템에서 고른다 — 충돌 판정은 두 방향의 목적지(다운로드는 로컬, 업로드는 원격)를 모두 다룬다.
 
 화면마다 그 화면이 다루는 경로의 파일 시스템 집합을 주입하므로, `FileSystemRouter.resolve`는 처리자가 없는 경로를 배선 오류로 실패시킨다 — "읽을 수 없음·부모 없음"이나 경로 그대로의 이름으로 덮으면 배선 오류가 틀린 원인으로 보인다(경로 규칙·이름 비교·탐색 모두).
 

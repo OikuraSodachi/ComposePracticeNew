@@ -15,9 +15,8 @@ import com.todokanai.composepracticenew.notification.NotificationPoster
 import com.todokanai.composepracticenew.notification.OperationNotificationStatus
 import com.todokanai.composepracticenew.notification.channelIdOf
 import com.todokanai.composepracticenew.notification.factoryOf
+import com.todokanai.composepracticenew.notification.operationFactoryOf
 import com.todokanai.composepracticenew.notification.iconResOf
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -37,7 +36,7 @@ class OperationNotificationIdentityTest {
     private val application: Application = RuntimeEnvironment.getApplication()
     private val manager = application.getSystemService(NotificationManager::class.java)
     private val notifier =
-        MyNotification(application, factoryOf(application, InMemoryNotificationSettings()), NotificationPoster(application), CoroutineScope(Dispatchers.Unconfined))
+        MyNotification(application, operationFactoryOf(application, factoryOf(application, InMemoryNotificationSettings())), NotificationPoster(application))
 
     @Before
     fun setUp() = shadowOf(application).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)

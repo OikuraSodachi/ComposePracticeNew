@@ -42,7 +42,7 @@ class LocalTreeTransfer internal constructor(
         progress.reportStart()
 
         forEachCollectingFailures(roots, nameOf = { it.name }) { root ->
-            transferRoot(root) { failures -> copyEntry(root, File(targetPath, root.name), progress, resolveConflict, deleteSource = false, failures) }
+            transferRoot(root, progress, resolveConflict) { copy(root, File(targetPath, root.name), deleteSource = false) }
         }.also { progress.reportComplete() }
     }
 
@@ -66,107 +66,80 @@ class LocalTreeTransfer internal constructor(
 
         forEachCollectingFailures(roots.zip(samePartition), nameOf = { (root, _) -> root.name }) { (root, samePartitionAsDest) ->
             val dest = File(targetPath, root.name)
-            transferRoot(root) { failures ->
-                if (samePartitionAsDest) renameEntry(root, dest, progress, resolveConflict, failures)
-                else copyEntry(root, dest, progress, resolveConflict, deleteSource = true, failures)
+            transferRoot(root, progress, resolveConflict) {
+                if (samePartitionAsDest) rename(root, dest) else copy(root, dest, deleteSource = true)
             }
         }.also { progress.reportComplete() }
     }
 
-    private inline fun transferRoot(root: File, transfer: (MutableList<EntryFailure>) -> Unit): IoResult<Unit> {
-        val failures = mutableListOf<EntryFailure>()
-        transfer(failures)
+    private inline fun transferRoot(
+        root: File,
+        progress: TreeProgress,
+        resolveConflict: WriteConflictResolver,
+        transfer: RootTransfer.() -> Unit
+    ): IoResult<Unit> {
+        val failures = RootTransfer(progress, resolveConflict).apply(transfer).failures
         return if (failures.isEmpty()) IoResult.Done
         else IoResult.PartiallyFailed(failures.flatMap { it.failure.failedItemsAt(root.slashRelativePathOf(it.file)) })
     }
 
-    private inline fun attempting(src: File, progress: TreeProgress, failures: MutableList<EntryFailure>, step: () -> Boolean): Boolean {
-        val mark = progress.mark()
-        return localIo { IoResult.Success(step()) }.valueOr { failure ->
-            failures += EntryFailure(src, failure)
-            progress.passOverRest(src, mark)
-            return false
-        }
-    }
+    private inner class RootTransfer(private val progress: TreeProgress, private val resolveConflict: WriteConflictResolver) {
 
-    private suspend fun copyEntry(
-        src: File,
-        target: File,
-        progress: TreeProgress,
-        resolveConflict: WriteConflictResolver,
-        deleteSource: Boolean,
-        failures: MutableList<EntryFailure>
-    ): Boolean {
-        currentCoroutineContext().ensureActive()
-        return attempting(src, progress, failures) { copyEntryOrThrow(src, target, progress, resolveConflict, deleteSource, failures) }
-    }
+        val failures = mutableListOf<EntryFailure>()
 
-    private suspend fun copyEntryOrThrow(
-        src: File,
-        target: File,
-        progress: TreeProgress,
-        resolveConflict: WriteConflictResolver,
-        deleteSource: Boolean,
-        failures: MutableList<EntryFailure>
-    ): Boolean {
-        when (src.entryKind) {
-            LocalEntryKind.LINK -> return false.also { failures += unsupportedLink(src) }
-            LocalEntryKind.DIRECTORY -> {
-                when (val slot = createDirectoryResolving(target) { resolveConflict.resolve(it) }) {
-                    is WriteSlot.Ready -> Unit
-                    WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot, progress, failures)
+        suspend fun copy(src: File, target: File, deleteSource: Boolean): Boolean {
+            currentCoroutineContext().ensureActive()
+            return attempting(src) {
+                when (src.entryKind) {
+                    LocalEntryKind.LINK -> refusedLink(src)
+                    LocalEntryKind.DIRECTORY -> copyDirectory(src, target, deleteSource)
+                    LocalEntryKind.FILE -> copyFile(src, target, deleteSource)
                 }
-                if (deleteSource) syncToDisk(target.parentFile!!)
-                val complete = childFilesOrFailure(src).fold(true) { complete, child ->
-                    copyEntry(child, File(target, child.name), progress, resolveConflict, deleteSource, failures) && complete
+            }
+        }
+
+        private suspend fun copyDirectory(src: File, target: File, deleteSource: Boolean): Boolean {
+            when (val slot = createDirectoryResolving(target) { resolveConflict.resolve(it) }) {
+                is WriteSlot.Ready -> Unit
+                WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
+            }
+            if (deleteSource) syncToDisk(target.parentFile!!)
+            val complete = childFilesOrFailure(src).fold(true) { complete, child ->
+                copy(child, File(target, child.name), deleteSource) && complete
+            }
+            if (complete && deleteSource) Files.delete(src.toPath())
+            return complete
+        }
+
+        private suspend fun copyFile(src: File, target: File, deleteSource: Boolean): Boolean {
+            src.inputStream().use { input ->
+                val output = when (val slot = openNewFileResolving(target) { resolveConflict.resolve(it) }) {
+                    is WriteSlot.Ready -> slot.value
+                    WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
                 }
-                if (complete && deleteSource) Files.delete(src.toPath())
-                return complete
+                progress.startFile()
+                leftovers.deletingOnCancel(target) {
+                    output.use { progress.pump(input, it, src) }
+                }
             }
-            LocalEntryKind.FILE -> Unit
+            if (deleteSource) persistCopy(target)
+            progress.onFileCompleted(src)
+            if (deleteSource) Files.delete(src.toPath())
+            return true
         }
-        src.inputStream().use { input ->
-            val output = when (val slot = openNewFileResolving(target) { resolveConflict.resolve(it) }) {
-                is WriteSlot.Ready -> slot.value
-                WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot, progress, failures)
-            }
-            progress.startFile()
-            leftovers.deletingOnCancel(target) {
-                output.use { progress.pump(input, it, src) }
+
+        suspend fun rename(src: File, target: File): Boolean {
+            currentCoroutineContext().ensureActive()
+            return attempting(src) {
+                when (src.entryKind) {
+                    LocalEntryKind.LINK -> refusedLink(src)
+                    LocalEntryKind.DIRECTORY -> renameDirectory(src, target)
+                    LocalEntryKind.FILE -> renameFile(src, target)
+                }
             }
         }
-        if (deleteSource) persistCopy(target)
-        progress.onFileCompleted(src)
-        if (deleteSource) Files.delete(src.toPath())
-        return true
-    }
 
-    private fun persistCopy(copy: File) {
-        syncToDisk(copy)
-        syncToDisk(copy.parentFile!!)
-    }
-
-    private suspend fun renameEntry(
-        src: File,
-        target: File,
-        progress: TreeProgress,
-        resolveConflict: WriteConflictResolver,
-        failures: MutableList<EntryFailure>
-    ): Boolean {
-        currentCoroutineContext().ensureActive()
-        return attempting(src, progress, failures) { renameEntryOrThrow(src, target, progress, resolveConflict, failures) }
-    }
-
-    private suspend fun renameEntryOrThrow(
-        src: File,
-        target: File,
-        progress: TreeProgress,
-        resolveConflict: WriteConflictResolver,
-        failures: MutableList<EntryFailure>
-    ): Boolean {
-        val kind = src.entryKind
-        if (kind == LocalEntryKind.LINK) return false.also { failures += unsupportedLink(src) }
-        if (kind == LocalEntryKind.DIRECTORY) {
+        private suspend fun renameDirectory(src: File, target: File): Boolean {
             try {
                 Files.move(src.toPath(), target.toPath())
                 progress.passOver(src)
@@ -174,41 +147,60 @@ class LocalTreeTransfer internal constructor(
             } catch (e: FileAlreadyExistsException) {
                 when (val slot = resolveExisting(target, sourceIsDirectory = true) { resolveConflict.resolve(it) }) {
                     is WriteSlot.Ready -> Unit
-                    WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot, progress, failures)
+                    WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
                 }
             }
             val complete = childFilesOrFailure(src).fold(true) { complete, child ->
-                renameEntry(child, File(target, child.name), progress, resolveConflict, failures) && complete
+                rename(child, File(target, child.name)) && complete
             }
             if (complete) Files.delete(src.toPath())
             return complete
         }
-        when (val slot = reserveFileResolving(target) { resolveConflict.resolve(it) }) {
-            is WriteSlot.Ready -> try {
-                replaceFileAtomically(src, target)
-            } catch (e: IOException) {
-                if (slot.value != FileReservation.CREATED) throw e
-                return abandonedReservation(src, target, e, progress, failures)
+
+        private suspend fun renameFile(src: File, target: File): Boolean {
+            when (val slot = reserveFileResolving(target) { resolveConflict.resolve(it) }) {
+                is WriteSlot.Ready -> try {
+                    replaceFileAtomically(src, target)
+                } catch (e: IOException) {
+                    if (slot.value != FileReservation.CREATED) throw e
+                    return abandonedReservation(src, target, e)
+                }
+                WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
             }
-            WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot, progress, failures)
+            progress.passOver(src)
+            return true
         }
-        progress.passOver(src)
-        return true
+
+        private inline fun attempting(src: File, step: () -> Boolean): Boolean {
+            val mark = progress.mark()
+            return localIo { IoResult.Success(step()) }.valueOr { failure ->
+                failures += EntryFailure(src, failure)
+                progress.passOverRest(src, mark)
+                return false
+            }
+        }
+
+        private fun abandonedReservation(src: File, reservation: File, error: IOException): Boolean {
+            failures += EntryFailure(src, leftovers.discardInto(reservation, IoResult.ItemFailed(ioFailureReasonOf(error))))
+            progress.passOver(src)
+            return false
+        }
+
+        private fun passedOver(src: File, slot: WriteSlot<*>): Boolean {
+            progress.passOver(src)
+            return if (slot == WriteSlot.Link) refusedLink(src) else false
+        }
+
+        private fun refusedLink(src: File): Boolean {
+            failures += EntryFailure(src, IoResult.ItemFailed(FailureReason.UnsupportedLink()))
+            return false
+        }
     }
 
-    private fun abandonedReservation(src: File, reservation: File, error: IOException, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
-        failures += EntryFailure(src, leftovers.discardInto(reservation, IoResult.ItemFailed(ioFailureReasonOf(error))))
-        progress.passOver(src)
-        return false
+    private fun persistCopy(copy: File) {
+        syncToDisk(copy)
+        syncToDisk(copy.parentFile!!)
     }
-
-    private fun passedOver(src: File, slot: WriteSlot<*>, progress: TreeProgress, failures: MutableList<EntryFailure>): Boolean {
-        progress.passOver(src)
-        if (slot == WriteSlot.Link) failures += unsupportedLink(src)
-        return false
-    }
-
-    private fun unsupportedLink(src: File) = EntryFailure(src, IoResult.ItemFailed(FailureReason.UnsupportedLink()))
 
     private fun treeTotalsOf(roots: List<File>): TreeTotals {
         val byEntry = HashMap<File, TreeTotal>()

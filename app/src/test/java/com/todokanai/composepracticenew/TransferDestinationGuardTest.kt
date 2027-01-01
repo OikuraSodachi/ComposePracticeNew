@@ -374,7 +374,7 @@ class TransferDestinationGuardTest {
     }
 
     private fun enterUpload(item: FileHolderItem = upload) {
-        viewModel.startLocalMultiSelect(item)
+        viewModel.localEditor.startMultiSelect(item)
         viewModel.enterUploadMode()
     }
 

@@ -57,8 +57,8 @@ class SelectionFollowsListingTest {
 
     @Test
     fun `다시 조회한 목록에 없는 항목은 선택에서 빠지고 남은 항목은 새 값을 갖는다`() {
-        viewModel.startLocalMultiSelect(item("/local/a.txt"))
-        viewModel.addToLocalList(item("/local/b.txt"))
+        viewModel.localEditor.startMultiSelect(item("/local/a.txt"))
+        viewModel.localEditor.add(item("/local/b.txt"))
 
         localNav.directoryListing.value = loaded(domainItem("/local/b.txt", sizeBytes = 7L), domainItem("/local/c.txt"))
 
@@ -70,22 +70,22 @@ class SelectionFollowsListingTest {
 
     @Test
     fun `가능한 작업은 바뀐 선택을 따라간다`() {
-        viewModel.startLocalMultiSelect(item("/local/a.zip"))
+        viewModel.localEditor.startMultiSelect(item("/local/a.zip"))
         assertTrue(viewModel.localSelectionActions.value.canUnzip)
 
-        viewModel.addToLocalList(item("/local/b.txt"))
+        viewModel.localEditor.add(item("/local/b.txt"))
         assertFalse(viewModel.localSelectionActions.value.canUnzip)
 
-        viewModel.removeFromLocalList(item("/local/b.txt"))
+        viewModel.localEditor.remove(item("/local/b.txt"))
         assertTrue(viewModel.localSelectionActions.value.canUnzip)
 
-        viewModel.resetLocalSelection()
+        viewModel.localEditor.reset()
         assertEquals(LocalSelectionActions.None, viewModel.localSelectionActions.value)
     }
 
     @Test
     fun `선택한 항목이 모두 사라져도 다중 선택은 유지한다`() {
-        viewModel.startLocalMultiSelect(item("/local/a.txt"))
+        viewModel.localEditor.startMultiSelect(item("/local/a.txt"))
 
         localNav.directoryListing.value = loaded(domainItem("/local/c.txt"))
 
@@ -95,7 +95,7 @@ class SelectionFollowsListingTest {
     @Test
     fun `다시 조회하는 중에는 선택을 그대로 둔다`() {
         val a = item("/local/a.txt")
-        viewModel.startLocalMultiSelect(a)
+        viewModel.localEditor.startMultiSelect(a)
 
         localNav.directoryListing.value = DirectoryListing.Loading(request.copy(generation = 2L), stale = loaded())
 
@@ -104,7 +104,7 @@ class SelectionFollowsListingTest {
 
     @Test
     fun `다시 조회에 실패하면 다중 선택을 끝낸다`() {
-        viewModel.startLocalMultiSelect(item("/local/a.txt"))
+        viewModel.localEditor.startMultiSelect(item("/local/a.txt"))
 
         localNav.directoryListing.value = DirectoryListing.Failed(request, failure = null)
 
@@ -115,7 +115,7 @@ class SelectionFollowsListingTest {
     fun `목록이 없어지면 다중 선택을 끝낸다`() {
         val a = item("/local/a.txt")
         localNav.directoryListing.value = loaded(domainItem("/local/a.txt"))
-        viewModel.startLocalMultiSelect(a)
+        viewModel.localEditor.startMultiSelect(a)
 
         localNav.directoryListing.value = DirectoryListing.NoPath
 
@@ -125,7 +125,7 @@ class SelectionFollowsListingTest {
     @Test
     fun `전송 대기 중에는 목록이 바뀌어도 대기 목록을 그대로 둔다`() {
         val x = item("ftp://h/r/x.txt")
-        viewModel.startRemoteMultiSelect(x)
+        viewModel.remoteEditor.startMultiSelect(x)
         viewModel.enterDownloadMode()
 
         localNav.directoryListing.value = loaded(domainItem("/local/c.txt"))
@@ -137,8 +137,8 @@ class SelectionFollowsListingTest {
     @Test
     fun `원격 목록 조회에 실패하면 원격 다중 선택만 끝낸다`() {
         val a = item("/local/a.txt")
-        viewModel.startRemoteMultiSelect(item("ftp://h/r/x.txt"))
-        viewModel.startLocalMultiSelect(a)
+        viewModel.remoteEditor.startMultiSelect(item("ftp://h/r/x.txt"))
+        viewModel.localEditor.startMultiSelect(a)
 
         remoteNav.directoryListing.value = DirectoryListing.Failed(ListingRequest("ftp://h/r", 1L), failure = null)
 
@@ -149,7 +149,7 @@ class SelectionFollowsListingTest {
     @Test
     fun `작업 목적지 확인 중에는 목록이 바뀌어도 선택을 그대로 둔다`() {
         val a = item("/local/a.txt")
-        viewModel.startLocalMultiSelect(a)
+        viewModel.localEditor.startMultiSelect(a)
         viewModel.enterLocalOperation(SelectMode.LocalOperation.Copy)
 
         localNav.directoryListing.value = loaded(domainItem("/local/other/x.txt"))
@@ -160,8 +160,8 @@ class SelectionFollowsListingTest {
 
     @Test
     fun `원격 다중 선택도 원격 목록에 맞춘다`() {
-        viewModel.startRemoteMultiSelect(item("ftp://h/r/x.txt"))
-        viewModel.startLocalMultiSelect(item("/local/a.txt"))
+        viewModel.remoteEditor.startMultiSelect(item("ftp://h/r/x.txt"))
+        viewModel.localEditor.startMultiSelect(item("/local/a.txt"))
 
         remoteNav.directoryListing.value = loaded(domainItem("ftp://h/r/y.txt"))
 

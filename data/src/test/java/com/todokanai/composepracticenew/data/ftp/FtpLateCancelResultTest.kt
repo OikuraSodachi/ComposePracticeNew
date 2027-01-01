@@ -100,7 +100,7 @@ class FtpLateCancelResultTest {
         val token = RemoteSession(1, fixture.itemOf(fixture.server()))
         return resultOrNullIfCancelled {
             val job = coroutineContext.job
-            fixture.manager.withOperationSession(token) {
+            fixture.operationSessions.withOperationSession(token) {
                 job.cancel()
                 outcome
             }

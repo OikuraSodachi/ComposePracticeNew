@@ -43,6 +43,10 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     private val local = SelectionStateHolder<SelectMode.LocalOperation, LocalTransferMode>()
     private val remote = SelectionStateHolder<Nothing, SelectMode.Upload>()
 
+    val localEditor: SelectionEditor = local
+
+    val remoteEditor: SelectionEditor = remote
+
     val localSelection: StateFlow<SelectionState<SelectMode.LocalOperation, LocalTransferMode>> = local.state
 
     val localSelectionActions: StateFlow<LocalSelectionActions> = local.state
@@ -81,27 +85,7 @@ class FileTransferCoordinatorViewModel @Inject constructor(
             .launchIn(viewModelScope)
     }
 
-    fun startLocalMultiSelect(first: FileHolderItem) = local.startMultiSelect(first)
-
     fun enterLocalOperation(operation: SelectMode.LocalOperation) = local.enterOperation(operation)
-
-    fun startRemoteMultiSelect(first: FileHolderItem) = remote.startMultiSelect(first)
-
-    fun addToLocalList(item: FileHolderItem) = local.add(item)
-    fun removeFromLocalList(item: FileHolderItem) = local.remove(item)
-    fun setLocalSelectedList(list: List<FileHolderItem>) = local.replaceSelection(list)
-
-    fun addToRemoteList(item: FileHolderItem) = remote.add(item)
-    fun removeFromRemoteList(item: FileHolderItem) = remote.remove(item)
-    fun setRemoteSelectedList(list: List<FileHolderItem>) = remote.replaceSelection(list)
-
-    fun submitLocalSelection(): SubmittedSelection? = local.submit()
-
-    fun submitLocalItem(): SubmittedItem? = local.submitSingle()
-
-    fun submitRemoteSelection(): SubmittedSelection? = remote.submit()
-
-    fun submitRemoteItem(): SubmittedItem? = remote.submitSingle()
 
     fun enterUploadMode(): Boolean {
         if (!remoteSessionCheckUseCase.checkUploadEntry()) return false
@@ -133,10 +117,6 @@ class FileTransferCoordinatorViewModel @Inject constructor(
     fun cancelUploadCheck(checkId: Long) = uploadConfirmation.cancelCheck(checkId)
 
     fun hasRemoteSession(): Boolean = remoteSessionCheckUseCase.hasSession()
-
-    fun resetLocalSelection() = local.reset()
-
-    fun resetRemoteSelection() = remote.reset()
 
     private fun discardRemoteSessionState() {
         local.discardReceiving(::dependsOnRemoteSession)

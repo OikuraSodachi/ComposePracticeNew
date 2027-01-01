@@ -32,17 +32,15 @@ internal fun multiSelectMoreActions(
     selectedList: List<FileHolderItem>,
     selectionActions: LocalSelectionActions,
     dialogState: BottomButtonDialogState,
-    onSelectOperation: (SelectMode.LocalOperation) -> Unit,
-    onShowInfo: () -> Unit,
-    onUpload: () -> Unit,
+    actions: MultiSelectActions,
 ): List<BottomButtonAction> = buildList {
     selectionActions.compressFolder?.let { folder -> add(BottomButtonAction(R.string.btn_zip) { dialogState.openCompress(folder) }) }
-    add(BottomButtonAction(R.string.btn_info, onShowInfo))
-    add(BottomButtonAction(R.string.btn_upload, onUpload))
+    add(BottomButtonAction(R.string.btn_info, actions.onShowInfo))
+    add(BottomButtonAction(R.string.btn_upload, actions.onUpload))
     if (selectedList.size == 1) add(BottomButtonAction(R.string.btn_rename, dialogState.entryActions::openRename))
     if (selectionActions.canUnzip) {
-        add(operationAction(SelectMode.LocalOperation.Unzip, onSelectOperation))
-        add(operationAction(SelectMode.LocalOperation.UnzipHere, onSelectOperation))
+        add(operationAction(SelectMode.LocalOperation.Unzip, actions.onSelectOperation))
+        add(operationAction(SelectMode.LocalOperation.UnzipHere, actions.onSelectOperation))
     }
 }
 
@@ -53,20 +51,19 @@ fun ModeAwareButtons(
     selectedList: List<FileHolderItem>,
     selectionActions: LocalSelectionActions,
     dialogState: BottomButtonDialogState,
+    multiSelectActions: MultiSelectActions,
     onConfirmOperation: (SelectMode.LocalOperation) -> Unit,
-    onSelectOperation: (SelectMode.LocalOperation) -> Unit,
+    onConfirmTransfer: () -> Unit,
     onResetSelection: () -> Unit,
-    onShowInfo: () -> Unit,
-    transfer: LocalTransferActions,
 ) {
     when (selectMode) {
         SelectMode.Default -> Unit
         SelectMode.MultiSelect -> {
-            val primaryActions = remember(dialogState, onSelectOperation) {
-                multiSelectPrimaryActions(dialogState, onSelectOperation)
+            val primaryActions = remember(dialogState, multiSelectActions) {
+                multiSelectPrimaryActions(dialogState, multiSelectActions.onSelectOperation)
             }
-            val moreActions = remember(selectedList, selectionActions, dialogState, onSelectOperation, onShowInfo, transfer) {
-                multiSelectMoreActions(selectedList, selectionActions, dialogState, onSelectOperation, onShowInfo, transfer.onEnterUploadMode)
+            val moreActions = remember(selectedList, selectionActions, dialogState, multiSelectActions) {
+                multiSelectMoreActions(selectedList, selectionActions, dialogState, multiSelectActions)
             }
             BottomButtons(
                 modifier = modifier,
@@ -82,7 +79,7 @@ fun ModeAwareButtons(
         )
         is LocalTransferMode -> ConfirmButtons(
             modifier = modifier,
-            confirm = transfer.onConfirmTransfer,
+            confirm = onConfirmTransfer,
             cancel = onResetSelection,
             confirmLabelRes = selectMode.labelRes
         )

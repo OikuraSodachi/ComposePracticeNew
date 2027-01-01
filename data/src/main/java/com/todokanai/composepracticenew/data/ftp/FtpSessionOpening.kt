@@ -8,7 +8,9 @@ internal sealed interface SessionOpening {
 
     data object Opened : SessionOpening
 
-    sealed interface ServerRefusal : SessionOpening {
+    sealed interface Failure : SessionOpening
+
+    sealed interface ServerRefusal : Failure {
         val reply: String
     }
 
@@ -18,11 +20,11 @@ internal sealed interface SessionOpening {
 
     data class BinaryTypeRefused(override val reply: String) : ServerRefusal
 
-    data class CredentialsUnencodable(val encoding: String) : SessionOpening
+    data class CredentialsUnencodable(val encoding: String) : Failure
 
-    data object ListingFormatUnknown : SessionOpening
+    data object ListingFormatUnknown : Failure
 
-    data class IoFailed(val cause: IOException) : SessionOpening
+    data class IoFailed(val cause: IOException) : Failure
 
-    data object ClosedWhileOpening : SessionOpening
+    data object ClosedWhileOpening : Failure
 }
