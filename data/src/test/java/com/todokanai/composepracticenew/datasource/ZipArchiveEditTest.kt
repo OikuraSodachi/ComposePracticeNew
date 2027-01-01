@@ -457,6 +457,18 @@ class ZipArchiveEditTest {
         assertEquals(removedBytes, progress.last().passedOverBytes)
     }
 
+    @Test
+    fun `목록을 다 읽지 못하는 ZIP은 바꾸지 않고 실패한다`() {
+        val zip = zipWithEndRecordCount(File(dir, "a.zip"), listOf("a.txt", "b.txt", "c.txt"), count = 2)
+        val before = zip.readBytes()
+
+        val result = delete(zip, emptyList(), setOf(ArchiveEntryKey.Item(0)))
+
+        assertEquals(IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")), result)
+        assertArrayEquals(before, zip.readBytes())
+        assertEquals(listOf("a.zip"), dir.list()!!.toList())
+    }
+
     private fun editWithFreeSpace(free: Long) = ZipArchiveEdit(ZipArchiveRewrite({ free }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
     private fun centralHeaderOffsetsOf(bytes: ByteArray): List<Int> = signatureOffsetsOf(bytes, 1, 2)

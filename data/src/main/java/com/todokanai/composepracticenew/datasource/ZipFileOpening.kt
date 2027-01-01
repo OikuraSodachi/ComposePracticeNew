@@ -16,7 +16,7 @@ internal fun openZipFile(file: File): ZipFile {
     if (!file.canRead()) throw AccessDeniedException(file.path)
     val zf = ZipFile(file).apply { charset = Charsets.UTF_8 }
     try {
-        readHeaders(zf, file.name)
+        readHeaders(zf, file)
     } catch (e: IOException) {
         zf.close()
         throw e
@@ -32,19 +32,22 @@ internal fun requireReopenable(written: File, refusal: FailureReason) {
     }
 }
 
-private fun readHeaders(zf: ZipFile, name: String) {
+private fun readHeaders(zf: ZipFile, file: File) {
     try {
+        readZipModel(file)
         zf.isSplitArchive
-    } catch (e: ZipException) {
-        throw rejectionReasonOf(e, name)?.let { LocalFailureException(it, e) } ?: e
+    } catch (e: IOException) {
+        throw rejectionReasonOf(e, file.name)?.let { LocalFailureException(it, e) } ?: e
     } catch (e: CancellationException) {
         throw e
     } catch (e: RuntimeException) {
-        throw LocalFailureException(FailureReason.UnreadableArchive(name), e)
+        throw LocalFailureException(FailureReason.UnreadableArchive(file.name), e)
     }
 }
 
-private fun rejectionReasonOf(e: ZipException, name: String): FailureReason? = when {
+private fun rejectionReasonOf(e: IOException, name: String): FailureReason? = when {
+    e is EOFException -> FailureReason.UnreadableArchive(name)
+    e !is ZipException -> null
     e.type == ZipException.Type.UNKNOWN_COMPRESSION_METHOD -> FailureReason.UnsupportedArchiveCompression(name)
     e.cause == null || e.cause is EOFException -> FailureReason.UnreadableArchive(name)
     else -> null

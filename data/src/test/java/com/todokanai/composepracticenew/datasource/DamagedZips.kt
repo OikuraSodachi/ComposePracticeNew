@@ -46,15 +46,68 @@ internal fun zipWithZip64EndRecordSize(file: File, recordSize: Long): File = fil
     }
     val bytes = it.readBytes()
     val endRecord = bytes.size - END_RECORD_BYTES
-    val zip64Records = ByteBuffer.allocate(ZIP64_END_RECORD_BYTES + ZIP64_LOCATOR_BYTES).order(ByteOrder.LITTLE_ENDIAN)
+    it.writeBytes(bytes.copyOfRange(0, endRecord) + zip64RecordsOf(bytes, recordSize, count = 1) + bytes.copyOfRange(endRecord, bytes.size))
+}
+
+internal fun zipWithZip64EntryCount(file: File, names: List<String>, count: Int): File = file.also {
+    ZipOutputStream(it.outputStream()).use { zos -> names.forEach { name -> zos.putNextEntry(ZipEntry(name)); zos.closeEntry() } }
+    val bytes = it.readBytes()
+    val endRecord = bytes.size - END_RECORD_BYTES
+    val maskedEndRecord = bytes.copyOfRange(endRecord, bytes.size).also { record -> record.fill(0xFF.toByte(), END_RECORD_ENTRY_COUNT_ON_DISK, END_RECORD_COMMENT_LENGTH) }
+    it.writeBytes(bytes.copyOfRange(0, endRecord) + zip64RecordsOf(bytes, ZIP64_RECORD_SIZE, count.toLong()) + maskedEndRecord)
+}
+
+internal fun zipWithRepeatedLastRecord(file: File): File = file.also {
+    ZipOutputStream(it.outputStream()).use { zos -> zos.putNextEntry(ZipEntry("a.txt")); zos.write("x".toByteArray()); zos.closeEntry() }
+    val bytes = it.readBytes()
+    val central = centralHeaderOffsetOf(bytes)
+    val endRecord = bytes.size - END_RECORD_BYTES
+    val zip = bytes.copyOfRange(0, endRecord) + bytes.copyOfRange(central, bytes.size)
+    ByteBuffer.wrap(zip).order(ByteOrder.LITTLE_ENDIAN).putInt(zip.size - END_RECORD_BYTES + END_RECORD_LISTING_SIZE, 2 * (endRecord - central))
+    it.writeBytes(zip.also { repeated -> putEndRecordCount(repeated, 2) })
+}
+
+internal fun zipWithEndRecordCount(file: File, names: List<String>, count: Int): File = file.also {
+    ZipOutputStream(it.outputStream()).use { zos -> names.forEach { name -> zos.putNextEntry(ZipEntry(name)); zos.closeEntry() } }
+    it.writeBytes(it.readBytes().also { bytes -> putEndRecordCount(bytes, count) })
+}
+
+internal fun zipWithWrappedEntryCount(file: File, entryCount: Int): File = file.also {
+    ZipOutputStream(it.outputStream().buffered()).use { zos -> repeat(entryCount) { i -> zos.putNextEntry(ZipEntry("$i.txt")); zos.closeEntry() } }
+    val bytes = it.readBytes()
+    val endRecord = bytes.size - END_RECORD_BYTES
+    val withoutZip64 = bytes.copyOfRange(0, endRecord - ZIP64_END_RECORD_BYTES - ZIP64_LOCATOR_BYTES) + bytes.copyOfRange(endRecord, bytes.size)
+    it.writeBytes(withoutZip64.also { zip -> putEndRecordCount(zip, entryCount % ENTRY_COUNT_MODULUS) })
+}
+
+internal fun zipWithBytesAfterListing(file: File, extra: ByteArray): File = file.also {
+    ZipOutputStream(it.outputStream()).use { zos -> zos.putNextEntry(ZipEntry("a.txt")); zos.closeEntry() }
+    val bytes = it.readBytes()
+    val endRecord = bytes.size - END_RECORD_BYTES
+    val zip = bytes.copyOfRange(0, endRecord) + extra + bytes.copyOfRange(endRecord, bytes.size)
+    val listingBytes = endRecord - centralHeaderOffsetOf(bytes) + extra.size
+    ByteBuffer.wrap(zip).order(ByteOrder.LITTLE_ENDIAN).putInt(zip.size - END_RECORD_BYTES + END_RECORD_LISTING_SIZE, listingBytes)
+    it.writeBytes(zip)
+}
+
+private fun zip64RecordsOf(bytes: ByteArray, recordSize: Long, count: Long): ByteArray {
+    val central = centralHeaderOffsetOf(bytes)
+    val endRecord = bytes.size - END_RECORD_BYTES
+    return ByteBuffer.allocate(ZIP64_END_RECORD_BYTES + ZIP64_LOCATOR_BYTES).order(ByteOrder.LITTLE_ENDIAN)
         .putInt(ZIP64_END_RECORD_SIGNATURE).putLong(recordSize)
         .putShort(ZIP64_VERSION).putShort(ZIP64_VERSION)
         .putInt(0).putInt(0)
-        .putLong(1).putLong(1)
-        .putLong((endRecord - centralHeaderOffsetOf(bytes)).toLong()).putLong(centralHeaderOffsetOf(bytes).toLong())
+        .putLong(count).putLong(count)
+        .putLong((endRecord - central).toLong()).putLong(central.toLong())
         .putInt(ZIP64_LOCATOR_SIGNATURE).putInt(0).putLong(endRecord.toLong()).putInt(1)
         .array()
-    it.writeBytes(bytes.copyOfRange(0, endRecord) + zip64Records + bytes.copyOfRange(endRecord, bytes.size))
+}
+
+private fun putEndRecordCount(bytes: ByteArray, count: Int) {
+    val endRecord = bytes.size - END_RECORD_BYTES
+    ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
+        .putShort(endRecord + END_RECORD_ENTRY_COUNT_ON_DISK, count.toShort())
+        .putShort(endRecord + END_RECORD_ENTRY_COUNT, count.toShort())
 }
 
 private fun centralHeaderOffsetOf(bytes: ByteArray): Int =
@@ -69,9 +122,14 @@ private const val CENTRAL_DISK_NUMBER_START = 34
 private const val CENTRAL_NAME = 46
 private const val ZIP64_TAG: Byte = 0x01
 private const val END_RECORD_BYTES = 22
+private const val END_RECORD_ENTRY_COUNT_ON_DISK = 8
 private const val END_RECORD_ENTRY_COUNT = 10
+private const val END_RECORD_LISTING_SIZE = 12
+private const val END_RECORD_COMMENT_LENGTH = 20
+private const val ENTRY_COUNT_MODULUS = 65536
 private const val ZIP64_END_RECORD_BYTES = 56
 private const val ZIP64_LOCATOR_BYTES = 20
+private const val ZIP64_RECORD_SIZE = 44L
 private const val ZIP64_END_RECORD_SIGNATURE = 0x06064B50
 private const val ZIP64_LOCATOR_SIGNATURE = 0x07064B50
 private const val ZIP64_VERSION: Short = 45
