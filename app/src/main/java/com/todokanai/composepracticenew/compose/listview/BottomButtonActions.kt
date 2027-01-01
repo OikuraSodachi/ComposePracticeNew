@@ -2,12 +2,19 @@ package com.todokanai.composepracticenew.compose.listview
 
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.viewmodel.SubmittedSelection
 
 class LocalTransferActions(
     val onConfirmTransfer: () -> Unit,
     val onEnterUploadMode: () -> Unit,
+)
+
+class MultiSelectActions(
+    val onSelectOperation: (SelectMode.LocalOperation) -> Unit,
+    val onShowInfo: () -> Unit,
+    val onUpload: () -> Unit,
 )
 
 class CompressActions(

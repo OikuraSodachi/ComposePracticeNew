@@ -99,7 +99,7 @@ class FtpThrottledTransferTest {
 
     private fun repoLimitedTo(bytesPerSecond: Long): FtpRepositoryImpl {
         val limited = { TransferThrottle { TransferRateLimit.BytesPerSecond(bytesPerSecond) } }
-        return FtpRepositoryImpl(fixture.manager, OperationNotices(), UnexpectedLeftoverDiscarder, TransferThrottles(upload = limited(), download = limited()))
+        return FtpRepositoryImpl(fixture.manager, fixture.operationSessions, OperationNotices(), UnexpectedLeftoverDiscarder, TransferThrottles(upload = limited(), download = limited()))
     }
 
     private fun localItem(): FileHolderItem = item(File(dir, "a.bin").apply { writeBytes(content) }.path)

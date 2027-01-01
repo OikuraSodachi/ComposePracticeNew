@@ -10,18 +10,18 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
+class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> : SelectionEditor {
 
     private val _state = MutableStateFlow<SelectionState<Op, T>>(SelectionState.Default)
     val state: StateFlow<SelectionState<Op, T>> = _state.asStateFlow()
 
-    fun startMultiSelect(first: FileHolderItem) { _state.value = SelectionState.MultiSelect(listOf(first)) }
+    override fun startMultiSelect(first: FileHolderItem) { _state.value = SelectionState.MultiSelect(listOf(first)) }
 
-    fun add(item: FileHolderItem) = editSelection { selected -> if (selected.any { it.path == item.path }) selected else selected + item }
+    override fun add(item: FileHolderItem) = editSelection { selected -> if (selected.any { it.path == item.path }) selected else selected + item }
 
-    fun remove(item: FileHolderItem) = editSelection { selected -> selected.filterNot { it.path == item.path } }
+    override fun remove(item: FileHolderItem) = editSelection { selected -> selected.filterNot { it.path == item.path } }
 
-    fun replaceSelection(items: List<FileHolderItem>) = editSelection { items.distinctBy { it.path } }
+    override fun replaceSelection(items: List<FileHolderItem>) = editSelection { items.distinctBy { it.path } }
 
     fun retainListed(listed: List<FileHolderItem>) {
         val listedByPath = listed.associateBy { it.path }
@@ -54,7 +54,7 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
 
     fun receive(transfer: T) { _state.value = SelectionState.Receiving(transfer) }
 
-    fun submit(): SubmittedSelection? {
+    override fun submit(): SubmittedSelection? {
         var submitted: SubmittedSelection? = null
         _state.update { current ->
             val items = submittableItems(current)
@@ -64,7 +64,7 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         return submitted
     }
 
-    fun submitSingle(): SubmittedItem? {
+    override fun submitSingle(): SubmittedItem? {
         var submitted: SubmittedItem? = null
         _state.update { current ->
             val item = submittableItems(current)?.singleOrNull()
@@ -92,7 +92,7 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> {
         _state.update { current -> if (current == SelectionState.Default) receiving else current }
     }
 
-    fun reset() { _state.value = SelectionState.Default }
+    override fun reset() { _state.value = SelectionState.Default }
 
     fun discardReceiving(matches: (T) -> Boolean) {
         _state.update { current -> if (current is SelectionState.Receiving && matches(current.transfer)) SelectionState.Default else current }

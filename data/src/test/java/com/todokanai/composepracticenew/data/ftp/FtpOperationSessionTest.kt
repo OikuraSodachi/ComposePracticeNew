@@ -178,7 +178,7 @@ class FtpOperationSessionTest {
         val token = connectedToken(server)
 
         val elapsedMillis = runBlocking(Dispatchers.IO) {
-            val operation = async(start = CoroutineStart.UNDISPATCHED) { manager.withOperationSession(token) { IoResult.Done } }
+            val operation = async(start = CoroutineStart.UNDISPATCHED) { fixture.operationSessions.withOperationSession(token) { IoResult.Done } }
             awaitUntil("작업용 연결을 받지") { server.connectionCount == 2 }
             val started = System.nanoTime()
             operation.cancel()
@@ -207,7 +207,7 @@ class FtpOperationSessionTest {
         val server = fixture.server()
         val token = connectedToken(server)
 
-        runBlocking { manager.withOperationSession(token) { IoResult.ItemFailed(FailureReason.TransferFailed("x")) } }
+        runBlocking { fixture.operationSessions.withOperationSession(token) { IoResult.ItemFailed(FailureReason.TransferFailed("x")) } }
 
         assertFalse(fixture.clients[1].isConnected)
     }
@@ -218,7 +218,7 @@ class FtpOperationSessionTest {
         val token = connectedToken(server)
 
         runBlocking(Dispatchers.IO) {
-            val operation = async { manager.withOperationSession<Unit>(token) { awaitCancellation() } }
+            val operation = async { fixture.operationSessions.withOperationSession<Unit>(token) { awaitCancellation() } }
             awaitUntil("작업용 연결을 받지") { server.connectionCount == 2 }
             operation.cancel()
             operation.join()
@@ -232,7 +232,7 @@ class FtpOperationSessionTest {
         val server = fixture.server(mapOf("NOOP" to { it.send("200 NOOP ok") }))
         val token = RemoteSession(1, fixture.itemOf(server))
 
-        val result = runBlocking { manager.withOperationSession(token) { delay(KEEPALIVE_MILLIS * 4); IoResult.Done } }
+        val result = runBlocking { fixture.operationSessions.withOperationSession(token) { delay(KEEPALIVE_MILLIS * 4); IoResult.Done } }
 
         assertEquals(IoResult.Done, result)
         assertTrue(server.received.toString(), "NOOP" in server.received)
@@ -260,7 +260,7 @@ class FtpOperationSessionTest {
 
     private fun upload(token: RemoteSession, vararg names: String): IoResult<Unit> {
         val sources = names.map { UploadSource(localFile(it).path, FtpUri("ftp://host/$it")) }
-        return runBlocking { manager.withOperationSession(token) { it.uploader(OperationNotices(), unlimitedThrottle()).upload(sources) {} } }
+        return runBlocking { fixture.operationSessions.withOperationSession(token) { it.uploader(OperationNotices(), unlimitedThrottle()).upload(sources) {} } }
     }
 
     private fun startUpload(token: RemoteSession, vararg names: String): PendingResult {

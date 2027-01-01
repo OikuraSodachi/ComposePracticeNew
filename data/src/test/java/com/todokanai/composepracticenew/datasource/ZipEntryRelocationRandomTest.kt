@@ -88,14 +88,14 @@ class ZipEntryRelocationRandomTest {
         place.joinToString("/") + if (kind == ArchiveEntryKind.FOLDER) "/" else ""
 
     private fun checkedOutcomeOf(scene: Scene, answers: RandomAnswers): Outcome {
+        val entries = scene.infos.map { info -> ZipRenameEntry(info, isUtf8Name = true) }
+        val destinations = scene.newPlaces.entries.associate { (i, place) -> scene.places[i] to ZipEntryDestination(place, pathOf(place, scene.infos[i].kind)) }
         val relocation = ZipRelocation(
-            selected = scene.selected,
-            newSegments = scene.newPlaces,
-            newPaths = scene.newPlaces.mapValues { (i, place) -> pathOf(place, scene.infos[i].kind) },
+            entries = zipRelocationEntriesOf(entries, scene.selected) { destinations.getValue(it.segments) },
             targetFolderDepth = scene.destination.size,
             addedText = "",
         )
-        val result = zipRelocationPlanOf(relocation, placedZipEntriesOf(scene.infos), scene.infos, answers)
+        val result = zipRelocationPlanOf(relocation, answers)
 
         val staying = scene.selected.filterTo(HashSet()) { i -> answers.skipped.any { scene.newPlaces.getValue(i).startsWith(it) } }
         val remaining = scene.unselected + staying

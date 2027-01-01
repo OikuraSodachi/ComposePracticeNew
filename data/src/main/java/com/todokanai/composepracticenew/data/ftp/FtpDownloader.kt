@@ -43,10 +43,11 @@ class FtpDownloader internal constructor(
             val plans = sources.map { source -> source to planOf(source, preparation).also { if (it is IoResult.ConnectionLost) return@finishingOnIo it } }
             val sizes = plans.flatMap { (_, plan) -> (plan as? IoResult.Success)?.value?.fileSizes.orEmpty() }
             val progress = ByteProgressTracker(transferTotalOf(sizes), sizes.size, onProgress)
+            val transfer = Transfer(resolveConflict, progress)
             forEachCollectingFailures(plans, nameOf = { (source, _) -> File(source.localPath).name }) { (_, plan) ->
                 when (val planned = plan.valueOr { return@forEachCollectingFailures it }) {
-                    is DownloadPlan.SingleFile -> downloadFile(planned, resolveConflict, progress)
-                    is DownloadPlan.Tree -> downloadDirectory(planned, resolveConflict, progress)
+                    is DownloadPlan.SingleFile -> transfer.downloadFile(planned)
+                    is DownloadPlan.Tree -> transfer.downloadTree(planned)
                 }
             }.onSuccess { progress.reportComplete() }
         }
@@ -60,86 +61,87 @@ class FtpDownloader internal constructor(
             session.withConnectedClient { client -> IoResult.Success(DownloadPlan.SingleFile(ftpPath, File(source.localPath), remoteFileSize(client, ftpPath))) }
         }
 
-    private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> =
-        progress.passingOverRestOnFailure(plan.localFile.name, plan.size) { claimAndReceive(plan, resolveConflict, progress) }
+    private inner class Transfer(private val resolveConflict: WriteConflictResolver, private val progress: ByteProgressTracker) {
 
-    private suspend fun claimAndReceive(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
-        val localFile = plan.localFile
-        val claimed = when (val slot = claimLocalFile(localFile, resolveConflict).valueOr { return it }) {
-            is WriteSlot.Ready -> slot.value
-            WriteSlot.Skipped -> return IoResult.Done.also { progress.passOverFile(localFile.name, plan.size) }
-            WriteSlot.Link -> return IoResult.ItemFailed(FailureReason.UnsupportedLink())
+        suspend fun downloadFile(plan: DownloadPlan.SingleFile): IoResult<Unit> =
+            progress.passingOverRestOnFailure(plan.localFile.name, plan.size) { claimAndReceive(plan) }
+
+        private suspend fun claimAndReceive(plan: DownloadPlan.SingleFile): IoResult<Unit> {
+            val localFile = plan.localFile
+            val claimed = when (val slot = claimLocalFile(localFile).valueOr { return it }) {
+                is WriteSlot.Ready -> slot.value
+                WriteSlot.Skipped -> return IoResult.Done.also { progress.passOverFile(localFile.name, plan.size) }
+                WriteSlot.Link -> return IoResult.ItemFailed(FailureReason.UnsupportedLink())
+            }
+            progress.startFile()
+            return receivingInto(claimed) { openOutput ->
+                session.withConnectedClient { client ->
+                    downloadOne(
+                        client, plan.ftpPath, localFile, openOutput,
+                        onChunk = { bytesRead -> progress.addBytes(bytesRead.toLong(), localFile.name, plan.size) },
+                        onAcked = { progress.onFileCompleted(localFile.name, plan.size) }
+                    )
+                }
+            }
         }
-        progress.startFile()
-        return receivingInto(claimed) { openOutput ->
-            session.withConnectedClient { client ->
-                downloadOne(
-                    client, plan.ftpPath, localFile, openOutput,
-                    onChunk = { bytesRead -> progress.addBytes(bytesRead.toLong(), localFile.name, plan.size) },
-                    onAcked = { progress.onFileCompleted(localFile.name, plan.size) }
+
+        suspend fun downloadTree(plan: DownloadPlan.Tree): IoResult<Unit> {
+            val slot = claimLocalDirectory(plan.localRoot).valueOr { failure -> return failure.also { passOverItems(plan.items) } }
+            return when (slot) {
+                is WriteSlot.Ready -> downloadItems(plan)
+                WriteSlot.Skipped -> IoResult.Done.also { passOverItems(plan.items) }
+                WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { passOverItems(plan.items) }
+            }
+        }
+
+        private suspend fun downloadItems(plan: DownloadPlan.Tree): IoResult<Unit> {
+            val skippedDirs = mutableListOf<File>()
+            return forEachCollectingFailures(
+                plan.items,
+                nameOf = { it.failurePath(plan.remotePath) },
+                isBlockedBy = { item, failed -> failed.isDirectoryEntry && failed.occupiedPath.isAncestorOf(item.occupiedPath) },
+                onBlocked = { passOverItem(it) }
+            ) { item ->
+                val localTarget = File(plan.localRoot, item.locationPath.relativeTo(plan.remotePath))
+                if (skippedDirs.any { localTarget.startsWith(it) }) IoResult.Done.also { passOverItem(item) }
+                else downloadItem(item, localTarget, skippedDirs)
+            }
+        }
+
+        private suspend fun downloadItem(item: ListedItem, localTarget: File, skippedDirs: MutableList<File>): IoResult<Unit> = when (item) {
+            is ListedItem.Unreadable -> IoResult.ItemFailed(item.failureReason)
+            is ListedItem.Entry ->
+                if (item.entry.isDirectory) makeDirectory(localTarget, skippedDirs)
+                else downloadFile(DownloadPlan.SingleFile(item.locationPath.serverPath, localTarget, item.entry.size))
+        }
+
+        private suspend fun makeDirectory(localTarget: File, skippedDirs: MutableList<File>): IoResult<Unit> =
+            when (claimLocalDirectory(localTarget).valueOr { return it }) {
+                is WriteSlot.Ready -> IoResult.Done
+                WriteSlot.Skipped -> IoResult.Done.also { skippedDirs += localTarget }
+                WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
+            }
+
+        private fun passOverItems(items: List<ListedItem>) = items.forEach { passOverItem(it) }
+
+        private fun passOverItem(item: ListedItem) {
+            if (item is ListedItem.Entry && !item.isDirectoryEntry) progress.passOverFile(item.entry.name, item.entry.size)
+        }
+
+        private suspend fun claimLocalDirectory(dir: File): IoResult<WriteSlot<Unit>> =
+            localIo {
+                createParentOf(dir)
+                IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) })
+            }
+
+        private suspend fun claimLocalFile(file: File): IoResult<WriteSlot<ClaimedFile>> =
+            localIo {
+                createParentOf(file)
+                IoResult.Success(
+                    reserveFileResolving(file) { resolveConflict.resolve(it) }.map { ClaimedFile(file, createdHere = it == FileReservation.CREATED) }
                 )
             }
-        }
     }
-
-    private suspend fun downloadDirectory(plan: DownloadPlan.Tree, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
-        val remotePath = plan.remotePath
-        val localRoot = plan.localRoot
-        val slot = claimLocalDirectory(localRoot, resolveConflict).valueOr { failure ->
-            progress.passOverItems(plan.items)
-            return failure
-        }
-        when (slot) {
-            is WriteSlot.Ready -> Unit
-            WriteSlot.Skipped, WriteSlot.Link -> {
-                progress.passOverItems(plan.items)
-                return if (slot == WriteSlot.Link) IoResult.ItemFailed(FailureReason.UnsupportedLink()) else IoResult.Done
-            }
-        }
-        val skippedDirs = mutableListOf<File>()
-        return forEachCollectingFailures(
-            plan.items,
-            nameOf = { it.failurePath(remotePath) },
-            isBlockedBy = { item, failed -> failed.isDirectoryEntry && failed.occupiedPath.isAncestorOf(item.occupiedPath) },
-            onBlocked = { progress.passOverItem(it) }
-        ) { item ->
-            val localTarget = File(localRoot, item.locationPath.relativeTo(remotePath))
-            val entry = when (item) {
-                is ListedItem.Entry -> item.entry
-                is ListedItem.Unreadable -> return@forEachCollectingFailures if (skippedDirs.any { localTarget.startsWith(it) }) IoResult.Done
-                    else IoResult.ItemFailed(item.failureReason)
-            }
-            when {
-                skippedDirs.any { localTarget.startsWith(it) } -> IoResult.Done.also { progress.passOverItem(item) }
-                entry.isDirectory -> when (claimLocalDirectory(localTarget, resolveConflict).valueOr { return@forEachCollectingFailures it }) {
-                    is WriteSlot.Ready -> IoResult.Done
-                    WriteSlot.Skipped -> IoResult.Done.also { skippedDirs += localTarget }
-                    WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
-                }
-                else -> downloadFile(DownloadPlan.SingleFile(item.locationPath.serverPath, localTarget, entry.size), resolveConflict, progress)
-            }
-        }
-    }
-
-    private fun ByteProgressTracker.passOverItems(items: List<ListedItem>) = items.forEach { passOverItem(it) }
-
-    private fun ByteProgressTracker.passOverItem(item: ListedItem) {
-        if (item is ListedItem.Entry && !item.isDirectoryEntry) passOverFile(item.entry.name, item.entry.size)
-    }
-
-    private suspend fun claimLocalDirectory(dir: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<Unit>> =
-        localIo {
-            createParentOf(dir)
-            IoResult.Success(createDirectoryResolving(dir) { resolveConflict.resolve(it) })
-        }
-
-    private suspend fun claimLocalFile(file: File, resolveConflict: WriteConflictResolver): IoResult<WriteSlot<ClaimedFile>> =
-        localIo {
-            createParentOf(file)
-            IoResult.Success(
-                reserveFileResolving(file) { resolveConflict.resolve(it) }.map { ClaimedFile(file, createdHere = it == FileReservation.CREATED) }
-            )
-        }
 
     private fun createParentOf(file: File) {
         file.parentFile?.takeUnless { it.isDirectory }?.let { Files.createDirectories(it.toPath()) }

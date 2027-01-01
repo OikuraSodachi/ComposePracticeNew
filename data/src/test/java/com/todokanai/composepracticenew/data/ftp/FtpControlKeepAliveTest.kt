@@ -29,7 +29,7 @@ class FtpControlKeepAliveTest {
 
         assertEquals(ConnectResult.Connected, fixture.connect(server))
         val token = checkNotNull(fixture.manager.current())
-        val result = runBlocking { fixture.manager.withOperationSession(token) { IoResult.Done } }
+        val result = runBlocking { fixture.operationSessions.withOperationSession(token) { IoResult.Done } }
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf(server.port, server.port), keptAlivePorts)

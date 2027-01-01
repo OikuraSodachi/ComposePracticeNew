@@ -22,9 +22,7 @@ class MultiSelectMoreActionsTest {
             selectedList = selectedList,
             selectionActions = LocalSelectionActions(compressFolder = archiveFolder, canUnzip = canUnzip),
             dialogState = dialogState,
-            onSelectOperation = { selectedOperations += it },
-            onShowInfo = {},
-            onUpload = {},
+            actions = MultiSelectActions(onSelectOperation = { selectedOperations += it }, onShowInfo = {}, onUpload = {}),
         )
 
     @Test

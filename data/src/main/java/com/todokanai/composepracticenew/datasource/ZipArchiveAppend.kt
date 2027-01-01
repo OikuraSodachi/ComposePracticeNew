@@ -35,42 +35,54 @@ class ZipArchiveAppend @Inject constructor(
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
-        val job = coroutineContext.job
-        val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
+        val operation = AppendOperation(folderNames, resolveConflict, askPassword, coroutineContext.job, onProgress)
         val archive = File(archivePath)
         if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-        rewrite.withLock(archive) { locked -> addLocked(locked, sources, folderNames, ask, askPassword, job, onProgress) }
+        rewrite.withLock(archive) { locked -> addLocked(locked, sources, operation) }
     }
 
-    private fun addLocked(
-        locked: LockedZipArchive,
-        sources: Set<String>,
-        folderNames: List<String>,
-        ask: (WriteConflict) -> ConflictChoice,
-        askPassword: ArchivePasswordProvider,
-        job: Job,
-        onProgress: ProgressListener
-    ): IoResult<Unit> {
+    private class AppendOperation(
+        val folderNames: List<String>,
+        private val resolveConflict: WriteConflictResolver,
+        private val askPassword: ArchivePasswordProvider,
+        private val job: Job,
+        val onProgress: ProgressListener,
+    ) {
+        fun ask(conflict: WriteConflict): ConflictChoice = runBlocking(job) { resolveConflict.resolve(conflict) }
+
+        fun passwordSessionFor(archiveName: String): ArchivePasswordSession {
+            val checking = IndeterminateProgressReporter(onProgress)
+            return askingPasswordSession(archiveName, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archiveName) } }
+        }
+    }
+
+    private class PreparedAppend(val plan: AppendPlan, val infos: List<ArchiveEntryInfo>, val password: String?)
+
+    private fun addLocked(locked: LockedZipArchive, sources: Set<String>, operation: AppendOperation): IoResult<Unit> {
         val archive = locked.file
         val collected = collectArchiveSources(sources).skippingRefused(::zipRefusalOf)
         if (containsArchive(collected.entries, archive)) return IoResult.ItemFailed(FailureReason.ArchiveAddedIntoItself(archive.name))
         if (collected.entries.isEmpty()) {
             return if (collected.skipped.isEmpty()) IoResult.ItemFailed(FailureReason.NothingToCompress) else IoResult.PartiallyFailed(collected.skipped)
         }
-        val checking = IndeterminateProgressReporter(onProgress)
-        val passwords = askingPasswordSession(archive.name, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archive.name) } }
-        val (plan, infos, password) = rewrite.openOriginal(locked).use { original ->
-            val verified = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
+        val prepared = preparedAppendOf(locked, collected.entries, operation)
+        if (prepared.plan.writes.isNotEmpty()) {
+            zipPathTooLongFailureOf(prepared.plan.writes.map { zipStoredNameOf(it.target, it.source) })?.let { return it }
+            writeAndReplace(locked, prepared, operation.onProgress).valueOr { return it }
+        }
+        return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
+    }
+
+    private fun preparedAppendOf(locked: LockedZipArchive, entries: List<ArchiveSource>, operation: AppendOperation): PreparedAppend {
+        val archiveName = locked.file.name
+        val passwords = operation.passwordSessionFor(archiveName)
+        return rewrite.openOriginal(locked).use { original ->
+            val password = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
                 passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
             }
-            Triple(appendPlanOf(collected.entries, original.fileHeaders, folderNames, archive.name, ask), original.fileHeaders.map(::zipEntryInfoOf), verified)
+            val plan = appendPlanOf(entries, original.fileHeaders, operation.folderNames, archiveName, operation::ask)
+            PreparedAppend(plan, original.fileHeaders.map(::zipEntryInfoOf), password)
         }
-        if (plan.writes.isEmpty()) {
-            return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
-        }
-        zipPathTooLongFailureOf(plan.writes.map { zipStoredNameOf(it.target, it.source) })?.let { return it }
-        writeAndReplace(locked, plan, infos, password, onProgress).valueOr { return it }
-        return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
     }
 
     private fun containsArchive(entries: List<ArchiveSource>, archive: File): Boolean {
@@ -79,23 +91,18 @@ class ZipArchiveAppend @Inject constructor(
         return entries.any { it is ArchiveSource.Regular && it.bytes == size && Files.isSameFile(it.file.toPath(), archive.toPath()) }
     }
 
-    private fun writeAndReplace(
-        locked: LockedZipArchive,
-        plan: AppendPlan,
-        infos: List<ArchiveEntryInfo>,
-        password: String?,
-        onProgress: ProgressListener,
-    ): IoResult<Unit> {
+    private fun writeAndReplace(locked: LockedZipArchive, prepared: PreparedAppend, onProgress: ProgressListener): IoResult<Unit> {
+        val plan = prepared.plan
         val archive = locked.file
         val size = archive.length()
         val files = plan.writes.mapNotNull { it.source as? ArchiveSource.Regular }
         val addedBytes = files.sumOf { it.bytes }
-        val copyBytes = if (plan.existingEdits.isEmpty) size else maxEditedZipBytes(size, infos, plan.existingEdits)
+        val copyBytes = if (plan.existingEdits.isEmpty) size else maxEditedZipBytes(size, prepared.infos, plan.existingEdits)
         val tracker = ByteProgressTracker(size + addedBytes, files.size + 1, onProgress)
         return rewrite.replaceWithCopy(locked, requiredBytes = copyBytes + addedBytes, tracker) { copy ->
-            copyExisting(archive, copy, plan.existingEdits, infos, tracker)
-            appendToZip(copy, password) { zos ->
-                plan.writes.forEach { writeZipSource(zos, it.target, it.source, password != null, tracker) }
+            copyExisting(archive, copy, plan.existingEdits, prepared.infos, tracker)
+            appendToZip(copy, prepared.password) { zos ->
+                plan.writes.forEach { writeZipSource(zos, it.target, it.source, prepared.password != null, tracker) }
             }
         }
     }

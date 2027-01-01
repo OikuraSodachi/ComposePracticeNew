@@ -46,7 +46,7 @@ class FtpRepositoryPathTest {
             },
         )
     )
-    private val repo = FtpRepositoryImpl(fixture.manager, OperationNotices(), UnexpectedLeftoverDiscarder, unlimitedThrottles())
+    private val repo = FtpRepositoryImpl(fixture.manager, fixture.operationSessions, OperationNotices(), UnexpectedLeftoverDiscarder, unlimitedThrottles())
     private val session: RemoteSession = run {
         assertEquals(ConnectResult.Connected, fixture.connect(server))
         repo.current()!!

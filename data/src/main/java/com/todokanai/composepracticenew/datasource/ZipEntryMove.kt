@@ -15,23 +15,20 @@ internal fun zipMovePlanOf(
     ask: (WriteConflict) -> ConflictChoice,
 ): IoResult<ZipEditPlan> {
     val depth = folderNames.size
-    val infos = entries.map { it.info }
-    val placed = placedZipEntriesOf(infos)
-    val selected = selectedEntryPathsOf(infos, folderNames, keys).keys
-    val moving = placed.filter { it.index in selected }
-    require(moving.isNotEmpty()) { "목록에 없는 키로 항목을 옮길 수 없다" }
+    val selected = selectedEntryPathsOf(entries.map { it.info }, folderNames, keys).keys
+    require(selected.isNotEmpty()) { "목록에 없는 키로 항목을 옮길 수 없다" }
     require(destination != folderNames) { "고른 항목이 있는 폴더로 옮길 수 없다" }
     require(keys.none { it is ArchiveEntryKey.Folder && destination.startsWith(folderNames + it.name) }) { "고른 폴더 안으로 옮길 수 없다" }
 
     val relocation = ZipRelocation(
-        selected = selected,
-        newSegments = moving.associate { it.index to destination + it.segments.drop(depth) },
-        newPaths = moving.associate { it.index to movedPathOf(it, depth, destination) },
+        entries = zipRelocationEntriesOf(entries, selected) {
+            ZipEntryDestination(segments = destination + it.segments.drop(depth), path = movedPathOf(it, depth, destination))
+        },
         targetFolderDepth = destination.size,
         addedText = destination.joinToString("/"),
     )
-    zipRelocationFailureOf(relocation, entries, archiveName)?.let { return it }
-    return zipRelocationPlanOf(relocation, placed, infos, AskingResolver(archiveName, ask))
+    zipRelocationFailureOf(relocation, archiveName)?.let { return it }
+    return zipRelocationPlanOf(relocation, AskingResolver(archiveName, ask))
 }
 
 private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {

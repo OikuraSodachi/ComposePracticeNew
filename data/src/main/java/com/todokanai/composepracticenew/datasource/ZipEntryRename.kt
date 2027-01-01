@@ -16,24 +16,21 @@ internal fun zipRenamePlanOf(
     archiveName: String,
 ): IoResult<ZipEditPlan> {
     val depth = folderNames.size
-    val infos = entries.map { it.info }
-    val placed = placedZipEntriesOf(infos)
-    val selected = selectedEntryPathsOf(infos, folderNames, setOf(key)).keys
-    val renaming = placed.filter { it.index in selected }
-    require(renaming.isNotEmpty()) { "목록에 없는 키로 이름을 바꿀 수 없다" }
-    if (renaming.all { it.segments[depth] == newName }) return IoResult.Success(ZipEditPlan(infos.map { ZipEntryEdit.Keep }))
+    val selected = selectedEntryPathsOf(entries.map { it.info }, folderNames, setOf(key)).keys
+    require(selected.isNotEmpty()) { "목록에 없는 키로 이름을 바꿀 수 없다" }
 
     val relocation = ZipRelocation(
-        selected = selected,
-        newSegments = renaming.associate { it.index to it.segments.toMutableList().also { s -> s[depth] = newName }.toList() },
-        newPaths = renaming.associate { it.index to renamedPathOf(it, depth, newName) },
+        entries = zipRelocationEntriesOf(entries, selected) {
+            ZipEntryDestination(segments = it.segments.toMutableList().also { s -> s[depth] = newName }.toList(), path = renamedPathOf(it, depth, newName))
+        },
         targetFolderDepth = depth,
         addedText = newName,
     )
-    zipRelocationFailureOf(relocation, entries, archiveName)?.let { return it }
-    val nameTaken = existingUnderTopsOf(relocation, placed).isNotEmpty()
+    if (relocation.moving.all { it.entry.segments[depth] == newName }) return IoResult.Success(ZipEditPlan(entries.map { ZipEntryEdit.Keep }))
+    zipRelocationFailureOf(relocation, archiveName)?.let { return it }
+    val nameTaken = existingUnderTopsOf(relocation).isNotEmpty()
     if (nameTaken && !overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
-    return zipRelocationPlanOf(relocation, placed, infos, OverwritingResolver)
+    return zipRelocationPlanOf(relocation, OverwritingResolver)
 }
 
 private object OverwritingResolver : ZipOverlapResolver {

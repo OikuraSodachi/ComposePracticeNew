@@ -60,10 +60,10 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `로컬에 선택이 남아 있어도 다운로드 목적지 화면에는 대기 목록만 있다`() {
-        viewModel.startLocalMultiSelect(localA)
-        viewModel.addToLocalList(localB)
+        viewModel.localEditor.startMultiSelect(localA)
+        viewModel.localEditor.add(localB)
         viewModel.enterLocalOperation(SelectMode.LocalOperation.Copy)
-        viewModel.startRemoteMultiSelect(remoteX)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
 
         viewModel.enterDownloadMode()
 
@@ -74,9 +74,9 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `원격에 선택이 남아 있어도 업로드 목적지 화면에는 대기 목록만 있다`() {
-        viewModel.startRemoteMultiSelect(remoteX)
-        viewModel.addToRemoteList(remoteY)
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
+        viewModel.remoteEditor.add(remoteY)
+        viewModel.localEditor.startMultiSelect(localA)
 
         viewModel.enterUploadMode()
 
@@ -89,17 +89,17 @@ class TransferSelectionTransitionTest {
     fun `다운로드 목적지 확인을 취소하면 대기 목록도 사라진다`() {
         enterDownload(remoteX)
 
-        viewModel.resetLocalSelection()
+        viewModel.localEditor.reset()
 
         assertEquals(SelectionState.Default, viewModel.localSelection.value)
     }
 
     @Test
     fun `업로드 목적지 확인을 취소하면 대기 목록도 사라진다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
         viewModel.enterUploadMode()
 
-        viewModel.resetRemoteSelection()
+        viewModel.remoteEditor.reset()
 
         assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
     }
@@ -115,7 +115,7 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `원격 세션이 끊기면 원격 화면의 선택과 업로드 대기 목록이 사라진다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
         viewModel.enterUploadMode()
 
         connection.connectionState.value = RemoteConnectionState.Lost
@@ -125,7 +125,7 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `압축 파일 항목 복사로 들어가면 로컬 화면의 선택을 버리고 고른 항목만 기다린다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
 
         viewModel.enterArchiveCopy(archiveSelection)
 
@@ -143,7 +143,7 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `원격 세션이 끊겨도 로컬 화면의 선택과 작업 상태는 남는다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
         viewModel.enterLocalOperation(SelectMode.LocalOperation.Move)
 
         connection.connectionState.value = RemoteConnectionState.Lost
@@ -162,7 +162,7 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `로컬에 꺼낼 선택이 없으면 업로드 확인 단계로 들어가지 않고 원격 화면을 바꾸지 않는다`() {
-        viewModel.startRemoteMultiSelect(remoteX)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
 
         assertFalse(viewModel.enterUploadMode())
 
@@ -171,7 +171,7 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `원격에 꺼낼 선택이 없으면 다운로드 확인 단계로 들어가지 않고 로컬 화면을 바꾸지 않는다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
 
         assertFalse(viewModel.enterDownloadMode())
 
@@ -180,8 +180,8 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `로컬 선택을 모두 해제했으면 업로드 확인 단계로 들어가지 않는다`() {
-        viewModel.startLocalMultiSelect(localA)
-        viewModel.removeFromLocalList(localA)
+        viewModel.localEditor.startMultiSelect(localA)
+        viewModel.localEditor.remove(localA)
 
         assertFalse(viewModel.enterUploadMode())
 
@@ -191,7 +191,7 @@ class TransferSelectionTransitionTest {
     @Test
     fun `연결한 적이 없으면 업로드 진입을 거부하고 알리며 로컬 선택은 그대로 둔다`() {
         connection.connectionState.value = RemoteConnectionState.Disconnected
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
 
         assertFalse(viewModel.enterUploadMode())
 
@@ -234,8 +234,8 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `원격 선택을 모두 해제했으면 다운로드 확인 단계로 들어가지 않는다`() {
-        viewModel.startRemoteMultiSelect(remoteX)
-        viewModel.removeFromRemoteList(remoteX)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
+        viewModel.remoteEditor.remove(remoteX)
 
         assertFalse(viewModel.enterDownloadMode())
 
@@ -244,11 +244,11 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `로컬 선택을 꺼내면 로컬 화면은 기본 모드로 돌아가고 원격 화면은 그대로다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
         viewModel.enterLocalOperation(SelectMode.LocalOperation.Copy)
-        viewModel.startRemoteMultiSelect(remoteX)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
 
-        val submitted = viewModel.submitLocalSelection()
+        val submitted = viewModel.localEditor.submit()
 
         assertEquals(listOf(localA), submitted?.items)
         assertEquals(SelectionState.Default, viewModel.localSelection.value)
@@ -257,10 +257,10 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `원격 선택을 꺼내면 원격 화면은 기본 모드로 돌아가고 로컬 화면은 그대로다`() {
-        viewModel.startRemoteMultiSelect(remoteX)
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
+        viewModel.localEditor.startMultiSelect(localA)
 
-        val submitted = viewModel.submitRemoteSelection()
+        val submitted = viewModel.remoteEditor.submit()
 
         assertEquals(listOf(remoteX), submitted?.items)
         assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
@@ -269,9 +269,9 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `선택이 한 항목이면 그 항목을 꺼내고 기본 모드로 돌아간다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
 
-        val submitted = viewModel.submitLocalItem()
+        val submitted = viewModel.localEditor.submitSingle()
 
         assertEquals(localA, submitted?.item)
         assertEquals(SelectionState.Default, viewModel.localSelection.value)
@@ -279,10 +279,10 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `선택이 한 항목이 아니면 꺼내지 않고 선택을 그대로 둔다`() {
-        viewModel.startLocalMultiSelect(localA)
-        viewModel.addToLocalList(localB)
+        viewModel.localEditor.startMultiSelect(localA)
+        viewModel.localEditor.add(localB)
 
-        val submitted = viewModel.submitLocalItem()
+        val submitted = viewModel.localEditor.submitSingle()
 
         assertNull(submitted)
         assertEquals(SelectionState.MultiSelect(listOf(localA, localB)), viewModel.localSelection.value)
@@ -290,10 +290,10 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `작업 목적지 확인 중에도 선택이 한 항목이면 그 항목을 꺼낸다`() {
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.localEditor.startMultiSelect(localA)
         viewModel.enterLocalOperation(SelectMode.LocalOperation.Copy)
 
-        val submitted = viewModel.submitLocalItem()
+        val submitted = viewModel.localEditor.submitSingle()
 
         assertEquals(localA, submitted?.item)
         assertEquals(SelectionState.Default, viewModel.localSelection.value)
@@ -301,16 +301,16 @@ class TransferSelectionTransitionTest {
 
     @Test
     fun `기본 모드에서는 꺼낼 항목이 없다`() {
-        assertNull(viewModel.submitLocalItem())
+        assertNull(viewModel.localEditor.submitSingle())
         assertEquals(SelectionState.Default, viewModel.localSelection.value)
     }
 
     @Test
     fun `원격 선택이 한 항목이면 원격 화면만 기본 모드로 돌아가고 로컬 화면은 그대로다`() {
-        viewModel.startRemoteMultiSelect(remoteX)
-        viewModel.startLocalMultiSelect(localA)
+        viewModel.remoteEditor.startMultiSelect(remoteX)
+        viewModel.localEditor.startMultiSelect(localA)
 
-        val submitted = viewModel.submitRemoteItem()
+        val submitted = viewModel.remoteEditor.submitSingle()
 
         assertEquals(remoteX, submitted?.item)
         assertEquals(SelectionState.Default, viewModel.remoteSelection.value)
@@ -355,7 +355,7 @@ class TransferSelectionTransitionTest {
     }
 
     private fun enterDownload(item: FileHolderItem) {
-        viewModel.startRemoteMultiSelect(item)
+        viewModel.remoteEditor.startMultiSelect(item)
         viewModel.enterDownloadMode()
     }
 
