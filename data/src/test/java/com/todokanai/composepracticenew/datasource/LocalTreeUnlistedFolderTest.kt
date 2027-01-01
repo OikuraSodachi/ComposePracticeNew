@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.OnNameTaken
 import java.nio.file.NoSuchFileException
 import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.ArchiveFormat
@@ -62,7 +63,7 @@ class LocalTreeUnlistedFolderTest {
         val dest = File(dir, "dest").apply { mkdirs(); File(this, "locked").mkdirs() }
         assumeUnlistable(locked)
 
-        val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, "dest/locked")), result)
         assertEquals("A", File(source, "a.txt").readText())
@@ -74,7 +75,7 @@ class LocalTreeUnlistedFolderTest {
         val dest = File(dir, "dest").apply { mkdirs() }
         assumeUnlistable(source)
         try {
-            val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
+            val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, onNameTaken = OnNameTaken.OVERWRITE)
 
             assertEquals(IoResult.ItemFailed(FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, "dest")), result)
         } finally {
@@ -89,7 +90,7 @@ class LocalTreeUnlistedFolderTest {
         val moved = File(dest, "locked")
         assumeUnlistable(locked)
         try {
-            val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
+            val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, onNameTaken = OnNameTaken.OVERWRITE)
 
             assertEquals(IoResult.Done, result)
             assertFalse(source.exists())

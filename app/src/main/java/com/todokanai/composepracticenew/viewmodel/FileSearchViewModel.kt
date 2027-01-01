@@ -15,6 +15,7 @@ import com.todokanai.composepracticenew.ui.model.LocalSelectMode
 import com.todokanai.composepracticenew.ui.model.SearchResult
 import com.todokanai.composepracticenew.ui.model.SearchStatus
 import com.todokanai.composepracticenew.ui.model.SearchUiState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
 import com.todokanai.inputpolicy.ExhaustLauncher
@@ -108,7 +109,7 @@ class FileSearchViewModel @Inject constructor(
 
     private fun accumulated(batches: Flow<SearchBatch>): Flow<SearchUiState> = batches
         .runningFold(SearchUiState(status = SearchStatus.Searching)) { acc, batch ->
-            val found = FileHolderItem.fromList(batch.found, isLocalFile = true).zip(batch.found) { item, domain ->
+            val found = FileHolderItem.fromList(batch.found, StorageKind.LOCAL).zip(batch.found) { item, domain ->
                 SearchResult(item, fileSearchUseCase.locationOf(domain))
             }
             acc.copy(

@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.operation.forEachCollectingFailures
@@ -24,12 +25,12 @@ class LocalEntryMutator internal constructor(
 
     @Inject constructor(@IoDispatcher ioDispatcher: CoroutineDispatcher) : this(ioDispatcher, { Files.deleteIfExists(it.toPath()) })
 
-    suspend fun rename(targetFile: String, newName: String, overwrite: Boolean): IoResult<Unit> = finishingOnIo(ioDispatcher) {
+    suspend fun rename(targetFile: String, newName: String, onNameTaken: OnNameTaken): IoResult<Unit> = finishingOnIo(ioDispatcher) {
         val source = File(targetFile)
-        localIo { renameEntry(source, newName, overwrite) }
+        localIo { renameEntry(source, newName, onNameTaken) }
     }
 
-    private suspend fun renameEntry(source: File, newName: String, overwrite: Boolean): IoResult<Unit> {
+    private suspend fun renameEntry(source: File, newName: String, onNameTaken: OnNameTaken): IoResult<Unit> {
         val dest = File(source.parentFile, newName)
         if (source.entryKind != LocalEntryKind.LINK && dest.entryKind != LocalEntryKind.LINK && isSameEntry(source, dest)) {
             Files.move(source.toPath(), dest.toPath(), StandardCopyOption.ATOMIC_MOVE)
@@ -39,7 +40,7 @@ class LocalEntryMutator internal constructor(
             Files.move(source.toPath(), dest.toPath())
             return IoResult.Done
         }
-        if (!overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
+        if (onNameTaken == OnNameTaken.FAIL) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
         return when (val action = mergeActionOf(source.entryKind.mergeKind, dest.entryKind.mergeKind)) {
             MergeAction.MergeInto -> mergeDirectory(source, dest)
             MergeAction.Replace -> {

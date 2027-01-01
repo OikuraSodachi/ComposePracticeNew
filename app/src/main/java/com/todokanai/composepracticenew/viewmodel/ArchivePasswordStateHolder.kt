@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.viewmodel
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.tools.PendingRequest
@@ -39,7 +40,7 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
     fun onCloseHandled() = pendingClose.consume(Unit)
 
     fun answer(id: Long, password: String) {
-        pending.value?.takeIf { it.request.id == id }?.answer?.complete(password)
+        pending.value?.takeIf { it.request.id == id }?.answer?.complete(ArchivePassword(password))
     }
 
     fun cancel(id: Long) {
@@ -48,7 +49,7 @@ class ArchivePasswordStateHolder(scope: CoroutineScope) {
         pendingClose.post(Unit)
     }
 
-    private class PendingPassword(val request: ArchivePasswordRequest, val answer: CompletableDeferred<String?>)
+    private class PendingPassword(val request: ArchivePasswordRequest, val answer: CompletableDeferred<ArchivePassword?>)
 }
 
 data class ArchivePasswordRequest(val id: Long, val archiveName: String, val prompt: ArchivePasswordPrompt)

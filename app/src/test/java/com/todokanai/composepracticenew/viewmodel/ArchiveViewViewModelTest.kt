@@ -19,12 +19,15 @@ import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.model.SortMode
@@ -214,7 +217,7 @@ class ArchiveViewViewModelTest {
 
         val selection = viewModel.submitCopy()
 
-        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, listOf("dir"), setOf(ArchiveEntryKey.Item(1)).toNonEmptySetOrNull()!!), selection)
+        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, ArchiveFolderPath(listOf("dir")), setOf(ArchiveEntryKey.Item(1)).toNonEmptySetOrNull()!!), selection)
         assertEquals(ArchiveViewSelection.None, await(viewModel) { it.selection == ArchiveViewSelection.None }.selection)
     }
 
@@ -259,7 +262,7 @@ class ArchiveViewViewModelTest {
 
     @Test
     fun `목록 암호화 압축 파일은 비밀번호를 묻고 답을 받아 읽는다`() {
-        var received: String? = null
+        var received: ArchivePassword? = null
         archives.contents = { ask ->
             received = ask.passwordFor("a.zip", ArchivePasswordPrompt.FIRST)
             IoResult.Success(tree)
@@ -273,7 +276,7 @@ class ArchiveViewViewModelTest {
         viewModel.password.answer(request.id, "secret")
 
         assertEquals(3, loadedRows(viewModel).size)
-        assertEquals("secret", received)
+        assertEquals(ArchivePassword("secret"), received)
         assertNull(viewModel.password.request.value)
     }
 
@@ -315,9 +318,9 @@ class ArchiveViewViewModelTest {
         loadedRows(viewModel)
         val selection = pickingSelection("/local/x.txt", "/local/y.txt")
 
-        viewModel.edit.addPicked { selection.submit()?.let { PickedEntries(it, listOf("dir")) } }
+        viewModel.edit.addPicked { selection.submit()?.let { PickedEntries(it, ArchiveFolderPath(listOf("dir"))) } }
 
-        assertEquals(listOf(Triple(setOf("/local/x.txt", "/local/y.txt"), "/s/a.zip", listOf("dir"))), archiveAdds.calls)
+        assertEquals(listOf(Triple(setOf("/local/x.txt", "/local/y.txt"), "/s/a.zip", ArchiveFolderPath(listOf("dir")))), archiveAdds.calls)
         assertEquals(SelectionState.Default, selection.state.value)
         awaitRows(viewModel) { true }
         assertEquals(2, archives.reads.size)
@@ -330,7 +333,7 @@ class ArchiveViewViewModelTest {
         loadedRows(viewModel)
         val selection = pickingSelection("/local/x.txt")
 
-        viewModel.edit.addPicked { selection.submit()?.let { PickedEntries(it, emptyList()) } }
+        viewModel.edit.addPicked { selection.submit()?.let { PickedEntries(it, ArchiveFolderPath.ROOT) } }
 
         assertEquals(emptyList<Any>(), archiveAdds.calls)
         assertTrue(selection.state.value is SelectionState.MultiSelect)
@@ -339,11 +342,11 @@ class ArchiveViewViewModelTest {
     @Test
     fun `지금 폴더는 루트부터 들어간 폴더 이름들이다`() {
         val viewModel = viewModel()
-        assertEquals(emptyList<String>(), viewModel.currentFolder())
+        assertEquals(ArchiveFolderPath.ROOT, viewModel.currentFolder())
         viewModel.onRowClick(loadedRows(viewModel).first { it.kind == ArchiveEntryRowKind.FOLDER })
         awaitRows(viewModel) { rows -> rows.singleOrNull()?.name == "in.txt" }
 
-        assertEquals(listOf("dir"), viewModel.currentFolder())
+        assertEquals(ArchiveFolderPath(listOf("dir")), viewModel.currentFolder())
     }
 
     @Test
@@ -404,7 +407,7 @@ class ArchiveViewViewModelTest {
 
         val target = viewModel.edit.submitRename()
 
-        assertEquals(ArchiveEntryTarget("/s/a.zip", TEST_LISTING, emptyList(), ArchiveEntryKey.Item(2)), target)
+        assertEquals(ArchiveEntryTarget("/s/a.zip", TEST_LISTING, ArchiveFolderPath.ROOT, ArchiveEntryKey.Item(2)), target)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
     }
 
@@ -430,7 +433,7 @@ class ArchiveViewViewModelTest {
 
         viewModel.edit.rename(target, "c.txt")
 
-        assertEquals(listOf(Triple(target, "c.txt", false)), archiveEdits.renames)
+        assertEquals(listOf(Triple(target, "c.txt", OnNameTaken.FAIL)), archiveEdits.renames)
         assertEquals(2, archives.reads.size)
         assertEquals(1, localNav.refreshCount)
     }
@@ -445,7 +448,7 @@ class ArchiveViewViewModelTest {
         assertEquals(RenameOverwrite.REPLACE_FILE, viewModel.edit.pendingRename.value?.overwrite)
         assertTrue(archiveEdits.renames.isEmpty())
         viewModel.edit.confirmRename()
-        assertEquals(listOf(Triple(target, "b.txt", true)), archiveEdits.renames)
+        assertEquals(listOf(Triple(target, "b.txt", OnNameTaken.OVERWRITE)), archiveEdits.renames)
         assertNull(viewModel.edit.pendingRename.value)
     }
 
@@ -469,7 +472,7 @@ class ArchiveViewViewModelTest {
 
         val selection = viewModel.edit.submitDelete()
 
-        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), rows.take(2).mapTo(HashSet()) { it.key }.toNonEmptySetOrNull()!!), selection)
+        assertEquals(ArchiveEntrySelection("/s/a.zip", TEST_LISTING, ArchiveFolderPath.ROOT, rows.take(2).mapTo(HashSet()) { it.key }.toNonEmptySetOrNull()!!), selection)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
     }
 
@@ -549,8 +552,8 @@ class ArchiveViewViewModelTest {
         viewModel.edit.confirmMove()
         viewModel.edit.confirmMove()
 
-        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, emptyList(), setOf(ArchiveEntryKey.Item(2)).toNonEmptySetOrNull()!!)
-        assertEquals(listOf(selection to listOf("dir")), archiveEdits.moves)
+        val selection = ArchiveEntrySelection("/s/a.zip", TEST_LISTING, ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(2)).toNonEmptySetOrNull()!!)
+        assertEquals(listOf(selection to ArchiveFolderPath(listOf("dir"))), archiveEdits.moves)
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
         assertEquals(2, archives.reads.size)
         assertEquals(1, localNav.refreshCount)
@@ -573,7 +576,7 @@ class ArchiveViewViewModelTest {
 
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
         assertFalse(closed)
-        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, ArchiveFolderPath>>(), archiveEdits.moves)
     }
 
     @Test
@@ -586,7 +589,7 @@ class ArchiveViewViewModelTest {
         viewModel.edit.confirmMove()
 
         assertEquals(ArchiveViewSelection.None, viewModel.uiState.value.selection)
-        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, ArchiveFolderPath>>(), archiveEdits.moves)
     }
 
     @Test
@@ -606,7 +609,7 @@ class ArchiveViewViewModelTest {
         viewModel.edit.startMove()
         viewModel.edit.confirmMove()
 
-        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>(), archiveEdits.moves)
+        assertEquals(emptyList<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, ArchiveFolderPath>>(), archiveEdits.moves)
         assertEquals(
             listOf(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, "dir"), NoticeMessage.SameDestination(RelocateOperation.MOVE)),
             notices.failures
@@ -669,11 +672,11 @@ class ArchiveViewViewModelTest {
     fun `꺼낸 뒤 목록을 다시 읽었으면 같은 이름을 판정하지 않고 덮어쓰지 않는 실행을 한다`() {
         val viewModel = viewModel()
         loadedRows(viewModel)
-        val staleTarget = ArchiveEntryTarget("/s/a.zip", ArchiveListingId("old"), emptyList(), ArchiveEntryKey.Item(2))
+        val staleTarget = ArchiveEntryTarget("/s/a.zip", ArchiveListingId("old"), ArchiveFolderPath.ROOT, ArchiveEntryKey.Item(2))
 
         viewModel.edit.rename(staleTarget, "b.txt")
 
-        assertEquals(listOf(Triple(staleTarget, "b.txt", false)), archiveEdits.renames)
+        assertEquals(listOf(Triple(staleTarget, "b.txt", OnNameTaken.FAIL)), archiveEdits.renames)
         assertNull(viewModel.edit.pendingRename.value)
     }
 

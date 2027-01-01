@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.model.ArchiveContents
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.flow.StateFlow
 
@@ -14,11 +15,11 @@ class ArchiveViewReader(
 
     val contents: ArchiveContents? get() = (listing.value as? ArchiveListing.Loaded)?.contents
 
-    val folderNames: List<String> get() = currentFolderNames.value.toList()
+    val folderPath: ArchiveFolderPath get() = ArchiveFolderPath(currentFolderNames.value.toList())
 
     val selectedKeys: Set<ArchiveEntryKey>? get() = (selection.value as? ArchiveSelection.MultiSelect)?.keys
 
-    fun folderAt(names: List<String>): ArchiveFolder? = contents?.root?.folderAt(names)
+    fun folderAt(path: ArchiveFolderPath): ArchiveFolder? = contents?.root?.folderAt(path)
 }
 
 sealed interface ArchiveListing {

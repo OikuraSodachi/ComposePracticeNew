@@ -1,22 +1,24 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 
 internal data class ZipRenameEntry(val info: ArchiveEntryInfo, val isUtf8Name: Boolean)
 
 internal fun zipRenamePlanOf(
     entries: List<ZipRenameEntry>,
-    folderNames: List<String>,
+    folderPath: ArchiveFolderPath,
     key: ArchiveEntryKey.Placed,
     newName: String,
-    overwrite: Boolean,
+    onNameTaken: OnNameTaken,
     archiveName: String,
 ): IoResult<ZipEditPlan> {
-    val depth = folderNames.size
-    val selected = selectedEntryPathsOf(entries.map { it.info }, folderNames, setOf(key)).keys
+    val depth = folderPath.names.size
+    val selected = selectedEntryPathsOf(entries.map { it.info }, folderPath, setOf(key)).keys
     require(selected.isNotEmpty()) { "목록에 없는 키로 이름을 바꿀 수 없다" }
 
     val relocation = ZipRelocation(
@@ -29,7 +31,7 @@ internal fun zipRenamePlanOf(
     if (relocation.moving.all { it.entry.segments[depth] == newName }) return IoResult.Success(ZipEditPlan(entries.map { ZipEntryEdit.Keep }))
     zipRelocationFailureOf(relocation, archiveName)?.let { return it }
     val nameTaken = existingUnderTopsOf(relocation).isNotEmpty()
-    if (nameTaken && !overwrite) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
+    if (nameTaken && onNameTaken == OnNameTaken.FAIL) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
     return zipRelocationPlanOf(relocation, OverwritingResolver)
 }
 

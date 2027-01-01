@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import kotlinx.coroutines.CancellationException
 import net.lingala.zip4j.ZipFile
@@ -124,7 +125,7 @@ class ZipPasswordTest {
     @Test
     fun `비밀번호를 확인하며 읽는 동안 진행을 보고하고 그 보고에서 취소되면 출력을 만들지 않는다`() {
         val zip = compressedZip(password = "secret")
-        val passwords = ArchivePasswordSession(ask = { "secret" }, reportChecking = { throw CancellationException("확인 중 취소") })
+        val passwords = ArchivePasswordSession(ask = { ArchivePassword("secret") }, reportChecking = { throw CancellationException("확인 중 취소") })
 
         assertThrows(CancellationException::class.java) { extract(zip, passwords) }
 
@@ -193,7 +194,7 @@ class ZipPasswordTest {
         val file = File(source, "a.txt").apply { writeText(CONTENT) }
         val entries = listOf(ArchiveSource.Folder("dir"), ArchiveSource.Regular("dir/a.txt", file, file.length()))
         return File(dir, "test.zip").also { zip ->
-            ZipArchiveCompressor().write(entries, zip, password, ByteProgressTracker(file.length(), 1, onProgress = {}))
+            ZipArchiveCompressor().write(entries, zip, password?.let(::ArchivePassword), ByteProgressTracker(file.length(), 1, onProgress = {}))
         }
     }
 
@@ -249,7 +250,7 @@ class ZipPasswordTest {
     }
 
     private fun session(asked: MutableList<ArchivePasswordPrompt>, vararg answers: String): ArchivePasswordSession {
-        val remaining = ArrayDeque(answers.toList())
+        val remaining = ArrayDeque(answers.map(::ArchivePassword))
         return ArchivePasswordSession(
             ask = { prompt -> asked += prompt; remaining.removeFirstOrNull() ?: throw CancellationException("질문에서 취소") },
             reportChecking = {},

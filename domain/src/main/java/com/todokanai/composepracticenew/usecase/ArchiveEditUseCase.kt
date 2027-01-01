@@ -3,11 +3,13 @@ package com.todokanai.composepracticenew.usecase
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.CommonNameRules
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.NamingOperation
 import com.todokanai.composepracticenew.model.NoticeMessage
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
@@ -29,10 +31,10 @@ class ArchiveEditUseCase(
 
     fun renameOverwriteOf(isDirectory: Boolean): RenameOverwrite = RenameOverwrite.replaceOrMerge(isDirectory)
 
-    fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
+    fun rename(target: ArchiveEntryTarget, newName: String, onNameTaken: OnNameTaken, onRefresh: suspend () -> Unit) {
         val entryName = notices.entryNameOrReject(newName, validateEntryName(newName), NamingOperation.RENAME) ?: return
         orchestrator.launch(FileOperationType.ARCHIVE_RENAME, onRefresh) { onProgress ->
-            repository.rename(target, entryName, overwrite, onProgress)
+            repository.rename(target, entryName, onNameTaken, onProgress)
         }
     }
 
@@ -45,26 +47,23 @@ class ArchiveEditUseCase(
     /**
      * 목적지가 고른 항목이 있는 폴더이거나 고른 폴더 자신·그 안쪽이면 실행하지 않고 거부를 알린다.
      * 같은 이름의 항목은 옮기는 중에 묻는다([ArchiveEditRepository.move]).
-     * @param destination 옮겨 갈 폴더의 이름들(루트부터, 비었으면 루트)
      */
-    fun move(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: List<String>, onRefresh: suspend () -> Unit) {
+    fun move(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: ArchiveFolderPath, onRefresh: suspend () -> Unit) {
         if (rejectsDestination(selection, destination)) return
         orchestrator.launchAsking(FileOperationType.ARCHIVE_MOVE, onRefresh) { onProgress, prompts ->
             repository.move(selection, destination, prompts, onProgress)
         }
     }
 
-    private fun rejectsDestination(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: List<String>): Boolean {
-        selection.keys.filterIsInstance<ArchiveEntryKey.Folder>().firstOrNull { isInside(destination, selection.folderNames + it.name) }?.let { folder ->
+    private fun rejectsDestination(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: ArchiveFolderPath): Boolean {
+        selection.keys.filterIsInstance<ArchiveEntryKey.Folder>().firstOrNull { destination.isSameOrInside(selection.folderPath.child(it.name)) }?.let { folder ->
             notices.report(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, folder.name))
             return true
         }
-        if (destination == selection.folderNames) {
+        if (destination == selection.folderPath) {
             notices.report(NoticeMessage.SameDestination(RelocateOperation.MOVE))
             return true
         }
         return false
     }
-
-    private fun isInside(path: List<String>, folder: List<String>): Boolean = path.size >= folder.size && path.subList(0, folder.size) == folder
 }

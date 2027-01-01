@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.IoResult
 import kotlinx.coroutines.Dispatchers
@@ -37,7 +38,7 @@ class ZipPasswordDeviceTest {
         val source = File(dir, "new.txt").apply { writeText("new content") }
         val compressed = runBlocking {
             LocalArchiveCompression(mapOf(ArchiveFormat.ZIP to ZipArchiveCompressor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
-                .compress(setOf(source.path), dir.path, "out", ArchiveFormat.ZIP, Zip4j2116AesZip.PASSWORD) {}
+                .compress(setOf(source.path), dir.path, "out", ArchiveFormat.ZIP, ArchivePassword(Zip4j2116AesZip.PASSWORD)) {}
         }
         assertEquals(IoResult.Done, compressed)
 
@@ -48,6 +49,6 @@ class ZipPasswordDeviceTest {
 
     private fun extract(zip: File, password: String): IoResult<Unit> = runBlocking {
         LocalArchiveExtraction(setOf(ZipArchiveExtractor()), UnexpectedLeftoverDiscarder, Dispatchers.IO)
-            .unzip(zip.path, File(dir, "restored").apply { mkdirs() }.path, ExtractLayout.IntoDestination, { error("겹침 없음: $it") }, { _, _ -> password }) {}
+            .unzip(zip.path, File(dir, "restored").apply { mkdirs() }.path, ExtractLayout.IntoDestination, { error("겹침 없음: $it") }, { _, _ -> ArchivePassword(password) }) {}
     }
 }

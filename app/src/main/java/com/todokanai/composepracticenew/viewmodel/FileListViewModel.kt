@@ -3,12 +3,14 @@ package com.todokanai.composepracticenew.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.IoDispatcher
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.ListingUiStateMapper
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.LocalFileOperationUseCase
@@ -41,7 +43,7 @@ class FileListViewModel @Inject constructor(
     )
 
     val uiState: StateFlow<UiState> = flow {
-        val mapper = ListingUiStateMapper(isLocalFile = true)
+        val mapper = ListingUiStateMapper(StorageKind.LOCAL)
         emitAll(fileNavigatorUseCase.listing.map { listing -> UiState(mapper.map(listing)) })
     }
         .flowOn(ioDispatcher)
@@ -122,18 +124,18 @@ class FileListViewModel @Inject constructor(
             parentPath = folder,
             name = name,
             format = archiveNaming.format,
-            password = password,
+            password = password?.let(::ArchivePassword),
             onRefresh = { fileNavigatorUseCase.refresh() }
         )
     }
 
     fun rename(selection: SubmittedItem, name: String) {
         val item = selection.item
-        entryNaming.requestRename(item, name) { overwrite ->
+        entryNaming.requestRename(item, name) { onNameTaken ->
             localFileOperationUseCase.rename(
                 path = item.path,
                 newName = name,
-                overwrite = overwrite,
+                onNameTaken = onNameTaken,
                 onRefresh = { fileNavigatorUseCase.refresh() }
             )
         }

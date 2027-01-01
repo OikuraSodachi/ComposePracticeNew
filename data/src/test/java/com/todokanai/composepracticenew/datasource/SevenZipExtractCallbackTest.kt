@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.data.progress.TransferTotal
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import kotlinx.coroutines.CancellationException
@@ -174,7 +175,7 @@ class SevenZipExtractCallbackTest {
 
     @Test
     fun `확인된 비밀번호가 있으면 그 비밀번호를 준다`() {
-        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("a.txt") }, { "a.txt" }, { null }, { "pw" }, writer, tracker())
+        val callback = SevenZipExtractCallback({ SevenZipEntryKind.File("a.txt") }, { "a.txt" }, { null }, { ArchivePassword("pw") }, writer, tracker())
 
         assertEquals("pw", callback.cryptoGetTextPassword())
     }

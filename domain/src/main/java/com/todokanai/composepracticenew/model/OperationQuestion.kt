@@ -42,13 +42,7 @@ data class PasswordQuestion(
 ) : OperationQuestion
 
 sealed interface PasswordAnswer {
-    data class Enter(val password: String) : PasswordAnswer {
-        init {
-            require(password.isNotEmpty()) { "비밀번호는 비어 있을 수 없습니다" }
-        }
-
-        override fun toString(): String = "Enter(password=***)"
-    }
+    data class Enter(val password: ArchivePassword) : PasswordAnswer
 
     /** 작업을 취소한다. 이미 푼 항목은 그대로 둔다. */
     data object Cancel : PasswordAnswer

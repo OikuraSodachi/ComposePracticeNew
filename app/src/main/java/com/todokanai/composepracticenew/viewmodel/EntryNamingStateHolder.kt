@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.NameLocation
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
@@ -38,7 +39,7 @@ class EntryNamingStateHolder(
         return if (conflict == RenameConflict.TYPE_MISMATCH) errors + FileNameError.EXISTS_AS_OTHER_TYPE else errors
     }
 
-    fun requestRename(item: FileHolderItem, name: String, execute: (overwrite: Boolean) -> Unit) {
+    fun requestRename(item: FileHolderItem, name: String, execute: (OnNameTaken) -> Unit) {
         val conflict = renameConflictOf(item, name) ?: return
         renameGate.request(name, conflict, renameOverwriteOf(item.isDirectory), execute)
     }

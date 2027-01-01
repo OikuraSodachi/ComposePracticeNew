@@ -14,23 +14,23 @@ import javax.inject.Inject
 
 class OperationNotificationIntents @Inject constructor(@ApplicationContext private val context: Context) {
 
-    fun openProgress(type: FileOperationType, instanceId: Int, notificationId: Int): PendingIntent? =
+    fun openProgress(type: FileOperationType, instanceId: Int, notificationId: NotificationId): PendingIntent? =
         launchIntent()?.apply {
             putExtra(EXTRA_ACTION_KEY, type.intentId)
             putExtra(EXTRA_INSTANCE_ID, instanceId)
             putExtra(EXTRA_PROCESS_TOKEN, NotificationProcessToken.value)
         }?.let { activityPendingIntent(notificationId, it) }
 
-    fun openApp(notificationId: Int): PendingIntent? = launchIntent()?.let { activityPendingIntent(notificationId, it) }
+    fun openApp(notificationId: NotificationId): PendingIntent? = launchIntent()?.let { activityPendingIntent(notificationId, it) }
 
     private fun launchIntent(): Intent? =
         context.packageManager.getLaunchIntentForPackage(context.packageName)?.apply {
             flags = NOTIFICATION_LAUNCH_FLAGS
         }
 
-    private fun activityPendingIntent(notificationId: Int, intent: Intent): PendingIntent =
+    private fun activityPendingIntent(notificationId: NotificationId, intent: Intent): PendingIntent =
         PendingIntent.getActivity(
-            context, notificationId, intent,
+            context, notificationId.value, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 }

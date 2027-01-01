@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.FailureReason
 import net.sf.sevenzipjbinding.ExtractAskMode
 import net.sf.sevenzipjbinding.ExtractOperationResult
@@ -33,7 +34,7 @@ internal class FailureRecorder {
 }
 
 internal class SevenZipOpenCallback(
-    private val password: String?,
+    private val password: ArchivePassword?,
     private val volumes: SevenZipVolumeSource,
 ) : IArchiveOpenCallback, ICryptoGetTextPassword, IArchiveOpenVolumeCallback {
 
@@ -46,7 +47,7 @@ internal class SevenZipOpenCallback(
 
     override fun cryptoGetTextPassword(): String {
         passwordRequested = true
-        return password ?: throw SevenZipException("비밀번호가 필요한 압축 파일입니다")
+        return password?.value ?: throw SevenZipException("비밀번호가 필요한 압축 파일입니다")
     }
 
     override fun setTotal(files: Long?, bytes: Long?) {}
@@ -54,7 +55,7 @@ internal class SevenZipOpenCallback(
 }
 
 internal class SevenZipPasswordCheckCallback(
-    private val candidate: String,
+    private val candidate: ArchivePassword,
     private val reportChecking: () -> Unit,
 ) : IArchiveExtractCallback, ICryptoGetTextPassword, FailureRecordingCallback {
 
@@ -65,7 +66,7 @@ internal class SevenZipPasswordCheckCallback(
     var result: PasswordCheck? = null
         private set
 
-    override fun cryptoGetTextPassword(): String = candidate
+    override fun cryptoGetTextPassword(): String = candidate.value
 
     override fun getStream(index: Int, extractAskMode: ExtractAskMode): ISequentialOutStream? = recorder.record {
         if (extractAskMode != ExtractAskMode.EXTRACT) return@record null

@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
@@ -113,13 +114,13 @@ class ArchiveViewViewModel @Inject constructor(
 
     fun submitCopy(): ArchiveEntrySelection<ArchiveEntryKey>? {
         val loaded = reader.contents ?: return null
-        val names = reader.folderNames
+        val folderPath = reader.folderPath
         return selection.takeSelected { keys ->
-            keys.toNonEmptySetOrNull()?.let { ArchiveEntrySelection(archivePath, loaded.listing, names, it) }
+            keys.toNonEmptySetOrNull()?.let { ArchiveEntrySelection(archivePath, loaded.listing, folderPath, it) }
         }
     }
 
-    fun currentFolder(): List<String> = reader.folderNames
+    fun currentFolder(): ArchiveFolderPath = reader.folderPath
 
     fun onBackPressed(close: () -> Unit) {
         val names = folderNames.value
@@ -151,7 +152,7 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     private fun keepFolderIn(root: ArchiveFolder) {
-        if (root.folderAt(folderNames.value) == null) savedStateHandle[KEY_FOLDER_NAMES] = ArrayList<String>()
+        if (root.folderAt(ArchiveFolderPath(folderNames.value)) == null) savedStateHandle[KEY_FOLDER_NAMES] = ArrayList<String>()
     }
 
     private fun uiStateOf(listing: ArchiveListing, names: List<String>, sortMode: SortMode): ArchiveViewUiState {
@@ -175,7 +176,7 @@ class ArchiveViewViewModel @Inject constructor(
     }
 
     private fun loadedContentOf(root: ArchiveFolder, names: List<String>, sortMode: SortMode): ArchiveViewContent {
-        val folder = root.folderAt(names) ?: return ArchiveViewContent.Loading
+        val folder = root.folderAt(ArchiveFolderPath(names)) ?: return ArchiveViewContent.Loading
         return ArchiveViewContent.Loaded(ArchiveEntryRow.fromList(folder.entries.sortedWith(sortMode.comparator)))
     }
 

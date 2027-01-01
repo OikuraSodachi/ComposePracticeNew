@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SameStorageOperation
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.TransferMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,18 +33,18 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> : Select
         _state.update { current -> if (current is SelectionState.MultiSelect) SelectionState.Default else current }
     }
 
-    fun followListing(listing: DirectoryListing, isLocalFile: Boolean) {
+    fun followListing(listing: DirectoryListing, storage: StorageKind) {
         when (listing) {
-            is DirectoryListing.Loaded -> retainListed(selectedIn(listing, isLocalFile))
+            is DirectoryListing.Loaded -> retainListed(selectedIn(listing, storage))
             is DirectoryListing.Loading -> Unit
             DirectoryListing.NoPath, is DirectoryListing.Failed -> endMultiSelect()
         }
     }
 
-    private fun selectedIn(listing: DirectoryListing.Loaded, isLocalFile: Boolean): List<FileHolderItem> {
+    private fun selectedIn(listing: DirectoryListing.Loaded, storage: StorageKind): List<FileHolderItem> {
         val current = state.value as? SelectionState.MultiSelect ?: return emptyList()
         val selectedPaths = current.selected.mapTo(HashSet()) { it.path }
-        return FileHolderItem.fromList(listing.items.filter { it.path in selectedPaths }, isLocalFile)
+        return FileHolderItem.fromList(listing.items.filter { it.path in selectedPaths }, storage)
     }
 
     fun enterOperation(operation: Op) {

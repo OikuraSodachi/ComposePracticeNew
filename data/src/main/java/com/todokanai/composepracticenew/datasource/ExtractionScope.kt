@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import java.io.DataOutputStream
 import java.io.OutputStream
@@ -23,15 +24,15 @@ sealed interface ExtractionScope {
     }
 }
 
-internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): Map<Int, String> {
+internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderPath: ArchiveFolderPath, keys: Set<ArchiveEntryKey>): Map<Int, String> {
     val paths = HashMap<Int, String>()
     entries.forEachIndexed { index, entry ->
         val segments = extractionSegmentsOf(entry.path)
         if (segments == null) {
-            if (folderNames.isEmpty() && ArchiveEntryKey.UnsafePath(index) in keys) paths[index] = entry.path
+            if (folderPath.isRoot && ArchiveEntryKey.UnsafePath(index) in keys) paths[index] = entry.path
             return@forEachIndexed
         }
-        val relative = relativeSegmentsOf(segments, folderNames) ?: return@forEachIndexed
+        val relative = relativeSegmentsOf(segments, folderPath.names) ?: return@forEachIndexed
         if (isSelected(index, entry.kind, relative, keys)) paths[index] = relative.joinToString("/")
     }
     return paths

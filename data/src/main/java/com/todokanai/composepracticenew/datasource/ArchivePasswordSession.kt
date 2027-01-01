@@ -1,19 +1,20 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.runBlocking
 
 class ArchivePasswordSession(
-    private val ask: (ArchivePasswordPrompt) -> String,
+    private val ask: (ArchivePasswordPrompt) -> ArchivePassword,
     val reportChecking: () -> Unit,
 ) {
 
-    var verified: String? = null
+    var verified: ArchivePassword? = null
         private set
 
-    fun verifiedPassword(check: (String) -> PasswordCheck): String {
+    fun verifiedPassword(check: (ArchivePassword) -> PasswordCheck): ArchivePassword {
         verified?.let { return it }
         var prompt = ArchivePasswordPrompt.FIRST
         while (true) {

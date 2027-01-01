@@ -12,6 +12,7 @@ import com.todokanai.composepracticenew.ui.model.LocalTransferMode
 import com.todokanai.composepracticenew.ui.model.PendingConflict
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.ArchiveCopyUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
@@ -78,10 +79,10 @@ class FileTransferCoordinatorViewModel @Inject constructor(
             .onEach { discardRemoteSessionState() }
             .launchIn(viewModelScope)
         localNavigator.listing
-            .onEach { local.followListing(it, isLocalFile = true) }
+            .onEach { local.followListing(it, StorageKind.LOCAL) }
             .launchIn(viewModelScope)
         remoteNavigator.listing
-            .onEach { remote.followListing(it, isLocalFile = false) }
+            .onEach { remote.followListing(it, StorageKind.REMOTE) }
             .launchIn(viewModelScope)
     }
 

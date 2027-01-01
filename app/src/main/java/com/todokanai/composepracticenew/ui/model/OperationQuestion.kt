@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.ui.model
 
 import androidx.compose.runtime.Immutable
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.ConflictQuestion as DomainConflictQuestion
@@ -40,7 +41,7 @@ sealed interface PasswordAnswer {
     fun toDomain(): DomainPasswordAnswer
 
     data class Enter(val password: String) : PasswordAnswer {
-        override fun toDomain() = DomainPasswordAnswer.Enter(password)
+        override fun toDomain() = DomainPasswordAnswer.Enter(ArchivePassword(password))
 
         override fun toString(): String = "Enter(password=***)"
     }

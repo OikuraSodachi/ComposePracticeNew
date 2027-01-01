@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.QuestionKind
+import com.todokanai.composepracticenew.notification.NotificationId
 import com.todokanai.composepracticenew.notification.NotificationPoster
 import com.todokanai.composepracticenew.notification.OperationNotificationFactory
 import com.todokanai.composepracticenew.notification.OperationNotificationTags
@@ -30,21 +31,21 @@ class MyNotification @Inject constructor(
 
     override fun progressNotification(state: ProgressState, instanceId: Int) {
         if (awaitingAnswer.remove(instanceId)) discardNotification(instanceId)
-        val notificationId = ids.idFor(instanceId)
-        poster.postIfPermitted(OperationNotificationTags.PROGRESS, notificationId, notifications.progress(state, instanceId, notificationId))
+        val notificationId = NotificationId(ids.idFor(instanceId))
+        poster.postIfPermitted(OperationNotificationTags.PROGRESS, notificationId.value, notifications.progress(state, instanceId, notificationId))
     }
 
     override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {
         discardNotification(instanceId)
         awaitingAnswer.add(instanceId)
-        val notificationId = ids.idFor(instanceId)
-        poster.postIfPermitted(OperationNotificationTags.PROGRESS, notificationId, notifications.awaitingAnswer(operationType, kind, notificationId))
+        val notificationId = NotificationId(ids.idFor(instanceId))
+        poster.postIfPermitted(OperationNotificationTags.PROGRESS, notificationId.value, notifications.awaitingAnswer(operationType, kind, notificationId))
     }
 
     override fun completedNotification(kind: OperationKind, instanceId: Int) {
         cancelProgress(instanceId)
-        val notificationId = ids.idFor(instanceId)
-        poster.postIfPermitted(OperationNotificationTags.COMPLETED, notificationId, notifications.completed(kind, notificationId))
+        val notificationId = NotificationId(ids.idFor(instanceId))
+        poster.postIfPermitted(OperationNotificationTags.COMPLETED, notificationId.value, notifications.completed(kind, notificationId))
         ids.release(instanceId)
         awaitingAnswer.remove(instanceId)
     }

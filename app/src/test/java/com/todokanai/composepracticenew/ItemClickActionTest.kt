@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.ui.model.LocalSelectMode
 import com.todokanai.composepracticenew.ui.model.PickerSelectMode
 import com.todokanai.composepracticenew.ui.model.RemoteSelectMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.clickActionOf
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -67,6 +68,6 @@ class ItemClickActionTest {
 
     private fun item(path: String, isDirectory: Boolean) = FileHolderItem(
         path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "",
-        sizeBytes = null, lastModifiedMillis = 0L, isLocal = true
+        sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL
     )
 }

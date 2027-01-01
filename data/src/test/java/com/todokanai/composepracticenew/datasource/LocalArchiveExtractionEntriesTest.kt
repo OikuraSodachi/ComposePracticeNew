@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
@@ -97,7 +98,7 @@ class LocalArchiveExtractionEntriesTest {
             { Long.MAX_VALUE }, UnexpectedLeftoverDiscarder,
             Dispatchers.IO,
         )
-        val selection = ArchiveEntrySelection(File(dir, "a.part2.rar").path, ArchiveListingId("x"), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
+        val selection = ArchiveEntrySelection(File(dir, "a.part2.rar").path, ArchiveListingId("x"), ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 
         val result = runBlocking { allFormats.extractEntries(selection, dest.path, UnexpectedConflictResolver, UnexpectedPasswordProvider) {} }
 
@@ -111,7 +112,7 @@ class LocalArchiveExtractionEntriesTest {
 
     private fun selectionOf(zip: File, folderNames: List<String>, vararg keys: ArchiveEntryKey): ArchiveEntrySelection<ArchiveEntryKey> {
         val entries = ZipArchiveExtractor().entries(zip.path, unexpectedPasswordSession())
-        return ArchiveEntrySelection(zip.path, listingIdOf(entries), folderNames, keys.toSet().toNonEmptySetOrNull()!!)
+        return ArchiveEntrySelection(zip.path, listingIdOf(entries), ArchiveFolderPath(folderNames), keys.toSet().toNonEmptySetOrNull()!!)
     }
 
     private fun zipOf(name: String, vararg entryNames: String): File =

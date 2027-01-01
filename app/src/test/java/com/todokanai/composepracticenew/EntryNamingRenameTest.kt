@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
@@ -43,12 +44,12 @@ class EntryNamingRenameTest {
     @Test
     fun `같은 종류의 같은 이름이 있으면 확인을 기다리고 없으면 덮어쓰지 않는 실행을 즉시 한다`() {
         showFolder()
-        val calls = mutableListOf<Boolean>()
+        val calls = mutableListOf<OnNameTaken>()
 
         holder.requestRename(target, "c.txt") { calls += it }
         holder.requestRename(target, "b.txt") { calls += it }
 
-        assertEquals(listOf(false), calls)
+        assertEquals(listOf(OnNameTaken.FAIL), calls)
         assertEquals("b.txt", holder.pendingRename.value?.newName)
     }
 
@@ -56,11 +57,11 @@ class EntryNamingRenameTest {
     fun `폴더 목록을 확인하지 못했으면 이름 변경을 실행하지 않는다`() {
         val request = nav.moveTo("/s")
         nav.directoryListing.value = DirectoryListing.Loading(request)
-        val calls = mutableListOf<Boolean>()
+        val calls = mutableListOf<OnNameTaken>()
 
         holder.requestRename(target, "c.txt") { calls += it }
 
-        assertEquals(emptyList<Boolean>(), calls)
+        assertEquals(emptyList<OnNameTaken>(), calls)
         assertNull(holder.pendingRename.value)
     }
 

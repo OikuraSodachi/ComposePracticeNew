@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.ConflictAnswer
 import com.todokanai.composepracticenew.model.ConflictChoice
@@ -55,9 +56,9 @@ class OperationQuestionsTest {
         val password = questions.current.value as PasswordQuestion
         assertEquals("a.zip", password.archiveName)
 
-        questions.answerPassword(password.id, PasswordAnswer.Enter("secret"))
+        questions.answerPassword(password.id, PasswordAnswer.Enter(ArchivePassword("secret")))
         assertEquals(skip, conflictReply.await())
-        assertEquals(PasswordAnswer.Enter("secret"), passwordReply.await())
+        assertEquals(PasswordAnswer.Enter(ArchivePassword("secret")), passwordReply.await())
         assertNull(questions.current.value)
     }
 

@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.usecase
 
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
@@ -11,6 +12,7 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.NamingOperation
 import com.todokanai.composepracticenew.model.NoticeMessage
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
@@ -89,10 +91,9 @@ class LocalFileOperationUseCase(
      * [files]를 [parentPath] 아래 [name]에 [format]의 확장자를 붙인 아카이브로 압축한다. 저장소가 [format]을 지원하지 않거나 이름이 규칙을 위반하면 실행하지 않고 그 거부를 알린다.
      * 같은 이름이 있을 때의 처리는 [FileActionRepository.compressAction]에 있다.
      * @param name 생성할 아카이브 이름(확장자 제외)
-     * @param password 아카이브를 암호화할 비밀번호. null이면 암호화하지 않는다. 빈 문자열은 받지 않는다
+     * @param password 아카이브를 암호화할 비밀번호. null이면 암호화하지 않는다
      */
-    fun compress(files: Set<String>, parentPath: String, name: String, format: ArchiveFormat, password: String?, onRefresh: suspend () -> Unit) {
-        require(password == null || password.isNotEmpty()) { "빈 비밀번호로 압축할 수 없습니다" }
+    fun compress(files: Set<String>, parentPath: String, name: String, format: ArchiveFormat, password: ArchivePassword?, onRefresh: suspend () -> Unit) {
         if (rejectsUnsupportedFormat(format)) return
         val baseName = notices.entryNameOrReject(name, validateArchiveName(name, parentPath, format), NamingOperation.COMPRESS, displayName = "$name${format.extension}") ?: return
         orchestrator.launch(FileOperationType.COMPRESS, onRefresh) { onProgress ->
@@ -120,10 +121,10 @@ class LocalFileOperationUseCase(
             notices.report(NoticeMessage.OperationFailed(OperationKind.Tracked(FileOperationType.UNZIP), IoResult.ItemFailed(FailureReason.Unexpected)))
         }
 
-    fun rename(path: String, newName: String, overwrite: Boolean, onRefresh: suspend () -> Unit) {
+    fun rename(path: String, newName: String, onNameTaken: OnNameTaken, onRefresh: suspend () -> Unit) {
         val entryName = notices.entryNameOrReject(newName, validateEntryName(newName, NameLocation.RenameOf(path)), NamingOperation.RENAME) ?: return
         orchestrator.launchInstant(OperationKind.Instant(InstantOperation.RENAME, newName), onRefresh) {
-            fileActionRepo.renameFile(path, entryName, overwrite)
+            fileActionRepo.renameFile(path, entryName, onNameTaken)
         }
     }
 

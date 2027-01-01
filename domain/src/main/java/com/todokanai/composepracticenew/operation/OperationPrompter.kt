@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.operation
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.ConflictAnswer
 import com.todokanai.composepracticenew.model.ConflictChoice
@@ -33,7 +34,7 @@ internal class OperationPrompter(
     override suspend fun resolve(conflict: WriteConflict): ConflictChoice =
         remembered[conflict.kind] ?: choiceFromUser(conflict)
 
-    override suspend fun passwordFor(archiveName: String, prompt: ArchivePasswordPrompt): String =
+    override suspend fun passwordFor(archiveName: String, prompt: ArchivePasswordPrompt): ArchivePassword =
         when (val answer = awaitAnswer(QuestionRequest.ArchivePassword(archiveName, prompt))) {
             PasswordAnswer.Cancel -> throw CancellationException("비밀번호 질문에서 작업을 취소함")
             is PasswordAnswer.Enter -> answer.password

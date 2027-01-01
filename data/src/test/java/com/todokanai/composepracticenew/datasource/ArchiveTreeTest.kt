@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -86,7 +87,7 @@ class ArchiveTreeTest {
     fun `폴더의 키는 그 이름이라 합친 폴더는 키가 하나다`() {
         val root = archiveTreeOf(listOf(file("a/b/x.txt"), folder("a/b/")))
 
-        assertEquals(listOf(ArchiveEntryKey.Folder("b")), root.folderAt(listOf("a"))!!.entries.map { it.key })
+        assertEquals(listOf(ArchiveEntryKey.Folder("b")), root.folderAt(ArchiveFolderPath(listOf("a")))!!.entries.map { it.key })
     }
 
     @Test
@@ -94,7 +95,7 @@ class ArchiveTreeTest {
         val depth = 100_000
         val root = archiveTreeOf(listOf(file("d/".repeat(depth) + "leaf.txt")))
 
-        val deepest = root.folderAt(List(depth) { "d" })
+        val deepest = root.folderAt(ArchiveFolderPath(List(depth) { "d" }))
         assertNotNull(deepest)
         assertEquals(listOf("leaf.txt"), deepest!!.entries.map { it.name })
     }
@@ -103,9 +104,9 @@ class ArchiveTreeTest {
     fun `폴더 이름들로 안쪽 폴더를 찾고 없는 폴더면 null이다`() {
         val root = archiveTreeOf(listOf(file("a/b/c.txt"), file("a.txt")))
 
-        assertEquals(listOf("c.txt"), root.folderAt(listOf("a", "b"))!!.entries.map { it.name })
-        assertNull(root.folderAt(listOf("a.txt")))
-        assertNull(root.folderAt(listOf("x")))
+        assertEquals(listOf("c.txt"), root.folderAt(ArchiveFolderPath(listOf("a", "b")))!!.entries.map { it.name })
+        assertNull(root.folderAt(ArchiveFolderPath(listOf("a.txt"))))
+        assertNull(root.folderAt(ArchiveFolderPath(listOf("x"))))
     }
 
     private fun file(path: String) = ArchiveEntryInfo(path, ArchiveEntryKind.FILE, sizeBytes = null, lastModifiedMillis = null, isEncrypted = false)

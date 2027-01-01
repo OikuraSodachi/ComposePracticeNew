@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.viewmodel.ArchiveNaming
@@ -63,6 +64,6 @@ class ArchiveNamingTest {
 
     private fun item(path: String, isDirectory: Boolean) = FileHolderItem(
         path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "",
-        sizeBytes = null, lastModifiedMillis = 0L, isLocal = true
+        sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL
     )
 }

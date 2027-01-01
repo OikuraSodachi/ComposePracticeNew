@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
 
     private fun showProgressDialogOf(intent: Intent?) {
         val request = progressDialogRequestOf(intent) ?: return
-        progressDialogViewModel.requestShowProgressDialog(request.operationTypeId, request.instanceId)
+        progressDialogViewModel.requestShowProgressDialog(request.operationType, request.instanceId)
     }
 }
 

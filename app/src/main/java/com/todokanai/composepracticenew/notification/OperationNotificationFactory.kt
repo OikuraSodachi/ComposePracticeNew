@@ -26,7 +26,7 @@ class OperationNotificationFactory @Inject constructor(
     private val texts: ProgressNotificationTexts,
 ) {
 
-    fun progress(state: ProgressState, instanceId: Int, notificationId: Int): Notification {
+    fun progress(state: ProgressState, instanceId: Int, notificationId: NotificationId): Notification {
         val type = state.operationType
         val builder = operationBuilder(OperationNotificationStatus.IN_PROGRESS, type)
             .setOngoing(true)
@@ -50,19 +50,19 @@ class OperationNotificationFactory @Inject constructor(
         return builder.build()
     }
 
-    fun awaitingAnswer(type: FileOperationType, kind: QuestionKind, notificationId: Int): Notification =
+    fun awaitingAnswer(type: FileOperationType, kind: QuestionKind, notificationId: NotificationId): Notification =
         operationBuilder(OperationNotificationStatus.NEEDS_ANSWER, type)
             .setContentText(context.getString(awaitingAnswerTextRes(kind)))
             .setOngoing(true)
             .setContentIntent(intents.openApp(notificationId))
             .build()
 
-    fun completed(kind: OperationKind, notificationId: Int): Notification =
+    fun completed(kind: OperationKind, notificationId: NotificationId): Notification =
         finishedBuilder(OperationNotificationStatus.COMPLETED, notificationId)
             .setContentText(context.getString(completionTextRes(kind)))
             .build()
 
-    fun interrupted(leftover: Notification, notificationId: Int): Notification =
+    fun interrupted(leftover: Notification, notificationId: NotificationId): Notification =
         finishedBuilder(OperationNotificationStatus.INTERRUPTED, notificationId)
             .setContentTitle(titleFor(operationTypeOf(leftover)))
             .setContentText(context.getString(R.string.noti_operation_interrupted))
@@ -74,7 +74,7 @@ class OperationNotificationFactory @Inject constructor(
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .addExtras(bundleOf(EXTRA_ACTION_KEY to type.intentId))
 
-    private fun finishedBuilder(status: OperationNotificationStatus, notificationId: Int): NotificationCompat.Builder =
+    private fun finishedBuilder(status: OperationNotificationStatus, notificationId: NotificationId): NotificationCompat.Builder =
         notifications.builder(status)
             .setOngoing(false)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

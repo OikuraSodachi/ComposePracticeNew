@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import java.nio.file.NoSuchFileException
 import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.testviews.*
@@ -234,7 +235,7 @@ class LocalArchiveCompressionTest {
         val vanishing = object : ArchiveCompressor {
             override fun refusalOf(source: ArchiveSource): FailureReason? = null
 
-            override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
+            override fun write(entries: List<ArchiveSource>, output: File, password: ArchivePassword?, tracker: ByteProgressTracker) {
                 gone.delete()
                 ZipArchiveCompressor().write(entries.sortedBy { it is ArchiveSource.Regular && it.file == gone }, output, password, tracker)
             }
@@ -283,7 +284,7 @@ class LocalArchiveCompressionTest {
         var entries: List<ArchiveSource> = emptyList()
         var output: File? = null
 
-        override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
+        override fun write(entries: List<ArchiveSource>, output: File, password: ArchivePassword?, tracker: ByteProgressTracker) {
             this.entries = entries
             this.output = output
             onWrite()

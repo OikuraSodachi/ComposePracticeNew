@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.tools.NewFolderNameDefaults
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.ListingUiStateMapper
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionStateUseCase
@@ -48,7 +49,7 @@ class RemoteFileListViewModel @Inject constructor(
     )
 
     val uiState: StateFlow<UiState> = flow {
-        val mapper = ListingUiStateMapper(isLocalFile = false)
+        val mapper = ListingUiStateMapper(StorageKind.REMOTE)
         emitAll(fileNavigatorUseCase.listing.map { listing -> UiState(mapper.map(listing)) })
     }
         .flowOn(defaultDispatcher)

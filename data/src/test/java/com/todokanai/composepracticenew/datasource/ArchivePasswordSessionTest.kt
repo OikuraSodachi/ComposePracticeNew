@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
@@ -19,7 +20,7 @@ class ArchivePasswordSessionTest {
         val asking = CountDownLatch(1)
         val askPassword = ArchivePasswordProvider { _, _ -> asking.countDown(); awaitCancellation() }
         val session = askingPasswordSession("a.zip", askPassword, job) {}
-        var result: Result<String>? = null
+        var result: Result<ArchivePassword>? = null
 
         val call = thread { result = runCatching { session.verifiedPassword { PasswordCheck.ACCEPTED } } }
         assertTrue(asking.await(TIMEOUT_MILLIS, TimeUnit.MILLISECONDS))
