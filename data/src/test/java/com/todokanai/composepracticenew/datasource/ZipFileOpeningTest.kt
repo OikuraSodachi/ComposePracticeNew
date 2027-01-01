@@ -98,8 +98,8 @@ class ZipFileOpeningTest {
     }
 
     @Test
-    fun `같은 기록이 목록에 두 번 든 ZIP은 열린다`() {
-        openZipFile(zipWithRepeatedLastRecord(File(dir, "a.zip"))).use { assertEquals("a.txt", it.fileHeaders.single().fileName) }
+    fun `같은 기록이 목록에 두 번 든 ZIP은 읽지 못하는 압축 파일로 알린다`() {
+        assertUnreadable(zipWithRepeatedLastRecord(File(dir, "a.zip")))
     }
 
     @Test
