@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.data.notice.ConnectionLossNoticeReporter
 import com.todokanai.composepracticenew.datasource.cancelledIfStoppedMidway
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.di.IoDispatcher
@@ -13,7 +14,6 @@ import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.model.RemoteStep
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.operation.keepingFinished
-import com.todokanai.composepracticenew.repository.ConnectionLossNoticeReporter
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job

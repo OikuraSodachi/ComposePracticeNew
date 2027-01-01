@@ -11,6 +11,7 @@ import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.LocalSelectMode
 import com.todokanai.composepracticenew.ui.model.LocalTransferMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.viewmodel.BottomButtonDialogState
 import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 
 private fun operationAction(

@@ -1,4 +1,4 @@
-package com.todokanai.composepracticenew.repository
+package com.todokanai.composepracticenew.data.notice
 
 interface ConnectionLossNoticeReporter {
     fun connectedSessionLost()

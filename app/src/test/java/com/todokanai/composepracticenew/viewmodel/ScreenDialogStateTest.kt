@@ -1,7 +1,5 @@
-package com.todokanai.composepracticenew.compose.dialog
+package com.todokanai.composepracticenew.viewmodel
 
-import com.todokanai.composepracticenew.compose.listview.BottomButtonDialogState
-import com.todokanai.composepracticenew.compose.listview.RemoteBottomButtonDialogState
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull

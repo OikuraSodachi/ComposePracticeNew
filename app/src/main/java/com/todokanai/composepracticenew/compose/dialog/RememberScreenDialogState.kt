@@ -5,19 +5,8 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
-import kotlin.random.Random
-
-abstract class ScreenDialogState {
-    var openId by mutableStateOf(0L); private set
-
-    protected fun beginOpening() { openId = Random.nextLong() }
-
-    abstract fun dismissAll()
-}
+import com.todokanai.composepracticenew.viewmodel.ScreenDialogState
 
 @Composable
 fun <T : ScreenDialogState> rememberScreenDialogState(state: T): T {

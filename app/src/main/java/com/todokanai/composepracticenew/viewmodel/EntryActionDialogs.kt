@@ -1,4 +1,4 @@
-package com.todokanai.composepracticenew.compose.listview
+package com.todokanai.composepracticenew.viewmodel
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf

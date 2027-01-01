@@ -30,6 +30,7 @@ import com.todokanai.composepracticenew.compose.dialog.UnreadableEntriesDialog
 import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.asString
+import com.todokanai.composepracticenew.viewmodel.ListingDialogState
 
 @Composable
 fun DirectoryListingContent(

@@ -36,6 +36,7 @@ import com.todokanai.composepracticenew.compose.presets.dropdownmenu.MyDropdownM
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
+import com.todokanai.composepracticenew.viewmodel.OptionDialogState
 
 private val TopBarHeight = 48.dp
 

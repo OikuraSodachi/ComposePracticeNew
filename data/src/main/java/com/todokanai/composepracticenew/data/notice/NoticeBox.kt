@@ -1,6 +1,7 @@
-package com.todokanai.composepracticenew.repository
+package com.todokanai.composepracticenew.data.notice
 
 import com.todokanai.composepracticenew.model.PendingNotice
+import com.todokanai.composepracticenew.repository.NoticeInbox
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

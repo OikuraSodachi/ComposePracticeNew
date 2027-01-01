@@ -4,10 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.DefaultDispatcher
 import com.todokanai.composepracticenew.model.ByteAmount
-import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.ProgressState
+import com.todokanai.composepracticenew.notification.fileOperationTypeOf
 import com.todokanai.composepracticenew.tools.PendingRequest
 import com.todokanai.composepracticenew.ui.model.ShownProgress
 import com.todokanai.composepracticenew.ui.model.toModel
@@ -72,7 +72,7 @@ class ProgressDialogViewModel @Inject constructor(
     }
 
     private fun shouldNavigateToRemote(operationTypeId: Int): Boolean =
-        FileOperationType.fromId(operationTypeId)?.isRemote == true && remoteSessionCheckUseCase.hasSession()
+        fileOperationTypeOf(operationTypeId)?.isRemote == true && remoteSessionCheckUseCase.hasSession()
 
     fun dismissProgressDialog(instanceId: Int) {
         dialogSelection.update { it.dismiss(instanceId) }

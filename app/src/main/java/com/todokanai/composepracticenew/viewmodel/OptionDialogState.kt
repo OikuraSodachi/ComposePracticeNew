@@ -1,13 +1,8 @@
-package com.todokanai.composepracticenew.compose.frag
+package com.todokanai.composepracticenew.viewmodel
 
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.hilt.navigation.compose.hiltViewModel
-import com.todokanai.composepracticenew.compose.dialog.ScreenDialogState
-import com.todokanai.composepracticenew.compose.dialog.rememberScreenDialogState
-import com.todokanai.composepracticenew.viewmodel.OptionDialogViewModel
 
 class OptionDialogState : ScreenDialogState() {
     var newFolderTarget by mutableStateOf<String?>(null); private set
@@ -24,6 +19,3 @@ class OptionDialogState : ScreenDialogState() {
         sortDialog = false
     }
 }
-
-@Composable
-fun rememberOptionDialogState(): OptionDialogState = rememberScreenDialogState(hiltViewModel<OptionDialogViewModel>().state)

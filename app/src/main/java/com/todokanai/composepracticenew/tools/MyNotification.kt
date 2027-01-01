@@ -21,6 +21,8 @@ import com.todokanai.composepracticenew.notification.AppNotificationFactory
 import com.todokanai.composepracticenew.notification.NotificationPoster
 import com.todokanai.composepracticenew.notification.OperationNotificationStatus
 import com.todokanai.composepracticenew.notification.builder
+import com.todokanai.composepracticenew.notification.fileOperationTypeOf
+import com.todokanai.composepracticenew.notification.intentId
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.ui.model.ByteAmountModel
 import com.todokanai.composepracticenew.ui.model.IndeterminatePhaseModel
@@ -87,7 +89,7 @@ class MyNotification @Inject constructor(
         val builder = progressBuilder(type)
             .setOngoing(true)
             .setProgress(0, 0, true)
-            .setContentIntent(buildClickIntent(type.id, instanceId, notificationId))
+            .setContentIntent(buildClickIntent(type.intentId, instanceId, notificationId))
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
@@ -97,7 +99,7 @@ class MyNotification @Inject constructor(
             .setContentText(phaseTextOf(phase).resolve(context))
             .setOngoing(true)
             .setProgress(0, 0, true)
-            .setContentIntent(buildClickIntent(type.id, instanceId, notificationId))
+            .setContentIntent(buildClickIntent(type.intentId, instanceId, notificationId))
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
 
@@ -107,7 +109,7 @@ class MyNotification @Inject constructor(
             .setOngoing(true)
             .setProgress(100, phase.percent, false)
             .setSubText(remainingText(remaining))
-            .setContentIntent(buildClickIntent(type.id, instanceId, notificationId))
+            .setContentIntent(buildClickIntent(type.intentId, instanceId, notificationId))
             .withDetail(
                 summaryText(phase.currentName, "${phase.processed} / ${phase.total}"),
                 listOf(phase.currentName, fileCountText(phase.processed, phase.total))
@@ -123,7 +125,7 @@ class MyNotification @Inject constructor(
             .setOngoing(progress == null || progress < 100)
             .setProgress(100, progress ?: 0, progress == null)
             .setSubText(remainingText(remaining))
-            .setContentIntent(buildClickIntent(type.id, instanceId, notificationId))
+            .setContentIntent(buildClickIntent(type.intentId, instanceId, notificationId))
             .withDetail(summaryText(phase.currentFile?.name, progressText), byteDetailLines(type, phase, progressText))
         notifyIfPermitted(PROGRESS_TAG, notificationId, builder)
     }
@@ -164,7 +166,7 @@ class MyNotification @Inject constructor(
         notifications.builder(status)
             .setContentTitle(titleFor(type))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
-            .addExtras(bundleOf(EXTRA_ACTION_KEY to type.id))
+            .addExtras(bundleOf(EXTRA_ACTION_KEY to type.intentId))
 
     private fun titleFor(type: FileOperationType?): String = context.getString(operationLabelRes(type))
 
@@ -247,7 +249,7 @@ class MyNotification @Inject constructor(
             .setAutoCancel(true)
 
     private fun operationTypeOf(notification: StatusBarNotification): FileOperationType? =
-        FileOperationType.fromId(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
+        fileOperationTypeOf(notification.notification.extras.getInt(EXTRA_ACTION_KEY, 0))
 
     private fun discardNotification(instanceId: Int) {
         cancelProgress(instanceId)

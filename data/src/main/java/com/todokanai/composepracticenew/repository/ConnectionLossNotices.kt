@@ -1,5 +1,7 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.data.notice.ConnectionLossNoticeReporter
+import com.todokanai.composepracticenew.data.notice.NoticeBox
 import com.todokanai.composepracticenew.model.ConnectionLossNotice
 import com.todokanai.composepracticenew.model.PendingNotice
 import kotlinx.coroutines.flow.Flow

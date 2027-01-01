@@ -14,6 +14,7 @@ import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.ui.model.ListingKey
 import com.todokanai.composepracticenew.ui.model.ListingUiState
+import com.todokanai.composepracticenew.viewmodel.ListingDialogState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

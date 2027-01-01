@@ -64,6 +64,7 @@ import com.todokanai.composepracticenew.ui.model.clickActionOf
 import com.todokanai.composepracticenew.viewmodel.ArchiveEditActions
 import com.todokanai.composepracticenew.viewmodel.ArchivePasswordStateHolder
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewContent
+import com.todokanai.composepracticenew.viewmodel.ArchiveViewDialogState
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewSelection
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewUiState
 import com.todokanai.composepracticenew.viewmodel.ArchiveViewViewModel
