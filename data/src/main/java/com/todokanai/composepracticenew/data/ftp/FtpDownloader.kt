@@ -60,12 +60,15 @@ class FtpDownloader internal constructor(
             session.withConnectedClient { client -> IoResult.Success(DownloadPlan.SingleFile(ftpPath, File(source.localPath), remoteFileSize(client, ftpPath))) }
         }
 
-    private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
+    private suspend fun downloadFile(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> =
+        progress.passingOverRestOnFailure(plan.localFile.name, plan.size) { claimAndReceive(plan, resolveConflict, progress) }
+
+    private suspend fun claimAndReceive(plan: DownloadPlan.SingleFile, resolveConflict: WriteConflictResolver, progress: ByteProgressTracker): IoResult<Unit> {
         val localFile = plan.localFile
         val claimed = when (val slot = claimLocalFile(localFile, resolveConflict).valueOr { return it }) {
             is WriteSlot.Ready -> slot.value
             WriteSlot.Skipped -> return IoResult.Done.also { progress.passOverFile(localFile.name, plan.size) }
-            WriteSlot.Link -> return IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { progress.passOverFile(localFile.name, plan.size) }
+            WriteSlot.Link -> return IoResult.ItemFailed(FailureReason.UnsupportedLink())
         }
         progress.startFile()
         return receivingInto(claimed) { openOutput ->
@@ -113,24 +116,7 @@ class FtpDownloader internal constructor(
                     WriteSlot.Skipped -> IoResult.Done.also { skippedDirs += localTarget }
                     WriteSlot.Link -> IoResult.ItemFailed(FailureReason.UnsupportedLink())
                 }
-                else -> {
-                    val claimed = when (val slot = claimLocalFile(localTarget, resolveConflict).valueOr { return@forEachCollectingFailures it }) {
-                        is WriteSlot.Ready -> slot.value
-                        WriteSlot.Skipped -> return@forEachCollectingFailures IoResult.Done.also { progress.passOverFile(entry.name, entry.size) }
-                        WriteSlot.Link -> return@forEachCollectingFailures IoResult.ItemFailed(FailureReason.UnsupportedLink()).also { progress.passOverFile(entry.name, entry.size) }
-                    }
-                    progress.startFile()
-                    val entryFtpPath = item.locationPath.serverPath
-                    receivingInto(claimed) { openOutput ->
-                        session.withConnectedClient { client ->
-                            downloadOne(
-                                client, entryFtpPath, localTarget, openOutput,
-                                onChunk = { bytesRead -> progress.addBytes(bytesRead.toLong(), entry.name, entry.size) },
-                                onAcked = { progress.onFileCompleted(entry.name, entry.size) }
-                            )
-                        }
-                    }
-                }
+                else -> downloadFile(DownloadPlan.SingleFile(item.locationPath.serverPath, localTarget, entry.size), resolveConflict, progress)
             }
         }
     }

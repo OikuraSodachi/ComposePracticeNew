@@ -227,17 +227,36 @@ class ByteProgressTrackerTest {
     }
 
     @Test
-    fun `완료 응답을 받지 못한 파일의 몫은 확정하지 않고 다음 파일에서 버린다`() {
+    fun `크기를 모르는 파일이 섞이면 실패한 파일의 남은 몫을 넘겨 크기를 아는 부분의 끝난 몫으로 센다`() {
         val tracker = unknownTotalTracker(totalFileCount = 3, knownBytes = 8, unknownFileCount = 1)
 
+        val mark = tracker.mark()
         tracker.startFile()
-        tracker.addBytes(4, "failed", 4)
+        tracker.addBytes(3, "failed", 4)
+        now += INTERVAL
+        tracker.passOverRestOfFile(mark, "failed", 4)
         now += INTERVAL
         tracker.startFile()
         tracker.addBytes(2, "next", 4)
 
-        assertEquals(KnownSizeProgress(8, 4, 0, 1, 0), reports[0].asPartlyUnknown().knownSize)
-        assertEquals(KnownSizeProgress(8, 2, 0, 1, 0), reports[1].asPartlyUnknown().knownSize)
+        assertEquals(KnownSizeProgress(8, 3, 0, 1, 0), reports[0].asPartlyUnknown().knownSize)
+        assertEquals(KnownSizeProgress(8, 4, 4, 1, 0), reports[1].asPartlyUnknown().knownSize)
+        assertEquals(1L, reports[1].asBytes().passedOverBytes)
+        assertEquals(KnownSizeProgress(8, 6, 4, 1, 0), reports[2].asPartlyUnknown().knownSize)
+        assertEquals(listOf(1, 1, 2), reports.map { it.asBytes().fileIndex })
+    }
+
+    @Test
+    fun `크기를 모르는 파일이 실패하면 파일 번호만 넘기고 바이트는 더하지 않는다`() {
+        val tracker = unknownTotalTracker(totalFileCount = 2, knownBytes = 4, unknownFileCount = 1)
+
+        tracker.passOverRestOfFile(tracker.mark(), "failed", null)
+        tracker.startFile()
+        tracker.addBytes(4, "next", 4)
+
+        assertEquals(KnownSizeProgress(4, 4, 0, 1, 0), reports.single().asPartlyUnknown().knownSize)
+        assertEquals(2, reports.single().asBytes().fileIndex)
+        assertEquals(0L, reports.single().asBytes().passedOverBytes)
     }
 
     @Test
@@ -295,18 +314,6 @@ class ByteProgressTrackerTest {
         assertEquals(KnownSizeProgress(8, 4, 4, 1, 0), reports[0].asPartlyUnknown().knownSize)
         assertEquals(4L, reports[0].asBytes().passedOverBytes)
         assertEquals(KnownSizeProgress(8, 8, 8, 1, 0), reports[1].asPartlyUnknown().knownSize)
-    }
-
-    @Test
-    fun `크기를 모르는 파일이 섞이면 파일을 건너뛸 때 앞에서 실패한 파일의 몫을 버린다`() {
-        val tracker = unknownTotalTracker(totalFileCount = 3, knownBytes = 8, unknownFileCount = 1)
-
-        tracker.startFile()
-        tracker.addBytes(2, "failed", 4)
-        now += INTERVAL
-        tracker.passOverFile("skipped", 4)
-
-        assertEquals(KnownSizeProgress(8, 4, 4, 1, 0), reports.last().asPartlyUnknown().knownSize)
     }
 
     private fun unknownTotalTracker(totalFileCount: Int, knownBytes: Long = 0, unknownFileCount: Int = totalFileCount) = ByteProgressTracker(

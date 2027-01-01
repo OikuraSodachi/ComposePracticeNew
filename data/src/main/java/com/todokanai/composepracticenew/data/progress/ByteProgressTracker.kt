@@ -52,11 +52,14 @@ class ByteProgressTracker internal constructor(
         countBytes(bytes, fileName, fileBytes)?.let(onProgress::afterItem)
     }
 
-    fun passOverFile(fileName: String, fileBytes: Long?) {
-        skipFiles(1)
+    fun passOverFile(fileName: String, fileBytes: Long?) = passOverRestOfFile(mark(), fileName, fileBytes)
+
+    fun passOverRestOfFile(mark: ProgressMark, fileName: String, fileBytes: Long?) {
+        skipFiles((1 - (fileIndex - mark.fileIndex)).coerceAtLeast(0))
         if (fileBytes == null) return
-        writtenBytes += fileBytes
-        passedOverBytes += fileBytes
+        val restBytes = (fileBytes - (writtenBytes - mark.writtenBytes)).coerceAtLeast(0)
+        writtenBytes += restBytes
+        passedOverBytes += restBytes
         counting.onFilePassedOver(fileBytes, writtenBytes)?.let { onProgress.afterItem(stateOf(it, fileName, fileBytes = null)) }
     }
 

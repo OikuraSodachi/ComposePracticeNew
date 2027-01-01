@@ -1,11 +1,22 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import java.io.InputStream
 import java.io.OutputStream
 
 internal const val TRANSFER_BUFFER_SIZE = 128 * 1024
+
+internal suspend fun ByteProgressTracker.passingOverRestOnFailure(fileName: String, fileBytes: Long?, transfer: suspend () -> IoResult<Unit>): IoResult<Unit> {
+    val mark = mark()
+    val result = transfer()
+    when (result) {
+        is IoResult.Success, is IoResult.ConnectionLost -> Unit
+        is IoResult.ItemFailed, is IoResult.PartiallyFailed -> passOverRestOfFile(mark, fileName, fileBytes)
+    }
+    return result
+}
 
 internal suspend fun transferResult(
     client: FtpCommandClient,
