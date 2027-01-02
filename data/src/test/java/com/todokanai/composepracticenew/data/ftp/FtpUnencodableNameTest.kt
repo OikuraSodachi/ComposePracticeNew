@@ -104,17 +104,17 @@ class FtpUnencodableNameTest {
 
     @Test
     fun `적을 수 없는 비밀번호는 보내지 않고 로그인 정보를 적을 수 없다고 알린다`() {
-        val item = fixture.itemOf(server).copy(password = "비밀", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
+        val target = fixture.remoteServerOf(server).copy(password = "비밀", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CredentialsUnencodable), runBlocking { fixture.manager.connect(item) })
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.CredentialsUnencodable), runBlocking { fixture.manager.connect(target) })
         assertTrue("PASS" !in server.received)
     }
 
     @Test
     fun `적을 수 없는 아이디는 보내지 않고 로그인 정보를 적을 수 없다고 알린다`() {
-        val item = fixture.itemOf(server).copy(userId = "아이디", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
+        val target = fixture.remoteServerOf(server).copy(userId = "아이디", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.CredentialsUnencodable), runBlocking { fixture.manager.connect(item) })
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.CredentialsUnencodable), runBlocking { fixture.manager.connect(target) })
         assertTrue("USER" !in server.received)
     }
 
@@ -132,8 +132,8 @@ class FtpUnencodableNameTest {
     private fun unencodable(encoding: String) = IoResult.ItemFailed(FailureReason.UnencodableText(encoding))
 
     private fun connect(encoding: String) {
-        val item = fixture.itemOf(server).copy(settings = RemoteProtocolSettings.Ftp(encoding))
-        assertEquals(ConnectResult.Connected, runBlocking { fixture.manager.connect(item) })
+        val target = fixture.remoteServerOf(server).copy(settings = RemoteProtocolSettings.Ftp(encoding))
+        assertEquals(ConnectResult.Connected, runBlocking { fixture.manager.connect(target) })
     }
 
     private fun makeDirectory(name: String): IoResult<Unit> =

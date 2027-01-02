@@ -11,7 +11,7 @@ internal const val PROTOCOL_FTP = "FTP"
 @Entity(tableName = "remote_storage_info")
 data class RemoteStorageInfo(
     @PrimaryKey(autoGenerate = true)
-    @ColumnInfo val id: Long = 0,
+    @ColumnInfo val id: Long,
     @ColumnInfo val name: String,
     @ColumnInfo val address: String,
     @ColumnInfo val port: Int,

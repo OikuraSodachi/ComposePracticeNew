@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.data.room
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.repository.RemoteStorageRepositoryImpl
@@ -39,18 +40,18 @@ class MyDatabaseMigrationTest {
         val listing = runBlocking { repository().getAll().first() }
 
         assertEquals(
-            RemoteStorageListing.Loaded(listOf(RemoteStorageItem(id = 7, name = "nas", address = "192.168.0.1", port = 2121, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("EUC-KR")))),
+            RemoteStorageListing.Loaded(listOf(RemoteStorageItem(id = 7, server = RemoteServer(name = "nas", address = "192.168.0.1", port = 2121, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("EUC-KR"))))),
             listing
         )
     }
 
     @Test
     fun `저장한 프로토콜 설정을 그대로 읽는다`() {
-        val item = RemoteStorageItem(id = 3, name = "nas", address = "a", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("ISO-8859-1"))
+        val item = RemoteStorageItem(id = 3, server = RemoteServer(name = "nas", address = "a", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("ISO-8859-1")))
         val repository = repository()
 
         val listing = runBlocking {
-            repository.insert(item)
+            repository.replace(item.id, item.server)
             repository.getAll().first()
         }
 

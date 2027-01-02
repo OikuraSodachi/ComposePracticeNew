@@ -2,7 +2,7 @@ package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
-import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -31,7 +31,7 @@ class FtpConnectFailureReasonTest {
         val server = fixture.server()
         val closedPort = ServerSocket(0).use { it.localPort }
 
-        assertEquals(ConnectResult.Failed(ConnectFailureReason.Unreachable), connect(fixture.itemOf(server).copy(port = closedPort)))
+        assertEquals(ConnectResult.Failed(ConnectFailureReason.Unreachable), connect(fixture.remoteServerOf(server).copy(port = closedPort)))
     }
 
     @Test
@@ -51,11 +51,11 @@ class FtpConnectFailureReasonTest {
 
     private fun connectFailingWith(cause: IOException): ConnectResult {
         fixture.clientFactory = { FailingConnectClient(cause) }
-        return connect(fixture.itemOf(fixture.server()))
+        return connect(fixture.remoteServerOf(fixture.server()))
     }
 
-    private fun connect(item: RemoteStorageItem): ConnectResult =
-        runBlocking { fixture.manager.connect(item) }
+    private fun connect(target: RemoteServer): ConnectResult =
+        runBlocking { fixture.manager.connect(target) }
 
     private class FailingConnectClient(private val cause: IOException) : SessionFtpClient() {
         override fun connect(hostname: String, port: Int) {

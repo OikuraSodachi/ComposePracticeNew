@@ -2,11 +2,11 @@ package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.RemoteConnectionState
-import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 
 interface RemoteConnectionController {
 
-    suspend fun connect(item: RemoteStorageItem): ConnectResult
+    suspend fun connect(server: RemoteServer): ConnectResult
 
     suspend fun disconnect()
 

@@ -12,8 +12,8 @@ import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.RemoteConnectionState
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteSession
-import com.todokanai.composepracticenew.model.RemoteStorageItem
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
 import javax.inject.Inject
@@ -32,7 +32,7 @@ class FtpRepositoryImpl @Inject internal constructor(
 
     override val connectionState: StateFlow<RemoteConnectionState> = sessions.connectionState
 
-    override suspend fun connect(item: RemoteStorageItem): ConnectResult = sessions.connect(item)
+    override suspend fun connect(server: RemoteServer): ConnectResult = sessions.connect(server)
 
     override suspend fun disconnect() { sessions.disconnect() }
 

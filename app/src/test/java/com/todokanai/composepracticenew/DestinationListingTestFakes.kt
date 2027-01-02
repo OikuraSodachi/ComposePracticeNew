@@ -4,9 +4,9 @@ import com.todokanai.composepracticenew.model.ConnectFailureAlert
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.FileLaunchResult
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.model.RemoteConnectionState
-import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
@@ -42,8 +42,8 @@ internal object FixedMessages : NewFolderNameDefaults {
 internal class FakeConnectionRepository : RemoteConnectionRepository, RemoteConnectionController {
     override val isConnecting = MutableStateFlow(false)
     override val connectionState = MutableStateFlow<RemoteConnectionState>(RemoteConnectionState.Connected("server"))
-    override suspend fun connect(item: RemoteStorageItem): ConnectResult {
-        connectionState.value = RemoteConnectionState.Connected(item.name)
+    override suspend fun connect(server: RemoteServer): ConnectResult {
+        connectionState.value = RemoteConnectionState.Connected(server.name)
         return ConnectResult.Connected
     }
     override suspend fun disconnect() { connectionState.value = RemoteConnectionState.Disconnected }
@@ -67,7 +67,7 @@ internal class RecordingFileLauncher : FileLauncher {
 }
 
 internal object NoOpRootNavigator : RemoteRootNavigator {
-    override suspend fun navigateToRoot(item: RemoteStorageItem) {}
+    override suspend fun navigateToRoot(server: RemoteServer) {}
 }
 
 internal object NoOpFailureAlerts : ConnectFailureAlertReporter {

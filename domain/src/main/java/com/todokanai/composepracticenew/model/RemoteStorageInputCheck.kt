@@ -2,7 +2,7 @@ package com.todokanai.composepracticenew.model
 
 sealed interface RemoteStorageInputCheck {
 
-    class Valid internal constructor(internal val item: RemoteStorageItem) : RemoteStorageInputCheck
+    class Valid internal constructor(internal val editedId: Long?, internal val server: RemoteServer) : RemoteStorageInputCheck
 
     data class Invalid(val errors: Set<RemoteStorageInputError>) : RemoteStorageInputCheck {
         init {

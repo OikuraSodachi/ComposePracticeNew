@@ -43,6 +43,6 @@ sealed interface ConnectFailureReason {
      */
     data class BinaryTypeRefused(val reply: String) : ConnectFailureReason
 
-    /** 저장된 접속 정보의 포트가 [RemoteStorageItem.PORT_RANGE]를 벗어나 연결을 시도하지 않았다. 다시 시도해도 되지 않으며, 포트를 고쳐야 한다. */
+    /** 저장된 접속 정보의 포트가 [RemoteServer.PORT_RANGE]를 벗어나 연결을 시도하지 않았다. 다시 시도해도 되지 않으며, 포트를 고쳐야 한다. */
     data object InvalidPort : ConnectFailureReason
 }

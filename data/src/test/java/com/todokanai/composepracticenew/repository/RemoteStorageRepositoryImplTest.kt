@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.data.room.RemoteStorageInfo
 import com.todokanai.composepracticenew.data.room.RemoteStorageInfoDao
 import com.todokanai.composepracticenew.data.room.StoredProtocol
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
@@ -33,14 +34,14 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class RemoteStorageRepositoryImplTest {
 
-    private val item = RemoteStorageItem(id = 1, name = "nas", address = "a", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8"))
+    private val item = RemoteStorageItem(id = 1, server = RemoteServer(name = "nas", address = "a", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
 
     @Test
     fun `저장 공간이 부족하면 저장 실패를 결과로 돌려준다`() = runTest {
         val error = SQLiteFullException()
         val repository = RemoteStorageRepositoryImpl(FakeDao(writeError = error))
 
-        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.STORAGE_FULL, error), repository.insert(item))
+        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.STORAGE_FULL, error), repository.add(item.server))
     }
 
     @Test
@@ -56,7 +57,7 @@ class RemoteStorageRepositoryImplTest {
         val error = SQLiteCantOpenDatabaseException()
         val repository = RemoteStorageRepositoryImpl(FakeDao(writeError = error))
 
-        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, error), repository.insert(item))
+        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, error), repository.add(item.server))
     }
 
     @Test
@@ -64,14 +65,14 @@ class RemoteStorageRepositoryImplTest {
         val error = SQLiteDatabaseCorruptException()
         val repository = RemoteStorageRepositoryImpl(FakeDao(writeError = error))
 
-        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, error), repository.insert(item))
+        assertEquals(RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, error), repository.add(item.server))
     }
 
     @Test
     fun `기기 상태가 아닌 SQLite 예외는 결과로 바꾸지 않고 던진다`() = runTest {
         val repository = RemoteStorageRepositoryImpl(FakeDao(writeError = SQLiteConstraintException()))
 
-        assertTrue(runCatching { repository.insert(item) }.exceptionOrNull() is SQLiteConstraintException)
+        assertTrue(runCatching { repository.add(item.server) }.exceptionOrNull() is SQLiteConstraintException)
     }
 
     @Test
@@ -115,7 +116,7 @@ class RemoteStorageRepositoryImplTest {
 
         advanceTimeBy(1_000 + 500)
         runCurrent()
-        repository.insert(item)
+        repository.replace(item.id, item.server)
         runCurrent()
 
         assertEquals(RemoteStorageListing.Loaded(listOf(item)), emitted.last())
@@ -130,7 +131,7 @@ class RemoteStorageRepositoryImplTest {
     }
 
     private fun RemoteStorageItem.toInfo() = RemoteStorageInfo(
-        id = id, name = name, address = address, port = port, userId = userId, password = password, protocol = StoredProtocol.FTP, encoding = "UTF-8"
+        id = id, name = server.name, address = server.address, port = server.port, userId = server.userId, password = server.password, protocol = StoredProtocol.FTP, encoding = "UTF-8"
     )
 
     private class FakeDao(

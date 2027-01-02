@@ -6,4 +6,4 @@ package com.todokanai.composepracticenew.model
  * 같은 세션인지는 [id]로만 판단한다.
  * @param id 연결할 때마다 새로 발급되는 세션 식별값
  */
-class RemoteSession(val id: Long, val server: RemoteStorageItem)
+class RemoteSession(val id: Long, val server: RemoteServer)
