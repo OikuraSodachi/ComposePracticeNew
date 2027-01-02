@@ -47,7 +47,7 @@ class LocalArchiveExtraction internal constructor(
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
         val job = coroutineContext.job
-        val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
+        val ask = blockingAskOf(resolveConflict, job)
         val archive = targetArchiveOf(openPath)
             ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(File(openPath).name))
         val passwords = passwordSessionOf(File(archive.openPath).name, askPassword, job, IndeterminateProgressReporter(onProgress))
@@ -74,7 +74,7 @@ class LocalArchiveExtraction internal constructor(
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
         val job = coroutineContext.job
-        val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
+        val ask = blockingAskOf(resolveConflict, job)
         val name = File(selection.archivePath).name
         val extractor = extractors.matchOf(name)?.takeIf { it.role is ArchiveNameRole.Entry }?.extractor
             ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(name))
@@ -108,6 +108,9 @@ class LocalArchiveExtraction internal constructor(
         tracker.reportComplete()
         return writer.failures
     }
+
+    private fun blockingAskOf(resolveConflict: WriteConflictResolver, job: Job): (WriteConflict) -> ConflictChoice =
+        { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
 
     private fun passwordSessionOf(archiveName: String, askPassword: ArchivePasswordProvider, job: Job, checking: IndeterminateProgressReporter) =
         askingPasswordSession(archiveName, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archiveName) } }

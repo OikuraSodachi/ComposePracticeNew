@@ -16,14 +16,18 @@ class ArchivePasswordSession(
 
     fun verifiedPassword(check: (ArchivePassword) -> PasswordCheck): ArchivePassword {
         verified?.let { return it }
-        var prompt = ArchivePasswordPrompt.FIRST
-        while (true) {
-            val candidate = ask(prompt)
-            prompt = when (check(candidate)) {
-                PasswordCheck.ACCEPTED -> return candidate.also { verified = it }
-                PasswordCheck.WRONG -> ArchivePasswordPrompt.WRONG
-                PasswordCheck.WRONG_OR_DAMAGED -> ArchivePasswordPrompt.WRONG_OR_DAMAGED
-            }
+        return askUntilAccepted(ask, check).also { verified = it }
+    }
+}
+
+internal inline fun askUntilAccepted(ask: (ArchivePasswordPrompt) -> ArchivePassword, check: (ArchivePassword) -> PasswordCheck): ArchivePassword {
+    var prompt = ArchivePasswordPrompt.FIRST
+    while (true) {
+        val candidate = ask(prompt)
+        prompt = when (check(candidate)) {
+            PasswordCheck.ACCEPTED -> return candidate
+            PasswordCheck.WRONG -> ArchivePasswordPrompt.WRONG
+            PasswordCheck.WRONG_OR_DAMAGED -> ArchivePasswordPrompt.WRONG_OR_DAMAGED
         }
     }
 }
