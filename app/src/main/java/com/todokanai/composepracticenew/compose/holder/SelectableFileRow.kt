@@ -22,7 +22,7 @@ fun SelectableFileRow(
     isSelected: Boolean,
     clickEnabled: Boolean,
     onClick: () -> Unit,
-    amount: String,
+    amount: String?,
     iconAndName: @Composable RowScope.() -> Unit
 ) {
     Row(
@@ -36,7 +36,7 @@ fun SelectableFileRow(
         iconAndName()
 
         Text(
-            text = amount,
+            text = amount.orEmpty(),
             fontSize = 15.sp,
             maxLines = 1,
             modifier = Modifier
@@ -47,9 +47,9 @@ fun SelectableFileRow(
 }
 
 @Composable
-fun FileRowSubtitle(text: String) {
+fun FileRowSubtitle(text: String?) {
     Text(
-        text = text,
+        text = text.orEmpty(),
         fontSize = 15.sp,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,

@@ -85,5 +85,5 @@ class FileListNavigationInputTest {
     private fun file(path: String) = item(path, isDirectory = false)
 
     private fun item(path: String, isDirectory: Boolean) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

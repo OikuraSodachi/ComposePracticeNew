@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.NotificationSettings
 import com.todokanai.composepracticenew.model.StoredNotificationSettings
 import com.todokanai.composepracticenew.notification.SystemNotificationStatus
 import com.todokanai.composepracticenew.ui.model.NotificationChoice
+import com.todokanai.composepracticenew.ui.model.NotificationChoices
 import com.todokanai.composepracticenew.ui.model.NotificationKindStatus
 import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
 import com.todokanai.composepracticenew.ui.model.SoundSetting
@@ -59,9 +60,9 @@ class NotificationSettingsViewModel @Inject constructor(
         choices = choicesOf(stored)
     )
 
-    private fun choicesOf(stored: StoredNotificationSettings): Map<NotificationKind, NotificationChoice>? = when (stored) {
-        is StoredNotificationSettings.Loaded -> NotificationKind.all.associateWith { choiceOf(stored.settings, it) }
-        StoredNotificationSettings.Unreadable -> null
+    private fun choicesOf(stored: StoredNotificationSettings): NotificationChoices = when (stored) {
+        is StoredNotificationSettings.Loaded -> NotificationChoices.Loaded(NotificationKind.all.associateWith { choiceOf(stored.settings, it) })
+        StoredNotificationSettings.Unreadable -> NotificationChoices.Unreadable
     }
 
     private fun choiceOf(settings: NotificationSettings, kind: NotificationKind) =

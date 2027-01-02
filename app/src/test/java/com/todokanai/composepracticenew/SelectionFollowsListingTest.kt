@@ -189,5 +189,5 @@ class SelectionFollowsListingTest {
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = sizeBytes, lastModifiedMillis = 0L)
 
     private fun item(path: String, storage: StorageKind) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = storage)
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = storage)
 }

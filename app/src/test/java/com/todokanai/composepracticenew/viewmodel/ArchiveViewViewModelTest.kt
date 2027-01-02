@@ -380,7 +380,7 @@ class ArchiveViewViewModelTest {
         archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
         val viewModel = viewModel()
         await(viewModel) { it.content is ArchiveViewContent.Failed }
-        viewModel.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)))
+        viewModel.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, size = null, lastModified = null, key = ArchiveEntryKey.Item(2)))
 
         viewModel.info.show()
 
@@ -629,7 +629,7 @@ class ArchiveViewViewModelTest {
         archives.contents = { IoResult.ItemFailed(FailureReason.UnreadableArchive("a.zip")) }
         val unloaded = viewModel()
         await(unloaded) { it.content is ArchiveViewContent.Failed }
-        unloaded.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)))
+        unloaded.startMultiSelect(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, size = null, lastModified = null, key = ArchiveEntryKey.Item(2)))
         archives.contents = { IoResult.Success(tree) }
         val notSelecting = viewModel()
         loadedRows(notSelecting)
@@ -649,7 +649,7 @@ class ArchiveViewViewModelTest {
         val viewModel = viewModel()
         await(viewModel) { it.content is ArchiveViewContent.Failed }
 
-        val errors = viewModel.edit.validateRename(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, "", "", ArchiveEntryKey.Item(2)), "b.txt")
+        val errors = viewModel.edit.validateRename(ArchiveEntryRow("a.txt", ArchiveEntryRowKind.FILE, size = null, lastModified = null, key = ArchiveEntryKey.Item(2)), "b.txt")
 
         assertEquals(setOf(FileNameError.UNVERIFIABLE_LOCATION), errors)
     }
@@ -737,7 +737,7 @@ class ArchiveViewViewModelTest {
     }
 
     private fun localItem(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     private fun actionsOf(viewModel: ArchiveViewViewModel): ArchiveEditActions =
         (await(viewModel) { it.selection is ArchiveViewSelection.MultiSelect }.selection as ArchiveViewSelection.MultiSelect).actions

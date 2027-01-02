@@ -358,5 +358,5 @@ class TransferSelectionTransitionTest {
     }
 
     private fun item(path: String, storage: StorageKind) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = storage)
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = storage)
 }

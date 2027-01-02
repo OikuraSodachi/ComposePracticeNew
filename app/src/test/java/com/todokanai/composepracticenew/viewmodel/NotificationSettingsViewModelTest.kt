@@ -6,7 +6,9 @@ import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.notification.InMemoryNotificationSettings
 import com.todokanai.composepracticenew.notification.SystemNotificationStatus
 import com.todokanai.composepracticenew.ui.model.NotificationChoice
+import com.todokanai.composepracticenew.ui.model.NotificationChoices
 import com.todokanai.composepracticenew.ui.model.NotificationKindStatus
+import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
 import com.todokanai.composepracticenew.ui.model.SystemDelivery
 import com.todokanai.composepracticenew.usecase.NotificationSettingsUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -39,7 +41,7 @@ class NotificationSettingsViewModelTest {
         val state = checkNotNull(observedViewModel().uiState.value)
 
         assertEquals(NotificationKind.all, state.kinds.map { it.kind })
-        assertEquals(NotificationKind.Alerting.entries, state.choices?.values?.mapNotNull { it.sound?.kind })
+        assertEquals(NotificationKind.Alerting.entries, loadedChoices(state).values.mapNotNull { it.sound?.kind })
     }
 
     @Test
@@ -64,12 +66,10 @@ class NotificationSettingsViewModelTest {
 
         repo.failToRead()
 
-        assertEquals(true, viewModel.uiState.value?.isUnreadable)
-        assertNull(viewModel.uiState.value?.choices)
+        assertEquals(NotificationChoices.Unreadable, viewModel.uiState.value?.choices)
 
         repo.load()
 
-        assertEquals(false, viewModel.uiState.value?.isUnreadable)
         assertEquals(true, viewModel.choiceOf(NotificationKind.Alerting.FINISHED).sound?.isEnabled)
     }
 
@@ -100,7 +100,10 @@ class NotificationSettingsViewModelTest {
         checkNotNull(uiState.value).kinds.single { it.kind == kind }
 
     private fun NotificationSettingsViewModel.choiceOf(kind: NotificationKind): NotificationChoice =
-        checkNotNull(uiState.value?.choices).getValue(kind)
+        loadedChoices(checkNotNull(uiState.value)).getValue(kind)
+
+    private fun loadedChoices(state: NotificationSettingsUiState): Map<NotificationKind, NotificationChoice> =
+        (state.choices as NotificationChoices.Loaded).byKind
 
     private class FakeSystemStatus : SystemNotificationStatus {
         var appBlocked = false

@@ -25,8 +25,8 @@ class TransferLimitViewModel @Inject constructor(
 
     fun onLimitChange(direction: TransferDirection, limit: TransferRateLimit) = useCase.save(direction, limit)
 
-    private fun uiStateOf(stored: StoredTransferLimits) = when (stored) {
-        is StoredTransferLimits.Loaded -> TransferLimitUiState(stored.limits)
-        StoredTransferLimits.Unreadable -> TransferLimitUiState(limits = null)
+    private fun uiStateOf(stored: StoredTransferLimits): TransferLimitUiState = when (stored) {
+        is StoredTransferLimits.Loaded -> TransferLimitUiState.Loaded(stored.limits)
+        StoredTransferLimits.Unreadable -> TransferLimitUiState.Unreadable
     }
 }

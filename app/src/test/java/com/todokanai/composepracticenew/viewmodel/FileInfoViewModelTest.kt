@@ -32,8 +32,8 @@ class FileInfoViewModelTest {
     private val repo = GatedFileInfoRepository()
     private lateinit var viewModel: FileInfoViewModel
 
-    private val folder = FileHolderItem(path = "/d/music", isDirectory = true, name = "music", size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
-    private val file = FileHolderItem(path = "/d/a.txt", isDirectory = false, name = "a.txt", size = "", lastModified = "", sizeBytes = 7, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+    private val folder = FileHolderItem(path = "/d/music", isDirectory = true, name = "music", size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+    private val file = FileHolderItem(path = "/d/a.txt", isDirectory = false, name = "a.txt", size = "7 B", lastModified = "", sizeBytes = 7, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     @Before
     fun setUp() {
@@ -108,7 +108,7 @@ class FileInfoViewModelTest {
     @Test
     fun `다른 선택으로 다시 열면 이전 선택의 속성 결과를 반영하지 않는다`() {
         viewModel.show(listOf(folder))
-        viewModel.show(listOf(file, file.copy(path = "/d/b.txt", sizeBytes = 3)))
+        viewModel.show(listOf(file, file.copy(path = "/d/b.txt", size = "3 B", sizeBytes = 3)))
 
         repo.attributes.complete(IoResult.Success(ItemAttributes(isDirectory = true, lastModifiedMillis = 0)))
 

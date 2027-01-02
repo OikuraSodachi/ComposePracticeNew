@@ -41,8 +41,10 @@ fun TransferLimitSection(
             color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
-        if (state.isUnreadable) LimitsUnreadableNotice()
-        state.limits?.let { LimitRows(it, onLimitChange) }
+        when (state) {
+            is TransferLimitUiState.Loaded -> LimitRows(state.limits, onLimitChange)
+            TransferLimitUiState.Unreadable -> LimitsUnreadableNotice()
+        }
     }
 }
 

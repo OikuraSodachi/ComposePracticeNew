@@ -29,5 +29,5 @@ class ArchiveRowClickActionTest {
     }
 
     private fun row(kind: ArchiveEntryRowKind) =
-        ArchiveEntryRow(name = "a", kind = kind, size = "", lastModified = "", key = ArchiveEntryKey.Folder("a"))
+        ArchiveEntryRow(name = "a", kind = kind, size = null, lastModified = null, key = ArchiveEntryKey.Folder("a"))
 }

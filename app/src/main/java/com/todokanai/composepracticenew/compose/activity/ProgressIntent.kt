@@ -14,18 +14,21 @@ internal fun progressDialogRequestOf(intent: Intent?): ProgressDialogRequest? {
     if (intent == null) return null
     return progressDialogRequestOf(
         processToken = intent.getStringExtra(EXTRA_PROCESS_TOKEN),
-        operationType = fileOperationTypeOf(intent.getIntExtra(EXTRA_ACTION_KEY, MISSING_EXTRA)),
-        instanceId = intent.getIntExtra(EXTRA_INSTANCE_ID, MISSING_EXTRA)
+        operationType = intent.intExtraOrNull(EXTRA_ACTION_KEY)?.let(::fileOperationTypeOf),
+        instanceId = intent.intExtraOrNull(EXTRA_INSTANCE_ID)
     )
 }
 
-internal fun progressDialogRequestOf(processToken: String?, operationType: FileOperationType?, instanceId: Int): ProgressDialogRequest? {
+internal fun progressDialogRequestOf(processToken: String?, operationType: FileOperationType?, instanceId: Int?): ProgressDialogRequest? {
     if (!NotificationProcessToken.isFromThisProcess(processToken)) return null
-    if (operationType == null || instanceId == MISSING_EXTRA) return null
+    if (operationType == null || instanceId == null) return null
     return ProgressDialogRequest(operationType, instanceId)
 }
 
-internal const val MISSING_EXTRA = -1
+private fun Intent.intExtraOrNull(name: String): Int? {
+    val absent = -1
+    return getIntExtra(name, absent).takeIf { it != absent }
+}
 
 internal fun isNewLaunchIntent(hasSavedState: Boolean, intentFlags: Int): Boolean =
     !hasSavedState && (intentFlags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0

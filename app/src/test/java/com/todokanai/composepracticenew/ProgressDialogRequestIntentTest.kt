@@ -42,6 +42,16 @@ class ProgressDialogRequestIntentTest {
     }
 
     @Test
+    fun `인스턴스 ID가 없거나 정수가 아니면 null이다`() {
+        val withoutInstanceId = Intent()
+            .putExtra(EXTRA_PROCESS_TOKEN, NotificationProcessToken.value)
+            .putExtra(EXTRA_ACTION_KEY, FileOperationType.UPLOAD.intentId)
+
+        assertNull(progressDialogRequestOf(withoutInstanceId))
+        assertNull(progressDialogRequestOf(Intent(withoutInstanceId).putExtra(EXTRA_INSTANCE_ID, "7")))
+    }
+
+    @Test
     fun `extra가 없는 intent나 intent가 없으면 null이다`() {
         assertNull(progressDialogRequestOf(Intent()))
         assertNull(progressDialogRequestOf(null))

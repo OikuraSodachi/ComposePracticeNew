@@ -161,5 +161,5 @@ class ConflictGateTest {
     private fun request(targets: List<FileHolderItem>, conflicts: List<FileHolderItem>, collisions: List<NameCollisionGroup> = emptyList()) =
         gate.request(targets, conflicts, collisions, onCancel = { cancels++ }) { executions += it }
 
-    private fun item(name: String) = FileHolderItem(path = "/src/$name", isDirectory = false, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+    private fun item(name: String) = FileHolderItem(path = "/src/$name", isDirectory = false, name = name, size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }
