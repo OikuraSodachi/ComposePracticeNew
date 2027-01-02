@@ -172,9 +172,9 @@ class ChildCountViewModelTest {
             pending.remove(path)!!.complete(result)
         }
 
-        override suspend fun readAttributes(path: String): IoResult<ItemAttributes> = IoResult.ItemFailed(null)
+        override suspend fun readAttributes(path: String): IoResult<ItemAttributes> = IoResult.ItemFailed(FailureReason.Unknown)
 
-        override suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = IoResult.ItemFailed(null)
+        override suspend fun measureSize(paths: List<String>): IoResult<SizeMeasurement> = IoResult.ItemFailed(FailureReason.Unknown)
 
         override suspend fun countChildren(path: String): IoResult<Int> {
             requests[path] = requestCount(path) + 1

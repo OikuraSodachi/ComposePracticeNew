@@ -68,9 +68,9 @@ class OperationLauncherTest {
 
     @Test
     fun `메시지가 없는 실패는 메시지 없는 실패로 알린다`() {
-        launch { IoResult.ItemFailed(null) }
+        launch { IoResult.ItemFailed(FailureReason.Unknown) }
 
-        assertEquals(listOf(NoticeMessage.OperationFailed(instant, IoResult.ItemFailed(null))), notices.failures)
+        assertEquals(listOf(NoticeMessage.OperationFailed(instant, IoResult.ItemFailed(FailureReason.Unknown))), notices.failures)
     }
 
     @Test

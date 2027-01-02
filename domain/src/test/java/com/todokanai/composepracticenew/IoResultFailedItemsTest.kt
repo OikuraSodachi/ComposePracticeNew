@@ -19,8 +19,8 @@ class IoResultFailedItemsTest {
 
     @Test
     fun `부분 실패는 항목마다 그 경로 아래로 옮긴다`() {
-        val partial = IoResult.PartiallyFailed(listOf(FailedItem("", null), FailedItem("sub/x.txt", refused)))
+        val partial = IoResult.PartiallyFailed(listOf(FailedItem("", FailureReason.Unknown), FailedItem("sub/x.txt", refused)))
 
-        assertEquals(listOf(FailedItem("dir", null), FailedItem("dir/sub/x.txt", refused)), partial.failedItemsAt("dir"))
+        assertEquals(listOf(FailedItem("dir", FailureReason.Unknown), FailedItem("dir/sub/x.txt", refused)), partial.failedItemsAt("dir"))
     }
 }

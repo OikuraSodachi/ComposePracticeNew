@@ -23,7 +23,7 @@ fun failureTextOf(failure: IoResult.Failure, kind: OperationKind?): UiText? = wh
 }
 
 private fun nonInstantFailureTextOf(failure: IoResult.Failure, operationType: FileOperationType?): UiText? = when (failure) {
-    is IoResult.ItemFailed -> failure.reason?.let(::reasonTextOf)
+    is IoResult.ItemFailed -> failure.reason.takeUnless { it == FailureReason.Unknown }?.let(::reasonTextOf)
     is IoResult.ConnectionLost -> reasonTextOf(failure.reason)
     is IoResult.PartiallyFailed ->
         partialFailureTextOf(UiText.Resource(partialFailureHeadingRes(operationType)), headingStepOf(operationType), failure)
@@ -103,6 +103,7 @@ private fun reasonTextOf(reason: FailureReason): UiText = when (reason) {
     is FailureReason.FolderCycle -> UiText.Resource(R.string.failure_folder_cycle, listOf(reason.path))
     is FailureReason.PathTooLong ->
         withCycleNote(UiText.Resource(R.string.failure_path_too_long, listOf(reason.limitBytes, reason.path)), reason.cycleUndecidable)
+    FailureReason.Unknown -> UiText.Resource(R.string.failure_reason_unknown)
     FailureReason.Unexpected -> UiText.Resource(R.string.failure_unexpected)
 }
 
@@ -144,12 +145,12 @@ private fun causeTextOf(cause: FailureReason, headingStep: RemoteStep?): UiText 
 }
 
 private fun leftoverNotRemovedTextOf(reason: FailureReason.LeftoverNotRemoved, headingStep: RemoteStep?): UiText =
-    leftoverTextOf(reasonOrUnknownTextOf(reason.cause, headingStep), reasonOrUnknownTextOf(reason.removal, headingStep = null))
+    leftoverTextOf(causeTextOf(reason.cause, headingStep), causeTextOf(reason.removal, headingStep = null))
 
 private fun leftoverTextOf(cause: UiText, removal: UiText): UiText =
     UiText.Resource(R.string.failure_leftover_not_removed, listOf(cause, removal))
 
-internal fun failureReasonTextOf(reason: FailureReason?): UiText = reasonOrUnknownTextOf(reason, headingStep = null)
+internal fun failureReasonTextOf(reason: FailureReason): UiText = reasonTextOf(reason)
 
 private fun remoteStepTextOf(step: RemoteStep, cause: UiText): UiText =
     UiText.Resource(R.string.failure_remote_step, listOf(UiText.Resource(remoteStepRes(step)), cause))
@@ -182,11 +183,11 @@ private fun lineFreeTextResOf(reason: FailureReason.ListingEntryFailure): Int = 
 private fun withCycleNote(text: UiText, cycleUndecidable: Boolean): UiText =
     if (cycleUndecidable) UiText.Resource(R.string.failure_cycle_undecidable, listOf(text)) else text
 
-private fun namedFailureTextOf(@StringRes prefixRes: Int, headingStep: RemoteStep, name: String, cause: FailureReason?): UiText =
+private fun namedFailureTextOf(@StringRes prefixRes: Int, headingStep: RemoteStep, name: String, cause: FailureReason): UiText =
     withCause(UiText.Resource(R.string.failure_at, listOf(UiText.Resource(prefixRes), name)), headingStep, cause)
 
-private fun withCause(text: UiText, headingStep: RemoteStep?, cause: FailureReason?): UiText =
-    cause?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, causeTextOf(it, headingStep))) } ?: text
+private fun withCause(text: UiText, headingStep: RemoteStep?, cause: FailureReason): UiText =
+    if (cause == FailureReason.Unknown) text else UiText.Resource(R.string.failure_with_cause, listOf(text, causeTextOf(cause, headingStep)))
 
 private fun partialFailureTextOf(heading: UiText, headingStep: RemoteStep?, partial: IoResult.PartiallyFailed): UiText {
     val failures = partial.failures
@@ -215,7 +216,7 @@ private fun causeSummaryOf(causes: List<UiText>): UiText {
 
 private class LocatedCause(val text: UiText, val location: UiText?)
 
-private fun locatedCauseOf(reason: FailureReason?, failurePath: String, headingStep: RemoteStep?): LocatedCause = when (reason) {
+private fun locatedCauseOf(reason: FailureReason, failurePath: String, headingStep: RemoteStep?): LocatedCause = when (reason) {
     is FailureReason.FileSystemRefused -> LocatedCause(reasonTextOf(reason.copy(target = null)), location = null)
     is FailureReason.FolderNotListed -> LocatedCause(reasonTextOf(reason.copy(location = null)), reason.location?.let(UiText::Raw))
     is FailureReason.UnsupportedLink -> LocatedCause(reasonTextOf(reason.copy(location = null)), reason.location?.let(UiText::Raw))
@@ -226,7 +227,7 @@ private fun locatedCauseOf(reason: FailureReason?, failurePath: String, headingS
     is FailureReason.FolderTreeRefused -> LocatedCause(pathFreeTextOf(reason), UiText.Raw(reason.path))
     is FailureReason.MergedSourceNotRemoved -> {
         val text = UiText.Resource(R.string.failure_merged_source_not_removed_without_name)
-        val removal = reason.removal?.let { locatedCauseOf(it, failurePath, headingStep = null) }
+        val removal = reason.removal.takeUnless { it == FailureReason.Unknown }?.let { locatedCauseOf(it, failurePath, headingStep = null) }
         LocatedCause(
             removal?.let { UiText.Resource(R.string.failure_with_cause, listOf(text, it.text)) } ?: text,
             removal?.location
@@ -276,8 +277,8 @@ private fun locatedCauseOf(reason: FailureReason?, failurePath: String, headingS
     is FailureReason.NoResponse,
     FailureReason.ListingFormatUnknown,
     is FailureReason.UnencodableText,
-    FailureReason.Unexpected,
-    null -> LocatedCause(reasonOrUnknownTextOf(reason, headingStep), location = null)
+    FailureReason.Unknown,
+    FailureReason.Unexpected -> LocatedCause(causeTextOf(reason, headingStep), location = null)
 }
 
 private fun pathFreeTextOf(reason: FailureReason.FolderTreeRefused): UiText = when (reason) {
@@ -287,9 +288,6 @@ private fun pathFreeTextOf(reason: FailureReason.FolderTreeRefused): UiText = wh
     is FailureReason.PathTooLong ->
         withCycleNote(UiText.Resource(R.string.failure_path_too_long_without_path, listOf(reason.limitBytes)), reason.cycleUndecidable)
 }
-
-private fun reasonOrUnknownTextOf(reason: FailureReason?, headingStep: RemoteStep?): UiText =
-    reason?.let { causeTextOf(it, headingStep) } ?: UiText.Resource(R.string.failure_reason_unknown)
 
 private fun listedPlacesOf(places: List<UiText>): UiText {
     val listed = UiText.Listed(places.take(MAX_LISTED_FAILURES))

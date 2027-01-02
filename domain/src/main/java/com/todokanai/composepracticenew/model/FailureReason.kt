@@ -93,14 +93,14 @@ sealed interface FailureReason {
     data class KindConflict(val location: String) : FailureReason
 
     /** @param removal 원래 폴더를 지우지 못한 원인 */
-    data class MergedSourceNotRemoved(val name: String, val removal: FailureReason?) : FailureReason
+    data class MergedSourceNotRemoved(val name: String, val removal: FailureReason) : FailureReason
 
     /**
      * 실패한 쓰기가 남긴 파일을 지우지 못해 쓰다 만 파일이 남았다.
      * @param cause 쓰기가 실패한 원인
      * @param removal 남은 파일을 지우지 못한 원인
      */
-    data class LeftoverNotRemoved(val cause: FailureReason?, val removal: FailureReason?) : FailureReason
+    data class LeftoverNotRemoved(val cause: FailureReason, val removal: FailureReason) : FailureReason
 
     /**
      * @param reply 서버가 보낸 응답(앞뒤 공백을 뺀 문자열)
@@ -168,6 +168,9 @@ sealed interface FailureReason {
     data class FolderCycle(override val path: String) : FolderTreeRefused
 
     data class PathTooLong(override val path: String, val limitBytes: Int, val cycleUndecidable: Boolean) : FolderTreeRefused
+
+    /** 실패했지만 시스템이 원인을 알리지 않았다. */
+    data object Unknown : FailureReason
 
     /** 예상하지 못한 오류(구현 오류)로 작업이 끝났다. */
     data object Unexpected : FailureReason

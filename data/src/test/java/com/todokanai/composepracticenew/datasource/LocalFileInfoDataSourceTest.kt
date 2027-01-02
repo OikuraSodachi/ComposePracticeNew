@@ -164,6 +164,13 @@ class LocalFileInfoDataSourceTest {
     }
 
     @Test
+    fun `하위 항목을 읽는 도중의 입출력 실패에 메시지가 없으면 예외 이름을 적은 실패다`() = runTest {
+        val failing = LocalFileInfoDataSource(Dispatchers.IO) { FailingDirectoryStream(IOException()) }
+
+        assertEquals(IoResult.ItemFailed(FailureReason.IoFailed("IOException")), failing.countChildren(temp.root.absolutePath))
+    }
+
+    @Test
     fun `특수 파일은 크기 0으로 치고 하한으로 알리지 않는다`() {
         val visitor = LocalFileInfoDataSource.SizeVisitor(Job())
 

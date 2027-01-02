@@ -48,7 +48,7 @@ class FailureTextTest {
 
     @Test
     fun `원인을 모르는 항목 실패는 문구가 없다`() {
-        assertNull(failureTextOf(IoResult.ItemFailed(null), OperationKind.Tracked(FileOperationType.COPY)))
+        assertNull(failureTextOf(IoResult.ItemFailed(FailureReason.Unknown), OperationKind.Tracked(FileOperationType.COPY)))
     }
 
     @Test
@@ -188,7 +188,7 @@ class FailureTextTest {
     fun `원인을 모르는 폴더 생성 실패는 이름만 보인다`() {
         val expected = UiText.Resource(R.string.failure_at, listOf(UiText.Resource(R.string.notice_failure_prefix_make_folder), "new"))
 
-        assertEquals(expected, failureTextOf(IoResult.ItemFailed(null), makeFolder))
+        assertEquals(expected, failureTextOf(IoResult.ItemFailed(FailureReason.Unknown), makeFolder))
     }
 
     @Test
@@ -205,26 +205,26 @@ class FailureTextTest {
 
     @Test
     fun `작업 대상 자신이 원인 없이 실패하면 머리말만 보인다`() {
-        assertEquals(deleteHeading, failureTextOf(IoResult.PartiallyFailed(listOf(FailedItem("", null))), OperationKind.Tracked(FileOperationType.DELETE)))
+        assertEquals(deleteHeading, failureTextOf(IoResult.PartiallyFailed(listOf(FailedItem("", FailureReason.Unknown))), OperationKind.Tracked(FileOperationType.DELETE)))
     }
 
     @Test
     fun `작업이 아닌 조회의 부분 실패는 일반 머리말을 쓴다`() {
         val expected = UiText.Resource(R.string.failure_at, listOf(UiText.Resource(R.string.failure_partial_heading_generic), "a"))
 
-        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(listOf(FailedItem("a", null))), null))
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(listOf(FailedItem("a", FailureReason.Unknown))), null))
     }
 
     @Test
     fun `순간 작업의 부분 실패는 그 작업의 머리말을 쓴다`() {
         val expected = UiText.Resource(R.string.failure_at, listOf(UiText.Resource(R.string.notice_failure_prefix_rename), "a"))
 
-        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(listOf(FailedItem("a", null))), rename))
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(listOf(FailedItem("a", FailureReason.Unknown))), rename))
     }
 
     @Test
     fun `여러 항목이 원인 모르게 실패하면 개수와 경로 셋을 보이고 나머지는 줄인다`() {
-        val failures = listOf("a", "b", "c", "d", "e").map { FailedItem(it, null) }
+        val failures = listOf("a", "b", "c", "d", "e").map { FailedItem(it, FailureReason.Unknown) }
         val expected = UiText.Resource(
             R.string.failure_partial_multiple,
             listOf(
@@ -255,7 +255,7 @@ class FailureTextTest {
             FailedItem("a", denied),
             FailedItem("b", FailureReason.IoFailed("공간 부족")),
             FailedItem("c", denied),
-            FailedItem("d", null)
+            FailedItem("d", FailureReason.Unknown)
         )
         val summary = UiText.Resource(R.string.failure_reason_summary_mixed, listOf(denied.asText(), 2, 2, 2))
         val expected = UiText.Resource(
@@ -268,7 +268,7 @@ class FailureTextTest {
 
     @Test
     fun `가장 많은 원인이 여럿이면 먼저 나온 원인을 쓰고 원인 모름도 한 종류로 센다`() {
-        val failures = listOf(FailedItem("a.txt", null), FailedItem("dir/sub/x.txt", denied))
+        val failures = listOf(FailedItem("a.txt", FailureReason.Unknown), FailedItem("dir/sub/x.txt", denied))
         val summary = UiText.Resource(R.string.failure_reason_summary_mixed, listOf(UiText.Resource(R.string.failure_reason_unknown), 1, 1, 1))
         val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(deleteHeading, 2, summary, listedPaths("a.txt", "dir/sub/x.txt")))
 
@@ -362,7 +362,7 @@ class FailureTextTest {
         )
         assertEquals(
             UiText.Resource(R.string.failure_leftover_not_removed, listOf(UiText.Resource(R.string.failure_reason_unknown), UiText.Resource(R.string.failure_reason_unknown))),
-            failureTextOf(IoResult.ItemFailed(FailureReason.LeftoverNotRemoved(null, null)), null)
+            failureTextOf(IoResult.ItemFailed(FailureReason.LeftoverNotRemoved(FailureReason.Unknown, FailureReason.Unknown)), null)
         )
     }
 
@@ -399,6 +399,19 @@ class FailureTextTest {
         )
 
         assertEquals(expected, failureTextOf(IoResult.ItemFailed(reason), null))
+    }
+
+    @Test
+    fun `합친 뒤 지우지 못한 원래 폴더의 원인을 모르면 원인 없이 보인다`() {
+        val failures = listOf("a", "b").map { FailedItem(it, FailureReason.MergedSourceNotRemoved(it, FailureReason.Unknown)) }
+        val cause = UiText.Resource(R.string.failure_merged_source_not_removed_without_name)
+        val expected = UiText.Resource(R.string.failure_partial_multiple, listOf(UiText.Resource(R.string.notice_failure_prefix_rename), 2, cause, listedPaths("a", "b")))
+
+        assertEquals(
+            UiText.Resource(R.string.failure_merged_source_not_removed, listOf("a")),
+            failureTextOf(IoResult.ItemFailed(failures.first().reason), null)
+        )
+        assertEquals(expected, failureTextOf(IoResult.PartiallyFailed(failures), rename))
     }
 
     @Test
@@ -518,9 +531,9 @@ class FailureTextTest {
         val linkText = UiText.Resource(R.string.failure_unsupported_link)
         val unknown = UiText.Resource(R.string.failure_reason_unknown)
         val textsByReason = listOf<Pair<(String) -> FailureReason, UiText>>(
-            { location: String -> FailureReason.LeftoverNotRemoved(link(location), null) } to
+            { location: String -> FailureReason.LeftoverNotRemoved(link(location), FailureReason.Unknown) } to
                 UiText.Resource(R.string.failure_leftover_not_removed, listOf(linkText, unknown)),
-            { location: String -> FailureReason.LeftoverNotRemoved(null, link(location)) } to
+            { location: String -> FailureReason.LeftoverNotRemoved(FailureReason.Unknown, link(location)) } to
                 UiText.Resource(R.string.failure_leftover_not_removed, listOf(unknown, linkText)),
             { location: String -> FailureReason.LeftoverNotRemoved(link(location), link("leftover")) } to
                 UiText.Resource(R.string.failure_leftover_not_removed, listOf(linkText, linkText)),

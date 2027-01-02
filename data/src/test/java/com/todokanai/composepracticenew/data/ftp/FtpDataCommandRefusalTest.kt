@@ -61,7 +61,7 @@ class FtpDataCommandRefusalTest {
         assertEquals(FailureReason.ServerRefused(RemoteStep.DOWNLOAD, "550 No such file"), reason)
     }
 
-    private fun downloadFailureReason(scripted: ScriptedFtpServer): FailureReason? {
+    private fun downloadFailureReason(scripted: ScriptedFtpServer): FailureReason {
         val session = connectedSession(scripted)
         val downloader = FtpOperationParts(session, Dispatchers.IO).downloader(UnexpectedLeftoverDiscarder, unlimitedThrottle())
         val result = runBlocking {

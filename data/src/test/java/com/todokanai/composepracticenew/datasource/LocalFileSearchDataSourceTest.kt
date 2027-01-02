@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.SearchQuery
 import com.todokanai.composepracticenew.data.FileEntry
 import kotlinx.coroutines.CancellationException
@@ -123,7 +124,7 @@ class LocalFileSearchDataSourceTest {
         val reporter = LocalFileSearchDataSource.SearchReporter(intervalNanos = 10, nanoTime = { now }) { reported += it }
         val a = entry("a")
         val b = entry("b")
-        val failed = FailedItem("/x", null)
+        val failed = FailedItem("/x", FailureReason.Unknown)
 
         reporter.found(a)
         reporter.unreadable(failed)

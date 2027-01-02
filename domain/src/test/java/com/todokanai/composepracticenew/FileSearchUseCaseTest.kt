@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.SearchBatch
@@ -44,7 +45,7 @@ class FileSearchUseCaseTest {
 
     @Test
     fun `정확히 상한만큼 맞으면 상한 도달이 아니며 끝까지 훑는다`() = runBlocking {
-        val failed = FailedItem("/storage/0/Android/data", null)
+        val failed = FailedItem("/storage/0/Android/data", FailureReason.Unknown)
         val batches = searchWith {
             emit(SearchBatch(items(MAX_RESULTS, "all"), emptyList()))
             emit(SearchBatch(emptyList(), listOf(failed)))
@@ -57,7 +58,7 @@ class FileSearchUseCaseTest {
 
     @Test
     fun `상한에 닿은 뒤 하나라도 더 찾으면 그 묶음의 항목은 버리고 읽지 못한 항목과 함께 상한 도달을 알린다`() = runBlocking {
-        val failed = FailedItem("/storage/0/b", null)
+        val failed = FailedItem("/storage/0/b", FailureReason.Unknown)
         val batches = searchWith {
             emit(SearchBatch(items(MAX_RESULTS, "all"), emptyList()))
             emit(SearchBatch(items(1, "over"), listOf(failed)))
