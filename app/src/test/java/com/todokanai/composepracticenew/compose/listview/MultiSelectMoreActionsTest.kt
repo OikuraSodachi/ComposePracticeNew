@@ -84,5 +84,5 @@ class MultiSelectMoreActionsTest {
     }
 
     private fun item(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

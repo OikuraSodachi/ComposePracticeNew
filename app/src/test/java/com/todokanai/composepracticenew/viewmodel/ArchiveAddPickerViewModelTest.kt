@@ -224,7 +224,7 @@ class ArchiveAddPickerViewModelTest {
     private fun folder(path: String) = item(path, isDirectory = true)
 
     private fun item(path: String, isDirectory: Boolean) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     private fun domainFile(path: String) = DomainItem(path, isDirectory = false, name = path.substringAfterLast("/"), sizeBytes = 0L, lastModifiedMillis = 0L)
 

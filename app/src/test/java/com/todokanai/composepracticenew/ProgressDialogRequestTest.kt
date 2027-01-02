@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew
 
-import com.todokanai.composepracticenew.compose.activity.MISSING_EXTRA
 import com.todokanai.composepracticenew.compose.activity.ProgressDialogRequest
 import com.todokanai.composepracticenew.compose.activity.progressDialogRequestOf
 import com.todokanai.composepracticenew.model.FileOperationType
@@ -34,6 +33,6 @@ class ProgressDialogRequestTest {
     @Test
     fun `작업 종류나 인스턴스 ID가 빠지면 무시한다`() {
         assertNull(progressDialogRequestOf(processToken = thisProcess, operationType = null, instanceId = 7))
-        assertNull(progressDialogRequestOf(processToken = thisProcess, operationType = FileOperationType.COPY, instanceId = MISSING_EXTRA))
+        assertNull(progressDialogRequestOf(processToken = thisProcess, operationType = FileOperationType.COPY, instanceId = null))
     }
 }

@@ -8,8 +8,8 @@ import java.text.DateFormat
 data class ArchiveEntryRow(
     val name: String,
     val kind: ArchiveEntryRowKind,
-    val size: String,
-    val lastModified: String,
+    val size: String?,
+    val lastModified: String?,
     val key: ArchiveEntryKey,
 ) {
     val fileType: FileType = FileType.of(name, kind == ArchiveEntryRowKind.FOLDER)
@@ -23,8 +23,8 @@ data class ArchiveEntryRow(
                 ArchiveEntryRow(
                     name = entry.name,
                     kind = kindOf(entry),
-                    size = entry.sizeBytes?.let(::readableFileSize_td) ?: "",
-                    lastModified = entry.lastModifiedMillis?.let(dateFormat::format) ?: "",
+                    size = entry.sizeBytes?.let(::readableFileSize_td),
+                    lastModified = entry.lastModifiedMillis?.let(dateFormat::format),
                     key = ArchiveEntryKey.from(entry.key),
                 )
             }

@@ -33,9 +33,9 @@ fun ArchiveEntryHolder(
 }
 
 @Composable
-private fun subtitleOf(row: ArchiveEntryRow): String {
+private fun subtitleOf(row: ArchiveEntryRow): String? {
     val mark = markRes(row.kind)?.let { stringResource(it) } ?: return row.lastModified
-    return if (row.lastModified.isEmpty()) mark else "$mark · ${row.lastModified}"
+    return if (row.lastModified == null) mark else "$mark · ${row.lastModified}"
 }
 
 @StringRes

@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.ui.model.NotificationChoice
+import com.todokanai.composepracticenew.ui.model.NotificationChoices
 import com.todokanai.composepracticenew.ui.model.NotificationKindStatus
 import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
 import com.todokanai.composepracticenew.ui.model.SoundSetting
@@ -79,7 +80,7 @@ class NotificationSettingsSectionTest {
 
     private fun show(status: NotificationKindStatus, choice: NotificationChoice?) = composeRule.setContent {
         NotificationSettingsSection(
-            state = NotificationSettingsUiState(isAppBlocked = false, kinds = listOf(status), choices = choice?.let { mapOf(status.kind to it) }),
+            state = NotificationSettingsUiState(isAppBlocked = false, kinds = listOf(status), choices = choice?.let { NotificationChoices.Loaded(mapOf(status.kind to it)) } ?: NotificationChoices.Unreadable),
             onSoundChange = { kind, enabled -> calls += "sound $kind $enabled" },
             onLockScreenChange = { kind, shown -> calls += "lock $kind $shown" },
             onOpenAppSettings = { calls += "open app" },

@@ -11,9 +11,13 @@ enum class SystemDelivery {
 data class NotificationSettingsUiState(
     val isAppBlocked: Boolean,
     val kinds: List<NotificationKindStatus>,
-    val choices: Map<NotificationKind, NotificationChoice>?,
-) {
-    val isUnreadable: Boolean get() = choices == null
+    val choices: NotificationChoices,
+)
+
+sealed interface NotificationChoices {
+    data class Loaded(val byKind: Map<NotificationKind, NotificationChoice>) : NotificationChoices
+
+    data object Unreadable : NotificationChoices
 }
 
 data class NotificationKindStatus(

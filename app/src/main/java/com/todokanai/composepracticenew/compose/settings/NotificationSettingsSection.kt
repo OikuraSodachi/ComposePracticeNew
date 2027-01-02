@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.model.NotificationKind
 import com.todokanai.composepracticenew.ui.model.NotificationChoice
+import com.todokanai.composepracticenew.ui.model.NotificationChoices
 import com.todokanai.composepracticenew.ui.model.NotificationKindStatus
 import com.todokanai.composepracticenew.ui.model.NotificationSettingsUiState
 import com.todokanai.composepracticenew.ui.model.SystemDelivery
@@ -42,12 +43,17 @@ fun NotificationSettingsSection(
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
         )
         if (state.isAppBlocked) AppBlockedNotice(onOpenAppSettings)
-        if (state.isUnreadable) SettingsUnreadableNotice()
+        if (state.choices is NotificationChoices.Unreadable) SettingsUnreadableNotice()
         state.kinds.forEach { status ->
             HorizontalDivider()
-            NotificationKindSettings(status, state.choices?.getValue(status.kind), onSoundChange, onLockScreenChange, onOpenKindSettings)
+            NotificationKindSettings(status, choiceOf(state.choices, status.kind), onSoundChange, onLockScreenChange, onOpenKindSettings)
         }
     }
+}
+
+private fun choiceOf(choices: NotificationChoices, kind: NotificationKind): NotificationChoice? = when (choices) {
+    is NotificationChoices.Loaded -> choices.byKind.getValue(kind)
+    NotificationChoices.Unreadable -> null
 }
 
 @Composable

@@ -67,7 +67,7 @@ class ItemClickActionTest {
     private fun pickerActions(mode: PickerSelectMode): List<ItemClickAction> = listOf(mode.clickActionOf(folder), mode.clickActionOf(file))
 
     private fun item(path: String, isDirectory: Boolean) = FileHolderItem(
-        path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "",
+        path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = null, lastModified = "",
         sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL
     )
 }

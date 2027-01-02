@@ -32,9 +32,9 @@ fun FileHolder(
 }
 
 @Composable
-private fun amountText(file: FileHolderItem, childCount: ChildCountInfo?): String = when (childCount) {
+private fun amountText(file: FileHolderItem, childCount: ChildCountInfo?): String? = when (childCount) {
     null -> file.size
-    ChildCountInfo.Loading -> ""
+    ChildCountInfo.Loading -> null
     is ChildCountInfo.Known -> stringResource(R.string.child_count, childCount.count)
     is ChildCountInfo.Failed -> stringResource(R.string.read_failed)
 }

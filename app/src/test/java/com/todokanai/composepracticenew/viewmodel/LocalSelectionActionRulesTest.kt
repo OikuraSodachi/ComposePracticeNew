@@ -61,5 +61,5 @@ class LocalSelectionActionRulesTest {
     private fun multiSelect(vararg items: FileHolderItem) = rules.actionsFor(SelectionState.MultiSelect(items.toList()))
 
     private fun item(path: String, isDirectory: Boolean = false) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

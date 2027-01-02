@@ -35,7 +35,7 @@ class FileHolderItemThumbnailTest {
         path = path,
         isDirectory = isDirectory,
         name = path.substringAfterLast('/'),
-        size = "",
+        size = null,
         lastModified = "",
         sizeBytes = null,
         lastModifiedMillis = 42L,

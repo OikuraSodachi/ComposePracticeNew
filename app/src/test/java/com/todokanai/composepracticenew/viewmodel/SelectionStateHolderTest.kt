@@ -244,5 +244,5 @@ class SelectionStateHolderTest {
     }
 
     private fun item(path: String, sizeBytes: Long? = null) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = null, lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

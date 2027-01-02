@@ -35,7 +35,7 @@ class ChildCountViewModelTest {
     private val viewModel = ChildCountViewModel(FileInfoUseCase(repo, NoParentPaths))
 
     private fun folder(name: String) =
-        FileHolderItem(path = "/d/$name", isDirectory = true, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+        FileHolderItem(path = "/d/$name", isDirectory = true, name = name, size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     private val music = folder("music")
     private val listing = ListingKey(path = "/d", generation = 1)
