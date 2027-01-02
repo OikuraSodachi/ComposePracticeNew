@@ -1,5 +1,11 @@
 package com.todokanai.composepracticenew.di
 
+import com.todokanai.composepracticenew.model.ConnectFailureAlert
+import com.todokanai.composepracticenew.model.ConnectionLossNotice
+import com.todokanai.composepracticenew.model.OperationNotice
+import com.todokanai.composepracticenew.model.PreferenceFailure
+import com.todokanai.composepracticenew.model.RemoteStorageReset
+import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.OperationQuestionRepository
 import com.todokanai.composepracticenew.repository.ConnectAttemptListener
@@ -41,9 +47,7 @@ import com.todokanai.composepracticenew.usecase.TransferLimitUseCase
 import com.todokanai.composepracticenew.usecase.CancelOperationUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.OperationQuestionUseCase
-import com.todokanai.composepracticenew.usecase.ConnectFailureAlertUseCase
 import com.todokanai.composepracticenew.usecase.ConnectFailureReportUseCase
-import com.todokanai.composepracticenew.usecase.ConnectionLossNoticeUseCase
 import com.todokanai.composepracticenew.usecase.FileInfoUseCase
 import com.todokanai.composepracticenew.usecase.FileSearchUseCase
 import com.todokanai.composepracticenew.usecase.FileNameUseCase
@@ -55,13 +59,12 @@ import com.todokanai.composepracticenew.usecase.ArchiveViewUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveAddUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
 import com.todokanai.composepracticenew.usecase.ArchiveCopyUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import com.todokanai.composepracticenew.repository.ArchiveAddRepository
 import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.repository.ArchiveEditRepository
 import com.todokanai.composepracticenew.repository.ArchiveEntryCopyRepository
 import com.todokanai.composepracticenew.repository.ArchiveContentRepository
-import com.todokanai.composepracticenew.usecase.OperationNoticeUseCase
-import com.todokanai.composepracticenew.usecase.PreferenceFailureUseCase
 import com.todokanai.composepracticenew.usecase.ProgressUseCase
 import com.todokanai.composepracticenew.usecase.RemoteConnectionDropUseCase
 import com.todokanai.composepracticenew.usecase.RemoteSessionCheckUseCase
@@ -70,8 +73,6 @@ import com.todokanai.composepracticenew.usecase.RemoteConnectionUseCase
 import com.todokanai.composepracticenew.usecase.RemoteDisconnectUseCase
 import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageUseCase
-import com.todokanai.composepracticenew.usecase.RemoteStorageResetUseCase
-import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureAlertUseCase
 import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureReportUseCase
 import com.todokanai.composepracticenew.usecase.SortModeUseCase
 import com.todokanai.composepracticenew.usecase.StorageVolumeUseCase
@@ -139,28 +140,28 @@ object UseCaseModule {
         SortModeUseCase(repo)
 
     @Provides
-    fun providePreferenceFailureUseCase(repo: PreferenceFailureRepository) =
-        PreferenceFailureUseCase(repo)
+    fun providePreferenceFailureUseCase(repo: PreferenceFailureRepository): NoticeDeliveryUseCase<PreferenceFailure> =
+        NoticeDeliveryUseCase(repo)
 
     @Provides
-    fun provideConnectionLossNoticeUseCase(repo: ConnectionLossNoticeRepository) =
-        ConnectionLossNoticeUseCase(repo)
+    fun provideConnectionLossNoticeUseCase(repo: ConnectionLossNoticeRepository): NoticeDeliveryUseCase<ConnectionLossNotice> =
+        NoticeDeliveryUseCase(repo)
 
     @Provides
-    fun provideConnectFailureAlertUseCase(repo: ConnectFailureAlertRepository) =
-        ConnectFailureAlertUseCase(repo)
+    fun provideConnectFailureAlertUseCase(repo: ConnectFailureAlertRepository): NoticeDeliveryUseCase<ConnectFailureAlert> =
+        NoticeDeliveryUseCase(repo)
 
     @Provides
     fun provideConnectFailureReportUseCase(reporter: ConnectFailureAlertReporter) =
         ConnectFailureReportUseCase(reporter)
 
     @Provides
-    fun provideRemoteStorageWriteFailureAlertUseCase(repo: RemoteStorageWriteFailureRepository) =
-        RemoteStorageWriteFailureAlertUseCase(repo)
+    fun provideRemoteStorageWriteFailureAlertUseCase(repo: RemoteStorageWriteFailureRepository): NoticeDeliveryUseCase<RemoteStorageWriteFailureAlert> =
+        NoticeDeliveryUseCase(repo)
 
     @Provides
-    fun provideRemoteStorageResetUseCase(repo: RemoteStorageResetRepository) =
-        RemoteStorageResetUseCase(repo)
+    fun provideRemoteStorageResetUseCase(repo: RemoteStorageResetRepository): NoticeDeliveryUseCase<RemoteStorageReset> =
+        NoticeDeliveryUseCase(repo)
 
     @Provides
     fun provideRemoteStorageWriteFailureReportUseCase(reporter: RemoteStorageWriteFailureReporter) =
@@ -171,8 +172,8 @@ object UseCaseModule {
         ProgressUseCase(repo)
 
     @Provides
-    fun provideOperationNoticeUseCase(repo: OperationNoticeRepository) =
-        OperationNoticeUseCase(repo)
+    fun provideOperationNoticeUseCase(repo: OperationNoticeRepository): NoticeDeliveryUseCase<OperationNotice> =
+        NoticeDeliveryUseCase(repo)
 
     @Provides
     fun provideRemoteConnectionStateUseCase(repo: RemoteConnectionRepository) =

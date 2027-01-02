@@ -1,6 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
-import com.todokanai.composepracticenew.usecase.ConnectionLossNoticeUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
@@ -18,7 +18,7 @@ class ConnectionLossNoticesTest {
         var withdrawn = false
         notices.connectedSessionLost()
         backgroundScope.launch {
-            ConnectionLossNoticeUseCase(notices).deliver {
+            NoticeDeliveryUseCase(notices).deliver {
                 try {
                     awaitCancellation()
                 } finally {
@@ -41,7 +41,7 @@ class ConnectionLossNoticesTest {
         var showing = 0
         notices.connectedSessionLost()
         backgroundScope.launch {
-            ConnectionLossNoticeUseCase(notices).deliver {
+            NoticeDeliveryUseCase(notices).deliver {
                 val n = ++showing
                 if (n == 1) awaitCancellation()
                 shown += n

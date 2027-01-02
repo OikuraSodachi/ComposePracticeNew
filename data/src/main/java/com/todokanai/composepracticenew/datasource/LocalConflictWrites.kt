@@ -32,7 +32,7 @@ internal inline fun mergeDirectoryResolving(dir: File, ask: (WriteConflict) -> C
         if (dir.entryKind == LocalEntryKind.DIRECTORY) WriteSlot.Ready(Unit) else resolveExisting(dir, sourceIsDirectory = true, ask)
     }
 
-internal inline fun createDirectoryOr(dir: File, whenExists: () -> WriteSlot<Unit>): WriteSlot<Unit> {
+private inline fun createDirectoryOr(dir: File, whenExists: () -> WriteSlot<Unit>): WriteSlot<Unit> {
     try {
         Files.createDirectory(dir.toPath())
         return WriteSlot.Ready(Unit)

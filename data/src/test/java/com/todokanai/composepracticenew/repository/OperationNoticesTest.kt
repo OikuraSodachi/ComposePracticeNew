@@ -6,7 +6,7 @@ import com.todokanai.composepracticenew.model.InstantOperation
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OperationKind
-import com.todokanai.composepracticenew.usecase.OperationNoticeUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
@@ -28,7 +28,7 @@ class OperationNoticesTest {
         notices.report(completed(FileOperationType.DELETE))
 
         val shown = mutableListOf<NoticeMessage>()
-        backgroundScope.launch { OperationNoticeUseCase(notices).deliver { shown += it.message } }
+        backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { shown += it.message } }
         runCurrent()
 
         assertEquals(listOf(msg("복사 실패"), completed(FileOperationType.DELETE)), shown)
@@ -39,8 +39,8 @@ class OperationNoticesTest {
     fun `여러 곳이 함께 받아도 각 메시지는 한 곳에서만 알린다`() = runTest {
         val first = mutableListOf<NoticeMessage>()
         val second = mutableListOf<NoticeMessage>()
-        backgroundScope.launch { OperationNoticeUseCase(notices).deliver { first += it.message } }
-        backgroundScope.launch { OperationNoticeUseCase(notices).deliver { second += it.message } }
+        backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { first += it.message } }
+        backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { second += it.message } }
         runCurrent()
 
         notices.report(msg("이동 실패"))
@@ -58,7 +58,7 @@ class OperationNoticesTest {
         val shown = mutableListOf<NoticeMessage>()
         val dismissed = Channel<Unit>()
         backgroundScope.launch {
-            OperationNoticeUseCase(notices).deliver {
+            NoticeDeliveryUseCase(notices).deliver {
                 shown += it.message
                 dismissed.receive()
             }
@@ -81,7 +81,7 @@ class OperationNoticesTest {
     fun `보여 주는 도중 취소되면 그 메시지를 넣은 순서 자리로 돌려놓는다`() = runTest {
         notices.report(msg("압축 실패"))
         notices.report(completed(FileOperationType.MOVE))
-        val receiving = backgroundScope.launch { OperationNoticeUseCase(notices).deliver { Channel<Unit>().receive() } }
+        val receiving = backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { Channel<Unit>().receive() } }
         runCurrent()
 
         receiving.cancel()

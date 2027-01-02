@@ -2,30 +2,25 @@ package com.todokanai.composepracticenew.data.datastore
 
 import android.util.Log
 import com.todokanai.composepracticenew.data.notice.NoticeBox
-import com.todokanai.composepracticenew.model.PendingNotice
 import com.todokanai.composepracticenew.model.PreferenceFailure
+import com.todokanai.composepracticenew.repository.NoticeInbox
 import com.todokanai.composepracticenew.repository.PreferenceFailureRepository
-import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.StateFlow
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-class PreferenceFailureNotices internal constructor(
+class PreferenceFailureNotices private constructor(
+    private val box: NoticeBox<PreferenceFailure>,
     private val recordCause: (PreferenceFailure, Throwable) -> Unit
-) : PreferenceFailureRepository {
+) : PreferenceFailureRepository, NoticeInbox<PreferenceFailure> by box {
 
     private companion object {
         const val TAG = "PreferenceFailure"
     }
 
+    internal constructor(recordCause: (PreferenceFailure, Throwable) -> Unit) : this(NoticeBox(), recordCause)
+
     @Inject constructor() : this({ failure, cause -> Log.e(TAG, "설정 저장소 실패: $failure", cause) })
-
-    private val box = NoticeBox<PreferenceFailure>()
-
-    override val pending: StateFlow<List<PendingNotice<PreferenceFailure>>> get() = box.pending
-
-    override val claimedIds: Flow<Set<Long>> get() = box.claimedIds
 
     fun report(failure: PreferenceFailure, cause: Throwable) {
         recordCause(failure, cause)
@@ -33,10 +28,4 @@ class PreferenceFailureNotices internal constructor(
     }
 
     fun readRecovered() = box.discard { it == PreferenceFailure.READ }
-
-    override fun claim(id: Long): Boolean = box.claim(id)
-
-    override fun complete(id: Long) = box.complete(id)
-
-    override fun release(id: Long) = box.release(id)
 }

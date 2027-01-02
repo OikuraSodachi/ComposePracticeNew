@@ -1,7 +1,7 @@
 package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.ConnectFailureAlert
-import com.todokanai.composepracticenew.usecase.ConnectFailureAlertUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -18,7 +18,7 @@ class ConnectFailureAlertsTest {
         alerts.report(ConnectFailureAlert.ConnectionFailed)
         val shown = mutableListOf<ConnectFailureAlert>()
 
-        backgroundScope.launch { ConnectFailureAlertUseCase(alerts).deliver { shown += it } }
+        backgroundScope.launch { NoticeDeliveryUseCase(alerts).deliver { shown += it } }
         runCurrent()
 
         assertEquals(listOf(ConnectFailureAlert.ConnectionFailed, ConnectFailureAlert.ConnectionFailed), shown)
