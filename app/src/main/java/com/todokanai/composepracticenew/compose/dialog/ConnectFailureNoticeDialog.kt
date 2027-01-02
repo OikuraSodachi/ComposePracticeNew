@@ -8,6 +8,7 @@ import androidx.compose.ui.res.stringResource
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.presets.dialog.AppAlertDialog
 import com.todokanai.composepracticenew.ui.model.ConnectFailureDialog
+import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.ui.model.asString
 
@@ -36,6 +37,9 @@ private fun titleRes(kind: ConnectFailureDialog): Int = when (kind) {
 private fun messageTextOf(kind: ConnectFailureDialog): UiText = when (kind) {
     ConnectFailureDialog.UnreadableServer -> UiText.Resource(R.string.dialog_unreadable_server_message)
     is ConnectFailureDialog.BinaryTypeRefused -> UiText.Resource(R.string.dialog_binary_type_refused_message, listOf(kind.reply))
-    ConnectFailureDialog.InvalidPort -> UiText.Resource(R.string.dialog_invalid_port_message)
+    ConnectFailureDialog.InvalidPort -> UiText.Resource(
+        R.string.dialog_invalid_port_message,
+        listOf(RemoteStorageItem.PORT_RANGE.first, RemoteStorageItem.PORT_RANGE.last)
+    )
     ConnectFailureDialog.CredentialsUnencodable -> UiText.Resource(R.string.dialog_unencodable_credentials_message)
 }

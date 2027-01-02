@@ -58,18 +58,10 @@ fun FileSearchFrag(
         SearchField(query = viewModel.query, onQueryChange = viewModel::onQueryChange, onClose = viewModel::close)
         if (state.status == SearchStatus.Searching) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (state.status == SearchStatus.LimitReached) {
-            Text(
-                text = stringResource(R.string.search_limit_reached, state.results.size),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-            )
+            SearchNotice(text = stringResource(R.string.search_limit_reached, state.results.size))
         }
         if (state.unreadableCount > 0) {
-            Text(
-                text = stringResource(R.string.search_unreadable, state.unreadableCount),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-            )
+            SearchNotice(text = stringResource(R.string.search_unreadable, state.unreadableCount))
         }
         Box(modifier = Modifier.weight(1f)) {
             SearchResultContent(
@@ -79,6 +71,15 @@ fun FileSearchFrag(
             )
         }
     }
+}
+
+@Composable
+private fun SearchNotice(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+    )
 }
 
 @Composable

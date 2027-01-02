@@ -14,6 +14,8 @@ data class RemoteStorageItem(
     val settings: RemoteProtocolSettings
 ) {
     companion object {
+        val PORT_RANGE = DomainRemoteStorageItem.PORT_RANGE
+
         fun from(domain: DomainRemoteStorageItem) = RemoteStorageItem(
             id = domain.id,
             name = domain.name,
