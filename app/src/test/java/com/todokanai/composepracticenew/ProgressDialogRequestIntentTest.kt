@@ -4,9 +4,11 @@ import android.app.Application
 import android.content.Intent
 import com.todokanai.composepracticenew.compose.activity.ProgressDialogRequest
 import com.todokanai.composepracticenew.compose.activity.progressDialogRequestOf
+import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_ACTION_KEY
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_INSTANCE_ID
 import com.todokanai.composepracticenew.myobjects.OperationConstants.EXTRA_PROCESS_TOKEN
+import com.todokanai.composepracticenew.notification.intentId
 import com.todokanai.notificationids.NotificationProcessToken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,10 +25,20 @@ class ProgressDialogRequestIntentTest {
     fun `진행 알림 intent이면 extra에 담긴 작업을 돌려준다`() {
         val intent = Intent()
             .putExtra(EXTRA_PROCESS_TOKEN, NotificationProcessToken.value)
-            .putExtra(EXTRA_ACTION_KEY, 3)
+            .putExtra(EXTRA_ACTION_KEY, FileOperationType.UPLOAD.intentId)
             .putExtra(EXTRA_INSTANCE_ID, 7)
 
-        assertEquals(ProgressDialogRequest(operationTypeId = 3, instanceId = 7), progressDialogRequestOf(intent))
+        assertEquals(ProgressDialogRequest(operationType = FileOperationType.UPLOAD, instanceId = 7), progressDialogRequestOf(intent))
+    }
+
+    @Test
+    fun `작업 종류 번호가 모르는 값이면 null이다`() {
+        val intent = Intent()
+            .putExtra(EXTRA_PROCESS_TOKEN, NotificationProcessToken.value)
+            .putExtra(EXTRA_ACTION_KEY, FileOperationType.entries.maxOf { it.intentId } + 1)
+            .putExtra(EXTRA_INSTANCE_ID, 7)
+
+        assertNull(progressDialogRequestOf(intent))
     }
 
     @Test

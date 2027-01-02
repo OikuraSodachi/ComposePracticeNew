@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.RecordingFileLauncher
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -93,5 +94,5 @@ class FileListNavigationInputTest {
     private fun file(path: String) = item(path, isDirectory = false)
 
     private fun item(path: String, isDirectory: Boolean) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

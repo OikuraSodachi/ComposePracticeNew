@@ -5,10 +5,12 @@ import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ProgressListener
@@ -27,26 +29,26 @@ class ZipArchiveEdit @Inject constructor(
     @IoDispatcher private val ioDispatcher: CoroutineDispatcher,
 ) {
 
-    suspend fun rename(target: ArchiveEntryTarget, newName: String, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit> =
+    suspend fun rename(target: ArchiveEntryTarget, newName: String, onNameTaken: OnNameTaken, onProgress: ProgressListener): IoResult<Unit> =
         edit(target.archivePath, target.listing, onProgress) { entries, archiveName ->
-            zipRenamePlanOf(entries, target.folderNames, target.key, newName, overwrite, archiveName)
+            zipRenamePlanOf(entries, target.folderPath, target.key, newName, onNameTaken, archiveName)
         }
 
     suspend fun delete(selection: ArchiveEntrySelection<ArchiveEntryKey>, onProgress: ProgressListener): IoResult<Unit> =
         edit(selection.archivePath, selection.listing, onProgress) { entries, _ ->
-            IoResult.Success(zipDeletePlanOf(entries.map { it.info }, selection.folderNames, selection.keys))
+            IoResult.Success(zipDeletePlanOf(entries.map { it.info }, selection.folderPath, selection.keys))
         }
 
     suspend fun move(
         selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>,
-        destination: List<String>,
+        destination: ArchiveFolderPath,
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener,
     ): IoResult<Unit> {
         val job = currentCoroutineContext().job
         val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
         return edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
-            zipMovePlanOf(entries, selection.folderNames, selection.keys, destination, archiveName, ask)
+            zipMovePlanOf(entries, selection.folderPath, selection.keys, destination, archiveName, ask)
         }
     }
 

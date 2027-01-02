@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import kotlinx.coroutines.CancellationException
 import net.sf.sevenzipjbinding.ExtractAskMode
 import net.sf.sevenzipjbinding.ExtractOperationResult
@@ -36,12 +37,12 @@ class SevenZipPasswordCallbacksTest {
 
     @Test
     fun `비밀번호를 묻지 않은 열기 콜백은 물었다고 남기지 않는다`() {
-        assertFalse(SevenZipOpenCallback(password = "secret", volumes = NoVolumes).passwordRequested)
+        assertFalse(SevenZipOpenCallback(password = ArchivePassword("secret"), volumes = NoVolumes).passwordRequested)
     }
 
     @Test
     fun `확인 콜백은 후보 비밀번호를 주고 항목 결과를 확인 결과로 남긴다`() {
-        val callback = SevenZipPasswordCheckCallback("secret", reportChecking = {})
+        val callback = SevenZipPasswordCheckCallback(ArchivePassword("secret"), reportChecking = {})
 
         assertEquals("secret", callback.cryptoGetTextPassword())
         callback.getStream(0, ExtractAskMode.EXTRACT)!!.write(ByteArray(4))
@@ -52,7 +53,7 @@ class SevenZipPasswordCallbacksTest {
 
     @Test
     fun `확인 콜백은 비밀번호와 무관한 실패를 IOException으로 멈춘다`() {
-        val callback = SevenZipPasswordCheckCallback("secret", reportChecking = {})
+        val callback = SevenZipPasswordCheckCallback(ArchivePassword("secret"), reportChecking = {})
 
         assertThrows(IOException::class.java) { callback.setOperationResult(ExtractOperationResult.UNSUPPORTEDMETHOD) }
         assertTrue(callback.failure is IOException)
@@ -61,7 +62,7 @@ class SevenZipPasswordCallbacksTest {
     @Test
     fun `확인 콜백은 내용을 받을 때 취소를 확인해 원래 취소 예외를 남긴다`() {
         val cancelled = CancellationException("취소")
-        val callback = SevenZipPasswordCheckCallback("secret", reportChecking = { throw cancelled })
+        val callback = SevenZipPasswordCheckCallback(ArchivePassword("secret"), reportChecking = { throw cancelled })
         val stream = callback.getStream(0, ExtractAskMode.EXTRACT)!!
 
         assertThrows(CancellationException::class.java) { stream.write(ByteArray(4)) }
@@ -71,7 +72,7 @@ class SevenZipPasswordCallbacksTest {
     @Test
     fun `확인 콜백은 내용 없이 라이브러리가 진행만 알릴 때도 진행을 보고해 원래 취소 예외를 남긴다`() {
         val cancelled = CancellationException("취소")
-        val callback = SevenZipPasswordCheckCallback("secret", reportChecking = { throw cancelled })
+        val callback = SevenZipPasswordCheckCallback(ArchivePassword("secret"), reportChecking = { throw cancelled })
 
         assertThrows(CancellationException::class.java) { callback.setCompleted(0) }
         assertSame(cancelled, callback.failure)

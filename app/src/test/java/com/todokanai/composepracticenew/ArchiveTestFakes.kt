@@ -5,10 +5,12 @@ import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolder
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NonEmptySet
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import com.todokanai.composepracticenew.repository.ArchiveAddRepository
 import com.todokanai.composepracticenew.repository.ArchiveContentRepository
@@ -20,7 +22,7 @@ import com.todokanai.composepracticenew.repository.WriteConflictResolver
 
 internal val TEST_LISTING = ArchiveListingId("test-listing")
 
-internal val archiveSelection = ArchiveEntrySelection("/storage/a.zip", TEST_LISTING, emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
+internal val archiveSelection = ArchiveEntrySelection("/storage/a.zip", TEST_LISTING, ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 
 internal class RecordingArchiveCopyRepository : ArchiveEntryCopyRepository {
     val calls = mutableListOf<Pair<ArchiveEntrySelection<ArchiveEntryKey>, String>>()
@@ -38,30 +40,30 @@ internal class RecordingArchiveCopyRepository : ArchiveEntryCopyRepository {
 }
 
 internal class RecordingArchiveAddRepository : ArchiveAddRepository {
-    val calls = mutableListOf<Triple<Set<String>, String, List<String>>>()
+    val calls = mutableListOf<Triple<Set<String>, String, ArchiveFolderPath>>()
 
     override suspend fun addFiles(
         sources: NonEmptySet<String>,
         archivePath: String,
-        folderNames: List<String>,
+        folderPath: ArchiveFolderPath,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
     ): IoResult<Unit> {
-        calls += Triple(sources, archivePath, folderNames)
+        calls += Triple(sources, archivePath, folderPath)
         return IoResult.Done
     }
 }
 
 internal class RecordingArchiveEditRepository : ArchiveEditRepository {
-    val renames = mutableListOf<Triple<ArchiveEntryTarget, String, Boolean>>()
+    val renames = mutableListOf<Triple<ArchiveEntryTarget, String, OnNameTaken>>()
 
     val deletes = mutableListOf<ArchiveEntrySelection<ArchiveEntryKey>>()
 
-    val moves = mutableListOf<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, List<String>>>()
+    val moves = mutableListOf<Pair<ArchiveEntrySelection<ArchiveEntryKey.Placed>, ArchiveFolderPath>>()
 
-    override suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, overwrite: Boolean, onProgress: ProgressListener): IoResult<Unit> {
-        renames += Triple(target, newName.value, overwrite)
+    override suspend fun rename(target: ArchiveEntryTarget, newName: EntryName, onNameTaken: OnNameTaken, onProgress: ProgressListener): IoResult<Unit> {
+        renames += Triple(target, newName.value, onNameTaken)
         return IoResult.Done
     }
 
@@ -72,7 +74,7 @@ internal class RecordingArchiveEditRepository : ArchiveEditRepository {
 
     override suspend fun move(
         selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>,
-        destination: List<String>,
+        destination: ArchiveFolderPath,
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener,
     ): IoResult<Unit> {

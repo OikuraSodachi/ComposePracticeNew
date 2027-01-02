@@ -14,6 +14,7 @@ import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
 import com.todokanai.composepracticenew.ui.model.PendingConflict
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.ArchiveCopyUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNameUseCase
@@ -63,10 +64,10 @@ class TransferDestinationGuardTest {
     private lateinit var localRequest: ListingRequest
     private lateinit var remoteRequest: ListingRequest
 
-    private val upload = appItem("/local/a.txt")
-    private val download = appItem("ftp://h/r/b.txt")
+    private val upload = appItem("/local/a.txt", StorageKind.LOCAL)
+    private val download = appItem("ftp://h/r/b.txt", StorageKind.REMOTE)
 
-    private val other = appItem("/local/c.txt")
+    private val other = appItem("/local/c.txt", StorageKind.LOCAL)
 
     @Before
     fun setUp() {
@@ -378,8 +379,8 @@ class TransferDestinationGuardTest {
         viewModel.enterUploadMode()
     }
 
-    private fun appItem(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+    private fun appItem(path: String, storage: StorageKind) =
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = storage)
 
     private fun domainItem(path: String) =
         DomainFileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)

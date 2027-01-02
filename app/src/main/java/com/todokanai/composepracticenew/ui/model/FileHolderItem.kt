@@ -20,7 +20,7 @@ data class FileHolderItem(
     val lastModified: String,
     val sizeBytes: Long?,
     val lastModifiedMillis: Long,
-    val isLocal: Boolean = false
+    val storage: StorageKind
 ) : Parcelable {
 
     @IgnoredOnParcel
@@ -30,21 +30,26 @@ data class FileHolderItem(
     val isHidden: Boolean = FileNameParts.isHidden(name)
 
     @IgnoredOnParcel
-    val thumbnail: Thumbnail? = if (!isLocal) null else when (fileType) {
+    val thumbnail: Thumbnail? = when (storage) {
+        StorageKind.LOCAL -> localThumbnail()
+        StorageKind.REMOTE -> null
+    }
+
+    private fun localThumbnail(): Thumbnail? = when (fileType) {
         FileType.Image -> Thumbnail.Image(path)
         FileType.Video -> Thumbnail.Video(path, lastModifiedMillis)
         FileType.Folder, FileType.Audio, FileType.Document, FileType.Pdf, FileType.Archive, FileType.Apk, FileType.Other -> null
     }
 
     companion object {
-        fun fromList(domains: List<DomainFileHolderItem>, isLocalFile: Boolean): List<FileHolderItem> {
+        fun fromList(domains: List<DomainFileHolderItem>, storage: StorageKind): List<FileHolderItem> {
             val dateFormat = DateFormat.getDateTimeInstance()
-            return domains.map { from(it, isLocalFile, dateFormat) }
+            return domains.map { from(it, storage, dateFormat) }
         }
 
         private fun from(
             domain: DomainFileHolderItem,
-            isLocalFile: Boolean,
+            storage: StorageKind,
             dateFormat: DateFormat
         ) = FileHolderItem(
             path = domain.path,
@@ -54,7 +59,7 @@ data class FileHolderItem(
             lastModified = dateFormat.format(domain.lastModifiedMillis),
             sizeBytes = domain.sizeBytes,
             lastModifiedMillis = domain.lastModifiedMillis,
-            isLocal = isLocalFile
+            storage = storage
         )
     }
 

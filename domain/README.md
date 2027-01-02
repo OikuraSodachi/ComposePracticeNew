@@ -38,7 +38,7 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 ## 압축 (`LocalFileOperationUseCase.compress`)
 
-빈 비밀번호는 입력 창이 막고, `compress`에 닿으면 구현 오류로 실패시킨다 — 빈 비밀번호를 "암호화 없음"으로 바꾸면 암호화를 원한 압축을 암호 없이 만든다.
+빈 비밀번호는 입력 창이 막고, 창을 지나오면 `ArchivePassword` 생성이 구현 오류로 실패시킨다 — 빈 비밀번호를 "암호화 없음"으로 바꾸면 암호화를 원한 압축을 암호 없이 만든다.
 
 ## 이름 충돌 판정 (`ConflictCheckUseCase`)
 

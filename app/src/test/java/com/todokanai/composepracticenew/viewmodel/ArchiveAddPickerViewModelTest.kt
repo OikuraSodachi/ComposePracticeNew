@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NavigateResult
@@ -9,6 +10,7 @@ import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +50,7 @@ class ArchiveAddPickerViewModelTest {
     fun `열면 압축 파일이 있는 폴더로 이동하고 넣을 폴더와 함께 열린다`() {
         val viewModel = viewModel()
 
-        viewModel.open(listOf("docs"))
+        viewModel.open(ArchiveFolderPath(listOf("docs")))
 
         assertTrue(viewModel.isOpen.value)
         assertEquals(listOf("/s/dir"), nav.navigations)
@@ -59,7 +61,7 @@ class ArchiveAddPickerViewModelTest {
         nav.rejected += "/s/dir"
         val viewModel = viewModel()
 
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
 
         assertFalse(viewModel.isOpen.value)
     }
@@ -67,10 +69,10 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `이미 열려 있으면 다시 열어도 고르던 폴더를 시작 폴더로 되돌리지 않는다`() {
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
         viewModel.openFolder(folder("/s/dir/sub"))
 
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
 
         assertEquals(listOf("/s/dir", "/s/dir/sub"), nav.navigations)
     }
@@ -81,8 +83,8 @@ class ArchiveAddPickerViewModelTest {
         nav.gate = gate
         val viewModel = viewModel()
 
-        viewModel.open(emptyList())
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
+        viewModel.open(ArchiveFolderPath.ROOT)
         gate.complete(Unit)
 
         assertEquals(listOf("/s/dir"), nav.navigations)
@@ -92,7 +94,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `폴더를 여는 동안 들어온 다른 폴더·경로·뒤로가기 입력은 버린다`() {
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
         val gate = CompletableDeferred<Unit>()
         nav.gate = gate
 
@@ -109,7 +111,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `폴더를 여는 동안에는 길게 누르거나 파일을 눌러도 다중 선택을 시작하지 않는다`() {
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
         val gate = CompletableDeferred<Unit>()
         nav.gate = gate
 
@@ -127,7 +129,7 @@ class ArchiveAddPickerViewModelTest {
     fun `폴더 열기가 거부된 뒤에는 다음 이동 입력을 받는다`() {
         nav.rejected += "/s/dir/sub"
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
 
         viewModel.openFolder(folder("/s/dir/sub"))
         viewModel.onBackPressed()
@@ -138,14 +140,14 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `파일을 누르면 고르고 확인하면 고른 항목과 넣을 폴더를 꺼내며 화면을 닫는다`() {
         val viewModel = viewModel()
-        viewModel.open(listOf("docs"))
+        viewModel.open(ArchiveFolderPath(listOf("docs")))
         viewModel.select(file("/s/dir/x.txt"))
         viewModel.select(file("/s/dir/a.zip"))
 
         val picked = viewModel.submit()
 
         assertEquals(listOf("/s/dir/x.txt", "/s/dir/a.zip"), picked?.selection?.items?.map { it.path })
-        assertEquals(listOf("docs"), picked?.targetFolder)
+        assertEquals(ArchiveFolderPath(listOf("docs")), picked?.targetFolder)
         assertFalse(viewModel.isOpen.value)
         assertEquals(SelectionState.Default, viewModel.selectionState.value)
         assertNull(viewModel.submit())
@@ -154,7 +156,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `고른 항목이 없으면 꺼내지 않고 열린 채로 둔다`() {
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
 
         assertNull(viewModel.submit())
         assertTrue(viewModel.isOpen.value)
@@ -171,7 +173,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `뒤로가기는 선택을 비우고 바깥 폴더로 가며 볼륨 루트에서 화면을 닫는다`() {
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
         viewModel.select(file("/s/dir/x.txt"))
 
         viewModel.onBackPressed()
@@ -189,7 +191,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `다중 선택은 다시 조회한 목록에 없는 항목을 뺀다`() {
         val viewModel = viewModel()
-        viewModel.open(emptyList())
+        viewModel.open(ArchiveFolderPath.ROOT)
         viewModel.select(file("/s/dir/x.txt"))
         viewModel.select(file("/s/dir/a.zip"))
 
@@ -201,7 +203,7 @@ class ArchiveAddPickerViewModelTest {
     @Test
     fun `프로세스가 다시 시작되면 고르는 화면은 닫힌 채로 시작한다`() {
         val first = viewModel()
-        first.open(listOf("docs"))
+        first.open(ArchiveFolderPath(listOf("docs")))
         first.openFolder(folder("/s/dir/sub"))
         val saved = SavedStateHandle(first.savedKeys())
         val navigationsBefore = nav.navigations.size
@@ -227,7 +229,7 @@ class ArchiveAddPickerViewModelTest {
     private fun folder(path: String) = item(path, isDirectory = true)
 
     private fun item(path: String, isDirectory: Boolean) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     private fun domainFile(path: String) = DomainItem(path, isDirectory = false, name = path.substringAfterLast("/"), sizeBytes = 0L, lastModifiedMillis = 0L)
 

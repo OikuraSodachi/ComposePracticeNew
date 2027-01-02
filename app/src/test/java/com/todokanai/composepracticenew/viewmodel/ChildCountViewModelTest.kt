@@ -9,6 +9,7 @@ import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.ui.model.ChildCountInfo
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.ListingKey
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.usecase.FileInfoUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -44,7 +45,7 @@ class ChildCountViewModelTest {
     }
 
     private fun folder(name: String) =
-        FileHolderItem(path = "/d/$name", isDirectory = true, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = "/d/$name", isDirectory = true, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     private val music = folder("music")
     private val listing = ListingKey(path = "/d", generation = 1)

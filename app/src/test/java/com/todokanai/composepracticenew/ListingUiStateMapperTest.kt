@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.ListingUiStateMapper
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -14,7 +15,7 @@ import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolder
 
 class ListingUiStateMapperTest {
 
-    private val mapper = ListingUiStateMapper(isLocalFile = false)
+    private val mapper = ListingUiStateMapper(StorageKind.REMOTE)
     private val loaded = DirectoryListing.Loaded(ListingRequest("ftp://h/a", 1L), listOf(domainItem("ftp://h/a/x.txt")), unreadable = emptyList())
 
     @Test

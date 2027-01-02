@@ -5,11 +5,13 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.ArchivePickerNavigator
 import com.todokanai.composepracticenew.di.IoDispatcher
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import com.todokanai.composepracticenew.ui.model.ListingUiStateMapper
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.inputpolicy.ExhaustLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -37,7 +39,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
 
     val archiveName: String = navigator.displayNameOf(archivePath)
 
-    private val targetFolder = MutableStateFlow<List<String>?>(null)
+    private val targetFolder = MutableStateFlow<ArchiveFolderPath?>(null)
 
     val isOpen: StateFlow<Boolean> = targetFolder
         .map { it != null }
@@ -48,7 +50,7 @@ class ArchiveAddPickerViewModel @Inject constructor(
     val selectionState: StateFlow<SelectionState<Nothing, Nothing>> = selection.state
 
     val listing: StateFlow<ListingUiState> = flow {
-        val mapper = ListingUiStateMapper(isLocalFile = true)
+        val mapper = ListingUiStateMapper(StorageKind.LOCAL)
         emitAll(navigator.listing.map(mapper::map))
     }
         .flowOn(ioDispatcher)
@@ -60,17 +62,17 @@ class ArchiveAddPickerViewModel @Inject constructor(
 
     init {
         navigator.listing
-            .onEach { selection.followListing(it, isLocalFile = true) }
+            .onEach { selection.followListing(it, StorageKind.LOCAL) }
             .launchIn(viewModelScope)
     }
 
-    fun open(target: List<String>) {
+    fun open(target: ArchiveFolderPath) {
         if (targetFolder.value != null) return
         val start = navigator.parentOf(archivePath) ?: return
         navigating.launch {
             if (navigator.setPath(start) != NavigateResult.Navigated) return@launch
             selection.reset()
-            targetFolder.value = target.toList()
+            targetFolder.value = target
         }
     }
 
@@ -115,4 +117,4 @@ class ArchiveAddPickerViewModel @Inject constructor(
     }
 }
 
-class PickedEntries(val selection: SubmittedSelection, val targetFolder: List<String>)
+class PickedEntries(val selection: SubmittedSelection, val targetFolder: ArchiveFolderPath)

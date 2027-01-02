@@ -3,10 +3,12 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
@@ -77,7 +79,7 @@ class ZipArchiveEditTest {
     fun `덮어쓰면 같은 이름의 기존 파일을 지우고 바꾼다`() {
         val zip = zipOf("a.txt" to "A", "b.txt" to "B")
 
-        val result = rename(zip, emptyList(), ArchiveEntryKey.Item(0), "b.txt", overwrite = true)
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Item(0), "b.txt", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.Done, result)
         assertEquals(mapOf("b.txt" to "A"), contentsOf(zip))
@@ -87,7 +89,7 @@ class ZipArchiveEditTest {
     fun `두 폴더 모두 폴더 항목이 있어도 합치고 같은 이름의 폴더 항목을 하나만 남긴다`() {
         val zip = zipOf("x/" to "", "x/1.txt" to "1", "x/sub/" to "", "x/sub/a.txt" to "A", "y/" to "", "y/2.txt" to "2", "y/sub/" to "")
 
-        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("y/", "y/1.txt", "y/2.txt", "y/sub/", "y/sub/a.txt"), namesOf(zip).sorted())
@@ -98,7 +100,7 @@ class ZipArchiveEditTest {
     fun `합치는 폴더 항목에 내용이 있으면 지우지 않고 새 이름으로 옮긴다`() {
         val zip = javaZipOf("x/" to "content", "x/1.txt" to "1", "y/" to "")
 
-        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("y/", "y/", "y/1.txt"), namesOf(zip).sorted())
@@ -109,7 +111,7 @@ class ZipArchiveEditTest {
     fun `합칠 폴더 위의 폴더 항목은 아래를 합친 뒤 새 이름으로 바꾼다`() {
         val zip = zipOf("x/" to "", "x/sub/" to "", "x/sub/1.txt" to "1", "x/sub/deep/" to "", "y/sub/" to "")
 
-        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("y/", "y/sub/", "y/sub/1.txt", "y/sub/deep/"), namesOf(zip).sorted())
@@ -120,7 +122,7 @@ class ZipArchiveEditTest {
     fun `이름이 겹치는 폴더 항목의 앞부분인 파일이 있어도 합친다`() {
         val zip = zipOf("x/" to "", "x/s" to "S", "x/sub/" to "", "x/sub/a.txt" to "A", "y/" to "", "y/sub/" to "")
 
-        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("y/", "y/s", "y/sub/", "y/sub/a.txt"), namesOf(zip).sorted())
@@ -131,7 +133,7 @@ class ZipArchiveEditTest {
     fun `합칠 폴더 항목보다 얕은 자리에 그 이름의 앞부분인 파일이 있어도 합친다`() {
         val zip = zipOf("x/" to "", "x/s" to "S", "x/sub/" to "", "x/sub/deep/" to "", "x/sub/deep/a.txt" to "A", "y/" to "", "y/sub/deep/" to "")
 
-        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", overwrite = true)
+        val result = rename(zip, emptyList(), ArchiveEntryKey.Folder("x"), "y", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.Done, result)
         assertEquals(listOf("y/", "y/s", "y/sub/", "y/sub/deep/", "y/sub/deep/a.txt"), namesOf(zip).sorted())
@@ -161,7 +163,7 @@ class ZipArchiveEditTest {
         val zip = zipOf("a.txt" to "A")
         val before = zip.readBytes()
 
-        val result = runBlocking { edit.rename(ArchiveEntryTarget(zip.path, ArchiveListingId("old"), emptyList(), ArchiveEntryKey.Item(0)), "b.txt", false) {} }
+        val result = runBlocking { edit.rename(ArchiveEntryTarget(zip.path, ArchiveListingId("old"), ArchiveFolderPath.ROOT, ArchiveEntryKey.Item(0)), "b.txt", OnNameTaken.FAIL) {} }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed("a.zip")), result)
         assertArrayEquals(before, zip.readBytes())
@@ -169,7 +171,7 @@ class ZipArchiveEditTest {
 
     @Test
     fun `고칠 수 없는 이름의 압축 파일은 열지 않고 실패한다`() {
-        val result = runBlocking { edit.rename(ArchiveEntryTarget(File(dir, "a.rar").path, ArchiveListingId("x"), emptyList(), ArchiveEntryKey.Item(0)), "b", false) {} }
+        val result = runBlocking { edit.rename(ArchiveEntryTarget(File(dir, "a.rar").path, ArchiveListingId("x"), ArchiveFolderPath.ROOT, ArchiveEntryKey.Item(0)), "b", OnNameTaken.FAIL) {} }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveNotModifiable("a.rar")), result)
     }
@@ -211,7 +213,7 @@ class ZipArchiveEditTest {
         val zip = zipOf("a.txt" to "A")
         val before = zip.readBytes()
 
-        val result = runBlocking { edit.delete(ArchiveEntrySelection(zip.path, ArchiveListingId("old"), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)) {} }
+        val result = runBlocking { edit.delete(ArchiveEntrySelection(zip.path, ArchiveListingId("old"), ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)) {} }
 
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed("a.zip")), result)
         assertArrayEquals(before, zip.readBytes())
@@ -398,22 +400,22 @@ class ZipArchiveEditTest {
         val zip = zipOf("d/a.txt" to "A", "d/b.txt" to "B", "top.txt" to "T")
         val before = zip.readBytes()
         val needed = zip.length() + 2 * 2 * ("가나".toByteArray().size - "d".length)
-        val target = ArchiveEntryTarget(zip.path, listingOf(zip), emptyList(), ArchiveEntryKey.Folder("d"))
+        val target = ArchiveEntryTarget(zip.path, listingOf(zip), ArchiveFolderPath.ROOT, ArchiveEntryKey.Folder("d"))
 
-        val failed = runBlocking { editWithFreeSpace(needed - 1).rename(target, "가나", false) {} }
+        val failed = runBlocking { editWithFreeSpace(needed - 1).rename(target, "가나", OnNameTaken.FAIL) {} }
 
         assertEquals(IoResult.ItemFailed(FailureReason.NotEnoughSpace(needed, needed - 1)), failed)
         assertArrayEquals(before, zip.readBytes())
         assertEquals(listOf("a.zip"), dir.list()!!.toList())
 
-        assertEquals(IoResult.Done, runBlocking { editWithFreeSpace(needed).rename(target, "가나", false) {} })
+        assertEquals(IoResult.Done, runBlocking { editWithFreeSpace(needed).rename(target, "가나", OnNameTaken.FAIL) {} })
         assertEquals(needed, zip.length())
     }
 
     @Test
     fun `지우기는 원본 크기만큼의 공간이 있으면 된다`() {
         val zip = zipOf("a.txt" to "A", "b.txt" to "B")
-        val selection = ArchiveEntrySelection(zip.path, listingOf(zip), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
+        val selection = ArchiveEntrySelection(zip.path, listingOf(zip), ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 
         assertEquals(IoResult.Done, runBlocking { editWithFreeSpace(zip.length()).delete(selection) {} })
     }
@@ -442,11 +444,11 @@ class ZipArchiveEditTest {
         val zip = File(dir, "a.zip")
         ZipFile(zip).use { zf -> zf.addStream(content.inputStream(), ZipParameters().apply { fileNameInZip = "a.bin" }) }
         val before = zip.readBytes()
-        val target = ArchiveEntryTarget(zip.path, listingOf(zip), emptyList(), ArchiveEntryKey.Item(0))
+        val target = ArchiveEntryTarget(zip.path, listingOf(zip), ArchiveFolderPath.ROOT, ArchiveEntryKey.Item(0))
 
         assertThrows(CancellationException::class.java) {
             runBlocking {
-                edit.rename(target, "b.bin", false) { phase -> if (phase is ProgressPhase.Bytes && phase.writtenBytes in 1 until before.size) throw CancellationException() }
+                edit.rename(target, "b.bin", OnNameTaken.FAIL) { phase -> if (phase is ProgressPhase.Bytes && phase.writtenBytes in 1 until before.size) throw CancellationException() }
             }
         }
 
@@ -459,7 +461,7 @@ class ZipArchiveEditTest {
         val zip = zipOf("a.txt" to "A".repeat(100), "b.txt" to "B")
         val removedBytes = ZipFile(zip).use { zf -> zf.getFileHeader("b.txt").offsetLocalHeader }
         val progress = mutableListOf<ProgressPhase.Bytes>()
-        val selection = ArchiveEntrySelection<ArchiveEntryKey>(zip.path, listingOf(zip), emptyList(), setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
+        val selection = ArchiveEntrySelection<ArchiveEntryKey>(zip.path, listingOf(zip), ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(0)).toNonEmptySetOrNull()!!)
 
         val result = runBlocking { edit.delete(selection) { phase -> if (phase is ProgressPhase.Bytes) progress += phase } }
 
@@ -534,16 +536,16 @@ class ZipArchiveEditTest {
         keys: Set<ArchiveEntryKey.Placed>,
         destination: List<String>,
         resolveConflict: WriteConflictResolver = WriteConflictResolver { throw AssertionError("묻지 않아야 함: $it") },
-    ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), folderNames, keys.toNonEmptySetOrNull()!!), destination, resolveConflict) {} }
+    ): IoResult<Unit> = runBlocking { edit.move(ArchiveEntrySelection(zip.path, listingOf(zip), ArchiveFolderPath(folderNames), keys.toNonEmptySetOrNull()!!), ArchiveFolderPath(destination), resolveConflict) {} }
 
     private fun delete(zip: File, folderNames: List<String>, keys: Set<ArchiveEntryKey>, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> =
-        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listing, folderNames, keys.toNonEmptySetOrNull()!!)) {} }
+        runBlocking { edit.delete(ArchiveEntrySelection(zip.path, listing, ArchiveFolderPath(folderNames), keys.toNonEmptySetOrNull()!!)) {} }
 
     private fun listingOf(zip: File): ArchiveListingId =
         ZipFile(zip).apply { charset = Charsets.UTF_8 }.use { zf -> listingIdOf(zf.fileHeaders.map(::zipEntryInfoOf)) }
 
-    private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, overwrite: Boolean = false, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> {
-        return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listing, folderNames, key), newName, overwrite) {} }
+    private fun rename(zip: File, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, onNameTaken: OnNameTaken = OnNameTaken.FAIL, listing: ArchiveListingId = listingOf(zip)): IoResult<Unit> {
+        return runBlocking { edit.rename(ArchiveEntryTarget(zip.path, listing, ArchiveFolderPath(folderNames), key), newName, onNameTaken) {} }
     }
 
     private fun zipOf(vararg entries: Pair<String, String>): File =

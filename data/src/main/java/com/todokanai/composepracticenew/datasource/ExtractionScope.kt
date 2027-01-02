@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
 import java.io.DataOutputStream
 import java.io.OutputStream
@@ -23,22 +24,22 @@ sealed interface ExtractionScope {
     }
 }
 
-internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): Map<Int, String> {
+internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderPath: ArchiveFolderPath, keys: Set<ArchiveEntryKey>): Map<Int, String> {
     val paths = HashMap<Int, String>()
     entries.forEachIndexed { index, entry ->
         val segments = extractionSegmentsOf(entry.path)
         if (segments == null) {
-            if (folderNames.isEmpty() && ArchiveEntryKey.UnsafePath(index) in keys) paths[index] = entry.path
+            if (folderPath.isRoot && ArchiveEntryKey.UnsafePath(index) in keys) paths[index] = entry.path
             return@forEachIndexed
         }
-        val relative = relativeSegmentsOf(segments, folderNames) ?: return@forEachIndexed
+        val relative = relativeSegmentsOf(segments, folderPath) ?: return@forEachIndexed
         if (isSelected(index, entry.kind, relative, keys)) paths[index] = relative.joinToString("/")
     }
     return paths
 }
 
-private fun relativeSegmentsOf(segments: List<String>, folderNames: List<String>): List<String>? =
-    segments.takeIf { it.size > folderNames.size && it.subList(0, folderNames.size) == folderNames }?.drop(folderNames.size)
+private fun relativeSegmentsOf(segments: List<String>, folderPath: ArchiveFolderPath): List<String>? =
+    segments.takeIf { it.size > folderPath.names.size && it.startsWith(folderPath.names) }?.drop(folderPath.names.size)
 
 private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String>, keys: Set<ArchiveEntryKey>): Boolean =
     if (relative.size == 1 && !kind.isFolder) ArchiveEntryKey.Item(index) in keys

@@ -1,6 +1,8 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailedItem
@@ -202,7 +204,7 @@ class ZipArchiveAppendTest {
         val zip = zipOf("a.zip", "plain.txt")
         ZipFile(zip, "pw".toCharArray()).use { it.addFile(localFile("secret.txt", "hidden"), aes()) }
         val prompts = mutableListOf<ArchivePasswordPrompt>()
-        val passwords = ArchivePasswordProvider { _, prompt -> prompts += prompt; if (prompts.size == 1) "wrong" else "pw" }
+        val passwords = ArchivePasswordProvider { _, prompt -> prompts += prompt; if (prompts.size == 1) ArchivePassword("wrong") else ArchivePassword("pw") }
 
         val result = add(setOf(localFile("new.txt", "new").path), zip, passwords = passwords)
 
@@ -220,11 +222,11 @@ class ZipArchiveAppendTest {
         val answer = CompletableDeferred<ConflictChoice>()
         val waitingAnswer = WriteConflictResolver { asked.complete(Unit); answer.await() }
         val first = async(Dispatchers.Default) {
-            append.addFiles(setOf(localFile("a.txt", "new").path), zip.path, emptyList(), waitingAnswer, UnexpectedPasswordProvider) {}
+            append.addFiles(setOf(localFile("a.txt", "new").path), zip.path, ArchiveFolderPath.ROOT, waitingAnswer, UnexpectedPasswordProvider) {}
         }
         asked.await()
         val second = async(Dispatchers.Default) {
-            append.addFiles(setOf(localFile("b.txt", "b").path), zip.path, emptyList(), UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
+            append.addFiles(setOf(localFile("b.txt", "b").path), zip.path, ArchiveFolderPath.ROOT, UnexpectedConflictResolver, UnexpectedPasswordProvider) {}
         }
 
         assertNull(withTimeoutOrNull(300) { second.await() })
@@ -448,7 +450,7 @@ class ZipArchiveAppendTest {
         val zip = File(archives, "a.zip")
         ZipFile(zip, "pw".toCharArray()).use { it.addFile(localFile("secret.txt", "secret"), aes()) }
 
-        val result = add(setOf(localFile("x\\", "TOPSECRET").path, localFile("new.txt", "new").path), zip, passwords = ArchivePasswordProvider { _, _ -> "pw" })
+        val result = add(setOf(localFile("x\\", "TOPSECRET").path, localFile("new.txt", "new").path), zip, passwords = ArchivePasswordProvider { _, _ -> ArchivePassword("pw") })
 
         assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("x\\", FailureReason.FileNameEndsWithBackslash))), result)
         assertEquals(mapOf("secret.txt" to "secret", "new.txt" to "new"), contentsOf(zip, "pw"))
@@ -460,7 +462,7 @@ class ZipArchiveAppendTest {
         val asked = mutableListOf<WriteConflict>()
 
         ZipFile(zip).use { zf ->
-            appendPlanOf(listOf(ArchiveSource.Folder("x\\")), zf.fileHeaders, emptyList(), "a.zip") { asked += it; ConflictChoice.SKIP }
+            appendPlanOf(listOf(ArchiveSource.Folder("x\\")), zf.fileHeaders, ArchiveFolderPath.ROOT, "a.zip") { asked += it; ConflictChoice.SKIP }
         }
 
         assertEquals(listOf(WriteConflict("x\\", "a.zip", WriteConflictKind.TypeMismatch)), asked)
@@ -488,7 +490,7 @@ class ZipArchiveAppendTest {
         passwords: ArchivePasswordProvider = UnexpectedPasswordProvider,
         onProgress: ProgressListener = ProgressListener {},
         append: ZipArchiveAppend = appendOf(),
-    ): IoResult<Unit> = runBlocking { append.addFiles(sources, zip.path, folderNames, resolver, passwords, onProgress) }
+    ): IoResult<Unit> = runBlocking { append.addFiles(sources, zip.path, ArchiveFolderPath(folderNames), resolver, passwords, onProgress) }
 
     private fun appendOf() = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 

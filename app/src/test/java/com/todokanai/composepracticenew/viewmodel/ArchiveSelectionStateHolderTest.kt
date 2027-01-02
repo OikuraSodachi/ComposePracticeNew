@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.TEST_LISTING
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,7 +13,7 @@ class ArchiveSelectionStateHolderTest {
 
     private val first = ArchiveEntryKey.Item(0)
     private val second = ArchiveEntryKey.Item(1)
-    private val moved = ArchiveEntrySelection<ArchiveEntryKey.Placed>("/s/a.zip", TEST_LISTING, emptyList(), setOf(first).toNonEmptySetOrNull()!!)
+    private val moved = ArchiveEntrySelection<ArchiveEntryKey.Placed>("/s/a.zip", TEST_LISTING, ArchiveFolderPath.ROOT, setOf(first).toNonEmptySetOrNull()!!)
 
     private val holder = ArchiveSelectionStateHolder()
 

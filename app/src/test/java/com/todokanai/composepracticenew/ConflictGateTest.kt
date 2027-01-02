@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.ui.model.ConflictResolution
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.NameCollisionGroup
 import com.todokanai.composepracticenew.ui.model.PendingConflict
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.viewmodel.ConflictGate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -160,5 +161,5 @@ class ConflictGateTest {
     private fun request(targets: List<FileHolderItem>, conflicts: List<FileHolderItem>, collisions: List<NameCollisionGroup> = emptyList()) =
         gate.request(targets, conflicts, collisions, onCancel = { cancels++ }) { executions += it }
 
-    private fun item(name: String) = FileHolderItem(path = "/src/$name", isDirectory = false, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+    private fun item(name: String) = FileHolderItem(path = "/src/$name", isDirectory = false, name = name, size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.ArchiveFormat
 import com.todokanai.composepracticenew.model.ConflictChoice
@@ -131,7 +132,7 @@ class LocalTreeSymlinkTest {
         val dest = File(dir, "dest").apply { mkdirs() }
         assumeSymlink(File(source, "link"), outside)
 
-        val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(source.path, dest.name, onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("dest/link")), result)
         assertEquals("A", File(source, "a.txt").readText())
@@ -144,7 +145,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "b")
         assumeSymlink(link, file.absoluteFile)
 
-        val result = LocalEntryMutator(Dispatchers.IO).rename(link.path, file.name, overwrite = false)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(link.path, file.name, onNameTaken = OnNameTaken.FAIL)
 
         assertTrue("$result", result is IoResult.ItemFailed)
         assertFalse(Files.isSymbolicLink(file.toPath()))
@@ -157,7 +158,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "link")
         assumeSymlink(link, File(outside, "keep.txt").absoluteFile)
 
-        val result = LocalEntryMutator(Dispatchers.IO).rename(link.path, file.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(link.path, file.name, onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("c.txt")), result)
         assertEquals("C", file.readText())
@@ -170,7 +171,7 @@ class LocalTreeSymlinkTest {
         val link = File(dir, "link")
         assumeSymlink(link, File(outside, "keep.txt").absoluteFile)
 
-        val result = LocalEntryMutator(Dispatchers.IO).rename(file.path, link.name, overwrite = true)
+        val result = LocalEntryMutator(Dispatchers.IO).rename(file.path, link.name, onNameTaken = OnNameTaken.OVERWRITE)
 
         assertEquals(IoResult.ItemFailed(FailureReason.UnsupportedLink("link")), result)
         assertEquals("C", file.readText())

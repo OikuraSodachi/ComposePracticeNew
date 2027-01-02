@@ -6,6 +6,7 @@ import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.ArchiveCopyUseCase
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNameUseCase
@@ -41,10 +42,10 @@ class TransferSelectionTransitionTest {
     private val folderEntries = FakeFolderEntryNamesRepository()
     private lateinit var viewModel: FileTransferCoordinatorViewModel
 
-    private val localA = item("/local/a.txt")
-    private val localB = item("/local/b.txt")
-    private val remoteX = item("ftp://h/r/x.txt")
-    private val remoteY = item("ftp://h/r/y.txt")
+    private val localA = item("/local/a.txt", StorageKind.LOCAL)
+    private val localB = item("/local/b.txt", StorageKind.LOCAL)
+    private val remoteX = item("ftp://h/r/x.txt", StorageKind.REMOTE)
+    private val remoteY = item("ftp://h/r/y.txt", StorageKind.REMOTE)
 
     @Before
     fun setUp() {
@@ -359,6 +360,6 @@ class TransferSelectionTransitionTest {
         viewModel.enterDownloadMode()
     }
 
-    private fun item(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+    private fun item(path: String, storage: StorageKind) =
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = storage)
 }

@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.viewmodel.RenameConfirmGate
@@ -16,27 +17,27 @@ import org.junit.Test
 class RenameConfirmGateTest {
 
     private val gate = RenameConfirmGate(CoroutineScope(Dispatchers.Unconfined))
-    private val calls = mutableListOf<Boolean>()
+    private val calls = mutableListOf<OnNameTaken>()
 
     @Test
     fun `겹침이 없거나 종류가 다르면 덮어쓰지 않는 실행을 즉시 한다`() {
         gate.request("c.txt", RenameConflict.NONE, RenameOverwrite.REPLACE_FILE) { calls += it }
         gate.request("x", RenameConflict.TYPE_MISMATCH, RenameOverwrite.REPLACE_FILE) { calls += it }
 
-        assertEquals(listOf(false, false), calls)
+        assertEquals(listOf(OnNameTaken.FAIL, OnNameTaken.FAIL), calls)
         assertNull(gate.pending.value)
     }
 
     @Test
     fun `파일·폴더 겹침은 덮어쓰기 결과를 담아 확인을 기다렸다가 확인하면 덮어쓰기로 실행한다`() {
         gate.request("b.txt", RenameConflict.FILE, RenameOverwrite.REPLACE_FILE) { calls += it }
-        assertEquals(emptyList<Boolean>(), calls)
+        assertEquals(emptyList<OnNameTaken>(), calls)
         assertEquals("b.txt", gate.pending.value?.newName)
         assertEquals(RenameOverwrite.REPLACE_FILE, gate.pending.value?.overwrite)
 
         gate.confirm()
 
-        assertEquals(listOf(true), calls)
+        assertEquals(listOf(OnNameTaken.OVERWRITE), calls)
         assertNull(gate.pending.value)
     }
 
@@ -49,7 +50,7 @@ class RenameConfirmGateTest {
         gate.cancel()
         gate.confirm()
 
-        assertEquals(emptyList<Boolean>(), calls)
+        assertEquals(emptyList<OnNameTaken>(), calls)
         assertNull(gate.pending.value)
     }
 
@@ -65,7 +66,7 @@ class RenameConfirmGateTest {
         gate.request("c.txt", RenameConflict.FILE, RenameOverwrite.REPLACE_FILE) { calls += it }
         runCurrent()
 
-        assertEquals(listOf(true), calls)
+        assertEquals(listOf(OnNameTaken.OVERWRITE), calls)
         assertEquals("c.txt", gate.pending.value?.newName)
     }
 }

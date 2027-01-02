@@ -42,7 +42,7 @@ class LocalTreeTransfer internal constructor(
         progress.reportStart()
 
         forEachCollectingFailures(roots, nameOf = { it.name }) { root ->
-            transferRoot(root, progress, resolveConflict) { copy(root, File(targetPath, root.name), deleteSource = false) }
+            transferRoot(root, progress, resolveConflict) { copy(root, File(targetPath, root.name)) }
         }.also { progress.reportComplete() }
     }
 
@@ -67,7 +67,7 @@ class LocalTreeTransfer internal constructor(
         forEachCollectingFailures(roots.zip(samePartition), nameOf = { (root, _) -> root.name }) { (root, samePartitionAsDest) ->
             val dest = File(targetPath, root.name)
             transferRoot(root, progress, resolveConflict) {
-                if (samePartitionAsDest) rename(root, dest) else copy(root, dest, deleteSource = true)
+                if (samePartitionAsDest) rename(root, dest) else moveByCopy(root, dest)
             }
         }.also { progress.reportComplete() }
     }
@@ -87,57 +87,41 @@ class LocalTreeTransfer internal constructor(
 
         val failures = mutableListOf<EntryFailure>()
 
-        suspend fun copy(src: File, target: File, deleteSource: Boolean): Boolean {
-            currentCoroutineContext().ensureActive()
-            return attempting(src) {
-                when (src.entryKind) {
-                    LocalEntryKind.LINK -> refusedLink(src)
-                    LocalEntryKind.DIRECTORY -> copyDirectory(src, target, deleteSource)
-                    LocalEntryKind.FILE -> copyFile(src, target, deleteSource)
-                }
-            }
+        suspend fun copy(src: File, target: File): Boolean =
+            transferring(src, directory = { copyDirectory(src, target) }, file = { copyFile(src, target) })
+
+        private suspend fun copyDirectory(src: File, target: File): Boolean {
+            if (!makeDirectory(src, target)) return false
+            return allChildren(src) { copy(it, File(target, it.name)) }
         }
 
-        private suspend fun copyDirectory(src: File, target: File, deleteSource: Boolean): Boolean {
-            when (val slot = createDirectoryResolving(target) { resolveConflict.resolve(it) }) {
-                is WriteSlot.Ready -> Unit
-                WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
-            }
-            if (deleteSource) syncToDisk(target.parentFile!!)
-            val complete = childFilesOrFailure(src).fold(true) { complete, child ->
-                copy(child, File(target, child.name), deleteSource) && complete
-            }
-            if (complete && deleteSource) Files.delete(src.toPath())
-            return complete
-        }
-
-        private suspend fun copyFile(src: File, target: File, deleteSource: Boolean): Boolean {
-            src.inputStream().use { input ->
-                val output = when (val slot = openNewFileResolving(target) { resolveConflict.resolve(it) }) {
-                    is WriteSlot.Ready -> slot.value
-                    WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
-                }
-                progress.startFile()
-                leftovers.deletingOnCancel(target) {
-                    output.use { progress.pump(input, it, src) }
-                }
-            }
-            if (deleteSource) persistCopy(target)
+        private suspend fun copyFile(src: File, target: File): Boolean {
+            if (!writeFile(src, target)) return false
             progress.onFileCompleted(src)
-            if (deleteSource) Files.delete(src.toPath())
             return true
         }
 
-        suspend fun rename(src: File, target: File): Boolean {
-            currentCoroutineContext().ensureActive()
-            return attempting(src) {
-                when (src.entryKind) {
-                    LocalEntryKind.LINK -> refusedLink(src)
-                    LocalEntryKind.DIRECTORY -> renameDirectory(src, target)
-                    LocalEntryKind.FILE -> renameFile(src, target)
-                }
-            }
+        suspend fun moveByCopy(src: File, target: File): Boolean =
+            transferring(src, directory = { moveDirectoryByCopy(src, target) }, file = { moveFileByCopy(src, target) })
+
+        private suspend fun moveDirectoryByCopy(src: File, target: File): Boolean {
+            if (!makeDirectory(src, target)) return false
+            syncToDisk(target.parentFile!!)
+            val complete = allChildren(src) { moveByCopy(it, File(target, it.name)) }
+            if (complete) Files.delete(src.toPath())
+            return complete
         }
+
+        private suspend fun moveFileByCopy(src: File, target: File): Boolean {
+            if (!writeFile(src, target)) return false
+            persistCopy(target)
+            progress.onFileCompleted(src)
+            Files.delete(src.toPath())
+            return true
+        }
+
+        suspend fun rename(src: File, target: File): Boolean =
+            transferring(src, directory = { renameDirectory(src, target) }, file = { renameFile(src, target) })
 
         private suspend fun renameDirectory(src: File, target: File): Boolean {
             try {
@@ -150,9 +134,7 @@ class LocalTreeTransfer internal constructor(
                     WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
                 }
             }
-            val complete = childFilesOrFailure(src).fold(true) { complete, child ->
-                rename(child, File(target, child.name)) && complete
-            }
+            val complete = allChildren(src) { rename(it, File(target, it.name)) }
             if (complete) Files.delete(src.toPath())
             return complete
         }
@@ -170,6 +152,40 @@ class LocalTreeTransfer internal constructor(
             progress.passOver(src)
             return true
         }
+
+        private suspend fun makeDirectory(src: File, target: File): Boolean =
+            when (val slot = createDirectoryResolving(target) { resolveConflict.resolve(it) }) {
+                is WriteSlot.Ready -> true
+                WriteSlot.Skipped, WriteSlot.Link -> passedOver(src, slot)
+            }
+
+        private suspend fun writeFile(src: File, target: File): Boolean {
+            src.inputStream().use { input ->
+                val output = when (val slot = openNewFileResolving(target) { resolveConflict.resolve(it) }) {
+                    is WriteSlot.Ready -> slot.value
+                    WriteSlot.Skipped, WriteSlot.Link -> return passedOver(src, slot)
+                }
+                progress.startFile()
+                leftovers.deletingOnCancel(target) {
+                    output.use { progress.pump(input, it, src) }
+                }
+            }
+            return true
+        }
+
+        private suspend inline fun transferring(src: File, directory: () -> Boolean, file: () -> Boolean): Boolean {
+            currentCoroutineContext().ensureActive()
+            return attempting(src) {
+                when (src.entryKind) {
+                    LocalEntryKind.LINK -> refusedLink(src)
+                    LocalEntryKind.DIRECTORY -> directory()
+                    LocalEntryKind.FILE -> file()
+                }
+            }
+        }
+
+        private inline fun allChildren(dir: File, transfer: (File) -> Boolean): Boolean =
+            childFilesOrFailure(dir).fold(true) { complete, child -> transfer(child) && complete }
 
         private inline fun attempting(src: File, step: () -> Boolean): Boolean {
             val mark = progress.mark()

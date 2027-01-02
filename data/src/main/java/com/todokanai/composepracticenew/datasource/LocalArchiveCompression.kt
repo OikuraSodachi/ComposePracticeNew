@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.datasource.LocalFileChecks.checkDiskSpace
 import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.model.IoResult
@@ -33,14 +34,14 @@ class LocalArchiveCompression internal constructor(
         parentPath: String,
         baseName: String,
         format: ArchiveFormat,
-        password: String?,
+        password: ArchivePassword?,
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
         val compressor = compressors[format] ?: return@localOperation IoResult.ItemFailed(FailureReason.UnsupportedArchiveFormat(format.extension))
         compressEntries(compressor, targetFiles, File(parentPath, "$baseName${format.extension}"), password, onProgress)
     }
 
-    private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: String?, onProgress: ProgressListener): IoResult<Unit> {
+    private fun compressEntries(compressor: ArchiveCompressor, targetFiles: Set<String>, desired: File, password: ArchivePassword?, onProgress: ProgressListener): IoResult<Unit> {
         val collected = collectArchiveSources(targetFiles).skippingRefused(compressor::refusalOf)
         val entries = collected.entries
         val skipped = collected.skipped

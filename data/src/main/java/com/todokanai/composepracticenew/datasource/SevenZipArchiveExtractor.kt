@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.FailureReason
 import kotlinx.coroutines.CancellationException
 import net.sf.sevenzipjbinding.ArchiveFormat
@@ -136,7 +137,7 @@ class SevenZipArchiveExtractor(
         return kind is SevenZipEntryKind.File && scope.pathOf(index, kind.path) != null && archive.getProperty(index, PropID.ENCRYPTED) == true
     }
 
-    private fun checkPassword(archive: IInArchive, index: Int, candidate: String, reportChecking: () -> Unit): PasswordCheck {
+    private fun checkPassword(archive: IInArchive, index: Int, candidate: ArchivePassword, reportChecking: () -> Unit): PasswordCheck {
         val callback = SevenZipPasswordCheckCallback(candidate, reportChecking)
         runCollectingFailure(callback) { archive.extract(intArrayOf(index), false, callback) }
         return checkNotNull(callback.result) { "비밀번호 확인 추출이 항목 결과 없이 끝났다" }
@@ -164,7 +165,7 @@ internal class SevenZipExtractCallback(
     private val entryOf: (Int) -> SevenZipEntryKind,
     private val skippedPathOf: (Int) -> String,
     private val sizeOf: (Int) -> Long?,
-    private val verifiedPassword: () -> String?,
+    private val verifiedPassword: () -> ArchivePassword?,
     private val writer: ArchiveEntryWriter,
     private val tracker: ByteProgressTracker,
 ) : IArchiveExtractCallback, ICryptoGetTextPassword, FailureRecordingCallback, Closeable {
@@ -174,7 +175,7 @@ internal class SevenZipExtractCallback(
     override val failure: Throwable? get() = recorder.failure
 
     override fun cryptoGetTextPassword(): String = recorder.record {
-        verifiedPassword() ?: throw LocalFailureException(FailureReason.ArchivePasswordUnverifiable)
+        verifiedPassword()?.value ?: throw LocalFailureException(FailureReason.ArchivePasswordUnverifiable)
     }
 
     private var currentOutputStream: OutputStream? = null

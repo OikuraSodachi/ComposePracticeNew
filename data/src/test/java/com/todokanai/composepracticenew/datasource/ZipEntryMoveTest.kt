@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
@@ -210,7 +211,7 @@ class ZipEntryMoveTest {
         keys: Set<ArchiveEntryKey.Placed>,
         destination: List<String>,
         answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("묻지 않아야 함: $it") },
-    ) = zipMovePlanOf(entries, folderNames, keys, destination, ARCHIVE) { conflict -> asked += conflict; answer(conflict) }
+    ) = zipMovePlanOf(entries, ArchiveFolderPath(folderNames), keys, ArchiveFolderPath(destination), ARCHIVE) { conflict -> asked += conflict; answer(conflict) }
 
     private fun planned(
         entries: List<ZipRenameEntry>,

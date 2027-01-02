@@ -51,8 +51,8 @@ sealed interface ArchiveEntryKey {
 /** @param entries 압축 파일에 담긴 순서다. 같은 이름의 폴더는 하나로 합쳐 있고, 폴더가 아닌 항목은 이름이 같아도 모두 있다 */
 class ArchiveFolder(val entries: List<ArchiveEntry>) {
 
-    fun folderAt(names: List<String>): ArchiveFolder? =
-        names.fold(this as ArchiveFolder?) { folder, name -> folder?.childFolder(name) }
+    fun folderAt(path: ArchiveFolderPath): ArchiveFolder? =
+        path.names.fold(this as ArchiveFolder?) { folder, name -> folder?.childFolder(name) }
 
     private fun childFolder(name: String): ArchiveFolder? =
         entries.firstNotNullOfOrNull { entry -> (entry as? ArchiveEntry.Folder)?.takeIf { it.name == name }?.contents }

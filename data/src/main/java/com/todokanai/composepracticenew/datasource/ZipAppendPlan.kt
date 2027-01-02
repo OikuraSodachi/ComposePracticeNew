@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
@@ -12,12 +13,12 @@ internal data class AppendPlan(val writes: List<PlannedWrite>, val existingEdits
 internal fun appendPlanOf(
     entries: List<ArchiveSource>,
     headers: List<FileHeader>,
-    folderNames: List<String>,
+    folderPath: ArchiveFolderPath,
     archiveName: String,
     ask: (WriteConflict) -> ConflictChoice
 ): AppendPlan {
     val names = ExistingNames.of(headers)
-    val prefix = prefixOf(folderNames)
+    val prefix = prefixOf(folderPath)
     val writes = LinkedHashMap<String, PlannedWrite>()
     val removals = mutableSetOf<Int>()
     val skippedFolders = mutableListOf<String>()
@@ -47,7 +48,7 @@ internal fun appendPlanOf(
     return AppendPlan(writes.values.toList(), ZipEditPlan(headers.indices.map { if (it in removals) ZipEntryEdit.Remove else ZipEntryEdit.Keep }))
 }
 
-private fun prefixOf(folderNames: List<String>): String = folderNames.joinToString("") { "$it/" }
+private fun prefixOf(folderPath: ArchiveFolderPath): String = folderPath.names.joinToString("") { "$it/" }
 
 internal fun zipWriteConflictOf(target: String, archiveName: String, kind: WriteConflictKind): WriteConflict {
     val parent = target.substringBeforeLast('/', missingDelimiterValue = "")

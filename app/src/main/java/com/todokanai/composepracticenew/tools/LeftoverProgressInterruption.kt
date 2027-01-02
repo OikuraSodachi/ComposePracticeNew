@@ -5,6 +5,7 @@ import android.content.Context
 import android.service.notification.StatusBarNotification
 import com.todokanai.composepracticenew.di.ApplicationScope
 import com.todokanai.composepracticenew.notification.AppNotificationFactory
+import com.todokanai.composepracticenew.notification.NotificationId
 import com.todokanai.composepracticenew.notification.NotificationPoster
 import com.todokanai.composepracticenew.notification.OperationNotificationFactory
 import com.todokanai.composepracticenew.notification.OperationNotificationTags
@@ -31,7 +32,7 @@ class LeftoverProgressInterruption @Inject constructor(
             notifications.settings.filterNotNull().first()
             stillShown(leftovers).forEach { leftover ->
                 poster.postIfPermitted(
-                    OperationNotificationTags.COMPLETED, leftover.id, operationNotifications.interrupted(leftover.notification, leftover.id)
+                    OperationNotificationTags.COMPLETED, leftover.id, operationNotifications.interrupted(leftover.notification, NotificationId(leftover.id))
                 )
                 notificationManager.cancel(OperationNotificationTags.PROGRESS, leftover.id)
             }

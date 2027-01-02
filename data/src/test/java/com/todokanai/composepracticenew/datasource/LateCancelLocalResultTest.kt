@@ -3,12 +3,15 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.repository.ProgressListener
 import kotlinx.coroutines.CoroutineScope
@@ -123,9 +126,9 @@ class LateCancelLocalResultTest {
     @Test
     fun `압축 안의 이름을 바꾼 사본으로 교체하는 중 취소하면 결과를 돌려준다`() {
         val zip = zipOf(a, b)
-        val target = ArchiveEntryTarget(zip.path, listingIdOf(ZipFile(zip).use { zf -> zf.fileHeaders.map(::zipEntryInfoOf) }), emptyList(), ArchiveEntryKey.Item(0))
+        val target = ArchiveEntryTarget(zip.path, listingIdOf(ZipFile(zip).use { zf -> zf.fileHeaders.map(::zipEntryInfoOf) }), ArchiveFolderPath.ROOT, ArchiveEntryKey.Item(0))
 
-        val result = resultOrNullIfCancelled { ZipArchiveEdit(rewrite(), Dispatchers.IO).rename(target, "c.txt", overwrite = false, cancellingOnCommit()) }
+        val result = resultOrNullIfCancelled { ZipArchiveEdit(rewrite(), Dispatchers.IO).rename(target, "c.txt", onNameTaken = OnNameTaken.FAIL, cancellingOnCommit()) }
 
         assertEquals(IoResult.Done, result)
         assertEquals(setOf("c.txt", "b.txt"), namesOf(zip))
@@ -136,7 +139,7 @@ class LateCancelLocalResultTest {
         val zip = zipOf(a)
 
         val result = resultOrNullIfCancelled {
-            ZipArchiveAppend(rewrite(), Dispatchers.IO).addFiles(setOf(b.path), zip.path, emptyList(), UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOnCommit())
+            ZipArchiveAppend(rewrite(), Dispatchers.IO).addFiles(setOf(b.path), zip.path, ArchiveFolderPath.ROOT, UnexpectedConflictResolver, UnexpectedPasswordProvider, cancellingOnCommit())
         }
 
         assertEquals(IoResult.Done, result)
@@ -154,7 +157,7 @@ class LateCancelLocalResultTest {
         val failing = object : ArchiveCompressor {
             override fun refusalOf(source: ArchiveSource): FailureReason? = null
 
-            override fun write(entries: List<ArchiveSource>, output: File, password: String?, tracker: ByteProgressTracker) {
+            override fun write(entries: List<ArchiveSource>, output: File, password: ArchivePassword?, tracker: ByteProgressTracker) {
                 job.cancel()
                 throw IOException("쓰기 실패")
             }

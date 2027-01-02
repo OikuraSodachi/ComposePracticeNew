@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -45,7 +46,7 @@ class ZipEntryDeleteTest {
 
     @Test
     fun `이름이 같은 항목 중 하나만 골라도 고른 항목만 지운다`() {
-        val plan = zipDeletePlanOf(infos("a.txt", "a.txt"), emptyList(), setOf(ArchiveEntryKey.Item(1)))
+        val plan = zipDeletePlanOf(infos("a.txt", "a.txt"), ArchiveFolderPath.ROOT, setOf(ArchiveEntryKey.Item(1)))
 
         assertEquals(listOf(ZipEntryEdit.Keep, ZipEntryEdit.Remove), plan.edits)
     }
@@ -60,5 +61,5 @@ class ZipEntryDeleteTest {
     private fun infos(vararg paths: String) = paths.map(::entryInfo)
 
     private fun planned(infos: List<ArchiveEntryInfo>, folderNames: List<String>, keys: Set<ArchiveEntryKey>): Map<String, String?> =
-        zipDeletePlanOf(infos, folderNames, keys).changesOf(infos.map { it.path })
+        zipDeletePlanOf(infos, ArchiveFolderPath(folderNames), keys).changesOf(infos.map { it.path })
 }

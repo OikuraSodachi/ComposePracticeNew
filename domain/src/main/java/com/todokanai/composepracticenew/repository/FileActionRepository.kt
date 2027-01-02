@@ -1,9 +1,11 @@
 package com.todokanai.composepracticenew.repository
 
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.UnzipTarget
 
 /**
@@ -15,17 +17,17 @@ interface FileActionRepository {
     /**
      * 덮어쓰지 않는다: [parentPath] 아래에 [baseName] + [ArchiveFormat.extension] 이름이 이미 있으면 "name (1).zip"처럼 번호를 붙인 이름을 쓴다.
      * [format]이 [supportedArchiveFormats]에 없으면 아무것도 만들지 않고 실패한다.
-     * [password]가 null이 아니면(빈 문자열은 받지 않는다) 모든 파일 항목을 AES-256으로 암호화하고, null이면 암호화하지 않은 아카이브를 만든다.
+     * [password]가 null이 아니면 모든 파일 항목을 AES-256으로 암호화하고, null이면 암호화하지 않은 아카이브를 만든다.
      */
-    suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: String?, onProgress: ProgressListener): IoResult<Unit>
+    suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: ArchivePassword?, onProgress: ProgressListener): IoResult<Unit>
 
     fun supportedArchiveFormats(): Set<ArchiveFormat>
 
     /** [targetPath]는 [targetFiles] 항목의 부모(제자리)·항목 자신·그 안쪽 어느 것도 아니어야 한다 — 구현은 확인하지 않는다. */
     suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener): IoResult<Unit>
 
-    /** 다른 항목이 이미 [newName]이면 [overwrite]일 때만 바꾼다. [overwrite]면 파일은 파일을 교체하고 폴더는 폴더에 합친다(겹치는 항목은 교체하고 나머지는 유지). 파일과 폴더처럼 종류가 다르면 항상 실패한다. */
-    suspend fun renameFile(targetFile: String, newName: EntryName, overwrite: Boolean): IoResult<Unit>
+    /** 다른 항목이 이미 [newName]이면 [onNameTaken]이 [OnNameTaken.OVERWRITE]일 때만 바꾼다. 그때 파일은 파일을 교체하고 폴더는 폴더에 합친다(겹치는 항목은 교체하고 나머지는 유지). 파일과 폴더처럼 종류가 다르면 항상 실패한다. */
+    suspend fun renameFile(targetFile: String, newName: EntryName, onNameTaken: OnNameTaken): IoResult<Unit>
 
     /** 한 항목이 실패해도 나머지를 계속 지운 뒤, 지우지 못한 항목을 각 대상 이름 아래 경로로 담아 한 번에([IoResult.PartiallyFailed]) 알린다. */
     suspend fun deleteFiles(targetFiles: Set<String>, onProgress: ProgressListener): IoResult<Unit>

@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.model.ArchiveEntry
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.FileNameError
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.ui.model.PendingRename
 import com.todokanai.composepracticenew.usecase.ArchiveEditUseCase
@@ -26,7 +27,7 @@ class ArchiveEntryNamingStateHolder(
         return if (conflict == RenameConflict.TYPE_MISMATCH) errors + FileNameError.EXISTS_AS_OTHER_TYPE else errors
     }
 
-    fun request(folder: ArchiveFolder, target: ArchiveEntry, name: String, execute: (overwrite: Boolean) -> Unit) {
+    fun request(folder: ArchiveFolder, target: ArchiveEntry, name: String, execute: (OnNameTaken) -> Unit) {
         val conflict = conflictCheckUseCase.findArchiveRenameConflict(folder, target, name)
         renameGate.request(name, conflict, editUseCase.renameOverwriteOf(target.isDirectory), execute)
     }

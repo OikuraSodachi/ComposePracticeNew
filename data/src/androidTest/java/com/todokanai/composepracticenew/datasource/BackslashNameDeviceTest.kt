@@ -2,7 +2,9 @@ package com.todokanai.composepracticenew.datasource
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveFormat
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
@@ -69,7 +71,7 @@ class BackslashNameDeviceTest {
         val append = ZipArchiveAppend(ZipArchiveRewrite({ Long.MAX_VALUE }, {}, UnexpectedLeftoverDiscarder, Dispatchers.IO), Dispatchers.IO)
 
         val result = runBlocking {
-            append.addFiles(setOf(fileOf("a\\b.txt", "backslash").path), File(dir, "out.zip").path, emptyList(), { error("겹침 없음: $it") }, { _, _ -> error("비밀번호 없음") }) {}
+            append.addFiles(setOf(fileOf("a\\b.txt", "backslash").path), File(dir, "out.zip").path, ArchiveFolderPath.ROOT, { error("겹침 없음: $it") }, { _, _ -> error("비밀번호 없음") }) {}
         }
 
         assertEquals(IoResult.Done, result)
@@ -100,7 +102,7 @@ class BackslashNameDeviceTest {
         ZipFile(zip, "pw".toCharArray()).use { it.addFile(fileOf("nameQ", "secret"), aes()) }
         zip.writeBytes(String(zip.readBytes(), Charsets.ISO_8859_1).replace("nameQ", "name\\").toByteArray(Charsets.ISO_8859_1))
 
-        val result = extract(zip) { _, _ -> "pw" }
+        val result = extract(zip) { _, _ -> ArchivePassword("pw") }
 
         assertEquals(IoResult.Done, result)
         assertEquals("secret", File(dir, "restored/name\\").readText())

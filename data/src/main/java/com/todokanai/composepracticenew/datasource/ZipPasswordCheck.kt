@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.model.FileHeader
@@ -11,8 +12,8 @@ internal fun zipEntrySizeOf(header: FileHeader): Long? = header.uncompressedSize
 internal fun zipPasswordCheckEntryOf(headers: List<FileHeader>): FileHeader? =
     passwordCheckEntryOf(headers.filter { zipEntryKindOf(it) == ArchiveEntryKind.FILE && it.isEncrypted }, ::zipEntrySizeOf)
 
-internal fun openZipEntryWith(zf: ZipFile, header: FileHeader, password: String): InputStream? {
-    zf.setPassword(password.toCharArray())
+internal fun openZipEntryWith(zf: ZipFile, header: FileHeader, password: ArchivePassword): InputStream? {
+    zf.setPassword(password.value.toCharArray())
     return try {
         zf.getInputStream(header)
     } catch (e: ZipException) {
@@ -20,7 +21,7 @@ internal fun openZipEntryWith(zf: ZipFile, header: FileHeader, password: String)
     }
 }
 
-internal fun checkZipPassword(zf: ZipFile, header: FileHeader, candidate: String, reportChecking: () -> Unit): PasswordCheck {
+internal fun checkZipPassword(zf: ZipFile, header: FileHeader, candidate: ArchivePassword, reportChecking: () -> Unit): PasswordCheck {
     val input = openZipEntryWith(zf, header, candidate) ?: return PasswordCheck.WRONG
     return try {
         input.use { drain(it, reportChecking) }

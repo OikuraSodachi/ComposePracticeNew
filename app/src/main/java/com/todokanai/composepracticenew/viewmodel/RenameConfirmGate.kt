@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.viewmodel
 
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RenameConflict
 import com.todokanai.composepracticenew.model.RenameOverwrite
 import com.todokanai.composepracticenew.ui.model.PendingRename
@@ -18,25 +19,25 @@ class RenameConfirmGate(scope: CoroutineScope) {
         .map { it?.rename }
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    fun request(newName: String, conflict: RenameConflict, overwrite: RenameOverwrite, execute: (overwrite: Boolean) -> Unit) {
+    fun request(newName: String, conflict: RenameConflict, overwrite: RenameOverwrite, execute: (OnNameTaken) -> Unit) {
         if (waiting.value != null) return
         when (conflict) {
             RenameConflict.FILE, RenameConflict.FOLDER ->
                 waiting.value = Waiting(PendingRename(newName, overwrite), execute)
-            RenameConflict.NONE, RenameConflict.TYPE_MISMATCH -> execute(false)
+            RenameConflict.NONE, RenameConflict.TYPE_MISMATCH -> execute(OnNameTaken.FAIL)
         }
     }
 
     fun confirm() {
         val confirmed = waiting.value
         waiting.value = null
-        confirmed?.execute?.invoke(true)
+        confirmed?.execute?.invoke(OnNameTaken.OVERWRITE)
     }
 
     fun cancel() { waiting.value = null }
 
     private class Waiting(
         val rename: PendingRename,
-        val execute: (overwrite: Boolean) -> Unit
+        val execute: (OnNameTaken) -> Unit
     )
 }

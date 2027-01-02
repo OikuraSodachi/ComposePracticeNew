@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.ConflictAnswer
@@ -160,8 +161,8 @@ class WriteConflictResolutionTest {
 
     @Test
     fun `비밀번호 질문에 입력한 비밀번호를 압축 해제 구현에 돌려준다`() = runTest {
-        val asker = ScriptedAsker(passwordAnswers = listOf(PasswordAnswer.Enter("secret")))
-        val passwords = mutableListOf<String>()
+        val asker = ScriptedAsker(passwordAnswers = listOf(PasswordAnswer.Enter(ArchivePassword("secret"))))
+        val passwords = mutableListOf<ArchivePassword>()
 
         orchestrator(asker).launchAsking(FileOperationType.UNZIP, onRefresh = {}) { _, prompts ->
             passwords += prompts.passwordFor("a.zip", ArchivePasswordPrompt.WRONG)
@@ -169,7 +170,7 @@ class WriteConflictResolutionTest {
         }
         runCurrent()
 
-        assertEquals(listOf("secret"), passwords)
+        assertEquals(listOf(ArchivePassword("secret")), passwords)
         assertEquals(listOf("a.zip" to ArchivePasswordPrompt.WRONG), asker.askedPasswords)
         assertEquals(listOf(NoticeMessage.Completed(OperationKind.Tracked(FileOperationType.UNZIP))), notices.completions)
     }
@@ -206,7 +207,7 @@ class WriteConflictResolutionTest {
 
     @Test
     fun `비밀번호를 묻는 동안 알림을 비밀번호 대기 상태로 바꾼다`() = runTest {
-        val asker = ScriptedAsker(passwordAnswers = listOf(PasswordAnswer.Enter("secret")))
+        val asker = ScriptedAsker(passwordAnswers = listOf(PasswordAnswer.Enter(ArchivePassword("secret"))))
 
         orchestrator(asker).launchAsking(FileOperationType.UNZIP, onRefresh = {}) { onProgress, prompts ->
             onProgress(ProgressPhase.Counted(1, passedOver = 0, 10, "a"))

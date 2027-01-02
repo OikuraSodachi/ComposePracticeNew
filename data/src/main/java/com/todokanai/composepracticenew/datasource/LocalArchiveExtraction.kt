@@ -81,7 +81,7 @@ class LocalArchiveExtraction internal constructor(
         val passwords = passwordSessionOf(name, askPassword, job, IndeterminateProgressReporter(onProgress))
         val entries = extractor.entries(selection.archivePath, passwords)
         if (listingIdOf(entries) != selection.listing) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveChangedSinceViewed(name))
-        val scope = ExtractionScope.Selected(selectedEntryPathsOf(entries, selection.folderNames, selection.keys))
+        val scope = ExtractionScope.Selected(selectedEntryPathsOf(entries, selection.folderPath, selection.keys))
         val dest = File(destPath)
         val size = extractor.measure(selection.archivePath, passwords, scope)
         checkDiskSpace(size.knownBytes, freeSpaceOf(dest))?.let { return@localOperation IoResult.ItemFailed(it) }

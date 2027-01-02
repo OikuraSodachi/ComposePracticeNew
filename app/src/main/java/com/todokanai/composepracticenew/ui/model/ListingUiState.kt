@@ -15,7 +15,7 @@ sealed interface ListingUiState {
     data class Failed(val reason: ListingFailureReason, val detail: UiText?) : ListingUiState
 }
 
-class ListingUiStateMapper(private val isLocalFile: Boolean) {
+class ListingUiStateMapper(private val storage: StorageKind) {
 
     private var lastLoaded: DirectoryListing.Loaded? = null
     private var lastItems: List<FileHolderItem> = emptyList()
@@ -29,7 +29,7 @@ class ListingUiStateMapper(private val isLocalFile: Boolean) {
 
     private fun itemsOf(loaded: DirectoryListing.Loaded): List<FileHolderItem> {
         if (loaded !== lastLoaded) {
-            lastItems = FileHolderItem.fromList(loaded.items, isLocalFile)
+            lastItems = FileHolderItem.fromList(loaded.items, storage)
             lastLoaded = loaded
         }
         return lastItems

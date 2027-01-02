@@ -1,7 +1,9 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.NameLocation
+import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.model.QuestionKind
@@ -52,7 +54,7 @@ class FileNameEnforcementTest {
 
     @Test
     fun `로컬 이름 변경·새 폴더·압축은 규칙 위반 이름을 거부하고 알린다`() {
-        local.rename("/dir/a.txt", "x/y", false) {}
+        local.rename("/dir/a.txt", "x/y", OnNameTaken.FAIL) {}
         local.makeDirectory("/dir", "..") {}
         local.compress(setOf("/dir/a.txt"), "/dir", " archive", ArchiveFormat.ZIP, password = null) {}
 
@@ -76,7 +78,7 @@ class FileNameEnforcementTest {
 
     @Test
     fun `규칙을 지킨 이름은 오류 없이 실행 단계로 넘어간다`() {
-        local.rename("/dir/a.txt", "a.md", false) {}
+        local.rename("/dir/a.txt", "a.md", OnNameTaken.FAIL) {}
         local.makeDirectory("/dir", "new folder") {}
         remote.renameRemote("/r/a.txt", "b.txt") {}
 
@@ -85,7 +87,7 @@ class FileNameEnforcementTest {
 
     @Test
     fun `저장소의 제약은 이름이 놓일 위치로 묻는다 — 새 항목은 만들 폴더, 이름 변경은 그 항목 자신`() {
-        local.rename("/dir/a.txt", "a.md", false) {}
+        local.rename("/dir/a.txt", "a.md", OnNameTaken.FAIL) {}
         local.makeDirectory("/dir", "new folder") {}
         local.compress(setOf("/dir/a.txt"), "/dir", "archive", ArchiveFormat.ZIP, password = null) {}
         remote.renameRemote("/r/a.txt", "b.txt") {}
@@ -116,10 +118,10 @@ class FileNameEnforcementTest {
 
     private class RecordingFileActionRepository : FileActionRepository {
         val calls = mutableListOf<String>()
-        override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: String?, onProgress: ProgressListener) = IoResult.Done.also { calls += "compress" }
+        override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: ArchivePassword?, onProgress: ProgressListener) = IoResult.Done.also { calls += "compress" }
         override fun supportedArchiveFormats() = ArchiveFormat.entries.toSet()
         override suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done.also { calls += "copy" }
-        override suspend fun renameFile(targetFile: String, newName: EntryName, overwrite: Boolean) = IoResult.Done.also { calls += "rename" }
+        override suspend fun renameFile(targetFile: String, newName: EntryName, onNameTaken: OnNameTaken) = IoResult.Done.also { calls += "rename" }
         override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: ProgressListener) = IoResult.Done.also { calls += "delete" }
         override suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done.also { calls += "move" }
         override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) = IoResult.Done.also { calls += "unzip" }

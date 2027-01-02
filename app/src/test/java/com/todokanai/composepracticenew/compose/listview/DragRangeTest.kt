@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.compose.listview
 
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -53,5 +54,5 @@ class DragRangeTest {
     }
 
     private fun item(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

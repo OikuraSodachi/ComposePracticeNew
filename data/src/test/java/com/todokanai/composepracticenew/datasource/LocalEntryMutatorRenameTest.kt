@@ -2,6 +2,7 @@ package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.OnNameTaken
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -29,7 +30,7 @@ class LocalEntryMutatorRenameTest {
     fun `같은 이름이 없으면 이름을 바꾼다`() = runBlocking {
         val a = file("a.txt", "A")
 
-        assertEquals(IoResult.Done, mutator.rename(a.path, "b.txt", overwrite = false))
+        assertEquals(IoResult.Done, mutator.rename(a.path, "b.txt", onNameTaken = OnNameTaken.FAIL))
 
         assertFalse(a.exists())
         assertEquals("A", File(dir, "b.txt").readText())
@@ -40,7 +41,7 @@ class LocalEntryMutatorRenameTest {
         val a = file("a.txt", "A")
         val b = file("b.txt", "B")
 
-        val result = mutator.rename(a.path, "b.txt", overwrite = false)
+        val result = mutator.rename(a.path, "b.txt", onNameTaken = OnNameTaken.FAIL)
 
         assertTrue("$result", result is IoResult.ItemFailed)
         assertEquals("A", a.readText())
@@ -52,7 +53,7 @@ class LocalEntryMutatorRenameTest {
         val a = file("a.txt", "A")
         file("b.txt", "B")
 
-        assertEquals(IoResult.Done, mutator.rename(a.path, "b.txt", overwrite = true))
+        assertEquals(IoResult.Done, mutator.rename(a.path, "b.txt", onNameTaken = OnNameTaken.OVERWRITE))
 
         assertFalse(a.exists())
         assertEquals("A", File(dir, "b.txt").readText())
@@ -68,7 +69,7 @@ class LocalEntryMutatorRenameTest {
         file("dst/only-dst.txt", "D")
         file("dst/sub/keep.txt", "K")
 
-        assertEquals(IoResult.Done, mutator.rename(File(dir, "src").path, "dst", overwrite = true))
+        assertEquals(IoResult.Done, mutator.rename(File(dir, "src").path, "dst", onNameTaken = OnNameTaken.OVERWRITE))
 
         assertFalse(File(dir, "src").exists())
         assertEquals("new", File(dir, "dst/same.txt").readText())
@@ -84,7 +85,7 @@ class LocalEntryMutatorRenameTest {
         val a = file("a.txt", "A")
         file("folder/inner.txt", "I")
 
-        val result = mutator.rename(a.path, "folder", overwrite = true)
+        val result = mutator.rename(a.path, "folder", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertTrue("$result", result is IoResult.ItemFailed)
         assertEquals("A", a.readText())
@@ -98,7 +99,7 @@ class LocalEntryMutatorRenameTest {
         file("dst/x/inner.txt", "folder-in-dst")
         file("dst/a.txt", "old")
 
-        val result = mutator.rename(File(dir, "src").path, "dst", overwrite = true)
+        val result = mutator.rename(File(dir, "src").path, "dst", onNameTaken = OnNameTaken.OVERWRITE)
 
         assertTrue("$result", result is IoResult.ItemFailed)
         assertEquals("file-in-src", File(dir, "src/x").readText())
@@ -114,7 +115,7 @@ class LocalEntryMutatorRenameTest {
         file("src/sub/z.txt", "Z")
         val destSub = File(dir, "dst/sub").apply { mkdirs() }
 
-        val result = blockingMoveOf(stuck, destSub) { mutator.rename(File(dir, "src").path, "dst", overwrite = true) }
+        val result = blockingMoveOf(stuck, destSub) { mutator.rename(File(dir, "src").path, "dst", onNameTaken = OnNameTaken.OVERWRITE) }
 
         val failedPaths = (result as IoResult.PartiallyFailed).failures.map { it.path }
         assertTrue("$failedPaths", "src/sub/stuck.txt" in failedPaths && failedPaths.all { it.startsWith("src/sub/") && it.endsWith(".txt") })
@@ -130,7 +131,7 @@ class LocalEntryMutatorRenameTest {
         val stuck = file("src/sub/x.txt", "new")
         file("dst/sub/x.txt", "old")
 
-        val result = blockingMoveOf(stuck, stuck.parentFile!!) { mutator.rename(File(dir, "src").path, "dst", overwrite = true) }
+        val result = blockingMoveOf(stuck, stuck.parentFile!!) { mutator.rename(File(dir, "src").path, "dst", onNameTaken = OnNameTaken.OVERWRITE) }
 
         assertEquals(listOf("src/sub/x.txt"), (result as IoResult.PartiallyFailed).failures.map { it.path })
         assertEquals("old", File(dir, "dst/sub/x.txt").readText())
@@ -141,7 +142,7 @@ class LocalEntryMutatorRenameTest {
     fun `대소문자만 바꾸는 이름 변경은 충돌로 보지 않는다`() = runBlocking {
         val a = file("a.txt", "A")
 
-        assertEquals(IoResult.Done, mutator.rename(a.path, "A.txt", overwrite = false))
+        assertEquals(IoResult.Done, mutator.rename(a.path, "A.txt", onNameTaken = OnNameTaken.FAIL))
 
         assertEquals(listOf("A.txt"), dir.list()!!.toList())
         assertEquals("A", File(dir, "A.txt").readText())
@@ -165,7 +166,7 @@ class LocalEntryMutatorRenameTest {
         val dest = File(dir, "dest760").apply { mkdirs() }
         val mutator = LocalEntryMutator(Dispatchers.IO, refusingDeletionOf(source))
 
-        val result = runBlocking { mutator.rename(source.path, dest.name, overwrite = true) }
+        val result = runBlocking { mutator.rename(source.path, dest.name, onNameTaken = OnNameTaken.OVERWRITE) }
 
         assertEquals(IoResult.ItemFailed(FailureReason.MergedSourceNotRemoved("src760", deletionRefusedAt(source))), result)
         assertEquals("A", File(dest, "a.txt").readText())

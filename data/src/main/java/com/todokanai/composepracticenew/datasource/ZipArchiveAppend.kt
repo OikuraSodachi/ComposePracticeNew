@@ -3,6 +3,8 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.data.progress.IndeterminateProgressReporter
 import com.todokanai.composepracticenew.di.IoDispatcher
+import com.todokanai.composepracticenew.model.ArchiveFolderPath
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IndeterminatePhase
@@ -30,19 +32,19 @@ class ZipArchiveAppend @Inject constructor(
     suspend fun addFiles(
         sources: Set<String>,
         archivePath: String,
-        folderNames: List<String>,
+        folderPath: ArchiveFolderPath,
         resolveConflict: WriteConflictResolver,
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
-        val operation = AppendOperation(folderNames, resolveConflict, askPassword, coroutineContext.job, onProgress)
+        val operation = AppendOperation(folderPath, resolveConflict, askPassword, coroutineContext.job, onProgress)
         val archive = File(archivePath)
         if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
         rewrite.withLock(archive) { locked -> addLocked(locked, sources, operation) }
     }
 
     private class AppendOperation(
-        val folderNames: List<String>,
+        val folderPath: ArchiveFolderPath,
         private val resolveConflict: WriteConflictResolver,
         private val askPassword: ArchivePasswordProvider,
         private val job: Job,
@@ -56,7 +58,7 @@ class ZipArchiveAppend @Inject constructor(
         }
     }
 
-    private class PreparedAppend(val plan: AppendPlan, val infos: List<ArchiveEntryInfo>, val password: String?)
+    private class PreparedAppend(val plan: AppendPlan, val infos: List<ArchiveEntryInfo>, val password: ArchivePassword?)
 
     private fun addLocked(locked: LockedZipArchive, sources: Set<String>, operation: AppendOperation): IoResult<Unit> {
         val archive = locked.file
@@ -80,7 +82,7 @@ class ZipArchiveAppend @Inject constructor(
             val password = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
                 passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
             }
-            val plan = appendPlanOf(entries, original.fileHeaders, operation.folderNames, archiveName, operation::ask)
+            val plan = appendPlanOf(entries, original.fileHeaders, operation.folderPath, archiveName, operation::ask)
             PreparedAppend(plan, original.fileHeaders.map(::zipEntryInfoOf), password)
         }
     }

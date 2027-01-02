@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew
 
+import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.ArchivePasswordPrompt
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IoResult
@@ -117,7 +118,7 @@ class OperationRemainingTimeTest {
         @Suppress("UNCHECKED_CAST")
         override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A {
             delay(ANSWER_DELAY)
-            return PasswordAnswer.Enter("secret") as A
+            return PasswordAnswer.Enter(ArchivePassword("secret")) as A
         }
     }
 
