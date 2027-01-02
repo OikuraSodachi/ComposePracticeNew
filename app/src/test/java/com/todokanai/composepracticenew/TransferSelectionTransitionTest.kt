@@ -19,7 +19,6 @@ import com.todokanai.composepracticenew.viewmodel.FileTransferCoordinatorViewMod
 import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import org.junit.After
@@ -31,7 +30,6 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class TransferSelectionTransitionTest {
 
     @get:Rule

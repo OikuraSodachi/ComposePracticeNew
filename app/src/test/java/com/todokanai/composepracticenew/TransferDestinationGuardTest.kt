@@ -29,7 +29,6 @@ import com.todokanai.composepracticenew.viewmodel.UploadConfirmation
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import org.junit.After
@@ -42,7 +41,6 @@ import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class TransferDestinationGuardTest {
 
     @get:Rule

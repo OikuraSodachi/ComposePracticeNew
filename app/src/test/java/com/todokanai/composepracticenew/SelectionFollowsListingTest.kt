@@ -20,7 +20,6 @@ import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import org.junit.After
@@ -32,7 +31,6 @@ import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class SelectionFollowsListingTest {
 
     @get:Rule

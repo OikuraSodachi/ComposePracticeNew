@@ -1,12 +1,12 @@
 package com.todokanai.composepracticenew.datasource
 
+import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.LeftoverCause
 import com.todokanai.composepracticenew.model.NoticeMessage
-import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import kotlinx.coroutines.CancellationException
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -23,11 +23,10 @@ class LeftoverDiscarderTest {
     @get:Rule
     val tmp = TemporaryFolder()
 
-    private val reported = mutableListOf<NoticeMessage>()
+    private val notices = RecordingOperationNotices()
+    private val reported get() = notices.failures + notices.completions
 
-    private val discarder = LeftoverDiscarder(object : OperationNoticeReporter {
-        override fun report(message: NoticeMessage) { reported += message }
-    })
+    private val discarder = LeftoverDiscarder(notices)
 
     private fun undeletable(): File = tmp.newFolder("left").also { File(it, "inner").writeText("x") }
 
