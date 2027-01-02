@@ -53,9 +53,9 @@ private fun placedZipEntryOf(entry: ZipRenameEntry): PlacedZipEntry? {
 
 internal interface ZipOverlapResolver {
 
-    fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice
+    suspend fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice
 
-    fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice
+    suspend fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice
 }
 
 internal enum class KindMismatchChoice {
@@ -72,7 +72,7 @@ internal fun zipRelocationFailureOf(relocation: ZipRelocation, archiveName: Stri
     return null
 }
 
-internal fun zipRelocationPlanOf(relocation: ZipRelocation, resolver: ZipOverlapResolver): IoResult<ZipEditPlan> {
+internal suspend fun zipRelocationPlanOf(relocation: ZipRelocation, resolver: ZipOverlapResolver): IoResult<ZipEditPlan> {
     val resolved = resolvedOverlapsOf(relocation, resolver).valueOr { return it }
     return IoResult.Success(ZipEditPlan(relocation.entries.map { zipEntryEditOf(it, resolved) }))
 }
@@ -101,7 +101,7 @@ private fun underTopsOf(relocation: ZipRelocation, items: List<PlacedZipEntry>):
 
 private class ResolvedOverlaps(val remaining: RemainingEntries, val replacedFiles: Set<PlacedZipEntry>)
 
-private fun resolvedOverlapsOf(relocation: ZipRelocation, resolver: ZipOverlapResolver): IoResult<ResolvedOverlaps> {
+private suspend fun resolvedOverlapsOf(relocation: ZipRelocation, resolver: ZipOverlapResolver): IoResult<ResolvedOverlaps> {
     val existing = existingUnderTopsOf(relocation)
     val places = movingPlacesOf(relocation)
     val answers = OverlapAnswers(resolver)
@@ -120,10 +120,10 @@ private fun movingPlacesOf(relocation: ZipRelocation): List<MovingPlace> =
         .map { (place, kind) -> MovingPlace(place, kind) }
         .sortedBy { it.place.size }
 
-private fun judgePlaces(places: List<MovingPlace>, remaining: RemainingEntries, answers: OverlapAnswers, depth: Int): IoResult.Failure? =
+private suspend fun judgePlaces(places: List<MovingPlace>, remaining: RemainingEntries, answers: OverlapAnswers, depth: Int): IoResult.Failure? =
     places.firstNotNullOfOrNull { moving -> if (answers.isSkipped(moving.place)) null else judgePlace(moving, remaining, answers, depth) }
 
-private fun judgePlace(moving: MovingPlace, remaining: RemainingEntries, answers: OverlapAnswers, depth: Int): IoResult.Failure? {
+private suspend fun judgePlace(moving: MovingPlace, remaining: RemainingEntries, answers: OverlapAnswers, depth: Int): IoResult.Failure? {
     when (val action = remaining.overlapActionOf(moving)) {
         null, MergeAction.MergeInto -> Unit
         MergeAction.Replace -> answers.askFileOverlap(moving.place)
@@ -144,7 +144,7 @@ private class OverlapAnswers(private val resolver: ZipOverlapResolver) {
 
     fun isReplaced(place: List<String>): Boolean = place in replacedPlaces && !isSkipped(place)
 
-    fun askFileOverlap(place: List<String>) {
+    suspend fun askFileOverlap(place: List<String>) {
         if (place in replacedPlaces) return
         when (resolver.fileOverlapChoice(place)) {
             ConflictChoice.PROCEED -> replacedPlaces += place
@@ -152,7 +152,7 @@ private class OverlapAnswers(private val resolver: ZipOverlapResolver) {
         }
     }
 
-    fun askKindMismatch(place: List<String>): KindMismatchChoice =
+    suspend fun askKindMismatch(place: List<String>): KindMismatchChoice =
         resolver.kindMismatchChoice(place).also { if (it == KindMismatchChoice.SKIP) skippedPlaces += place }
 }
 

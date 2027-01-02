@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -40,11 +41,11 @@ class ZipEntryRelocationRandomTest {
         val proceeded = mutableListOf<List<String>>()
         val skipped = mutableListOf<List<String>>()
 
-        override fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice =
+        override suspend fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice =
             if (random.nextBoolean()) ConflictChoice.PROCEED.also { proceeded += placeFromRoot }
             else ConflictChoice.SKIP.also { skipped += placeFromRoot }
 
-        override fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice =
+        override suspend fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice =
             KindMismatchChoice.SKIP.also { skipped += placeFromRoot }
     }
 
@@ -95,7 +96,7 @@ class ZipEntryRelocationRandomTest {
             targetFolderDepth = scene.destination.size,
             addedText = "",
         )
-        val result = zipRelocationPlanOf(relocation, answers)
+        val result = runBlocking { zipRelocationPlanOf(relocation, answers) }
 
         val staying = scene.selected.filterTo(HashSet()) { i -> answers.skipped.any { scene.newPlaces.getValue(i).startsWith(it) } }
         val remaining = scene.unselected + staying

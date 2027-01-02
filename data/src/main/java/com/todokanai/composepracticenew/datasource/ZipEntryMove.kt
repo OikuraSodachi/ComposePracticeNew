@@ -4,16 +4,16 @@ import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
+import com.todokanai.composepracticenew.repository.WriteConflictResolver
 
-internal fun zipMovePlanOf(
+internal suspend fun zipMovePlanOf(
     entries: List<ZipRenameEntry>,
     folderPath: ArchiveFolderPath,
     keys: Set<ArchiveEntryKey.Placed>,
     destination: ArchiveFolderPath,
     archiveName: String,
-    ask: (WriteConflict) -> ConflictChoice,
+    resolveConflict: WriteConflictResolver,
 ): IoResult<ZipEditPlan> {
     val depth = folderPath.names.size
     val selected = selectedEntryPathsOf(entries.map { it.info }, folderPath, keys).keys
@@ -29,16 +29,16 @@ internal fun zipMovePlanOf(
         addedText = destination.names.joinToString("/"),
     )
     zipRelocationFailureOf(relocation, archiveName)?.let { return it }
-    return zipRelocationPlanOf(relocation, AskingResolver(archiveName, ask))
+    return zipRelocationPlanOf(relocation, AskingResolver(archiveName, resolveConflict))
 }
 
-private class AskingResolver(private val archiveName: String, private val ask: (WriteConflict) -> ConflictChoice) : ZipOverlapResolver {
+private class AskingResolver(private val archiveName: String, private val resolveConflict: WriteConflictResolver) : ZipOverlapResolver {
 
-    override fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice =
-        ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.File))
+    override suspend fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice =
+        resolveConflict.resolve(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.File))
 
-    override fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice {
-        ask(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.TypeMismatch))
+    override suspend fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice {
+        resolveConflict.resolve(zipWriteConflictOf(placeFromRoot.joinToString("/"), archiveName, WriteConflictKind.TypeMismatch))
         return KindMismatchChoice.SKIP
     }
 }

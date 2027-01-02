@@ -7,18 +7,13 @@ import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
 import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchiveListingId
-import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.OnNameTaken
-import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -43,28 +38,25 @@ class ZipArchiveEdit @Inject constructor(
         destination: ArchiveFolderPath,
         resolveConflict: WriteConflictResolver,
         onProgress: ProgressListener,
-    ): IoResult<Unit> {
-        val job = currentCoroutineContext().job
-        val ask: (WriteConflict) -> ConflictChoice = { conflict -> runBlocking(job) { resolveConflict.resolve(conflict) } }
-        return edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
-            zipMovePlanOf(entries, selection.folderPath, selection.keys, destination, archiveName, ask)
+    ): IoResult<Unit> =
+        edit(selection.archivePath, selection.listing, onProgress) { entries, archiveName ->
+            zipMovePlanOf(entries, selection.folderPath, selection.keys, destination, archiveName, resolveConflict)
         }
-    }
 
     private suspend fun edit(
         archivePath: String,
         listing: ArchiveListingId,
         onProgress: ProgressListener,
-        planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
+        planOf: suspend (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
     ): IoResult<Unit> = localOperation(ioDispatcher) {
         rewrite.modify(archivePath) { locked -> editLocked(locked, listing, onProgress, planOf) }
     }
 
-    private fun editLocked(
+    private suspend fun editLocked(
         locked: LockedZipArchive,
         listing: ArchiveListingId,
         onProgress: ProgressListener,
-        planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
+        planOf: suspend (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
     ): IoResult<Unit> {
         val archive = locked.file
         val entries = rewrite.openOriginal(locked).use { zf ->

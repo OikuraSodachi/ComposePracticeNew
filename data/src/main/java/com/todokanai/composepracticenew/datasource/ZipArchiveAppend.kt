@@ -5,19 +5,16 @@ import com.todokanai.composepracticenew.data.progress.IndeterminateProgressRepor
 import com.todokanai.composepracticenew.di.IoDispatcher
 import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.ArchivePassword
-import com.todokanai.composepracticenew.model.ConflictChoice
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IndeterminatePhase
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.valueOr
 import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
 import com.todokanai.composepracticenew.repository.ProgressListener
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CoroutineDispatcher
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
+import net.lingala.zip4j.ZipFile
+import net.lingala.zip4j.model.FileHeader
 import java.io.File
 import java.nio.file.Files
 import javax.inject.Inject
@@ -37,28 +34,20 @@ class ZipArchiveAppend @Inject constructor(
         askPassword: ArchivePasswordProvider,
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
-        val operation = AppendOperation(folderPath, resolveConflict, askPassword, coroutineContext.job, onProgress)
+        val operation = AppendOperation(folderPath, resolveConflict, askPassword, onProgress)
         rewrite.modify(archivePath) { locked -> addLocked(locked, sources, operation) }
     }
 
     private class AppendOperation(
         val folderPath: ArchiveFolderPath,
-        private val resolveConflict: WriteConflictResolver,
-        private val askPassword: ArchivePasswordProvider,
-        private val job: Job,
+        val resolveConflict: WriteConflictResolver,
+        val askPassword: ArchivePasswordProvider,
         val onProgress: ProgressListener,
-    ) {
-        fun ask(conflict: WriteConflict): ConflictChoice = runBlocking(job) { resolveConflict.resolve(conflict) }
-
-        fun passwordSessionFor(archiveName: String): ArchivePasswordSession {
-            val checking = IndeterminateProgressReporter(onProgress)
-            return askingPasswordSession(archiveName, askPassword, job) { checking.report { IndeterminatePhase.CheckingPassword(archiveName) } }
-        }
-    }
+    )
 
     private class PreparedAppend(val plan: AppendPlan, val infos: List<ArchiveEntryInfo>, val password: ArchivePassword?)
 
-    private fun addLocked(locked: LockedZipArchive, sources: Set<String>, operation: AppendOperation): IoResult<Unit> {
+    private suspend fun addLocked(locked: LockedZipArchive, sources: Set<String>, operation: AppendOperation): IoResult<Unit> {
         val archive = locked.file
         val collected = collectArchiveSources(sources).skippingRefused(::zipRefusalOf)
         if (containsArchive(collected.entries, archive)) return IoResult.ItemFailed(FailureReason.ArchiveAddedIntoItself(archive.name))
@@ -73,16 +62,23 @@ class ZipArchiveAppend @Inject constructor(
         return if (collected.skipped.isEmpty()) IoResult.Done else IoResult.PartiallyFailed(collected.skipped)
     }
 
-    private fun preparedAppendOf(locked: LockedZipArchive, entries: List<ArchiveSource>, operation: AppendOperation): PreparedAppend {
+    private suspend fun preparedAppendOf(locked: LockedZipArchive, entries: List<ArchiveSource>, operation: AppendOperation): PreparedAppend {
         val archiveName = locked.file.name
-        val passwords = operation.passwordSessionFor(archiveName)
         return rewrite.openOriginal(locked).use { original ->
-            val password = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry ->
-                passwords.verifiedPassword { candidate -> checkZipPassword(original, entry, candidate, passwords.reportChecking) }
-            }
-            val plan = appendPlanOf(entries, original.fileHeaders, operation.folderPath, archiveName, operation::ask)
+            val password = zipPasswordCheckEntryOf(original.fileHeaders)?.let { entry -> verifiedPasswordOf(original, entry, archiveName, operation) }
+            val plan = appendPlanOf(entries, original.fileHeaders, operation.folderPath, archiveName, operation.resolveConflict)
             PreparedAppend(plan, original.fileHeaders.map(::zipEntryInfoOf), password)
         }
+    }
+
+    private suspend fun verifiedPasswordOf(original: ZipFile, entry: FileHeader, archiveName: String, operation: AppendOperation): ArchivePassword {
+        val checking = IndeterminateProgressReporter(operation.onProgress)
+        return askUntilAccepted(
+            ask = { prompt -> operation.askPassword.passwordFor(archiveName, prompt) },
+            check = { candidate ->
+                checkZipPassword(original, entry, candidate) { checking.report { IndeterminatePhase.CheckingPassword(archiveName) } }
+            },
+        )
     }
 
     private fun containsArchive(entries: List<ArchiveSource>, archive: File): Boolean {

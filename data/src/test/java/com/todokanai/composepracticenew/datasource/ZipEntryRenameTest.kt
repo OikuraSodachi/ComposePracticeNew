@@ -5,6 +5,7 @@ import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.OnNameTaken
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -190,7 +191,7 @@ class ZipEntryRenameTest {
     private fun entries(vararg paths: String) = paths.map { ZipRenameEntry(entryInfo(it), isUtf8Name = true) }
 
     private fun planOf(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, onNameTaken: OnNameTaken = OnNameTaken.FAIL) =
-        zipRenamePlanOf(entries, ArchiveFolderPath(folderNames), key, newName, onNameTaken, ARCHIVE)
+        runBlocking { zipRenamePlanOf(entries, ArchiveFolderPath(folderNames), key, newName, onNameTaken, ARCHIVE) }
 
     private fun planned(entries: List<ZipRenameEntry>, folderNames: List<String>, key: ArchiveEntryKey.Placed, newName: String, onNameTaken: OnNameTaken = OnNameTaken.FAIL): Map<String, String?> {
         val result = planOf(entries, folderNames, key, newName, onNameTaken)

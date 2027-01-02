@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -211,7 +212,7 @@ class ZipEntryMoveTest {
         keys: Set<ArchiveEntryKey.Placed>,
         destination: List<String>,
         answer: (WriteConflict) -> ConflictChoice = { throw AssertionError("묻지 않아야 함: $it") },
-    ) = zipMovePlanOf(entries, ArchiveFolderPath(folderNames), keys, ArchiveFolderPath(destination), ARCHIVE) { conflict -> asked += conflict; answer(conflict) }
+    ) = runBlocking { zipMovePlanOf(entries, ArchiveFolderPath(folderNames), keys, ArchiveFolderPath(destination), ARCHIVE) { conflict -> asked += conflict; answer(conflict) } }
 
     private fun planned(
         entries: List<ZipRenameEntry>,

@@ -9,7 +9,7 @@ import com.todokanai.composepracticenew.model.OnNameTaken
 
 internal data class ZipRenameEntry(val info: ArchiveEntryInfo, val isUtf8Name: Boolean)
 
-internal fun zipRenamePlanOf(
+internal suspend fun zipRenamePlanOf(
     entries: List<ZipRenameEntry>,
     folderPath: ArchiveFolderPath,
     key: ArchiveEntryKey.Placed,
@@ -41,8 +41,8 @@ internal fun zipRenamePlanOf(
 }
 
 private object OverwritingResolver : ZipOverlapResolver {
-    override fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice = ConflictChoice.PROCEED
-    override fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice = KindMismatchChoice.FAIL
+    override suspend fun fileOverlapChoice(placeFromRoot: List<String>): ConflictChoice = ConflictChoice.PROCEED
+    override suspend fun kindMismatchChoice(placeFromRoot: List<String>): KindMismatchChoice = KindMismatchChoice.FAIL
 }
 
 private fun renamedPathOf(entry: PlacedZipEntry, depth: Int, newName: String): String {

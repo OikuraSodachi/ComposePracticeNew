@@ -462,7 +462,7 @@ class ZipArchiveAppendTest {
         val asked = mutableListOf<WriteConflict>()
 
         ZipFile(zip).use { zf ->
-            appendPlanOf(listOf(ArchiveSource.Folder("x\\")), zf.fileHeaders, ArchiveFolderPath.ROOT, "a.zip") { asked += it; ConflictChoice.SKIP }
+            runBlocking { appendPlanOf(listOf(ArchiveSource.Folder("x\\")), zf.fileHeaders, ArchiveFolderPath.ROOT, "a.zip") { asked += it; ConflictChoice.SKIP } }
         }
 
         assertEquals(listOf(WriteConflict("x\\", "a.zip", WriteConflictKind.TypeMismatch)), asked)
