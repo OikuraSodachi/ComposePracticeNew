@@ -55,6 +55,8 @@ class RemoteStorageEditorTest {
 
         editor.save(input(editedId = item.id))
 
+        assertEquals(listOf(item.id), storages.replaced)
+        assertEquals(emptyList<String>(), storages.added)
         assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.DISK_IO)), reported)
     }
 
