@@ -57,7 +57,7 @@ class ArchiveEditUseCase(
     private fun rejectsDestination(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: ArchiveFolderPath): Boolean =
         notices.rejectsDestination(
             RelocateOperation.MOVE,
-            sourceContainingDestination = selection.keys.filterIsInstance<ArchiveEntryKey.Folder>()
+            containingSourceName = selection.keys.filterIsInstance<ArchiveEntryKey.Folder>()
                 .firstOrNull { destination.isSameOrInside(selection.folderPath.child(it.name)) }?.name,
             isInPlace = destination == selection.folderPath,
         )

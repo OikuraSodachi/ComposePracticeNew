@@ -45,7 +45,7 @@ class LocalFileOperationUseCase(
     private fun rejectsDestination(files: Set<String>, destPath: String, operation: RelocateOperation): Boolean =
         notices.rejectsDestination(
             operation,
-            sourceContainingDestination = files.firstOrNull { isIntoItself(it, destPath) }?.let(paths::displayNameOf),
+            containingSourceName = files.firstOrNull { isIntoItself(it, destPath) }?.let(paths::displayNameOf),
             isInPlace = files.any { isInPlace(it, destPath) },
         )
 

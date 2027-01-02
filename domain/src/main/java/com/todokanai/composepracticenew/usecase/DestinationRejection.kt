@@ -6,11 +6,11 @@ import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
 internal fun OperationNoticeReporter.rejectsDestination(
     operation: RelocateOperation,
-    sourceContainingDestination: String?,
+    containingSourceName: String?,
     isInPlace: Boolean,
 ): Boolean {
     val rejection = when {
-        sourceContainingDestination != null -> NoticeMessage.DestinationInsideSource(operation, sourceContainingDestination)
+        containingSourceName != null -> NoticeMessage.DestinationInsideSource(operation, containingSourceName)
         isInPlace -> NoticeMessage.SameDestination(operation)
         else -> return false
     }
