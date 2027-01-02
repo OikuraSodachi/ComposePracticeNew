@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -17,7 +16,6 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.runtime.Composable
@@ -30,10 +28,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.compose.holder.SearchResultHolder
+import com.todokanai.composepracticenew.compose.listview.ListNotice
 import com.todokanai.composepracticenew.compose.listview.rememberTypeIcons
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
 import com.todokanai.composepracticenew.ui.model.LocalSelectMode
@@ -58,10 +56,10 @@ fun FileSearchFrag(
         SearchField(query = viewModel.query, onQueryChange = viewModel::onQueryChange, onClose = viewModel::close)
         if (state.status == SearchStatus.Searching) LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         if (state.status == SearchStatus.LimitReached) {
-            SearchNotice(text = stringResource(R.string.search_limit_reached, state.results.size))
+            ListNotice(text = stringResource(R.string.search_limit_reached, state.results.size))
         }
         if (state.unreadableCount > 0) {
-            SearchNotice(text = stringResource(R.string.search_unreadable, state.unreadableCount))
+            ListNotice(text = stringResource(R.string.search_unreadable, state.unreadableCount))
         }
         Box(modifier = Modifier.weight(1f)) {
             SearchResultContent(
@@ -71,15 +69,6 @@ fun FileSearchFrag(
             )
         }
     }
-}
-
-@Composable
-private fun SearchNotice(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-    )
 }
 
 @Composable

@@ -4,17 +4,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -27,11 +23,11 @@ import com.todokanai.composepracticenew.compose.dialog.ConnectFailureNoticeDialo
 import com.todokanai.composepracticenew.compose.dialog.DeleteDialog
 import com.todokanai.composepracticenew.compose.holder.RemoteStorageHolder
 import com.todokanai.composepracticenew.compose.holder.StorageHolder
+import com.todokanai.composepracticenew.compose.listview.ListNotice
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
 import com.todokanai.composepracticenew.ui.model.RemoteStorageInput
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.StorageExit
-import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.ui.model.asString
 import com.todokanai.composepracticenew.viewmodel.StorageViewModel
 import kotlinx.coroutines.flow.StateFlow
@@ -94,15 +90,6 @@ private fun List<RemoteStorageItem>.findById(id: Long?): RemoteStorageItem? =
 private const val REMOTE_LIST_FAILURE_KEY = "remote_storage_list_failure"
 
 @Composable
-private fun RemoteStorageListFailureNotice(text: UiText) {
-    Text(
-        text = text.asString(),
-        style = MaterialTheme.typography.bodySmall,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
-    )
-}
-
-@Composable
 fun StorageFrag(
     modifier: Modifier,
     exitStorageFrag: () -> Unit,
@@ -153,7 +140,7 @@ fun StorageFrag(
                 }
                 when (val remoteList = uiState.value.remoteStorageList) {
                     is StorageViewModel.RemoteStorageListState.Failed ->
-                        item(key = REMOTE_LIST_FAILURE_KEY) { RemoteStorageListFailureNotice(remoteList.text) }
+                        item(key = REMOTE_LIST_FAILURE_KEY) { ListNotice(text = remoteList.text.asString()) }
                     is StorageViewModel.RemoteStorageListState.Loaded -> items(remoteList.items, key = { it.id }) { remote ->
                         RemoteStorageHolder(
                             item = remote,
