@@ -15,7 +15,7 @@ import org.junit.Test
 
 class EntryNamingNewFolderTest {
 
-    private val nav = FakeNavigator()
+    private val nav = FakeFileNavigator()
 
     private val validated = mutableListOf<Pair<String, NameLocation>>()
 

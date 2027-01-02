@@ -19,7 +19,6 @@ import com.todokanai.composepracticenew.model.WriteConflictKind
 import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.OperationQuestionAsker
-import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
@@ -245,16 +244,9 @@ class WriteConflictResolutionTest {
         override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A = awaitCancellation()
     }
 
-    private class RecordingNotifier : FileOperationNotifier {
+    private class RecordingNotifier : FileOperationNotifier by NoOpNotifier {
         val events = mutableListOf<String>()
         override fun progressNotification(state: ProgressState, instanceId: Int) { events += "progress ${(state.phase as? ProgressPhase.Counted)?.percent}" }
         override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) { events += "awaiting $operationType $kind" }
-        override fun completedNotification(kind: OperationKind, instanceId: Int) {}
-        override fun cancelNotification(instanceId: Int) {}
-    }
-
-    private object NoOpProgressReporter : ProgressReporter {
-        override fun setProgressState(instanceId: Int, state: ProgressState) {}
-        override fun removeProgress(instanceId: Int) {}
     }
 }

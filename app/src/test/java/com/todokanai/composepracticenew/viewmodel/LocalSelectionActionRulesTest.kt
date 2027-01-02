@@ -3,8 +3,8 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.GrantedProtection
 import com.todokanai.composepracticenew.NoOpFailureRecorder
 import com.todokanai.composepracticenew.NoOpNotifier
+import com.todokanai.composepracticenew.NoOpProgressReporter
 import com.todokanai.composepracticenew.RecordingOperationNotices
-import com.todokanai.composepracticenew.RecordingProgressReporter
 import com.todokanai.composepracticenew.UnexpectedQuestions
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
@@ -25,7 +25,7 @@ class LocalSelectionActionRulesTest {
     private val notices = RecordingOperationNotices()
     private val rules = zipOnlySelectionActionRules(
         FileOperationOrchestrator(
-            NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, CoroutineScope(Dispatchers.Unconfined)
+            NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, CoroutineScope(Dispatchers.Unconfined)
         ),
         notices,
         GatedLocalNavigator().let { FileNavigatorUseCase(it, it) },

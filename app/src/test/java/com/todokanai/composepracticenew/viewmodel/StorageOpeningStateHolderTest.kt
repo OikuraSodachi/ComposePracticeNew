@@ -1,17 +1,16 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.FakeConnectionRepository
-import com.todokanai.composepracticenew.FakeNavigator
-import com.todokanai.composepracticenew.model.ConnectFailureAlert
+import com.todokanai.composepracticenew.FakeFileNavigator
+import com.todokanai.composepracticenew.NoOpAttemptListener
+import com.todokanai.composepracticenew.NoOpFailureAlerts
+import com.todokanai.composepracticenew.NoOpRootNavigator
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
-import com.todokanai.composepracticenew.repository.ConnectAttemptListener
-import com.todokanai.composepracticenew.repository.ConnectFailureAlertReporter
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
-import com.todokanai.composepracticenew.repository.RemoteRootNavigator
 import com.todokanai.composepracticenew.ui.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.ui.model.RemoteStorageItem
 import com.todokanai.composepracticenew.ui.model.StorageExit
@@ -112,7 +111,7 @@ class StorageOpeningStateHolderTest {
         id = 1, name = "server", address = "host", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
     )
 
-    private class GatedNavigator(val paths: FakeNavigator = FakeNavigator()) : FileNavigatorRepository by paths {
+    private class GatedNavigator(val paths: FakeFileNavigator = FakeFileNavigator()) : FileNavigatorRepository by paths {
         val requested = mutableListOf<String>()
         private var result = CompletableDeferred<NavigateResult>()
 
@@ -140,17 +139,5 @@ class StorageOpeningStateHolderTest {
         fun finish(outcome: ConnectResult) {
             result.complete(outcome)
         }
-    }
-
-    private object NoOpRootNavigator : RemoteRootNavigator {
-        override suspend fun navigateToRoot(item: DomainRemoteStorageItem) {}
-    }
-
-    private object NoOpFailureAlerts : ConnectFailureAlertReporter {
-        override fun report(alert: ConnectFailureAlert) {}
-    }
-
-    private object NoOpAttemptListener : ConnectAttemptListener {
-        override fun connectionStarted() {}
     }
 }

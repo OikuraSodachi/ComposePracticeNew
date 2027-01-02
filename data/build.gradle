@@ -41,6 +41,7 @@ dependencies {
     implementation libs.zip4j
     implementation libs.sevenzipjbinding
 
+    testImplementation testFixtures(project(':domain'))
     testImplementation libs.junit
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.robolectric

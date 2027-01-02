@@ -7,13 +7,9 @@ import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ListingRequest
-import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RenameConflict
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
-import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -22,7 +18,7 @@ import org.junit.Test
 class ConflictCheckVerificationTest {
 
     private val notices = RecordingOperationNotices()
-    private val nav = FakeNavigator()
+    private val nav = FakeFileNavigator()
     private val navigator = FileNavigatorUseCase(nav, nav)
     private val nameMatching = RecordingCaseInsensitiveNameMatching()
     private val useCase = ConflictCheckUseCase(notices, nameMatching)
@@ -205,14 +201,4 @@ class ConflictCheckVerificationTest {
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 
     private fun folder(path: String) = item(path).copy(isDirectory = true)
-
-
-    private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
-        override val listingRequest = MutableStateFlow<ListingRequest?>(null)
-        override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
-        override suspend fun navigate(path: String) = NavigateResult.Navigated
-        override fun refresh() {}
-        override fun getParentPath(path: String): String? = null
-        override fun displayNameOf(path: String): String = path.substringAfterLast('/').ifEmpty { path }
-    }
 }

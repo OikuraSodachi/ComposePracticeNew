@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.viewmodel
 
+import com.todokanai.composepracticenew.MainDispatcherRule
 import com.todokanai.composepracticenew.RecordingFileLauncher
 import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.model.FailedItem
@@ -20,7 +21,6 @@ import com.todokanai.composepracticenew.usecase.OpenFileUseCase
 import com.todokanai.inputpolicy.ExhaustLauncher
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
@@ -31,15 +31,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestCoroutineScheduler
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 import com.todokanai.composepracticenew.ViewableArchives
@@ -50,6 +48,10 @@ class FileSearchViewModelTest {
 
     private val scheduler = TestCoroutineScheduler()
     private val dispatcher = UnconfinedTestDispatcher(scheduler)
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(dispatcher)
+
     private val repo = ChannelSearchRepository()
     private val volumes = MutableStateFlow(listOf(StorageVolumeInfo("/storage/0", 0, 0)))
     private val nav = RecordingNavigator()
@@ -63,17 +65,11 @@ class FileSearchViewModelTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(dispatcher)
         val storage = object : StorageVolumeRepository {
             override val storageList = volumes
         }
         viewModel = FileSearchViewModel(FileSearchUseCase(repo, storage, nav, nav), LocalItemOpener(OpenFileUseCase(nav, launcher, RecordingOperationNotices()), ArchiveViewUseCase(archives)), dispatcher)
         viewModel.open()
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

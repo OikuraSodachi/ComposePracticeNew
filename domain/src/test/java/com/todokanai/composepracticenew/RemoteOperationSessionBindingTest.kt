@@ -7,16 +7,12 @@ import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OperationKind
-import com.todokanai.composepracticenew.model.ProgressState
-import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteSession
 import com.todokanai.composepracticenew.model.RemoteStorageItem
-import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.operation.OperationProtection
 import com.todokanai.composepracticenew.repository.ProgressListener
-import com.todokanai.composepracticenew.repository.ProgressReporter
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
 import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
 import com.todokanai.composepracticenew.repository.RemoteSessionProvider
@@ -41,7 +37,7 @@ class RemoteOperationSessionBindingTest {
     private val protectionGate = CompletableDeferred<Unit>()
     private val transferRepo = SessionRecordingTransfers()
     private val mutationRepo = SessionRecordingMutations()
-    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgress, notices, GatedProtection(protectionGate), UnexpectedQuestions, NoOpFailureRecorder, scope)
+    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GatedProtection(protectionGate), UnexpectedQuestions, NoOpFailureRecorder, scope)
     private val remote = RemoteFileOperationUseCase(orchestrator, notices, transferRepo, mutationRepo, sessions, FileNameUseCase(NoStorageNameRules))
 
     @After
@@ -113,18 +109,6 @@ class RemoteOperationSessionBindingTest {
         override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) = IoResult.Done.also { sessionIds += session.id }
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener) = IoResult.Done.also { sessionIds += session.id }
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) = IoResult.Done.also { sessionIds += session.id }
-    }
-
-    private object NoOpProgress : ProgressReporter {
-        override fun setProgressState(instanceId: Int, state: ProgressState) {}
-        override fun removeProgress(instanceId: Int) {}
-    }
-
-    private object NoOpNotifier : FileOperationNotifier {
-        override fun progressNotification(state: ProgressState, instanceId: Int) {}
-        override fun completedNotification(kind: OperationKind, instanceId: Int) {}
-        override fun cancelNotification(instanceId: Int) {}
-        override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {}
     }
 
     private companion object {

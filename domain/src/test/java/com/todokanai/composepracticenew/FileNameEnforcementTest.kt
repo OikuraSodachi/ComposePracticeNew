@@ -4,27 +4,16 @@ import com.todokanai.composepracticenew.model.ArchivePassword
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.NameLocation
 import com.todokanai.composepracticenew.model.OnNameTaken
-import com.todokanai.composepracticenew.model.OperationKind
-import com.todokanai.composepracticenew.repository.ArchivePasswordProvider
-import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.NamingOperation
 import com.todokanai.composepracticenew.model.NoticeMessage
-import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.repository.ProgressListener
-import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import com.todokanai.composepracticenew.model.ArchiveFormat
-import com.todokanai.composepracticenew.model.ExtractLayout
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.RemoteSession
-import com.todokanai.composepracticenew.model.UnzipTarget
-import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.FileActionRepository
-import com.todokanai.composepracticenew.repository.ProgressReporter
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
-import com.todokanai.composepracticenew.repository.RemoteFileTransferRepository
 import com.todokanai.composepracticenew.usecase.FileNameUseCase
 import com.todokanai.composepracticenew.usecase.LocalFileOperationUseCase
 import com.todokanai.composepracticenew.usecase.RemoteFileOperationUseCase
@@ -39,15 +28,14 @@ import org.junit.Test
 class FileNameEnforcementTest {
 
     private val scope = CoroutineScope(Job())
-    private val progressReporter = RecordingProgressReporter()
 
     private val notices = RecordingOperationNotices()
     private val fileActionRepo = RecordingFileActionRepository()
     private val mutationRepo = RecordingMutationRepository()
-    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope)
+    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, scope)
     private val storageNames = RecordingStorageNameRules()
     private val local = LocalFileOperationUseCase(orchestrator, notices, fileActionRepo, FileNameUseCase(storageNames), LocalPathRules())
-    private val remote = RemoteFileOperationUseCase(orchestrator, notices, NoOpTransferRepository, mutationRepo, ConnectedSessionProvider, FileNameUseCase(storageNames))
+    private val remote = RemoteFileOperationUseCase(orchestrator, notices, UnexpectedRemoteTransfers, mutationRepo, ConnectedSessionProvider, FileNameUseCase(storageNames))
 
     @After
     fun tearDown() = scope.cancel()
@@ -111,40 +99,17 @@ class FileNameEnforcementTest {
         assertTrue("저장소가 호출되면 안 됨: ${fileActionRepo.calls}", fileActionRepo.calls.isEmpty())
     }
 
-    private class RecordingProgressReporter : ProgressReporter {
-        override fun setProgressState(instanceId: Int, state: ProgressState) {}
-        override fun removeProgress(instanceId: Int) {}
-    }
-
-    private class RecordingFileActionRepository : FileActionRepository {
+    private class RecordingFileActionRepository : FileActionRepository by UnexpectedFileActions {
         val calls = mutableListOf<String>()
         override suspend fun compressAction(targetFiles: Set<String>, parentPath: String, baseName: EntryName, format: ArchiveFormat, password: ArchivePassword?, onProgress: ProgressListener) = IoResult.Done.also { calls += "compress" }
         override fun supportedArchiveFormats() = ArchiveFormat.entries.toSet()
-        override suspend fun copyAction(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done.also { calls += "copy" }
         override suspend fun renameFile(targetFile: String, newName: EntryName, onNameTaken: OnNameTaken) = IoResult.Done.also { calls += "rename" }
-        override suspend fun deleteFiles(targetFiles: Set<String>, onProgress: ProgressListener) = IoResult.Done.also { calls += "delete" }
-        override suspend fun moveFile(targetFiles: Set<String>, targetPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done.also { calls += "move" }
-        override suspend fun unzipAction(target: UnzipTarget, destPath: String, layout: ExtractLayout, resolveConflict: WriteConflictResolver, askPassword: ArchivePasswordProvider, onProgress: ProgressListener) = IoResult.Done.also { calls += "unzip" }
-        override fun extractionTargetOf(paths: Set<String>): String? = null
         override suspend fun makeDirectory(parentPath: String, name: EntryName) = IoResult.Done.also { calls += "mkdir" }
     }
 
-    private class RecordingMutationRepository : RemoteFileMutationRepository {
+    private class RecordingMutationRepository : RemoteFileMutationRepository by UnexpectedRemoteMutations {
         val calls = mutableListOf<String>()
         override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) = IoResult.Done.also { calls += "rename" }
-        override suspend fun delete(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, onProgress: ProgressListener) = IoResult.Done.also { calls += "delete" }
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) = IoResult.Done.also { calls += "mkdir" }
-    }
-
-    private object NoOpTransferRepository : RemoteFileTransferRepository {
-        override suspend fun download(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, localDirPath: String, resolveConflict: WriteConflictResolver, onProgress: ProgressListener) = IoResult.Done
-        override suspend fun upload(session: RemoteSession, items: List<com.todokanai.composepracticenew.model.FileHolderItem>, remoteDirPath: String, onProgress: ProgressListener) = IoResult.Done
-    }
-
-    private object NoOpNotifier : FileOperationNotifier {
-        override fun progressNotification(state: ProgressState, instanceId: Int) {}
-        override fun completedNotification(kind: OperationKind, instanceId: Int) {}
-        override fun cancelNotification(instanceId: Int) {}
-        override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {}
     }
 }

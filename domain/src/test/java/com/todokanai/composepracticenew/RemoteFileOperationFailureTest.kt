@@ -2,7 +2,6 @@ package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.EntryName
 import com.todokanai.composepracticenew.model.OperationKind
-import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileOperationType
@@ -14,7 +13,6 @@ import com.todokanai.composepracticenew.model.InstantOperation
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ProgressState
 import com.todokanai.composepracticenew.model.RemoteSession
-import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.repository.ProgressReporter
 import com.todokanai.composepracticenew.repository.RemoteFileMutationRepository
@@ -33,7 +31,7 @@ import org.junit.Test
 class RemoteFileOperationFailureTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val progressReporter = RecordingProgressReporter()
+    private val progressReporter = StateRecordingReporter()
 
     private val notices = RecordingOperationNotices()
     private val transferRepo = FakeTransferRepository()
@@ -144,10 +142,9 @@ class RemoteFileOperationFailureTest {
     private fun item(path: String, isDirectory: Boolean) =
         FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), sizeBytes = null, lastModifiedMillis = 0L)
 
-    private class RecordingProgressReporter : ProgressReporter {
+    private class StateRecordingReporter : ProgressReporter by NoOpProgressReporter {
         val states = mutableListOf<ProgressState>()
         override fun setProgressState(instanceId: Int, state: ProgressState) { states += state }
-        override fun removeProgress(instanceId: Int) {}
     }
 
     private class FakeTransferRepository : RemoteFileTransferRepository {
@@ -172,12 +169,5 @@ class RemoteFileOperationFailureTest {
         override suspend fun rename(session: RemoteSession, path: String, newName: EntryName) = renameResult
         override suspend fun delete(session: RemoteSession, items: List<FileHolderItem>, onProgress: ProgressListener) = deleteResult.also { deletes += items }
         override suspend fun makeDirectory(session: RemoteSession, parentPath: String, name: EntryName) = makeDirectoryResult
-    }
-
-    private object NoOpNotifier : FileOperationNotifier {
-        override fun progressNotification(state: ProgressState, instanceId: Int) {}
-        override fun completedNotification(kind: OperationKind, instanceId: Int) {}
-        override fun cancelNotification(instanceId: Int) {}
-        override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {}
     }
 }

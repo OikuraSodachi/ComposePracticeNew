@@ -19,22 +19,21 @@ import com.todokanai.composepracticenew.viewmodel.FileTransferCoordinatorViewMod
 import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class TransferSelectionTransitionTest {
+
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
 
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
     private val connection = FakeConnectionRepository()
@@ -49,14 +48,12 @@ class TransferSelectionTransitionTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         viewModel = createViewModel()
     }
 
     @After
     fun tearDown() {
         operationScope.cancel()
-        Dispatchers.resetMain()
     }
 
     @Test
@@ -330,16 +327,16 @@ class TransferSelectionTransitionTest {
     }
 
     private fun createViewModel(): FileTransferCoordinatorViewModel {
-        val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
+        val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
         return FileTransferCoordinatorViewModel(
-            FakeNavigator().let { FileNavigatorUseCase(it, it) },
-            FakeNavigator().let { FileNavigatorUseCase(it, it) },
-            RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), NoOpMutationRepository, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
+            FakeFileNavigator().let { FileNavigatorUseCase(it, it) },
+            FakeFileNavigator().let { FileNavigatorUseCase(it, it) },
+            RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), UnexpectedRemoteMutations, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
             UploadConflictCheckUseCase(ConflictCheckUseCase(notices, ExactNameMatching), folderEntries, ExactNameMatching),
             RemoteConnectionStateUseCase(connection),
             RemoteSessionCheckUseCase(connection, notices),
             ArchiveCopyUseCase(orchestrator, RecordingArchiveCopyRepository()),
-            zipOnlySelectionActionRules(orchestrator, notices, FakeNavigator().let { FileNavigatorUseCase(it, it) })
+            zipOnlySelectionActionRules(orchestrator, notices, FakeFileNavigator().let { FileNavigatorUseCase(it, it) })
         )
     }
 

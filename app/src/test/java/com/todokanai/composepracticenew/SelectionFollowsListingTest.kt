@@ -20,40 +20,37 @@ import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import com.todokanai.composepracticenew.viewmodel.zipOnlySelectionActionRules
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
-@OptIn(ExperimentalCoroutinesApi::class)
 class SelectionFollowsListingTest {
 
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
+
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val localNav = FakeNavigator()
-    private val remoteNav = FakeNavigator()
+    private val localNav = FakeFileNavigator()
+    private val remoteNav = FakeFileNavigator()
     private lateinit var viewModel: FileTransferCoordinatorViewModel
 
     private val request = ListingRequest("/local", 1L)
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
         viewModel = createViewModel()
     }
 
     @After
     fun tearDown() {
         operationScope.cancel()
-        Dispatchers.resetMain()
     }
 
     @Test
@@ -173,11 +170,11 @@ class SelectionFollowsListingTest {
     private fun createViewModel(): FileTransferCoordinatorViewModel {
         val notices = RecordingOperationNotices()
         val connection = FakeConnectionRepository()
-        val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
+        val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
         return FileTransferCoordinatorViewModel(
             FileNavigatorUseCase(localNav, localNav),
             FileNavigatorUseCase(remoteNav, remoteNav),
-            RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), NoOpMutationRepository, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
+            RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), UnexpectedRemoteMutations, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
             UploadConflictCheckUseCase(ConflictCheckUseCase(notices, ExactNameMatching), FakeFolderEntryNamesRepository(), ExactNameMatching),
             RemoteConnectionStateUseCase(connection),
             RemoteSessionCheckUseCase(connection, notices),

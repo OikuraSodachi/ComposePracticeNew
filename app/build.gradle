@@ -93,6 +93,7 @@ dependencies {
     // Compose 등 라이브러리에 포함된 Baseline Profile을 Play 외 설치 경로에서도 적용
     implementation libs.androidx.profileinstaller
 
+    testImplementation testFixtures(project(':domain'))
     testImplementation libs.junit
     testImplementation libs.kotlinx.coroutines.test
     testImplementation libs.robolectric

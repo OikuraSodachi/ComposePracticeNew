@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.InMemorySortPreference
 import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailureReason
@@ -27,10 +28,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class FileListFlowProducerTest {
 
-    private val sortPreference = object : SortPreferenceRepository {
-        override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
-        override fun saveSortBy(value: SortMode) { sortBy.value = value }
-    }
+    private val sortPreference = InMemorySortPreference()
     private val producer = FileListFlowProducer(DataConverter(), sortPreference)
     private val requests = MutableStateFlow<ListingRequest?>(null)
     private val responses = mutableMapOf<String, suspend () -> IoResult<ListedDirectory>>()

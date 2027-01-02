@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.InMemorySortPreference
 import com.todokanai.composepracticenew.model.ListingRefusal
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.FailureReason
@@ -8,9 +9,7 @@ import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.OperationNotice
-import com.todokanai.composepracticenew.model.SortMode
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -29,10 +28,7 @@ class NavigateRejectionNoticeTest {
     private val localFileSystem = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
 
     private val nav = FileExplorerRepositoryImpl(
-        FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {
-            override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
-            override fun saveSortBy(value: SortMode) { sortBy.value = value }
-        }),
+        FileListFlowProducer(DataConverter(), InMemorySortPreference()),
         appScope = TestScope(),
         started = SharingStarted.Lazily,
         fileSystems = setOf(localFileSystem),

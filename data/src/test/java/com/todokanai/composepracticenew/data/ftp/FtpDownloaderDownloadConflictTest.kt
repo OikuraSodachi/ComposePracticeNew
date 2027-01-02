@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.datasource.UNDELETABLE_MESSAGE
 import com.todokanai.composepracticenew.datasource.UndeletableLeftoverDiscarder
 import com.todokanai.composepracticenew.datasource.LeftoverDiscarder
@@ -10,7 +11,6 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.WriteConflict
 import com.todokanai.composepracticenew.model.WriteConflictKind
-import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import com.todokanai.composepracticenew.repository.WriteConflictResolver
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -136,17 +136,15 @@ class FtpDownloaderDownloadConflictTest {
     fun `받기 시작하기 전에 구현 오류로 멈추면 새로 만든 자리를 지우고 지우지 못한 사실을 알린다`() {
         loggedIn()
         client.serverBehaviors = mapOf("RETR" to ServerBehavior.Fail(IllegalStateException("구현 오류")))
-        val reported = mutableListOf<NoticeMessage>()
-        val discarder = LeftoverDiscarder(object : OperationNoticeReporter {
-            override fun report(message: NoticeMessage) { reported += message }
-        }) { throw IOException(UNDELETABLE_MESSAGE) }
+        val notices = RecordingOperationNotices()
+        val discarder = LeftoverDiscarder(notices) { throw IOException(UNDELETABLE_MESSAGE) }
         val failing = FtpOperationParts(session, Dispatchers.IO).downloader(discarder, unlimitedThrottle())
 
         assertThrows(IllegalStateException::class.java) {
             runBlocking { failing.download(listOf(DownloadSource(FtpUri("ftp://host/r/a.txt"), local.path, isDirectory = false)), answering { throw AssertionError("예상하지 못한 충돌: $it") }) {} }
         }
 
-        assertEquals(listOf(local.path), reported.filterIsInstance<NoticeMessage.Leftover>().map { it.path })
+        assertEquals(listOf(local.path), notices.failures.filterIsInstance<NoticeMessage.Leftover>().map { it.path })
     }
 
     @Test
