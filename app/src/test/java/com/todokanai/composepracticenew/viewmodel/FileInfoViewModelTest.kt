@@ -108,7 +108,7 @@ class FileInfoViewModelTest {
     @Test
     fun `다른 선택으로 다시 열면 이전 선택의 속성 결과를 반영하지 않는다`() {
         viewModel.show(listOf(folder))
-        viewModel.show(listOf(file, file.copy(path = "/d/b.txt", sizeBytes = 3)))
+        viewModel.show(listOf(file, file.copy(path = "/d/b.txt", size = "3 B", sizeBytes = 3)))
 
         repo.attributes.complete(IoResult.Success(ItemAttributes(isDirectory = true, lastModifiedMillis = 0)))
 
