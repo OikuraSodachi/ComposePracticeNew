@@ -40,9 +40,9 @@ class FailureCollectionTest {
     fun `여러 항목이 실패하면 개수와 이름 일부를 담고 나머지는 줄여 표시한다`() = runBlocking {
         val items = listOf("a", "b", "c", "d", "e", "f")
         val result = forEachCollectingFailures(items, nameOf = { it }) {
-            if (it != "f") IoResult.ItemFailed(null) else IoResult.Done
+            if (it != "f") IoResult.ItemFailed(FailureReason.Unknown) else IoResult.Done
         }
-        assertEquals(listOf("a", "b", "c", "d", "e").map { FailedItem(it, null) }, (result as IoResult.PartiallyFailed).failures)
+        assertEquals(listOf("a", "b", "c", "d", "e").map { FailedItem(it, FailureReason.Unknown) }, (result as IoResult.PartiallyFailed).failures)
     }
 
     @Test
@@ -55,9 +55,9 @@ class FailureCollectionTest {
 
     @Test
     fun `원인이 여러 종류면 가장 많은 원인과 나머지 원인의 종류·항목 수를 표시한다`() = runBlocking {
-        val reasons = mapOf("a" to "디스크 부족", "b" to "권한 없음", "c" to "권한 없음", "d" to null)
-        val result = forEachCollectingFailures(reasons.keys, nameOf = { it }) { IoResult.ItemFailed(reasons.getValue(it)?.let(FailureReason::IoFailed)) }
-        assertEquals(reasons.map { (path, reason) -> FailedItem(path, reason?.let(FailureReason::IoFailed)) }, (result as IoResult.PartiallyFailed).failures)
+        val reasons = mapOf("a" to FailureReason.IoFailed("디스크 부족"), "b" to FailureReason.IoFailed("권한 없음"), "c" to FailureReason.IoFailed("권한 없음"), "d" to FailureReason.Unknown)
+        val result = forEachCollectingFailures(reasons.keys, nameOf = { it }) { IoResult.ItemFailed(reasons.getValue(it)) }
+        assertEquals(reasons.map { (path, reason) -> FailedItem(path, reason) }, (result as IoResult.PartiallyFailed).failures)
     }
 
     @Test
@@ -105,10 +105,10 @@ class FailureCollectionTest {
     fun `마지막 항목을 처리하는 중 취소되면 모은 결과를 돌려준다`() = runBlocking {
         var result: IoResult<Unit>? = null
         launch {
-            result = forEachCollectingFailures(listOf("a", "b"), nameOf = { it }) { if (it == "b") cancel(); IoResult.ItemFailed(null) }
+            result = forEachCollectingFailures(listOf("a", "b"), nameOf = { it }) { if (it == "b") cancel(); IoResult.ItemFailed(FailureReason.Unknown) }
         }.join()
 
-        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a", null), FailedItem("b", null))), result)
+        assertEquals(IoResult.PartiallyFailed(listOf(FailedItem("a", FailureReason.Unknown), FailedItem("b", FailureReason.Unknown))), result)
     }
 
     @Test
@@ -148,14 +148,14 @@ class FailureCollectionTest {
     fun `항목 작업의 부분 실패는 감싸지 않고 항목 이름 아래 경로로 평탄화한다`() = runBlocking {
         val result = forEachCollectingFailures(listOf("a.txt", "dir", "ok"), nameOf = { it }) { item ->
             when (item) {
-                "a.txt" -> IoResult.PartiallyFailed(listOf(FailedItem("", null)))
+                "a.txt" -> IoResult.PartiallyFailed(listOf(FailedItem("", FailureReason.Unknown)))
                 "dir" -> IoResult.PartiallyFailed(listOf(FailedItem("sub/x.txt", FailureReason.IoFailed("DELE 실패: 550"))))
                 else -> IoResult.Done
             }
         }
         result as IoResult.PartiallyFailed
         assertEquals(listOf("a.txt", "dir/sub/x.txt"), result.failures.map { it.path })
-        assertEquals(listOf(null, FailureReason.IoFailed("DELE 실패: 550")), result.failures.map { it.reason })
+        assertEquals(listOf(FailureReason.Unknown, FailureReason.IoFailed("DELE 실패: 550")), result.failures.map { it.reason })
     }
 
     @Test

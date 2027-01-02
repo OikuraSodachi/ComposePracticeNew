@@ -4,6 +4,7 @@ import com.todokanai.composepracticenew.MainDispatcherRule
 import com.todokanai.composepracticenew.RecordingFileLauncher
 import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.model.FailedItem
+import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.SearchBatch
 import com.todokanai.composepracticenew.model.SearchQuery
@@ -133,8 +134,8 @@ class FileSearchViewModelTest {
     fun `읽지 못한 항목 수를 묶음마다 더한다`() {
         viewModel.onQueryChange("mus")
         passDebounce()
-        repo.send(SearchBatch(emptyList(), listOf(FailedItem("/storage/0/Android/data", null))))
-        repo.send(SearchBatch(emptyList(), listOf(FailedItem("/storage/0/a", null), FailedItem("/storage/0/b", null))))
+        repo.send(SearchBatch(emptyList(), listOf(FailedItem("/storage/0/Android/data", FailureReason.Unknown))))
+        repo.send(SearchBatch(emptyList(), listOf(FailedItem("/storage/0/a", FailureReason.Unknown), FailedItem("/storage/0/b", FailureReason.Unknown))))
         repo.finish()
 
         val finished = awaitState { it.status == SearchStatus.Finished }

@@ -33,5 +33,5 @@ internal fun listingFailureReasonOf(e: IOException, location: String? = null): F
     is NotDirectoryException -> FailureReason.FolderNotListed(ListingRefusal.NOT_FOLDER, location)
     is AccessDeniedException -> FailureReason.FolderNotListed(ListingRefusal.ACCESS_DENIED, location)
     is NoSuchFileException -> FailureReason.FolderNotListed(ListingRefusal.NOT_FOUND, location)
-    else -> ioFailureReasonOf(e) ?: FailureReason.IoFailed(e.javaClass.simpleName)
+    else -> reportedIoFailureReasonOf(e) ?: FailureReason.IoFailed(e.javaClass.simpleName)
 }

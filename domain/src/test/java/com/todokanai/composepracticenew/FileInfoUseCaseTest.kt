@@ -26,7 +26,7 @@ class FileInfoUseCaseTest {
 
     @Test
     fun `측정이 하한이거나 실패면 그대로 돌려준다`() = runBlocking {
-        val lowerBound = IoResult.Success(SizeMeasurement.LowerBound(100, listOf(FailedItem("/d/x", null))))
+        val lowerBound = IoResult.Success(SizeMeasurement.LowerBound(100, listOf(FailedItem("/d/x", FailureReason.Unknown))))
         assertEquals(lowerBound, FileInfoUseCase(FakeFileInfoRepository(measurement = lowerBound), LocalPathRules()).measureSize(listOf(dir("/d"))))
 
         val failed = IoResult.ItemFailed(FailureReason.IoFailed("원인"))
@@ -57,7 +57,7 @@ class FileInfoUseCaseTest {
 
     private class FakeFileInfoRepository(
         private val measurement: IoResult<SizeMeasurement> = IoResult.Success(SizeMeasurement.Complete(0)),
-        private val attributes: IoResult<ItemAttributes> = IoResult.ItemFailed(null)
+        private val attributes: IoResult<ItemAttributes> = IoResult.ItemFailed(FailureReason.Unknown)
     ) : FileInfoRepository {
         val measuredPaths = mutableListOf<List<String>>()
         val attributePaths = mutableListOf<String>()

@@ -123,7 +123,7 @@ class LocalEntryMutator internal constructor(
             }.also { progress.afterDeleting(entry.file.name) }
         }
 
-    private fun deletionFailureReasonOf(kind: LocalTreeEntryKind, e: IOException): FailureReason? =
+    private fun deletionFailureReasonOf(kind: LocalTreeEntryKind, e: IOException): FailureReason =
         if (kind is LocalTreeEntryKind.UnlistedDirectory && e is DirectoryNotEmptyException) kind.reason() else ioFailureReasonOf(e)
 
     suspend fun makeDirectory(parentPath: String, name: String): IoResult<Unit> = finishingOnIo(ioDispatcher) {

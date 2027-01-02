@@ -89,7 +89,7 @@ enum class OpenFailure {
 /** 로컬 파일은 [LocalRemovalFailed]이고, 원격 이유([Refused], [SessionEnded])는 취소한 업로드의 받다 만 파일을 지우지 못한 것이다. */
 sealed interface LeftoverCause {
 
-    data class LocalRemovalFailed(val reason: FailureReason?) : LeftoverCause
+    data class LocalRemovalFailed(val reason: FailureReason) : LeftoverCause
 
     data class Refused(val reply: String) : LeftoverCause
 

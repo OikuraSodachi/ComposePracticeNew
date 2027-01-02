@@ -78,7 +78,7 @@ class SelectionSummaryTest {
         )
         assertEquals(
             SizeInfo.AtLeast(readableFileSize_td(10), 2),
-            SizeInfo.from(IoResult.Success(SizeMeasurement.LowerBound(10, listOf(FailedItem("a", null), FailedItem("b", null)))))
+            SizeInfo.from(IoResult.Success(SizeMeasurement.LowerBound(10, listOf(FailedItem("a", FailureReason.Unknown), FailedItem("b", FailureReason.Unknown)))))
         )
         assertEquals(SizeInfo.Failed(UiText.Raw("원인")), SizeInfo.from(IoResult.ItemFailed(FailureReason.IoFailed("원인"))))
     }
