@@ -170,7 +170,8 @@ class ArchiveViewViewModel @Inject constructor(
         ArchiveSelection.None -> ArchiveViewSelection.None
         is ArchiveSelection.Moving -> ArchiveViewSelection.Moving
         is ArchiveSelection.MultiSelect -> {
-            val selected = (content as? ArchiveViewContent.Loaded)?.rows.orEmpty().filter { it.key.toDomain() in selection.keys }
+            val selectedKeys = selection.keys.mapTo(HashSet(), ArchiveEntryKey::from)
+            val selected = (content as? ArchiveViewContent.Loaded)?.rows.orEmpty().filter { it.key in selectedKeys }
             ArchiveViewSelection.MultiSelect(selected, selected.mapTo(HashSet()) { it.key }, edit.actionsFor(domainKeysOf(selected)))
         }
     }
