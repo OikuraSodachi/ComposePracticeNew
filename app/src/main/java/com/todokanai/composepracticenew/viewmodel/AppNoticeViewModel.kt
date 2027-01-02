@@ -1,14 +1,15 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.ViewModel
+import com.todokanai.composepracticenew.model.ConnectFailureAlert
+import com.todokanai.composepracticenew.model.ConnectionLossNotice
+import com.todokanai.composepracticenew.model.OperationNotice as DomainOperationNotice
+import com.todokanai.composepracticenew.model.PreferenceFailure
+import com.todokanai.composepracticenew.model.RemoteStorageReset
+import com.todokanai.composepracticenew.model.RemoteStorageWriteFailureAlert
 import com.todokanai.composepracticenew.ui.model.AppNotice
 import com.todokanai.composepracticenew.ui.model.OperationNotice
-import com.todokanai.composepracticenew.usecase.ConnectFailureAlertUseCase
-import com.todokanai.composepracticenew.usecase.ConnectionLossNoticeUseCase
-import com.todokanai.composepracticenew.usecase.OperationNoticeUseCase
-import com.todokanai.composepracticenew.usecase.PreferenceFailureUseCase
-import com.todokanai.composepracticenew.usecase.RemoteStorageResetUseCase
-import com.todokanai.composepracticenew.usecase.RemoteStorageWriteFailureAlertUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -16,12 +17,12 @@ import javax.inject.Inject
 
 @HiltViewModel
 class AppNoticeViewModel @Inject constructor(
-    private val operationNoticeUseCase: OperationNoticeUseCase,
-    private val connectionLossNoticeUseCase: ConnectionLossNoticeUseCase,
-    private val preferenceFailureUseCase: PreferenceFailureUseCase,
-    private val connectFailureAlertUseCase: ConnectFailureAlertUseCase,
-    private val remoteStorageWriteFailureAlertUseCase: RemoteStorageWriteFailureAlertUseCase,
-    private val remoteStorageResetUseCase: RemoteStorageResetUseCase
+    private val operationNoticeUseCase: NoticeDeliveryUseCase<DomainOperationNotice>,
+    private val connectionLossNoticeUseCase: NoticeDeliveryUseCase<ConnectionLossNotice>,
+    private val preferenceFailureUseCase: NoticeDeliveryUseCase<PreferenceFailure>,
+    private val connectFailureAlertUseCase: NoticeDeliveryUseCase<ConnectFailureAlert>,
+    private val remoteStorageWriteFailureAlertUseCase: NoticeDeliveryUseCase<RemoteStorageWriteFailureAlert>,
+    private val remoteStorageResetUseCase: NoticeDeliveryUseCase<RemoteStorageReset>
 ) : ViewModel() {
 
     suspend fun showNotices(show: suspend (AppNotice) -> Unit): Nothing = coroutineScope {

@@ -6,7 +6,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.preferencesOf
 import androidx.datastore.preferences.core.stringPreferencesKey
 import com.todokanai.composepracticenew.model.PreferenceFailure
-import com.todokanai.composepracticenew.usecase.PreferenceFailureUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.flow.take
@@ -298,7 +298,7 @@ class PreferencesStoreTest {
     private fun TestScope.storeOf(fake: FakePreferencesDataStore) = PreferencesStore(fake, storeScopes.scopeFor(this), failures, corruptionReset)
 
     private fun TestScope.collectFailures(): List<PreferenceFailure> =
-        mutableListOf<PreferenceFailure>().also { reported -> storeScopes.scopeFor(this).launch { PreferenceFailureUseCase(failures).deliver { reported += it } } }
+        mutableListOf<PreferenceFailure>().also { reported -> storeScopes.scopeFor(this).launch { NoticeDeliveryUseCase(failures).deliver { reported += it } } }
 
     @Test
     fun `읽기 실패가 이어지면 첫 실패의 원인만 기록한다`() = runTest {

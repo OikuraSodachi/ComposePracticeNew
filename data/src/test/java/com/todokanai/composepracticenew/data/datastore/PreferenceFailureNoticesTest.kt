@@ -2,7 +2,7 @@ package com.todokanai.composepracticenew.data.datastore
 
 import java.io.IOException
 import com.todokanai.composepracticenew.model.PreferenceFailure
-import com.todokanai.composepracticenew.usecase.PreferenceFailureUseCase
+import com.todokanai.composepracticenew.usecase.NoticeDeliveryUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.Channel
@@ -23,8 +23,8 @@ class PreferenceFailureNoticesTest {
     fun `여러 곳이 함께 받아도 각 실패는 한 곳에서만 알린다`() = runTest {
         val first = mutableListOf<PreferenceFailure>()
         val second = mutableListOf<PreferenceFailure>()
-        backgroundScope.launch { PreferenceFailureUseCase(notices).deliver { first += it } }
-        backgroundScope.launch { PreferenceFailureUseCase(notices).deliver { second += it } }
+        backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { first += it } }
+        backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { second += it } }
         runCurrent()
 
         notices.report(PreferenceFailure.SAVE, IOException())
@@ -58,7 +58,7 @@ class PreferenceFailureNoticesTest {
     fun `보여 주는 도중 읽기가 회복한 읽기 실패는 취소돼도 돌려놓지 않는다`() = runTest {
         notices.report(PreferenceFailure.READ, IOException())
         notices.report(PreferenceFailure.SAVE, IOException())
-        val receiving = backgroundScope.launch { PreferenceFailureUseCase(notices).deliver { Channel<Unit>().receive() } }
+        val receiving = backgroundScope.launch { NoticeDeliveryUseCase(notices).deliver { Channel<Unit>().receive() } }
         runCurrent()
 
         notices.readRecovered()
@@ -74,7 +74,7 @@ class PreferenceFailureNoticesTest {
         notices.report(PreferenceFailure.READ, IOException())
         notices.report(PreferenceFailure.SAVE, IOException())
         backgroundScope.launch {
-            PreferenceFailureUseCase(notices).deliver {
+            NoticeDeliveryUseCase(notices).deliver {
                 if (it == PreferenceFailure.READ) awaitCancellation()
                 shown += it
             }
