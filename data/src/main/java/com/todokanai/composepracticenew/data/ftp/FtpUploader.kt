@@ -146,7 +146,7 @@ class FtpUploader internal constructor(
         input: LocalEndInputStream,
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
-    ): IoResult<Unit> {
+    ): IoResult.SingleResult<Unit> {
         val outcome = try {
             dataCommands.run(client, DataStreamRequest.Store(ftpPath)) { stream -> pump(input, stream, throttle, onChunk) }
         } catch (e: CancellationException) {

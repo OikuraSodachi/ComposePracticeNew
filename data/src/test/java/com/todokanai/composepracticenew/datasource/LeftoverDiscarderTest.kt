@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.datasource
 
 import com.todokanai.composepracticenew.RecordingOperationNotices
-import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileSystemRefusal
 import com.todokanai.composepracticenew.model.IoResult
@@ -75,10 +74,6 @@ class LeftoverDiscarderTest {
 
         assertEquals(IoResult.ItemFailed(leftover), discarder.discardInto(left, IoResult.ItemFailed(cause)))
         assertEquals(IoResult.ConnectionLost(leftover), discarder.discardInto(left, IoResult.ConnectionLost(cause)))
-        assertEquals(
-            IoResult.PartiallyFailed(listOf(FailedItem("a", cause), FailedItem("", FailureReason.LeftoverNotRemoved(null, notEmptyReason(left))))),
-            discarder.discardInto(left, IoResult.PartiallyFailed(listOf(FailedItem("a", cause))))
-        )
         assertEquals(emptyList<NoticeMessage>(), reported)
     }
 

@@ -3,12 +3,16 @@ package com.todokanai.composepracticenew.model
 /** 이 결과를 돌려주는 함수는 취소와 구현 오류에만 예외를 던진다. */
 sealed interface IoResult<out T> {
 
-    data class Success<out T>(val value: T) : IoResult<T>
+    sealed interface SingleResult<out T> : IoResult<T>
+
+    data class Success<out T>(val value: T) : SingleResult<T>
 
     sealed interface Failure : IoResult<Nothing>
 
+    sealed interface SingleFailure : Failure, SingleResult<Nothing>
+
     /** 대상 하나가 실패했다. 저장소·세션은 계속 쓸 수 있으므로, 여러 대상을 처리하는 작업은 이 대상만 실패로 모으고 다음 대상을 진행한다. */
-    data class ItemFailed(val reason: FailureReason?) : Failure
+    data class ItemFailed(val reason: FailureReason?) : SingleFailure
 
     data class PartiallyFailed(val failures: List<FailedItem>) : Failure {
         init {
@@ -20,10 +24,10 @@ sealed interface IoResult<out T> {
      * 원격 연결이 없거나 작업 도중 끊겨 남은 원격 작업을 진행할 수 없다.
      * 여러 대상을 처리하는 작업은 이 결과를 받으면 나머지 대상을 시도하지 않고 즉시 중단한다.
      */
-    data class ConnectionLost(val reason: FailureReason) : Failure
+    data class ConnectionLost(val reason: FailureReason) : SingleFailure
 
     companion object {
-        val Done: IoResult<Unit> = Success(Unit)
+        val Done: SingleResult<Unit> = Success(Unit)
     }
 }
 

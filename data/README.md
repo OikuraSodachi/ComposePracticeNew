@@ -215,7 +215,7 @@ Android 11 이상의 공유 저장소는 경로에 `\`가 든 파일을 만들�
 
 새 압축 파일은 압축 대상 목록을 만든 뒤에 확보한다 — 기존 파일(선택 항목 자신 포함)을 열지 않으므로 잘라내기·자기 참조가 생기지 않는다.
 
-`ArchiveCompressor`·`ArchiveExtractor` 구현은 실패를 IOException으로 알린다 — 호출부는 `localIo`로 IOException만 실패 결과로 바꾸므로, 라이브러리가 입력 결함을 다른 예외로 알리면 구현이 IOException으로 바꾼다. `ArchiveCompressor.write`는 예외로 끝날 때도 출력을 닫은 뒤 던진다 — 호출부가 끝까지 쓰지 못한 출력 파일을 지우는데, 열린 채로는 지우지 못한다(#427).
+`ArchiveCompressor`·`ArchiveExtractor` 구현은 실패를 IOException으로 알린다 — 호출부는 IOException만 실패 결과로 바꾸므로, 라이브러리가 입력 결함을 다른 예외로 알리면 구현이 IOException으로 바꾼다. `ArchiveCompressor.write`는 예외로 끝날 때도 출력을 닫은 뒤 던진다 — 호출부가 끝까지 쓰지 못한 출력 파일을 지우는데, 열린 채로는 지우지 못한다(#427).
 
 `ArchiveSource`의 폴더 여부와 파일 크기는 항목을 모을 때(`collectArchiveSources`) 한 번만 정하고, 구현은 원본을 다시 확인하지 않고 이 값을 따른다 — 진행 합계를 센 값과 쓰는 값이 같도록. `ArchiveSource.name`은 폴더도 끝에 '/'를 붙이지 않는다 — 폴더 표기는 형식마다 달라 구현이 정한다.
 

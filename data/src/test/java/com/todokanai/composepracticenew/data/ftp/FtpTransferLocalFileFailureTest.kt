@@ -65,7 +65,7 @@ class FtpTransferLocalFileFailureTest {
     fun `받는 중 로컬 파일을 열지 못하면 앱이 끊은 전송의 서버 응답은 알리지 않는다`() {
         val target = File(dir, "sub/a.txt")
         val removingFolder = object : FtpCommandSession {
-            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T> {
+            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult.SingleResult<T>): IoResult.SingleResult<T> {
                 target.parentFile!!.deleteRecursively()
                 return session.withConnectedClient(block)
             }
@@ -113,7 +113,7 @@ class FtpTransferLocalFileFailureTest {
         val target = File(dir, "sub/a.txt")
         var parentExistedAtBlock: Boolean? = null
         val observing = object : FtpCommandSession {
-            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T> {
+            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult.SingleResult<T>): IoResult.SingleResult<T> {
                 parentExistedAtBlock = target.parentFile!!.exists()
                 return session.withConnectedClient(block)
             }

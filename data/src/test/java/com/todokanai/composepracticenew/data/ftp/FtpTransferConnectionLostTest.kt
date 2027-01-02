@@ -72,7 +72,7 @@ class FtpTransferConnectionLostTest {
         val second = File(dir, "b.txt").apply { writeText("B") }
         var sessionUses = 0
         val counting = object : FtpCommandSession {
-            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T> {
+            override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult.SingleResult<T>): IoResult.SingleResult<T> {
                 sessionUses++
                 return session.withConnectedClient(block)
             }
