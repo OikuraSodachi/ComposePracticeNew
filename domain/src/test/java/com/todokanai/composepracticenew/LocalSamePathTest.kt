@@ -90,6 +90,13 @@ class LocalSamePathTest {
     }
 
     @Test
+    fun `원본 안쪽이면서 다른 원본이 이미 있는 폴더면 원본 안쪽이라는 것만 알린다`() {
+        local.copy(setOf("inner", "src"), "src") {}
+
+        assertEquals(listOf(NoticeMessage.DestinationInsideSource(RelocateOperation.COPY, "src")), notices.failures)
+    }
+
+    @Test
     fun `목적지가 원본과 관계없는 곳이면 거부하지 않는다`() {
         local.copy(setOf("src"), "other") {}
 

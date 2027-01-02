@@ -14,14 +14,18 @@ internal fun openZipFile(file: File): ZipFile {
     if (!file.exists()) throw NoSuchFileException(file.path)
     if (!file.isFile || file.length() == 0L) throw LocalFailureException(FailureReason.UnreadableArchive(file.name))
     if (!file.canRead()) throw AccessDeniedException(file.path)
-    val zf = ZipFile(file).apply { charset = Charsets.UTF_8 }
+    return ZipFile(file).apply { charset = Charsets.UTF_8 }.closingUnlessCompleted { readHeaders(it, file) }
+}
+
+internal inline fun ZipFile.closingUnlessCompleted(block: (ZipFile) -> Unit): ZipFile {
+    var completed = false
     try {
-        readHeaders(zf, file)
-    } catch (e: IOException) {
-        zf.close()
-        throw e
+        block(this)
+        completed = true
+    } finally {
+        if (!completed) close()
     }
-    return zf
+    return this
 }
 
 internal fun requireReopenable(written: File, refusal: FailureReason) {

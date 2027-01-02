@@ -38,9 +38,7 @@ class ZipArchiveAppend @Inject constructor(
         onProgress: ProgressListener
     ): IoResult<Unit> = localOperation(ioDispatcher) {
         val operation = AppendOperation(folderPath, resolveConflict, askPassword, coroutineContext.job, onProgress)
-        val archive = File(archivePath)
-        if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-        rewrite.withLock(archive) { locked -> addLocked(locked, sources, operation) }
+        rewrite.modify(archivePath) { locked -> addLocked(locked, sources, operation) }
     }
 
     private class AppendOperation(

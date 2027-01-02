@@ -19,7 +19,6 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
-import java.io.File
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -58,9 +57,7 @@ class ZipArchiveEdit @Inject constructor(
         onProgress: ProgressListener,
         planOf: (entries: List<ZipRenameEntry>, archiveName: String) -> IoResult<ZipEditPlan>,
     ): IoResult<Unit> = localOperation(ioDispatcher) {
-        val archive = File(archivePath)
-        if (!rewrite.canModify(archivePath)) return@localOperation IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
-        rewrite.withLock(archive) { locked -> editLocked(locked, listing, onProgress, planOf) }
+        rewrite.modify(archivePath) { locked -> editLocked(locked, listing, onProgress, planOf) }
     }
 
     private fun editLocked(

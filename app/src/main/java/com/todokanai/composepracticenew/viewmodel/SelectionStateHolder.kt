@@ -55,39 +55,19 @@ class SelectionStateHolder<Op : SameStorageOperation, T : TransferMode> : Select
 
     fun receive(transfer: T) { _state.value = SelectionState.Receiving(transfer) }
 
-    override fun submit(): SubmittedSelection? {
-        var submitted: SubmittedSelection? = null
-        _state.update { current ->
-            val items = submittableItems(current)
-            submitted = items?.let(::Submitted)
-            if (items == null) current else SelectionState.Default
-        }
-        return submitted
-    }
+    override fun submit(): SubmittedSelection? =
+        _state.takeAndSet(SelectionState.Default) { current -> submittableItems(current)?.let(::Submitted) }
 
-    override fun submitSingle(): SubmittedItem? {
-        var submitted: SubmittedItem? = null
-        _state.update { current ->
-            val item = submittableItems(current)?.singleOrNull()
-            submitted = item?.let(::SubmittedSingle)
-            if (item == null) current else SelectionState.Default
-        }
-        return submitted
-    }
+    override fun submitSingle(): SubmittedItem? =
+        _state.takeAndSet(SelectionState.Default) { current -> submittableItems(current)?.singleOrNull()?.let(::SubmittedSingle) }
 
     private fun submittableItems(state: SelectionState<Op, T>): List<FileHolderItem>? = when (state) {
         is SelectionState.MultiSelect, is SelectionState.Operation -> state.selected.takeIf { it.isNotEmpty() }
         SelectionState.Default, is SelectionState.Receiving -> null
     }
 
-    fun takeReceiving(): SelectionState.Receiving<T>? {
-        var taken: SelectionState.Receiving<T>? = null
-        _state.update { current ->
-            taken = current as? SelectionState.Receiving
-            if (taken == null) current else SelectionState.Default
-        }
-        return taken
-    }
+    fun takeReceiving(): SelectionState.Receiving<T>? =
+        _state.takeAndSet(SelectionState.Default) { current -> current as? SelectionState.Receiving<T> }
 
     fun restoreReceiving(receiving: SelectionState.Receiving<T>) {
         _state.update { current -> if (current == SelectionState.Default) receiving else current }
