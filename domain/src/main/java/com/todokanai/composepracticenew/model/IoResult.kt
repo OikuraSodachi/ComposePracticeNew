@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew.model
 /** 이 결과를 돌려주는 함수는 취소와 구현 오류에만 예외를 던진다. */
 sealed interface IoResult<out T> {
 
-    /** 대상 하나를 다룬 결과. 부분 실패([PartiallyFailed])가 없다. */
     sealed interface SingleResult<out T> : IoResult<T>
 
     data class Success<out T>(val value: T) : SingleResult<T>
