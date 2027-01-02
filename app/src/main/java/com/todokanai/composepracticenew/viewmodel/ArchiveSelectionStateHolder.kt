@@ -26,14 +26,8 @@ class ArchiveSelectionStateHolder {
         _state.update { current -> if (current is ArchiveSelection.MultiSelect) ArchiveSelection.None else current }
     }
 
-    fun <T : Any> takeSelected(pick: (Set<ArchiveEntryKey>) -> T?): T? {
-        var taken: T? = null
-        _state.update { current ->
-            taken = (current as? ArchiveSelection.MultiSelect)?.keys?.let(pick)
-            if (taken == null) current else ArchiveSelection.None
-        }
-        return taken
-    }
+    fun <T : Any> takeSelected(pick: (Set<ArchiveEntryKey>) -> T?): T? =
+        _state.takeAndSet(ArchiveSelection.None) { current -> (current as? ArchiveSelection.MultiSelect)?.keys?.let(pick) }
 
     fun startMoving(pick: (Set<ArchiveEntryKey>) -> ArchiveEntrySelection<ArchiveEntryKey.Placed>?) {
         _state.update { current ->
@@ -41,14 +35,8 @@ class ArchiveSelectionStateHolder {
         }
     }
 
-    fun takeMoving(): ArchiveEntrySelection<ArchiveEntryKey.Placed>? {
-        var taken: ArchiveEntrySelection<ArchiveEntryKey.Placed>? = null
-        _state.update { current ->
-            taken = (current as? ArchiveSelection.Moving)?.selection
-            if (taken == null) current else ArchiveSelection.None
-        }
-        return taken
-    }
+    fun takeMoving(): ArchiveEntrySelection<ArchiveEntryKey.Placed>? =
+        _state.takeAndSet(ArchiveSelection.None) { current -> (current as? ArchiveSelection.Moving)?.selection }
 
     fun cancelMoving() {
         _state.update { current -> if (current is ArchiveSelection.Moving) ArchiveSelection.None else current }

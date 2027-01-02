@@ -8,7 +8,6 @@ import com.todokanai.composepracticenew.model.CommonNameRules
 import com.todokanai.composepracticenew.model.FileNameError
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.NamingOperation
-import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OnNameTaken
 import com.todokanai.composepracticenew.model.RelocateOperation
 import com.todokanai.composepracticenew.model.RenameOverwrite
@@ -55,15 +54,11 @@ class ArchiveEditUseCase(
         }
     }
 
-    private fun rejectsDestination(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: ArchiveFolderPath): Boolean {
-        selection.keys.filterIsInstance<ArchiveEntryKey.Folder>().firstOrNull { destination.isSameOrInside(selection.folderPath.child(it.name)) }?.let { folder ->
-            notices.report(NoticeMessage.DestinationInsideSource(RelocateOperation.MOVE, folder.name))
-            return true
-        }
-        if (destination == selection.folderPath) {
-            notices.report(NoticeMessage.SameDestination(RelocateOperation.MOVE))
-            return true
-        }
-        return false
-    }
+    private fun rejectsDestination(selection: ArchiveEntrySelection<ArchiveEntryKey.Placed>, destination: ArchiveFolderPath): Boolean =
+        notices.rejectsDestination(
+            RelocateOperation.MOVE,
+            sourceContainingDestination = selection.keys.filterIsInstance<ArchiveEntryKey.Folder>()
+                .firstOrNull { destination.isSameOrInside(selection.folderPath.child(it.name)) }?.name,
+            isInPlace = destination == selection.folderPath,
+        )
 }

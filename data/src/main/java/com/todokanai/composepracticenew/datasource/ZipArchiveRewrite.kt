@@ -35,19 +35,22 @@ class ZipArchiveRewrite internal constructor(
     fun canModify(archivePath: String): Boolean =
         (zipNameRoleOf(File(archivePath).name) as? ArchiveNameRole.Entry)?.set?.layout == VolumeLayout.SELF_LOCATING
 
-    suspend fun <T> withLock(archive: File, block: suspend (LockedZipArchive) -> T): T {
+    suspend fun <T> modify(archivePath: String, block: suspend (LockedZipArchive) -> IoResult<T>): IoResult<T> {
+        val archive = File(archivePath)
+        if (!canModify(archivePath)) return IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(archive.name))
+        return withLock(archive, block)
+    }
+
+    private suspend fun <T> withLock(archive: File, block: suspend (LockedZipArchive) -> T): T {
         val lockKey = withContext(ioDispatcher) { archive.canonicalPath }
         return archiveLocks.withLock(lockKey) { block(Held(archive)) }
     }
 
     fun openOriginal(locked: LockedZipArchive): ZipFile {
         val archive = locked.file
-        val zf = openZipFile(archive)
-        if (zf.isSplitArchive || hasUnreadExtraData(archive)) {
-            zf.close()
-            throw LocalFailureException(FailureReason.ArchiveNotModifiable(archive.name))
+        return openZipFile(archive).closingUnlessCompleted { zf ->
+            if (zf.isSplitArchive || hasUnreadExtraData(archive)) throw LocalFailureException(FailureReason.ArchiveNotModifiable(archive.name))
         }
-        return zf
     }
 
     fun replaceWithCopy(locked: LockedZipArchive, requiredBytes: Long, tracker: ByteProgressTracker, writeCopy: (File) -> Unit): IoResult<Unit> {

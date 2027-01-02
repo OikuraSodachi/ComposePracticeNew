@@ -24,22 +24,20 @@ internal inline fun <T, R> WriteSlot<T>.map(transform: (T) -> R): WriteSlot<R> =
     WriteSlot.Link -> WriteSlot.Link
 }
 
-internal inline fun createDirectoryResolving(dir: File, ask: (WriteConflict) -> ConflictChoice): WriteSlot<Unit> {
-    try {
-        Files.createDirectory(dir.toPath())
-        return WriteSlot.Ready(Unit)
-    } catch (e: FileAlreadyExistsException) {
-        return resolveExisting(dir, sourceIsDirectory = true, ask)
-    }
-}
+internal inline fun createDirectoryResolving(dir: File, ask: (WriteConflict) -> ConflictChoice): WriteSlot<Unit> =
+    createDirectoryOr(dir) { resolveExisting(dir, sourceIsDirectory = true, ask) }
 
-internal inline fun mergeDirectoryResolving(dir: File, ask: (WriteConflict) -> ConflictChoice): WriteSlot<Unit> {
+internal inline fun mergeDirectoryResolving(dir: File, ask: (WriteConflict) -> ConflictChoice): WriteSlot<Unit> =
+    createDirectoryOr(dir) {
+        if (dir.entryKind == LocalEntryKind.DIRECTORY) WriteSlot.Ready(Unit) else resolveExisting(dir, sourceIsDirectory = true, ask)
+    }
+
+internal inline fun createDirectoryOr(dir: File, whenExists: () -> WriteSlot<Unit>): WriteSlot<Unit> {
     try {
         Files.createDirectory(dir.toPath())
         return WriteSlot.Ready(Unit)
     } catch (e: FileAlreadyExistsException) {
-        if (dir.entryKind == LocalEntryKind.DIRECTORY) return WriteSlot.Ready(Unit)
-        return resolveExisting(dir, sourceIsDirectory = true, ask)
+        return whenExists()
     }
 }
 

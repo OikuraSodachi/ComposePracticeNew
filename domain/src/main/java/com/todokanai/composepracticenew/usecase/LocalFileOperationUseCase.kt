@@ -42,17 +42,12 @@ class LocalFileOperationUseCase(
     fun validateArchiveName(name: String, folderPath: String, format: ArchiveFormat): Set<FileNameError> =
         fileNameUseCase.validate(name, NameLocation.NewIn(folderPath), format.extension)
 
-    private fun rejectsDestination(files: Set<String>, destPath: String, operation: RelocateOperation): Boolean {
-        files.firstOrNull { isIntoItself(it, destPath) }?.let { srcPath ->
-            notices.report(NoticeMessage.DestinationInsideSource(operation, paths.displayNameOf(srcPath)))
-            return true
-        }
-        if (files.any { isInPlace(it, destPath) }) {
-            notices.report(NoticeMessage.SameDestination(operation))
-            return true
-        }
-        return false
-    }
+    private fun rejectsDestination(files: Set<String>, destPath: String, operation: RelocateOperation): Boolean =
+        notices.rejectsDestination(
+            operation,
+            sourceContainingDestination = files.firstOrNull { isIntoItself(it, destPath) }?.let(paths::displayNameOf),
+            isInPlace = files.any { isInPlace(it, destPath) },
+        )
 
     private fun isInPlace(srcPath: String, destPath: String): Boolean = paths.getParentPath(srcPath) == destPath
 

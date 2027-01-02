@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.datasource
 import com.todokanai.composepracticenew.data.progress.ByteProgressTracker
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
+import com.todokanai.composepracticenew.model.valueOr
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import net.lingala.zip4j.ZipFile
@@ -86,7 +87,7 @@ class ZipArchiveRewriteTest {
         val before = zip.readBytes()
 
         val result = runBlocking {
-            rewrite.withLock(zip) { locked ->
+            rewrite.modify(zip.path) { locked ->
                 rewrite.replaceWithCopy(locked, requiredBytes = 0, ByteProgressTracker(1, 1, onProgress = {})) { it.writeText("not a zip archive, just text") }
             }
         }
@@ -94,6 +95,18 @@ class ZipArchiveRewriteTest {
         assertEquals(IoResult.ItemFailed(FailureReason.ArchiveNotModifiable("a.zip")), result)
         assertArrayEquals(before, zip.readBytes())
         assertEquals(listOf("a.zip"), dir.list()!!.toList())
+    }
+
+    @Test
+    fun `바꿀 수 없는 이름이면 고치는 일을 실행하지 않고 실패한다`() {
+        listOf("a.rar", "a.zip.001", "a.z01").forEach { name ->
+            var executed = false
+
+            val result = runBlocking { rewrite.modify(File(dir, name).path) { IoResult.Done.also { executed = true } } }
+
+            assertEquals(IoResult.ItemFailed(FailureReason.ArchiveNotModifiable(name)), result)
+            assertFalse(executed)
+        }
     }
 
     private fun emptyRecords(count: Int): ByteArray = ByteArray(count * EMPTY_RECORD.size) { EMPTY_RECORD[it % EMPTY_RECORD.size] }
@@ -112,7 +125,8 @@ class ZipArchiveRewriteTest {
         zip.writeBytes(new.array())
     }
 
-    private fun openLocked(archive: File) = runBlocking { rewrite.withLock(archive) { rewrite.openOriginal(it) } }
+    private fun openLocked(archive: File): ZipFile =
+        runBlocking { rewrite.modify(archive.path) { IoResult.Success(rewrite.openOriginal(it)) } }.valueOr { error("$it") }
 
     private companion object {
         const val SPLIT_LENGTH = 65_536L

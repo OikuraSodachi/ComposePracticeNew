@@ -6,7 +6,6 @@ import kotlinx.coroutines.CancellationException
 import net.lingala.zip4j.ZipFile
 import net.lingala.zip4j.model.FileHeader
 import java.io.File
-import java.io.IOException
 import java.io.InputStream
 import javax.inject.Inject
 
@@ -74,16 +73,8 @@ class ZipArchiveExtractor @Inject constructor() : ArchiveExtractor {
         return openZipFile(file)
     }
 
-    private fun openSelfLocatingZip(file: File): ZipFile {
-        val zf = openZipFile(file)
-        try {
-            checkSplitVolumes(zf, file.name)
-        } catch (e: IOException) {
-            zf.close()
-            throw e
-        }
-        return zf
-    }
+    private fun openSelfLocatingZip(file: File): ZipFile =
+        openZipFile(file).closingUnlessCompleted { checkSplitVolumes(it, file.name) }
 
     private fun checkSplitVolumes(zf: ZipFile, name: String) {
         if (!zf.isSplitArchive) return
