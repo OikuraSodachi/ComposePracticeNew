@@ -49,8 +49,8 @@ import com.todokanai.composepracticenew.compose.listview.SelectionRenameDialogs
 import com.todokanai.composepracticenew.compose.listview.dragSelectGesture
 import com.todokanai.composepracticenew.compose.listview.rememberFolderScrollState
 import com.todokanai.composepracticenew.compose.listview.rememberTypeIcons
-import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntryTarget
+import com.todokanai.composepracticenew.ui.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode
