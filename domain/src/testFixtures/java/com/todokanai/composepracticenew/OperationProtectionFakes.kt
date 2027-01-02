@@ -7,17 +7,17 @@ import com.todokanai.composepracticenew.repository.OperationQuestionAsker
 import com.todokanai.composepracticenew.operation.OperationProtection
 import com.todokanai.composepracticenew.operation.UnexpectedFailureRecorder
 
-internal object GrantedProtection : OperationProtection {
+object GrantedProtection : OperationProtection {
     override suspend fun acquire(): IoResult<Unit> = IoResult.Done
 }
 
-internal object UnexpectedQuestions : OperationQuestionAsker {
+object UnexpectedQuestions : OperationQuestionAsker {
     override suspend fun <A : Any> ask(operationType: FileOperationType, request: QuestionRequest<A>): A = when (request) {
         is QuestionRequest.Conflict -> throw AssertionError("예상하지 못한 충돌 질문: ${request.conflict}")
         is QuestionRequest.ArchivePassword -> throw AssertionError("예상하지 못한 비밀번호 질문: ${request.archiveName}")
     }
 }
 
-internal object NoOpFailureRecorder : UnexpectedFailureRecorder {
+object NoOpFailureRecorder : UnexpectedFailureRecorder {
     override fun record(error: Throwable) {}
 }

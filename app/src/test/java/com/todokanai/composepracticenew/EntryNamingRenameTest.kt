@@ -19,7 +19,7 @@ import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolder
 
 class EntryNamingRenameTest {
 
-    private val nav = FakeNavigator()
+    private val nav = FakeFileNavigator()
 
     private val holder = EntryNamingStateHolder(
         scope = CoroutineScope(Dispatchers.Unconfined),

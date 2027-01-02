@@ -1,12 +1,10 @@
 package com.todokanai.composepracticenew.data.ftp
 
+import com.todokanai.composepracticenew.RecordingOperationNotices
 import com.todokanai.composepracticenew.testviews.*
 import com.todokanai.composepracticenew.model.LeftoverCause
 import com.todokanai.composepracticenew.model.NoticeMessage
-import com.todokanai.composepracticenew.model.OperationNoticeKind
-import com.todokanai.composepracticenew.model.kind
 import com.todokanai.composepracticenew.model.ProgressPhase
-import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -26,7 +24,7 @@ class FtpUploaderCancelledUploadTest {
     private val localFile = File(dir, "a.bin").apply { writeText("data") }
     private val client = FakeFtpClient().apply { streamContent = ByteArray(0) }
     private val session = FtpSession(client, Dispatchers.IO).also { runBlocking { it.markLoggedIn(home = null) } }
-    private val notices = RecordingNotices()
+    private val notices = RecordingOperationNotices()
     private val uploader = FtpOperationParts(session, Dispatchers.IO).uploader(notices, unlimitedThrottle())
 
     @After
@@ -106,11 +104,4 @@ class FtpUploaderCancelledUploadTest {
         uploader.upload(listOf(UploadSource(localFile.path, FtpUri("ftp://host/a.bin")))) { state: ProgressPhase ->
             if (((state as? ProgressPhase.Bytes)?.writtenBytes ?: 0) > 0) throw CancellationException("취소")
         }
-
-    private class RecordingNotices : OperationNoticeReporter {
-        val failures = mutableListOf<NoticeMessage>()
-        override fun report(message: NoticeMessage) {
-            if (message.kind == OperationNoticeKind.FAILURE) failures += message
-        }
-    }
 }

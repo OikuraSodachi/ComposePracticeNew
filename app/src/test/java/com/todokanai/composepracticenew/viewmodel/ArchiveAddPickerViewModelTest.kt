@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew.viewmodel
 
 import androidx.lifecycle.SavedStateHandle
+import com.todokanai.composepracticenew.MainDispatcherRule
 import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.ListingRequest
@@ -13,18 +14,15 @@ import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainItem
 
@@ -35,15 +33,12 @@ class ArchiveAddPickerViewModelTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
 
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(dispatcher)
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(dispatcher)
         nav.items["/s/dir"] = listOf(domainFile("/s/dir/a.zip"), domainFile("/s/dir/x.txt"), domainFolder("/s/dir/sub"))
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

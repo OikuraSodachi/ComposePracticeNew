@@ -3,15 +3,16 @@ package com.todokanai.composepracticenew.viewmodel
 import com.todokanai.composepracticenew.ConnectedSessionProvider
 import com.todokanai.composepracticenew.ExactNameMatching
 import com.todokanai.composepracticenew.FakeConnectionRepository
-import com.todokanai.composepracticenew.FakeNavigator
+import com.todokanai.composepracticenew.FakeFileNavigator
 import com.todokanai.composepracticenew.FixedMessages
 import com.todokanai.composepracticenew.GrantedProtection
 import com.todokanai.composepracticenew.InMemorySortPreference
-import com.todokanai.composepracticenew.NoOpMutationRepository
+import com.todokanai.composepracticenew.MainDispatcherRule
+import com.todokanai.composepracticenew.UnexpectedRemoteMutations
 import com.todokanai.composepracticenew.NoOpNotifier
 import com.todokanai.composepracticenew.NoStorageNameRules
 import com.todokanai.composepracticenew.RecordingOperationNotices
-import com.todokanai.composepracticenew.RecordingProgressReporter
+import com.todokanai.composepracticenew.NoOpProgressReporter
 import com.todokanai.composepracticenew.RecordingTransferRepository
 import com.todokanai.composepracticenew.NoOpFailureRecorder
 import com.todokanai.composepracticenew.UnexpectedQuestions
@@ -29,12 +30,10 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
-import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -45,15 +44,12 @@ class RemoteFileListNoSessionTest {
 
     private val dispatcher = UnconfinedTestDispatcher()
 
-    @Before
-    fun setUp() {
-        Dispatchers.setMain(dispatcher)
-    }
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(dispatcher)
 
     @After
     fun tearDown() {
         operationScope.cancel()
-        Dispatchers.resetMain()
     }
 
     @Test
@@ -84,11 +80,11 @@ class RemoteFileListNoSessionTest {
 
     private fun createViewModel(): RemoteFileListViewModel {
         val notices = RecordingOperationNotices()
-        val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
+        val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
         return RemoteFileListViewModel(
-            FakeNavigator().let { FileNavigatorUseCase(it, it) },
+            FakeFileNavigator().let { FileNavigatorUseCase(it, it) },
             SortModeUseCase(InMemorySortPreference()),
-            RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), NoOpMutationRepository, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
+            RemoteFileOperationUseCase(orchestrator, notices, RecordingTransferRepository(), UnexpectedRemoteMutations, ConnectedSessionProvider, FileNameUseCase(NoStorageNameRules)),
             RemoteConnectionStateUseCase(connection),
             ConflictCheckUseCase(notices, ExactNameMatching),
             FixedMessages,

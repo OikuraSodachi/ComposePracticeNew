@@ -3,7 +3,6 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.model.ProgressPhase
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.InstantOperation
-import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.IoResult
@@ -30,7 +29,7 @@ import org.junit.Test
 class OperationLauncherTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val progressReporter = RecordingProgressReporter()
+    private val progressReporter = HookedProgressReporter()
 
     private val notices = RecordingOperationNotices()
     private val notifier = RecordingNotifier()
@@ -248,18 +247,17 @@ class OperationLauncherTest {
             onRefresh = { throw IllegalStateException("갱신 오류") }
         ) { block() }
 
-    private class RecordingProgressReporter : ProgressReporter {
+    private class HookedProgressReporter : ProgressReporter {
         val removed = mutableListOf<Int>()
         var onSet: (instanceId: Int) -> Unit = {}
         override fun setProgressState(instanceId: Int, state: ProgressState) = onSet(instanceId)
         override fun removeProgress(instanceId: Int) { removed += instanceId }
     }
 
-    private class RecordingNotifier : FileOperationNotifier {
+    private class RecordingNotifier : FileOperationNotifier by NoOpNotifier {
         val calls = mutableListOf<String>()
         override fun progressNotification(state: ProgressState, instanceId: Int) { calls += "progress $instanceId" }
         override fun completedNotification(kind: OperationKind, instanceId: Int) { calls += "completed $instanceId" }
         override fun cancelNotification(instanceId: Int) { calls += "cancel $instanceId" }
-        override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {}
     }
 }

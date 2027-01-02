@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.OperationNoticeKind
 import com.todokanai.composepracticenew.model.kind
 import com.todokanai.composepracticenew.repository.OperationNoticeReporter
 
-internal class RecordingOperationNotices : OperationNoticeReporter {
+class RecordingOperationNotices : OperationNoticeReporter {
     val failures = mutableListOf<NoticeMessage>()
 
     val completions = mutableListOf<NoticeMessage>()

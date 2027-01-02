@@ -1,16 +1,15 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.InMemorySortPreference
 import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.model.DirectoryListing
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.ListingFailureReason
-import com.todokanai.composepracticenew.model.SortMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -25,10 +24,7 @@ import org.junit.Test
 @OptIn(ExperimentalCoroutinesApi::class)
 class DirectoryListingNavigationTest {
 
-    private val sortPreference = object : SortPreferenceRepository {
-        override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
-        override fun saveSortBy(value: SortMode) { sortBy.value = value }
-    }
+    private val sortPreference = InMemorySortPreference()
     private val listingProducer = FileListFlowProducer(DataConverter(), sortPreference)
     private var disconnected = false
     private var fetchCount = 0

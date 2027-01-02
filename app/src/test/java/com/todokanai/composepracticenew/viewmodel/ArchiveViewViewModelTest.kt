@@ -3,15 +3,16 @@ package com.todokanai.composepracticenew.viewmodel
 import androidx.lifecycle.SavedStateHandle
 import com.todokanai.composepracticenew.ExactNameMatching
 import com.todokanai.composepracticenew.InMemorySortPreference
+import com.todokanai.composepracticenew.MainDispatcherRule
 import com.todokanai.composepracticenew.TEST_LISTING
-import com.todokanai.composepracticenew.FakeNavigator
+import com.todokanai.composepracticenew.FakeFileNavigator
 import com.todokanai.composepracticenew.GrantedProtection
 import com.todokanai.composepracticenew.NoOpFailureRecorder
 import com.todokanai.composepracticenew.NoOpNotifier
 import com.todokanai.composepracticenew.RecordingArchiveAddRepository
 import com.todokanai.composepracticenew.RecordingArchiveEditRepository
 import com.todokanai.composepracticenew.RecordingOperationNotices
-import com.todokanai.composepracticenew.RecordingProgressReporter
+import com.todokanai.composepracticenew.NoOpProgressReporter
 import com.todokanai.composepracticenew.UnexpectedQuestions
 import com.todokanai.composepracticenew.ViewableArchives
 import com.todokanai.composepracticenew.model.ArchiveEntry
@@ -55,15 +56,13 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import kotlinx.coroutines.withTimeout
-import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.ArchiveEntryKey as DomainArchiveEntryKey
 
@@ -76,9 +75,9 @@ class ArchiveViewViewModelTest {
     private val archiveEdits = RecordingArchiveEditRepository()
     private val modifiability = ArchiveModifiability { it == "/s/a.zip" }
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val localNav = FakeNavigator()
+    private val localNav = FakeFileNavigator()
     private val notices = RecordingOperationNotices()
-    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, RecordingProgressReporter(), notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
+    private val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
 
     private val tree = ArchiveFolder(listOf(
         ArchiveEntry.File("b.txt", 2, null, isEncrypted = false, DomainArchiveEntryKey.Item(0)),
@@ -92,15 +91,12 @@ class ArchiveViewViewModelTest {
     private val treeWithUnsafePath = ArchiveFolder(tree.entries + ArchiveEntry.UnsafePath("../u.txt", 1, null, DomainArchiveEntryKey.UnsafePath(3)))
     private val dispatcher = UnconfinedTestDispatcher()
 
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule(dispatcher)
+
     @Before
     fun setUp() {
-        Dispatchers.setMain(dispatcher)
         archives.contents = { IoResult.Success(tree) }
-    }
-
-    @After
-    fun tearDown() {
-        Dispatchers.resetMain()
     }
 
     @Test

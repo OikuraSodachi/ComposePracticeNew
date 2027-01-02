@@ -6,15 +6,11 @@ import com.todokanai.composepracticenew.model.FileHolderItem
 import com.todokanai.composepracticenew.model.FolderEntryNames
 import com.todokanai.composepracticenew.model.ListingRequest
 import com.todokanai.composepracticenew.model.NameCollision
-import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.UploadConflicts
 import com.todokanai.composepracticenew.repository.FolderEntryNamesRepository
-import com.todokanai.composepracticenew.repository.FileNavigatorRepository
-import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.usecase.ConflictCheckUseCase
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import com.todokanai.composepracticenew.usecase.UploadConflictCheckUseCase
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -23,7 +19,7 @@ import org.junit.Test
 class UploadConflictCheckTest {
 
     private val notices = RecordingOperationNotices()
-    private val nav = FakeNavigator()
+    private val nav = FakeFileNavigator()
     private val navigator = FileNavigatorUseCase(nav, nav)
     private val nameMatching = RecordingCaseInsensitiveNameMatching()
     private val sourceInfo = FakeSourceInfo()
@@ -105,7 +101,6 @@ class UploadConflictCheckTest {
     private fun item(path: String) =
         FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), sizeBytes = 1L, lastModifiedMillis = 0L)
 
-
     private class FakeSourceInfo : FolderEntryNamesRepository {
         var entries = emptyList<FolderEntryNames>()
 
@@ -115,14 +110,5 @@ class UploadConflictCheckTest {
             requests += paths
             return entries
         }
-    }
-
-    private class FakeNavigator : FileNavigatorRepository, StoragePathRules {
-        override val listingRequest = MutableStateFlow<ListingRequest?>(null)
-        override val directoryListing = MutableStateFlow<DirectoryListing>(DirectoryListing.NoPath)
-        override suspend fun navigate(path: String) = NavigateResult.Navigated
-        override fun refresh() {}
-        override fun getParentPath(path: String): String? = null
-        override fun displayNameOf(path: String): String = path.substringAfterLast('/').ifEmpty { path }
     }
 }

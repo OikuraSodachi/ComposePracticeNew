@@ -122,9 +122,8 @@ class OperationRemainingTimeTest {
         }
     }
 
-    private inner class RecordingReporter : ProgressReporter {
+    private inner class RecordingReporter : ProgressReporter by NoOpProgressReporter {
         override fun setProgressState(instanceId: Int, state: ProgressState) { shown = state.remaining }
-        override fun removeProgress(instanceId: Int) {}
     }
 
     private inner class RecordingNotifier : FileOperationNotifier {

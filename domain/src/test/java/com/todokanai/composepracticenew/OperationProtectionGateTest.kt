@@ -1,23 +1,18 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.OperationKind
-import com.todokanai.composepracticenew.model.QuestionKind
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.FileOperationType
 import com.todokanai.composepracticenew.model.InstantOperation
 import com.todokanai.composepracticenew.model.IoResult
-import com.todokanai.composepracticenew.model.ProgressState
-import com.todokanai.composepracticenew.operation.FileOperationNotifier
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.operation.OperationProtection
-import com.todokanai.composepracticenew.repository.ProgressReporter
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +22,7 @@ import org.junit.Test
 class OperationProtectionGateTest {
 
     private val scope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val progressReporter = MapProgressReporter()
+    private val progressReporter = RecordingProgressReporter()
     private val notices = RecordingOperationNotices()
     private val protection = GatedProtection()
     private val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, protection, UnexpectedQuestions, NoOpFailureRecorder, scope)
@@ -86,22 +81,5 @@ class OperationProtectionGateTest {
             requests++
             return result.await()
         }
-    }
-
-    private class MapProgressReporter : ProgressReporter {
-        val progressMap = MutableStateFlow<Map<Int, ProgressState>>(emptyMap())
-        override fun setProgressState(instanceId: Int, state: ProgressState) {
-            progressMap.value = progressMap.value + (instanceId to state)
-        }
-        override fun removeProgress(instanceId: Int) {
-            progressMap.value = progressMap.value - instanceId
-        }
-    }
-
-    private object NoOpNotifier : FileOperationNotifier {
-        override fun progressNotification(state: ProgressState, instanceId: Int) {}
-        override fun completedNotification(kind: OperationKind, instanceId: Int) {}
-        override fun cancelNotification(instanceId: Int) {}
-        override fun awaitingAnswerNotification(operationType: FileOperationType, kind: QuestionKind, instanceId: Int) {}
     }
 }

@@ -32,25 +32,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
-import kotlinx.coroutines.test.resetMain
-import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import com.todokanai.composepracticenew.model.FileHolderItem as DomainFileHolderItem
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class TransferDestinationGuardTest {
 
+    @get:Rule
+    val mainDispatcher = MainDispatcherRule()
+
     private val operationScope = CoroutineScope(Job() + Dispatchers.Unconfined)
-    private val localNav = FakeNavigator()
-    private val remoteNav = FakeNavigator()
-    private val progressReporter = RecordingProgressReporter()
+    private val localNav = FakeFileNavigator()
+    private val remoteNav = FakeFileNavigator()
 
     private val notices = RecordingOperationNotices()
 
@@ -71,13 +71,12 @@ class TransferDestinationGuardTest {
 
     @Before
     fun setUp() {
-        Dispatchers.setMain(UnconfinedTestDispatcher())
-        val orchestrator = FileOperationOrchestrator(NoOpNotifier, progressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
+        val orchestrator = FileOperationOrchestrator(NoOpNotifier, NoOpProgressReporter, notices, GrantedProtection, UnexpectedQuestions, NoOpFailureRecorder, operationScope)
         val remoteOps = RemoteFileOperationUseCase(
             orchestrator,
             notices,
             transferRepo,
-            NoOpMutationRepository,
+            UnexpectedRemoteMutations,
             ConnectedSessionProvider,
             FileNameUseCase(NoStorageNameRules)
         )
@@ -98,7 +97,6 @@ class TransferDestinationGuardTest {
     @After
     fun tearDown() {
         operationScope.cancel()
-        Dispatchers.resetMain()
     }
 
     @Test

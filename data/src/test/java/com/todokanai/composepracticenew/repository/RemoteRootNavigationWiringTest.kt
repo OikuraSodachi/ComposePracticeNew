@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.repository
 
+import com.todokanai.composepracticenew.InMemorySortPreference
 import com.todokanai.composepracticenew.data.DataConverter
 import com.todokanai.composepracticenew.data.ftp.FakeFtpClient
 import com.todokanai.composepracticenew.data.ftp.FtpSessionFactory
@@ -9,9 +10,7 @@ import com.todokanai.composepracticenew.di.NavigatorModule
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
 import com.todokanai.composepracticenew.model.RemoteStorageItem
-import com.todokanai.composepracticenew.model.SortMode
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import org.junit.Assert.assertEquals
@@ -24,10 +23,7 @@ class RemoteRootNavigationWiringTest {
     private val ftpFileSystem = FtpFileSystem(sessions)
     private val localFileSystem = LocalFileSystem(LocalFileDataSource(Dispatchers.IO), FakeStorageVolumes())
     private val nav = NavigatorModule.provideRemoteFileNavigatorRepository(
-        FileListFlowProducer(DataConverter(), object : SortPreferenceRepository {
-            override val sortBy = MutableStateFlow(SortMode.BY_DEFAULT)
-            override fun saveSortBy(value: SortMode) { sortBy.value = value }
-        }),
+        FileListFlowProducer(DataConverter(), InMemorySortPreference()),
         appScope = TestScope(),
         fileSystems = setOf(ftpFileSystem, localFileSystem),
         pathRules = FileSystemPathRules(setOf(ftpFileSystem, localFileSystem)),

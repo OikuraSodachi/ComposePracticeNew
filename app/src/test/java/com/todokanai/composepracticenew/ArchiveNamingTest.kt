@@ -13,7 +13,7 @@ import org.junit.Test
 
 class ArchiveNamingTest {
 
-    private val nav = FakeNavigator()
+    private val nav = FakeFileNavigator()
 
     private val paths = object : StoragePathRules {
         override fun getParentPath(path: String): String? =
