@@ -31,7 +31,12 @@ internal fun zipRenamePlanOf(
     if (relocation.moving.all { it.entry.segments[depth] == newName }) return IoResult.Success(ZipEditPlan(entries.map { ZipEntryEdit.Keep }))
     zipRelocationFailureOf(relocation, archiveName)?.let { return it }
     val nameTaken = existingUnderTopsOf(relocation).isNotEmpty()
-    if (nameTaken && onNameTaken == OnNameTaken.FAIL) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
+    if (nameTaken) {
+        when (onNameTaken) {
+            OnNameTaken.FAIL -> return IoResult.ItemFailed(FailureReason.NameTaken(newName))
+            OnNameTaken.OVERWRITE -> Unit
+        }
+    }
     return zipRelocationPlanOf(relocation, OverwritingResolver)
 }
 

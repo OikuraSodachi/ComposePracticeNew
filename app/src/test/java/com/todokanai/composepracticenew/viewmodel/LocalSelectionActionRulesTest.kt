@@ -8,6 +8,7 @@ import com.todokanai.composepracticenew.RecordingProgressReporter
 import com.todokanai.composepracticenew.UnexpectedQuestions
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
@@ -60,5 +61,5 @@ class LocalSelectionActionRulesTest {
     private fun multiSelect(vararg items: FileHolderItem) = rules.actionsFor(SelectionState.MultiSelect(items.toList()))
 
     private fun item(path: String, isDirectory: Boolean = false) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
 }

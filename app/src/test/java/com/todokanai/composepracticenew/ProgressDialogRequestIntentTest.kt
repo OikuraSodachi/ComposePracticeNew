@@ -32,6 +32,16 @@ class ProgressDialogRequestIntentTest {
     }
 
     @Test
+    fun `작업 종류 번호가 모르는 값이면 null이다`() {
+        val intent = Intent()
+            .putExtra(EXTRA_PROCESS_TOKEN, NotificationProcessToken.value)
+            .putExtra(EXTRA_ACTION_KEY, FileOperationType.entries.maxOf { it.intentId } + 1)
+            .putExtra(EXTRA_INSTANCE_ID, 7)
+
+        assertNull(progressDialogRequestOf(intent))
+    }
+
+    @Test
     fun `extra가 없는 intent나 intent가 없으면 null이다`() {
         assertNull(progressDialogRequestOf(Intent()))
         assertNull(progressDialogRequestOf(null))

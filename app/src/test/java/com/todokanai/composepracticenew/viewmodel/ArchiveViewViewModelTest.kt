@@ -36,6 +36,7 @@ import com.todokanai.composepracticenew.repository.ArchiveModifiability
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.SelectionState
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.SizeInfo
@@ -739,7 +740,7 @@ class ArchiveViewViewModelTest {
     }
 
     private fun localItem(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
 
     private fun actionsOf(viewModel: ArchiveViewViewModel): ArchiveEditActions =
         (await(viewModel) { it.selection is ArchiveViewSelection.MultiSelect }.selection as ArchiveViewSelection.MultiSelect).actions

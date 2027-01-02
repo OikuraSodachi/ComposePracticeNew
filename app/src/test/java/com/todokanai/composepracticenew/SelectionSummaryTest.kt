@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 import com.todokanai.composepracticenew.ui.model.AttributesInfo
 import com.todokanai.composepracticenew.ui.model.ChildCountInfo
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.ItemKind
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.SizeInfo
@@ -100,6 +101,6 @@ class SelectionSummaryTest {
 
     private fun item(path: String, isDirectory: Boolean = false, lastModified: String = "") = FileHolderItem(
         path = path, isDirectory = isDirectory, name = path.substringAfterLast('/'), size = "", lastModified = lastModified,
-        sizeBytes = null, lastModifiedMillis = 0L
+        sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE
     )
 }

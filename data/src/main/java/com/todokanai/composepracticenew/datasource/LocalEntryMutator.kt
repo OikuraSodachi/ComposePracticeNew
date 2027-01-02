@@ -40,7 +40,10 @@ class LocalEntryMutator internal constructor(
             Files.move(source.toPath(), dest.toPath())
             return IoResult.Done
         }
-        if (onNameTaken == OnNameTaken.FAIL) return IoResult.ItemFailed(FailureReason.NameTaken(newName))
+        when (onNameTaken) {
+            OnNameTaken.FAIL -> return IoResult.ItemFailed(FailureReason.NameTaken(newName))
+            OnNameTaken.OVERWRITE -> Unit
+        }
         return when (val action = mergeActionOf(source.entryKind.mergeKind, dest.entryKind.mergeKind)) {
             MergeAction.MergeInto -> mergeDirectory(source, dest)
             MergeAction.Replace -> {

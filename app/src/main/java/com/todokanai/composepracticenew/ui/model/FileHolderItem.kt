@@ -20,7 +20,7 @@ data class FileHolderItem(
     val lastModified: String,
     val sizeBytes: Long?,
     val lastModifiedMillis: Long,
-    val storage: StorageKind = StorageKind.REMOTE
+    val storage: StorageKind
 ) : Parcelable {
 
     @IgnoredOnParcel

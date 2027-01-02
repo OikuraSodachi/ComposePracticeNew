@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.compose.listview.fileListKeyOf
 import com.todokanai.composepracticenew.ui.model.DragSelection
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -76,5 +77,5 @@ class DragSelectionTest {
     private fun pathsOf(items: List<FileHolderItem>) = items.mapTo(HashSet()) { it.path }
 
     private fun item(path: String, sizeBytes: Long? = null) =
-        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
 }

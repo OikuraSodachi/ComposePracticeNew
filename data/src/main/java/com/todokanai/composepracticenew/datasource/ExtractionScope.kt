@@ -32,14 +32,14 @@ internal fun selectedEntryPathsOf(entries: List<ArchiveEntryInfo>, folderPath: A
             if (folderPath.isRoot && ArchiveEntryKey.UnsafePath(index) in keys) paths[index] = entry.path
             return@forEachIndexed
         }
-        val relative = relativeSegmentsOf(segments, folderPath.names) ?: return@forEachIndexed
+        val relative = relativeSegmentsOf(segments, folderPath) ?: return@forEachIndexed
         if (isSelected(index, entry.kind, relative, keys)) paths[index] = relative.joinToString("/")
     }
     return paths
 }
 
-private fun relativeSegmentsOf(segments: List<String>, folderNames: List<String>): List<String>? =
-    segments.takeIf { it.size > folderNames.size && it.subList(0, folderNames.size) == folderNames }?.drop(folderNames.size)
+private fun relativeSegmentsOf(segments: List<String>, folderPath: ArchiveFolderPath): List<String>? =
+    segments.takeIf { it.size > folderPath.names.size && it.startsWith(folderPath.names) }?.drop(folderPath.names.size)
 
 private fun isSelected(index: Int, kind: ArchiveEntryKind, relative: List<String>, keys: Set<ArchiveEntryKey>): Boolean =
     if (relative.size == 1 && !kind.isFolder) ArchiveEntryKey.Item(index) in keys

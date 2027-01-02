@@ -3,6 +3,7 @@ package com.todokanai.composepracticenew.compose.listview
 import androidx.compose.ui.state.ToggleableState
 import com.todokanai.composepracticenew.model.ListingFailureReason
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.ListingKey
 import com.todokanai.composepracticenew.ui.model.ListingUiState
 import org.junit.Assert.assertEquals
@@ -61,5 +62,5 @@ class SelectAllToggleTest {
     }
 
     private fun item(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L)
+        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
 }
