@@ -25,21 +25,15 @@ class RemoteStorageEditor(
             is RemoteStorageInputCheck.Invalid -> check.errors
         }
 
-    fun add(input: RemoteStorageInput) = save(input)
-
-    fun update(input: RemoteStorageInput) {
-        if (isOpeningTaskRunning()) return
-        save(input)
+    fun save(input: RemoteStorageInput) {
+        if (input.editedId != null && isOpeningTaskRunning()) return
+        val valid = validInputOf(input)
+        scope.launch { reportIfFailed(RemoteStorageWriteAction.SAVE, remoteStorageUseCase.save(valid)) }
     }
 
     fun delete(item: RemoteStorageItem) {
         if (isOpeningTaskRunning()) return
         scope.launch { reportIfFailed(RemoteStorageWriteAction.DELETE, remoteStorageUseCase.delete(item.toDomain())) }
-    }
-
-    private fun save(input: RemoteStorageInput) {
-        val valid = validInputOf(input)
-        scope.launch { reportIfFailed(RemoteStorageWriteAction.SAVE, remoteStorageUseCase.save(valid)) }
     }
 
     private fun validInputOf(input: RemoteStorageInput): RemoteStorageInputCheck.Valid =

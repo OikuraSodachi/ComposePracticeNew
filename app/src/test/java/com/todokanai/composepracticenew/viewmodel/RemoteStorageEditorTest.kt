@@ -44,7 +44,7 @@ class RemoteStorageEditorTest {
     fun `저장에 실패하면 저장 실패를 알림함에 맡긴다`() {
         storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.STORAGE_FULL, cause)
 
-        editor.add(input(editedId = null))
+        editor.save(input(editedId = null))
 
         assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.STORAGE_FULL)), reported)
     }
@@ -53,7 +53,7 @@ class RemoteStorageEditorTest {
     fun `수정 저장에 실패하면 저장 실패를 알림함에 맡긴다`() {
         storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, cause)
 
-        editor.update(input(editedId = item.id))
+        editor.save(input(editedId = item.id))
 
         assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.DISK_IO)), reported)
     }
@@ -69,7 +69,7 @@ class RemoteStorageEditorTest {
 
     @Test
     fun `저장에 성공하면 알리지 않는다`() {
-        editor.add(input(editedId = null))
+        editor.save(input(editedId = null))
 
         assertEquals(listOf("server"), storages.added)
         assertEquals(emptyList<RemoteStorageWriteFailureAlert>(), reported)
@@ -79,12 +79,12 @@ class RemoteStorageEditorTest {
     fun `저장소를 여는 동안 수정과 삭제는 무시하고 추가는 저장한다`() {
         isOpeningTaskRunning = true
 
-        editor.update(input(editedId = item.id))
+        editor.save(input(editedId = item.id))
         editor.delete(item)
         assertEquals(emptyList<Long>(), storages.replaced)
         assertEquals(emptyList<Long>(), storages.deleted)
 
-        editor.add(input(editedId = null))
+        editor.save(input(editedId = null))
         assertEquals(listOf("server"), storages.added)
     }
 
