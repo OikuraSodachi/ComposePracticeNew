@@ -27,6 +27,7 @@ class RemoteStorageResetNotices private constructor(
         @ApplicationScope appScope: CoroutineScope,
         @IoDispatcher ioDispatcher: CoroutineDispatcher
     ) : this(NoticeBox(), record, appScope, ioDispatcher)
+
     private val lock = Any()
 
     @Volatile

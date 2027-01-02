@@ -26,10 +26,6 @@ ID 발급과 진행 상태 등록은 `startLock` 하나로 묶는다. 동시에 
 
 작업은 항목을 차례로 처리하므로 한 작업은 한 번에 하나만 묻는다.
 
-## 알림함 (`NoticeInbox`)
-
-`NoticeDeliveryUseCase.deliver`가 알림을 한 번에 하나만 꺼내므로, 꺼냈는데 보여 주지 못하고 쌓이는 알림이 없어, 표시 수단의 한도를 넘어 버려지는 일이 없다.
-
 ## 원격 연결
 
 `RemoteSession`은 data class가 아니다 — 접속 정보(비밀번호 포함)가 `toString`으로 드러나지 않도록.
