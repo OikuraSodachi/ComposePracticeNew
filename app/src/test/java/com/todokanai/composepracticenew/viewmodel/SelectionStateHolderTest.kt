@@ -2,10 +2,10 @@ package com.todokanai.composepracticenew.viewmodel
 
 import com.todokanai.composepracticenew.archiveSelection
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
-import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.LocalTransferMode
 import com.todokanai.composepracticenew.ui.model.SelectMode
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -244,5 +244,5 @@ class SelectionStateHolderTest {
     }
 
     private fun item(path: String, sizeBytes: Long? = null) =
-        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
+        FileHolderItem(path = path, isDirectory = false, name = path.substringAfterLast('/'), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

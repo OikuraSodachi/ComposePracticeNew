@@ -10,10 +10,10 @@ import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 import com.todokanai.composepracticenew.ui.model.AttributesInfo
 import com.todokanai.composepracticenew.ui.model.ChildCountInfo
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
-import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.ItemKind
 import com.todokanai.composepracticenew.ui.model.SelectionSummary
 import com.todokanai.composepracticenew.ui.model.SizeInfo
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.UiText
 import com.todokanai.composepracticenew.usecase.FileInfoUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -34,8 +34,8 @@ class FileInfoViewModelTest {
     private val repo = GatedFileInfoRepository()
     private lateinit var viewModel: FileInfoViewModel
 
-    private val folder = FileHolderItem(path = "/d/music", isDirectory = true, name = "music", size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
-    private val file = FileHolderItem(path = "/d/a.txt", isDirectory = false, name = "a.txt", size = "", lastModified = "", sizeBytes = 7, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
+    private val folder = FileHolderItem(path = "/d/music", isDirectory = true, name = "music", size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+    private val file = FileHolderItem(path = "/d/a.txt", isDirectory = false, name = "a.txt", size = "", lastModified = "", sizeBytes = 7, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     @Before
     fun setUp() {

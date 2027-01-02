@@ -77,5 +77,5 @@ class DragSelectionTest {
     private fun pathsOf(items: List<FileHolderItem>) = items.mapTo(HashSet()) { it.path }
 
     private fun item(path: String, sizeBytes: Long? = null) =
-        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
+        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = sizeBytes, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }

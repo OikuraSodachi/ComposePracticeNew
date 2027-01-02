@@ -9,8 +9,8 @@ import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.StoragePathRules
 import com.todokanai.composepracticenew.ui.model.DirectoryItem
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
-import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.SelectionState
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.usecase.FileNavigatorUseCase
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -229,7 +229,7 @@ class ArchiveAddPickerViewModelTest {
     private fun folder(path: String) = item(path, isDirectory = true)
 
     private fun item(path: String, isDirectory: Boolean) =
-        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
+        FileHolderItem(path = path, isDirectory = isDirectory, name = path.substringAfterLast("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     private fun domainFile(path: String) = DomainItem(path, isDirectory = false, name = path.substringAfterLast("/"), sizeBytes = 0L, lastModifiedMillis = 0L)
 

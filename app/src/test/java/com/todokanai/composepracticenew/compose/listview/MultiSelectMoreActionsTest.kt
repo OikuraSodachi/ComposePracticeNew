@@ -2,8 +2,8 @@ package com.todokanai.composepracticenew.compose.listview
 
 import com.todokanai.composepracticenew.R
 import com.todokanai.composepracticenew.ui.model.FileHolderItem
-import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.ui.model.SelectMode
+import com.todokanai.composepracticenew.ui.model.StorageKind
 import com.todokanai.composepracticenew.viewmodel.BottomButtonDialogState
 import com.todokanai.composepracticenew.viewmodel.LocalSelectionActions
 import org.junit.Assert.assertEquals
@@ -84,5 +84,5 @@ class MultiSelectMoreActionsTest {
     }
 
     private fun item(path: String) =
-        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.REMOTE)
+        FileHolderItem(path = path, isDirectory = false, name = path.removePrefix("/"), size = "", lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 }
