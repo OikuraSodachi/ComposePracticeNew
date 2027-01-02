@@ -52,7 +52,7 @@ class ArchiveEditStateHolder(
 
     fun validateRename(row: ArchiveEntryRow, name: String): Set<FileNameError> {
         val folder = reader.folderAt(reader.folderPath) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
-        val entry = folder.entryOf(row.key) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
+        val entry = folder.entryOf(row.key.toDomain()) ?: return setOf(FileNameError.UNVERIFIABLE_LOCATION)
         return naming.validate(folder, entry, name)
     }
 

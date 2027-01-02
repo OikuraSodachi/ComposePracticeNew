@@ -4,13 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.todokanai.composepracticenew.di.DefaultDispatcher
-import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.ArchiveEntrySelection
 import com.todokanai.composepracticenew.model.ArchiveFolder
 import com.todokanai.composepracticenew.model.ArchiveFolderPath
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.SortMode
 import com.todokanai.composepracticenew.model.toNonEmptySetOrNull
+import com.todokanai.composepracticenew.ui.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode
 import com.todokanai.composepracticenew.ui.model.ItemClickAction
@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
+import com.todokanai.composepracticenew.model.ArchiveEntryKey as DomainArchiveEntryKey
 
 @HiltViewModel
 class ArchiveViewViewModel @Inject constructor(
@@ -102,17 +103,17 @@ class ArchiveViewViewModel @Inject constructor(
 
     fun onRowClick(row: ArchiveEntryRow) {
         when (selection.state.value.mode.clickActionOf(row)) {
-            ItemClickAction.TOGGLE -> selection.toggle(row.key)
+            ItemClickAction.TOGGLE -> selection.toggle(row.key.toDomain())
             ItemClickAction.OPEN -> openFolder(row)
             ItemClickAction.IGNORE -> {}
         }
     }
 
-    fun startMultiSelect(anchor: ArchiveEntryRow) = selection.startMultiSelect(anchor.key)
+    fun startMultiSelect(anchor: ArchiveEntryRow) = selection.startMultiSelect(anchor.key.toDomain())
 
-    fun replaceSelection(rows: List<ArchiveEntryRow>) = selection.replaceSelection(rows.mapTo(HashSet()) { it.key })
+    fun replaceSelection(rows: List<ArchiveEntryRow>) = selection.replaceSelection(domainKeysOf(rows))
 
-    fun submitCopy(): ArchiveEntrySelection<ArchiveEntryKey>? {
+    fun submitCopy(): ArchiveEntrySelection<DomainArchiveEntryKey>? {
         val loaded = reader.contents ?: return null
         val folderPath = reader.folderPath
         return selection.takeSelected { keys ->
@@ -169,11 +170,13 @@ class ArchiveViewViewModel @Inject constructor(
         ArchiveSelection.None -> ArchiveViewSelection.None
         is ArchiveSelection.Moving -> ArchiveViewSelection.Moving
         is ArchiveSelection.MultiSelect -> {
-            val selected = (content as? ArchiveViewContent.Loaded)?.rows.orEmpty().filter { it.key in selection.keys }
-            val keys = selected.mapTo(HashSet()) { it.key }
-            ArchiveViewSelection.MultiSelect(selected, keys, edit.actionsFor(keys))
+            val selectedKeys = selection.keys.mapTo(HashSet(), ArchiveEntryKey::from)
+            val selected = (content as? ArchiveViewContent.Loaded)?.rows.orEmpty().filter { it.key in selectedKeys }
+            ArchiveViewSelection.MultiSelect(selected, selected.mapTo(HashSet()) { it.key }, edit.actionsFor(domainKeysOf(selected)))
         }
     }
+
+    private fun domainKeysOf(rows: List<ArchiveEntryRow>): Set<DomainArchiveEntryKey> = rows.mapTo(HashSet()) { it.key.toDomain() }
 
     private fun loadedContentOf(root: ArchiveFolder, names: List<String>, sortMode: SortMode): ArchiveViewContent {
         val folder = root.folderAt(ArchiveFolderPath(names)) ?: return ArchiveViewContent.Loading

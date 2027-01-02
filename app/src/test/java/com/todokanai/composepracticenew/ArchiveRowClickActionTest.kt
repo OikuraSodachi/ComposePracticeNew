@@ -1,6 +1,6 @@
 package com.todokanai.composepracticenew
 
-import com.todokanai.composepracticenew.model.ArchiveEntryKey
+import com.todokanai.composepracticenew.ui.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRow
 import com.todokanai.composepracticenew.ui.model.ArchiveEntryRowKind
 import com.todokanai.composepracticenew.ui.model.ArchiveSelectMode

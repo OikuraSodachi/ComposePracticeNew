@@ -1,7 +1,6 @@
 package com.todokanai.composepracticenew.ui.model
 
 import com.todokanai.composepracticenew.model.ArchiveEntry
-import com.todokanai.composepracticenew.model.ArchiveEntryKey
 import com.todokanai.composepracticenew.model.FileNameParts
 import com.todokanai.composepracticenew.tools.independent.readableFileSize_td
 import java.text.DateFormat
@@ -26,7 +25,7 @@ data class ArchiveEntryRow(
                     kind = kindOf(entry),
                     size = entry.sizeBytes?.let(::readableFileSize_td) ?: "",
                     lastModified = entry.lastModifiedMillis?.let(dateFormat::format) ?: "",
-                    key = entry.key,
+                    key = ArchiveEntryKey.from(entry.key),
                 )
             }
         }
