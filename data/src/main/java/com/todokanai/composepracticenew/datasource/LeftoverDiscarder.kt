@@ -1,6 +1,5 @@
 package com.todokanai.composepracticenew.datasource
 
-import com.todokanai.composepracticenew.model.FailedItem
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.LeftoverCause
@@ -24,12 +23,11 @@ class LeftoverDiscarder internal constructor(
         notices.report(NoticeMessage.Leftover(file.path, LeftoverCause.LocalRemovalFailed(ioFailureReasonOf(error))))
     }
 
-    fun discardInto(file: File, failure: IoResult.Failure): IoResult.Failure {
+    fun discardInto(file: File, failure: IoResult.SingleFailure): IoResult.SingleFailure {
         val removal = ioFailureReasonOf(removalErrorOf(file) ?: return failure)
         return when (failure) {
             is IoResult.ItemFailed -> IoResult.ItemFailed(FailureReason.LeftoverNotRemoved(failure.reason, removal))
             is IoResult.ConnectionLost -> IoResult.ConnectionLost(FailureReason.LeftoverNotRemoved(failure.reason, removal))
-            is IoResult.PartiallyFailed -> IoResult.PartiallyFailed(failure.failures + FailedItem("", FailureReason.LeftoverNotRemoved(null, removal)))
         }
     }
 
@@ -41,16 +39,16 @@ class LeftoverDiscarder internal constructor(
             throw e
         }
 
-    internal inline fun <T> deletingUnlessCompleted(file: File, block: () -> T): IoResult<T> {
+    internal inline fun <T> deletingUnlessCompleted(file: File, block: () -> T): IoResult.SingleResult<T> {
         val result = try {
-            localIo { IoResult.Success(block()) }
+            localIoValue(block)
         } catch (e: Throwable) {
             discardReporting(file)
             throw e
         }
         return when (result) {
             is IoResult.Success -> result
-            is IoResult.Failure -> discardInto(file, result)
+            is IoResult.SingleFailure -> discardInto(file, result)
         }
     }
 

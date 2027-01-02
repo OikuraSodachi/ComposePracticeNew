@@ -12,12 +12,18 @@ import java.nio.file.NoSuchFileException
 import java.nio.file.NotDirectoryException
 
 internal inline fun <T> localIo(describe: (IOException) -> FailureReason? = ::ioFailureReasonOf, block: () -> IoResult<T>): IoResult<T> =
+    recoveringIo(describe, onFailure = { it }, block)
+
+internal inline fun <T> localIoValue(block: () -> T): IoResult.SingleResult<T> =
+    recoveringIo(::ioFailureReasonOf, onFailure = { it }) { IoResult.Success(block()) }
+
+private inline fun <R> recoveringIo(describe: (IOException) -> FailureReason?, onFailure: (IoResult.ItemFailed) -> R, block: () -> R): R =
     try {
         block()
     } catch (e: LocalFailureException) {
-        IoResult.ItemFailed(e.reason)
+        onFailure(IoResult.ItemFailed(e.reason))
     } catch (e: IOException) {
-        IoResult.ItemFailed(describe(e))
+        onFailure(IoResult.ItemFailed(describe(e)))
     }
 
 internal open class LocalFailureException(val reason: FailureReason, cause: Throwable? = null) : IOException(reason.toString(), cause)

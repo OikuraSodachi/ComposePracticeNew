@@ -5,7 +5,7 @@ import java.io.Closeable
 
 internal interface FtpCommandSession {
 
-    suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T>
+    suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult.SingleResult<T>): IoResult.SingleResult<T>
 }
 
 internal interface FtpDataCommandSession {

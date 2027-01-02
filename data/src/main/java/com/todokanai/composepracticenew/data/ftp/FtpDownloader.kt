@@ -147,7 +147,7 @@ class FtpDownloader internal constructor(
         file.parentFile?.takeUnless { it.isDirectory }?.let { Files.createDirectories(it.toPath()) }
     }
 
-    private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> LocalEndOutputStream) -> IoResult<Unit>): IoResult<Unit> {
+    private suspend fun receivingInto(claimed: ClaimedFile, receive: suspend (openOutput: () -> LocalEndOutputStream) -> IoResult.SingleResult<Unit>): IoResult.SingleResult<Unit> {
         var opened = false
         val result = try {
             receive {
@@ -160,7 +160,7 @@ class FtpDownloader internal constructor(
         }
         if (!claimed.createdHere || opened) return result
         return when (result) {
-            is IoResult.Failure -> leftovers.discardInto(claimed.file, result)
+            is IoResult.SingleFailure -> leftovers.discardInto(claimed.file, result)
             is IoResult.Success -> result.also { leftovers.discardReporting(claimed.file) }
         }
     }
@@ -188,7 +188,7 @@ class FtpDownloader internal constructor(
         openOutput: () -> LocalEndOutputStream,
         onChunk: (Int) -> Unit,
         onAcked: suspend () -> Unit
-    ): IoResult<Unit> {
+    ): IoResult.SingleResult<Unit> {
         val outcome = dataCommands.run(
             client,
             DataStreamRequest.Retrieve(ftpPath),

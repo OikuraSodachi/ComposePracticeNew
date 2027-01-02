@@ -48,7 +48,7 @@ internal class FtpSession(
 
     suspend fun <T> withClient(block: suspend (SessionFtpClient) -> T): T = ioMutex.withLock { block(client) }
 
-    override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult<T>): IoResult<T> = withClient { client ->
+    override suspend fun <T> withConnectedClient(block: suspend (FtpCommandClient) -> IoResult.SingleResult<T>): IoResult.SingleResult<T> = withClient { client ->
         if (!isReady()) return@withClient IoResult.ConnectionLost(FailureReason.NotConnected)
         try {
             block(client)

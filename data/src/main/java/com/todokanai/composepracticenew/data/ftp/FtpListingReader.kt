@@ -82,7 +82,7 @@ class FtpListingReader internal constructor(
         }
     }
 
-    private suspend fun listWithList(client: FtpCommandClient, ftpPath: String, path: FtpUri, limit: ListingLimit?): IoResult<IdentifiedListing> {
+    private suspend fun listWithList(client: FtpCommandClient, ftpPath: String, path: FtpUri, limit: ListingLimit?): IoResult.SingleResult<IdentifiedListing> {
         if (!client.changeDirectory(ftpPath)) return FtpReplyRules.refusal(FtpCommand.CWD, client.getReplyString())
         return receiveListing(DataStreamRequest.List, client, FtpListingFormat.listParser(client), path, limit) { file ->
             ReceivedEntry(file, identity = null).takeIf { file.name != "." && file.name != ".." }
@@ -95,7 +95,7 @@ class FtpListingReader internal constructor(
         path: FtpUri,
         withIdentities: Boolean,
         limit: ListingLimit?
-    ): IoResult<IdentifiedListing> =
+    ): IoResult.SingleResult<IdentifiedListing> =
         receiveListing(DataStreamRequest.Mlsd(ftpPath), client, MLSxEntryParser.getInstance(), path, limit) { file ->
             receivedMlsdEntry(file, withIdentities)
         }
@@ -107,7 +107,7 @@ class FtpListingReader internal constructor(
         path: FtpUri,
         limit: ListingLimit?,
         received: (FTPFile) -> ReceivedEntry?
-    ): IoResult<IdentifiedListing> {
+    ): IoResult.SingleResult<IdentifiedListing> {
         var lines = emptyList<String>()
         val outcome = dataCommands.run(client, request) { stream ->
             val bounded = limit?.let { BoundedListingStream(stream, it.estimatedPeakBytes, path.childPrefix.length) } ?: stream
