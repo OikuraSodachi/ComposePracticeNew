@@ -117,7 +117,12 @@ fun AddRemoteStorageDialog(
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 isError = portError,
-                supportingText = errorSupportingText(portError, R.string.error_remote_storage_port_range)
+                supportingText = errorSupportingText(
+                    portError,
+                    R.string.error_remote_storage_port_range,
+                    RemoteStorageItem.PORT_RANGE.first,
+                    RemoteStorageItem.PORT_RANGE.last
+                )
             )
             Spacer(modifier = Modifier.height(8.dp))
             TextField(
@@ -178,8 +183,12 @@ private fun initialEncodingOf(settings: RemoteProtocolSettings?): String = when 
 private fun titleResOf(initialValue: RemoteStorageItem?): Int =
     if (initialValue != null) R.string.dialog_edit_remote_storage_title else R.string.dialog_add_remote_storage_title
 
-private fun errorSupportingText(isError: Boolean, @StringRes messageRes: Int): (@Composable () -> Unit)? =
-    if (isError) ({ Text(stringResource(messageRes)) }) else null
+private fun errorSupportingText(
+    isError: Boolean,
+    @StringRes messageRes: Int,
+    vararg messageArgs: Any
+): (@Composable () -> Unit)? =
+    if (isError) ({ Text(stringResource(messageRes, *messageArgs)) }) else null
 
 @Preview
 @Composable
