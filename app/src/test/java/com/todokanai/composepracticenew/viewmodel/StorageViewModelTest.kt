@@ -7,6 +7,7 @@ import com.todokanai.composepracticenew.NoOpAttemptListener
 import com.todokanai.composepracticenew.NoOpFailureAlerts
 import com.todokanai.composepracticenew.NoOpRootNavigator
 import com.todokanai.composepracticenew.model.ConnectResult
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
@@ -130,7 +131,8 @@ class StorageViewModelTest {
         val deleted = mutableListOf<Long>()
 
         override fun getAll() = listing
-        override suspend fun insert(item: DomainRemoteStorageItem) = RemoteStorageWriteResult.Written
+        override suspend fun add(server: RemoteServer) = RemoteStorageWriteResult.Written
+        override suspend fun replace(id: Long, server: RemoteServer) = RemoteStorageWriteResult.Written
         override suspend fun delete(item: DomainRemoteStorageItem): RemoteStorageWriteResult {
             deleted += item.id
             return RemoteStorageWriteResult.Written
@@ -138,7 +140,7 @@ class StorageViewModelTest {
     }
 
     private class NeverFinishingConnection : RemoteConnectionController by FakeConnectionRepository() {
-        override suspend fun connect(item: DomainRemoteStorageItem): ConnectResult = awaitCancellation()
+        override suspend fun connect(server: RemoteServer): ConnectResult = awaitCancellation()
     }
 
     private object NoVolumes : StorageVolumeRepository {

@@ -7,7 +7,7 @@ import com.todokanai.composepracticenew.NoOpFailureAlerts
 import com.todokanai.composepracticenew.NoOpRootNavigator
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
-import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.repository.FileNavigatorRepository
 import com.todokanai.composepracticenew.repository.RemoteConnectionController
 import com.todokanai.composepracticenew.repository.RemoteConnectionRepository
@@ -131,7 +131,7 @@ class StorageOpeningStateHolderTest {
         var attempts = 0
         private val result = CompletableDeferred<ConnectResult>()
 
-        override suspend fun connect(item: DomainRemoteStorageItem): ConnectResult {
+        override suspend fun connect(server: RemoteServer): ConnectResult {
             attempts++
             return result.await()
         }

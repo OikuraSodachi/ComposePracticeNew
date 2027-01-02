@@ -9,7 +9,7 @@ import com.todokanai.composepracticenew.datasource.LocalFileDataSource
 import com.todokanai.composepracticenew.di.NavigatorModule
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
-import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -44,13 +44,13 @@ class RemoteRootNavigationWiringTest {
         assertThrows(IllegalStateException::class.java) { runBlocking { rejecting.navigateToRoot(serverAt("192.168.0.1")) } }
     }
 
-    private fun assertNavigatesToRoot(item: RemoteStorageItem, expectedRoot: String) {
-        runBlocking { rootNavigator.navigateToRoot(item) }
+    private fun assertNavigatesToRoot(server: RemoteServer, expectedRoot: String) {
+        runBlocking { rootNavigator.navigateToRoot(server) }
 
         assertEquals(expectedRoot, nav.listingRequest.value?.path)
     }
 
-    private fun serverAt(address: String) = RemoteStorageItem(name = "nas", address = address, port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
+    private fun serverAt(address: String) = RemoteServer(name = "nas", address = address, port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
     private object RejectingNavigator : PathNavigator {
         override suspend fun navigate(path: String) = NavigateResult.Rejected

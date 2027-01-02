@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.usecase
 
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageInput
 import com.todokanai.composepracticenew.model.RemoteStorageInputCheck
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
@@ -16,10 +17,13 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
     fun validateInput(input: RemoteStorageInput): RemoteStorageInputCheck {
         val port = validPortOf(input.port)
         val errors = violationsOf(input, port)
-        return if (port != null && errors.isEmpty()) RemoteStorageInputCheck.Valid(itemOf(input, port)) else RemoteStorageInputCheck.Invalid(errors)
+        return if (port != null && errors.isEmpty()) RemoteStorageInputCheck.Valid(input.editedId, serverOf(input, port)) else RemoteStorageInputCheck.Invalid(errors)
     }
 
-    suspend fun save(input: RemoteStorageInputCheck.Valid): RemoteStorageWriteResult = repo.insert(input.item)
+    suspend fun save(input: RemoteStorageInputCheck.Valid): RemoteStorageWriteResult = when (val id = input.editedId) {
+        null -> repo.add(input.server)
+        else -> repo.replace(id, input.server)
+    }
 
     suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = repo.delete(item)
 
@@ -29,10 +33,9 @@ class RemoteStorageUseCase(private val repo: RemoteStorageRepository) {
         if (port == null) add(RemoteStorageInputError.PORT_OUT_OF_RANGE)
     }
 
-    private fun validPortOf(port: String): Int? = port.toIntOrNull()?.takeIf { it in RemoteStorageItem.PORT_RANGE }
+    private fun validPortOf(port: String): Int? = port.toIntOrNull()?.takeIf { it in RemoteServer.PORT_RANGE }
 
-    private fun itemOf(input: RemoteStorageInput, port: Int) = RemoteStorageItem(
-        id = input.id,
+    private fun serverOf(input: RemoteStorageInput, port: Int) = RemoteServer(
         name = input.name,
         address = input.address,
         port = port,

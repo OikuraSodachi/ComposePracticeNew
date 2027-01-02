@@ -56,7 +56,7 @@ class StorageOpeningStateHolder(
     }
 
     fun openRemoteStorage(item: RemoteStorageItem) = launchOpening {
-        when (val result = remoteConnectionUseCase.connectAndNavigate(item.toDomain())) {
+        when (val result = remoteConnectionUseCase.connectAndNavigate(item.toDomain().server)) {
             ConnectResult.Connected -> StorageExit.REMOTE_LIST
             is ConnectResult.Failed -> {
                 connectFailureNotice.report(result.reason)

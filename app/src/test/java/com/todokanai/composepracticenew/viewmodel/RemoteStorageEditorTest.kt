@@ -1,5 +1,6 @@
 package com.todokanai.composepracticenew.viewmodel
 
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageItem as DomainRemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
@@ -43,7 +44,7 @@ class RemoteStorageEditorTest {
     fun `저장에 실패하면 저장 실패를 알림함에 맡긴다`() {
         storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.STORAGE_FULL, cause)
 
-        editor.add(input())
+        editor.save(input(editedId = null))
 
         assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.STORAGE_FULL)), reported)
     }
@@ -52,8 +53,10 @@ class RemoteStorageEditorTest {
     fun `수정 저장에 실패하면 저장 실패를 알림함에 맡긴다`() {
         storages.writeResult = RemoteStorageWriteResult.Failed(RemoteStorageStoreFailure.DISK_IO, cause)
 
-        editor.update(input())
+        editor.save(input(editedId = item.id))
 
+        assertEquals(listOf(item.id), storages.replaced)
+        assertEquals(emptyList<String>(), storages.added)
         assertEquals(listOf(RemoteStorageWriteFailureAlert(RemoteStorageWriteAction.SAVE, RemoteStorageStoreFailure.DISK_IO)), reported)
     }
 
@@ -68,9 +71,9 @@ class RemoteStorageEditorTest {
 
     @Test
     fun `저장에 성공하면 알리지 않는다`() {
-        editor.add(input())
+        editor.save(input(editedId = null))
 
-        assertEquals(listOf(1L), storages.saved)
+        assertEquals(listOf("server"), storages.added)
         assertEquals(emptyList<RemoteStorageWriteFailureAlert>(), reported)
     }
 
@@ -78,32 +81,38 @@ class RemoteStorageEditorTest {
     fun `저장소를 여는 동안 수정과 삭제는 무시하고 추가는 저장한다`() {
         isOpeningTaskRunning = true
 
-        editor.update(input())
+        editor.save(input(editedId = item.id))
         editor.delete(item)
-        assertEquals(emptyList<Long>(), storages.saved)
+        assertEquals(emptyList<Long>(), storages.replaced)
         assertEquals(emptyList<Long>(), storages.deleted)
 
-        editor.add(input())
-        assertEquals(listOf(1L), storages.saved)
+        editor.save(input(editedId = null))
+        assertEquals(listOf("server"), storages.added)
     }
 
     private val item = RemoteStorageItem(
         id = 1, name = "server", address = "host", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
     )
 
-    private fun input() = RemoteStorageInput(
-        id = 1, name = "server", address = "host", port = "21", userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
+    private fun input(editedId: Long?) = RemoteStorageInput(
+        editedId = editedId, name = "server", address = "host", port = "21", userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")
     )
 
     private class RecordingRemoteStorages : RemoteStorageRepository {
-        val saved = mutableListOf<Long>()
+        val added = mutableListOf<String>()
+        val replaced = mutableListOf<Long>()
         val deleted = mutableListOf<Long>()
         var writeResult: RemoteStorageWriteResult = RemoteStorageWriteResult.Written
 
         override fun getAll() = emptyFlow<RemoteStorageListing>()
 
-        override suspend fun insert(item: DomainRemoteStorageItem): RemoteStorageWriteResult {
-            saved += item.id
+        override suspend fun add(server: RemoteServer): RemoteStorageWriteResult {
+            added += server.name
+            return writeResult
+        }
+
+        override suspend fun replace(id: Long, server: RemoteServer): RemoteStorageWriteResult {
+            replaced += id
             return writeResult
         }
 

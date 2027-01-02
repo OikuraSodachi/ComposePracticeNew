@@ -5,7 +5,7 @@ import com.todokanai.composepracticenew.model.RemoteStorageInput as DomainRemote
 
 @Immutable
 data class RemoteStorageInput(
-    val id: Long = 0,
+    val editedId: Long?,
     val name: String,
     val address: String,
     val port: String,
@@ -14,7 +14,7 @@ data class RemoteStorageInput(
     val settings: RemoteProtocolSettings
 ) {
     fun toDomain() = DomainRemoteStorageInput(
-        id = id,
+        editedId = editedId,
         name = name,
         address = address,
         port = port,

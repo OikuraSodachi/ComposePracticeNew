@@ -3,7 +3,7 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.model.ConnectFailureReason
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
-import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.usecase.RemoteConnectionUseCase
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -11,7 +11,7 @@ import org.junit.Test
 
 class RemoteRootNavigationTest {
 
-    private val nas = RemoteStorageItem(id = 5L, name = "nas", address = "192.168.0.1", port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
+    private val nas = RemoteServer(name = "nas", address = "192.168.0.1", port = 21, userId = "", password = "", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
     @Test
     fun `연결에 성공하면 연결한 서버의 루트로 이동한다`() {
@@ -30,6 +30,6 @@ class RemoteRootNavigationTest {
 
         runBlocking { RemoteConnectionUseCase(FakeRemoteConnection(failed), rootNavigator, RecordingConnectAttemptListener()).connectAndNavigate(nas) }
 
-        assertEquals(emptyList<RemoteStorageItem>(), rootNavigator.navigated)
+        assertEquals(emptyList<RemoteServer>(), rootNavigator.navigated)
     }
 }

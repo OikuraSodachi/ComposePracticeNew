@@ -2,7 +2,7 @@ package com.todokanai.composepracticenew.data.ftp
 
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
-import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.repository.ConnectionLossNotices
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -33,10 +33,10 @@ internal class SessionManagerFixture(keepAliveIntervalMillis: Long = 60_000) : C
         greeting: (Int) -> String? = { "220 ready" }
     ): ScriptedFtpServer = ScriptedFtpServer(script, greeting).also { servers += it }
 
-    fun itemOf(server: ScriptedFtpServer, name: String = "server"): RemoteStorageItem =
-        RemoteStorageItem(name = name, address = server.host, port = server.port, userId = "user", password = "password", settings = RemoteProtocolSettings.Ftp("UTF-8"))
+    fun remoteServerOf(server: ScriptedFtpServer, name: String = "server"): RemoteServer =
+        RemoteServer(name = name, address = server.host, port = server.port, userId = "user", password = "password", settings = RemoteProtocolSettings.Ftp("UTF-8"))
 
-    fun connect(server: ScriptedFtpServer, name: String = "server"): ConnectResult = runBlocking { manager.connect(itemOf(server, name)) }
+    fun connect(server: ScriptedFtpServer, name: String = "server"): ConnectResult = runBlocking { manager.connect(remoteServerOf(server, name)) }
 
     override fun close() {
         runBlocking { manager.disconnect() }
@@ -56,7 +56,7 @@ internal fun awaitUntil(description: String, condition: () -> Boolean) {
 
 internal fun managerConnectedWith(client: FakeFtpClient): FtpSessionManager =
     FtpSessionManager(ConnectionLossNotices(), TestScope(), Dispatchers.IO, FtpSessionFactory(Dispatchers.IO, { client })).also { manager ->
-        val server = RemoteStorageItem(name = "server", address = "host", port = 21, userId = "user", password = "password", settings = RemoteProtocolSettings.Ftp("UTF-8"))
+        val server = RemoteServer(name = "server", address = "host", port = 21, userId = "user", password = "password", settings = RemoteProtocolSettings.Ftp("UTF-8"))
         check(runBlocking { manager.connect(server) } == ConnectResult.Connected)
     }
 

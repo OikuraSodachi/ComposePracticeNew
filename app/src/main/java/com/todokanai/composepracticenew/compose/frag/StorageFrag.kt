@@ -56,14 +56,13 @@ private fun StorageExitEffect(
 private fun StorageDialogHost(
     dialogState: StorageDialogState,
     remoteStorageList: List<RemoteStorageItem>,
-    onAdd: (RemoteStorageInput) -> Unit,
-    onUpdate: (RemoteStorageInput) -> Unit,
+    onSave: (RemoteStorageInput) -> Unit,
     onDelete: (RemoteStorageItem) -> Unit,
     violations: (RemoteStorageInput) -> Set<RemoteStorageInputError>,
 ) {
     if (dialogState.showAddDialog) {
         AddRemoteStorageDialog(
-            onConfirm = onAdd,
+            onConfirm = onSave,
             onDismiss = { dialogState.dismissAdd() },
             violations = violations
         )
@@ -71,7 +70,7 @@ private fun StorageDialogHost(
     remoteStorageList.findById(dialogState.editingId)?.let { target ->
         AddRemoteStorageDialog(
             initialValue = target,
-            onConfirm = onUpdate,
+            onConfirm = onSave,
             onDismiss = { dialogState.dismissEdit() },
             violations = violations
         )
@@ -114,8 +113,7 @@ fun StorageFrag(
     StorageDialogHost(
         dialogState = dialogState,
         remoteStorageList = uiState.value.remoteStorageList.lastLoaded,
-        onAdd    = { viewModel.remoteStorageEditor.add(it) },
-        onUpdate = { viewModel.remoteStorageEditor.update(it) },
+        onSave = { viewModel.remoteStorageEditor.save(it) },
         onDelete = { viewModel.remoteStorageEditor.delete(it) },
         violations = viewModel.remoteStorageEditor::inputViolations,
     )

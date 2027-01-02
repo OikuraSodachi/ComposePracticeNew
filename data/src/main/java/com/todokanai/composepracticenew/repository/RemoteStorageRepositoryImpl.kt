@@ -10,6 +10,7 @@ import com.todokanai.composepracticenew.data.room.RemoteStorageInfo
 import com.todokanai.composepracticenew.data.room.RemoteStorageInfoDao
 import com.todokanai.composepracticenew.data.room.StoredProtocol
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.model.RemoteStorageListing
 import com.todokanai.composepracticenew.model.RemoteStorageStoreFailure
@@ -20,6 +21,8 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import javax.inject.Inject
 import javax.inject.Singleton
+
+private const val ID_ASSIGNED_BY_ROOM = 0L
 
 @Singleton
 class RemoteStorageRepositoryImpl @Inject constructor(
@@ -33,11 +36,14 @@ class RemoteStorageRepositoryImpl @Inject constructor(
             .map<List<RemoteStorageInfo>, RemoteStorageListing> { list -> RemoteStorageListing.Loaded(list.map { it.toItem() }) }
             .retryOnFailure(writeSuccesses, recoverableFailureOf = ::listingFailureOrNull) { failed, _ -> emit(failed) }
 
-    override suspend fun insert(item: RemoteStorageItem): RemoteStorageWriteResult =
-        write { dao.insert(item.toEntity()) }
+    override suspend fun add(server: RemoteServer): RemoteStorageWriteResult =
+        write { dao.insert(server.toEntity(ID_ASSIGNED_BY_ROOM)) }
+
+    override suspend fun replace(id: Long, server: RemoteServer): RemoteStorageWriteResult =
+        write { dao.insert(server.toEntity(id)) }
 
     override suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult =
-        write { dao.delete(item.toEntity()) }
+        write { dao.delete(item.server.toEntity(item.id)) }
 
     private suspend fun write(change: suspend () -> Unit): RemoteStorageWriteResult =
         try {
@@ -62,19 +68,21 @@ private fun Throwable.storeFailureOrNull(): RemoteStorageStoreFailure? = when (t
 
 private fun RemoteStorageInfo.toItem() = RemoteStorageItem(
     id = id,
-    name = name,
-    address = address,
-    port = port,
-    userId = userId,
-    password = password,
-    settings = settings()
+    server = RemoteServer(
+        name = name,
+        address = address,
+        port = port,
+        userId = userId,
+        password = password,
+        settings = settings()
+    )
 )
 
 private fun RemoteStorageInfo.settings(): RemoteProtocolSettings = when (protocol) {
     StoredProtocol.FTP -> RemoteProtocolSettings.Ftp(encoding)
 }
 
-private fun RemoteStorageItem.toEntity() = when (val settings = settings) {
+private fun RemoteServer.toEntity(id: Long) = when (val settings = settings) {
     is RemoteProtocolSettings.Ftp -> RemoteStorageInfo(
         id = id,
         name = name,

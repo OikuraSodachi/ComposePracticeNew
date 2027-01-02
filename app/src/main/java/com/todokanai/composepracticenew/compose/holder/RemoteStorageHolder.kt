@@ -64,6 +64,7 @@ fun RemoteStorageHolder(
 private fun RemoteStorageHolderPreview() {
     RemoteStorageHolder(
         item = RemoteStorageItem(
+            id = 1,
             name = "내 NAS",
             address = "192.168.0.1",
             port = 21,

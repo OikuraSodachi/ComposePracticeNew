@@ -8,8 +8,8 @@ import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.NoticeMessage
 import com.todokanai.composepracticenew.model.OperationKind
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteSession
-import com.todokanai.composepracticenew.model.RemoteStorageItem
 import com.todokanai.composepracticenew.operation.FileOperationOrchestrator
 import com.todokanai.composepracticenew.operation.OperationProtection
 import com.todokanai.composepracticenew.repository.ProgressListener
@@ -112,7 +112,7 @@ class RemoteOperationSessionBindingTest {
     }
 
     private companion object {
-        val FIRST = RemoteSession(1, RemoteStorageItem(name = "first", address = "first", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
-        val SECOND = RemoteSession(2, RemoteStorageItem(name = "second", address = "second", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
+        val FIRST = RemoteSession(1, RemoteServer(name = "first", address = "first", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
+        val SECOND = RemoteSession(2, RemoteServer(name = "second", address = "second", port = 21, userId = "u", password = "p", settings = RemoteProtocolSettings.Ftp("UTF-8")))
     }
 }

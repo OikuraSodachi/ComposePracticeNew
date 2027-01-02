@@ -230,7 +230,7 @@ class FtpOperationSessionTest {
     @Test
     fun `작업 세션은 작업이 명령 없이 기다리는 동안 Keep-Alive를 보낸다`() {
         val server = fixture.server(mapOf("NOOP" to { it.send("200 NOOP ok") }))
-        val token = RemoteSession(1, fixture.itemOf(server))
+        val token = RemoteSession(1, fixture.remoteServerOf(server))
 
         val result = runBlocking { fixture.operationSessions.withOperationSession(token) { delay(KEEPALIVE_MILLIS * 4); IoResult.Done } }
 

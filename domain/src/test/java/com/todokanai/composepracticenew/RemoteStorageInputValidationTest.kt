@@ -1,6 +1,7 @@
 package com.todokanai.composepracticenew
 
 import com.todokanai.composepracticenew.model.RemoteProtocolSettings
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteStorageInput
 import com.todokanai.composepracticenew.model.RemoteStorageInputCheck
 import com.todokanai.composepracticenew.model.RemoteStorageInputError
@@ -54,16 +55,28 @@ class RemoteStorageInputValidationTest {
     }
 
     @Test
-    fun `검증을 통과한 입력은 포트를 숫자로 바꾸고 id와 프로토콜 설정을 유지해 저장한다`() {
+    fun `수정한 입력은 포트를 숫자로 바꾸고 프로토콜 설정을 유지해 그 id의 서버를 교체한다`() {
         val settings = RemoteProtocolSettings.Ftp("EUC-KR")
-        val check = useCase.validateInput(input(id = 7, name = "nas", address = "a", port = "2121", settings = settings))
+        val check = useCase.validateInput(input(editedId = 7, name = "nas", address = "a", port = "2121", settings = settings))
 
         runBlocking { useCase.save(check as RemoteStorageInputCheck.Valid) }
 
         assertEquals(
-            listOf(RemoteStorageItem(id = 7, name = "nas", address = "a", port = 2121, userId = "u", password = "p", settings = settings)),
-            repo.inserted
+            listOf(RemoteStorageItem(id = 7, server = RemoteServer(name = "nas", address = "a", port = 2121, userId = "u", password = "p", settings = settings))),
+            repo.replaced
         )
+        assertEquals(emptyList<RemoteServer>(), repo.added)
+    }
+
+    @Test
+    fun `새 입력은 서버를 추가한다`() {
+        val settings = RemoteProtocolSettings.Ftp("EUC-KR")
+        val check = useCase.validateInput(input(name = "nas", address = "a", port = "2121", settings = settings))
+
+        runBlocking { useCase.save(check as RemoteStorageInputCheck.Valid) }
+
+        assertEquals(listOf(RemoteServer(name = "nas", address = "a", port = 2121, userId = "u", password = "p", settings = settings)), repo.added)
+        assertEquals(emptyList<RemoteStorageItem>(), repo.replaced)
     }
 
     @Test(expected = IllegalArgumentException::class)
@@ -72,18 +85,20 @@ class RemoteStorageInputValidationTest {
     }
 
     private fun input(
-        id: Long = 0,
+        editedId: Long? = null,
         name: String,
         address: String,
         port: String,
         settings: RemoteProtocolSettings = RemoteProtocolSettings.Ftp("UTF-8")
-    ) = RemoteStorageInput(id = id, name = name, address = address, port = port, userId = "u", password = "p", settings = settings)
+    ) = RemoteStorageInput(editedId = editedId, name = name, address = address, port = port, userId = "u", password = "p", settings = settings)
 
     private class RecordingRemoteStorageRepository : RemoteStorageRepository {
-        val inserted = mutableListOf<RemoteStorageItem>()
+        val added = mutableListOf<RemoteServer>()
+        val replaced = mutableListOf<RemoteStorageItem>()
 
         override fun getAll(): Flow<RemoteStorageListing> = emptyFlow()
-        override suspend fun insert(item: RemoteStorageItem): RemoteStorageWriteResult = RemoteStorageWriteResult.Written.also { inserted += item }
+        override suspend fun add(server: RemoteServer): RemoteStorageWriteResult = RemoteStorageWriteResult.Written.also { added += server }
+        override suspend fun replace(id: Long, server: RemoteServer): RemoteStorageWriteResult = RemoteStorageWriteResult.Written.also { replaced += RemoteStorageItem(id, server) }
         override suspend fun delete(item: RemoteStorageItem): RemoteStorageWriteResult = RemoteStorageWriteResult.Written
     }
 }

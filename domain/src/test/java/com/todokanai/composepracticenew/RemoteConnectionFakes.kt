@@ -3,7 +3,7 @@ package com.todokanai.composepracticenew
 import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.NavigateResult
 import com.todokanai.composepracticenew.model.RemoteConnectionState
-import com.todokanai.composepracticenew.model.RemoteStorageItem
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.repository.ConnectAttemptListener
 import com.todokanai.composepracticenew.repository.PathNavigator
 import com.todokanai.composepracticenew.repository.RemoteConnectionController
@@ -16,13 +16,13 @@ internal class FakeRemoteConnection(
     private val result: ConnectResult = ConnectResult.Connected,
     state: RemoteConnectionState = RemoteConnectionState.Disconnected,
 ) : RemoteConnectionRepository, RemoteConnectionController {
-    val connected = mutableListOf<RemoteStorageItem>()
+    val connected = mutableListOf<RemoteServer>()
 
     override val isConnecting: StateFlow<Boolean> = MutableStateFlow(false)
     override val connectionState: StateFlow<RemoteConnectionState> = MutableStateFlow(state)
 
-    override suspend fun connect(item: RemoteStorageItem): ConnectResult {
-        connected += item
+    override suspend fun connect(server: RemoteServer): ConnectResult {
+        connected += server
         return result
     }
 
@@ -32,10 +32,10 @@ internal class FakeRemoteConnection(
 }
 
 internal class FakeRootNavigator(private val failure: Exception? = null) : RemoteRootNavigator {
-    val navigated = mutableListOf<RemoteStorageItem>()
+    val navigated = mutableListOf<RemoteServer>()
 
-    override suspend fun navigateToRoot(item: RemoteStorageItem) {
-        navigated += item
+    override suspend fun navigateToRoot(server: RemoteServer) {
+        navigated += server
         failure?.let { throw it }
     }
 }

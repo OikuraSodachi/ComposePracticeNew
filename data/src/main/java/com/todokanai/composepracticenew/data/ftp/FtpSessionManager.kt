@@ -7,8 +7,8 @@ import com.todokanai.composepracticenew.model.ConnectResult
 import com.todokanai.composepracticenew.model.FailureReason
 import com.todokanai.composepracticenew.model.IoResult
 import com.todokanai.composepracticenew.model.RemoteConnectionState
+import com.todokanai.composepracticenew.model.RemoteServer
 import com.todokanai.composepracticenew.model.RemoteSession
-import com.todokanai.composepracticenew.model.RemoteStorageItem
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -67,7 +67,7 @@ internal class FtpSessionManager(
 
     fun currentEncoding(): String? = connected?.let { ftpEndpointOf(it.server).controlEncoding }
 
-    suspend fun connect(server: RemoteStorageItem): ConnectResult = connectMutex.withLock {
+    suspend fun connect(server: RemoteServer): ConnectResult = connectMutex.withLock {
         val token = RemoteSession(lastSessionId.incrementAndGet(), server)
         val mine = Browsing(token, sessionFactory.create(onLost = { markBrowsingLost(token) }), ioDispatcher)
         val previous = stateMutex.withLock {

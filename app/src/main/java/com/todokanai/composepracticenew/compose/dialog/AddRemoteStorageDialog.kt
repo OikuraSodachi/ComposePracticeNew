@@ -56,7 +56,7 @@ fun AddRemoteStorageDialog(
     var portEdited by rememberSaveable { mutableStateOf(false) }
 
     fun currentInput() = RemoteStorageInput(
-        id = initialValue?.id ?: 0,
+        editedId = initialValue?.id,
         name = name,
         address = address,
         port = port,
