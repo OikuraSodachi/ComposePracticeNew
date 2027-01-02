@@ -33,7 +33,7 @@ class FileInfoViewModelTest {
     private lateinit var viewModel: FileInfoViewModel
 
     private val folder = FileHolderItem(path = "/d/music", isDirectory = true, name = "music", size = null, lastModified = "", sizeBytes = null, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
-    private val file = FileHolderItem(path = "/d/a.txt", isDirectory = false, name = "a.txt", size = "", lastModified = "", sizeBytes = 7, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
+    private val file = FileHolderItem(path = "/d/a.txt", isDirectory = false, name = "a.txt", size = "7 B", lastModified = "", sizeBytes = 7, lastModifiedMillis = 0L, storage = StorageKind.LOCAL)
 
     @Before
     fun setUp() {

@@ -15,7 +15,7 @@ class UnknownSizeAndTimeTest {
     @Test
     fun `크기를 모르는 파일은 크기 문구가 없고, 0바이트 파일은 있다`() {
         assertNull(fileOf(sizeBytes = null).size)
-        assertEquals("0", fileOf(sizeBytes = 0).size?.take(1))
+        assertEquals("0", fileOf(sizeBytes = 0).size)
     }
 
     @Test
